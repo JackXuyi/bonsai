@@ -24,6 +24,8 @@
 | Chat-first / presence / agent inline | `plan-chat-first-ui/v3` · `plan-presence-im/v4` · `plan-chat-agent-inline/v2` |
 | Files / mail / calendar FC | `plan-files/v3` · `plan-mail/v2` · `plan-calendar-cloud-fc/v1` · `plan-mail-cloud-fc/v1` |
 | Jobs / skill auto | `plan-jobs/v1` · `plan-skill-auto-extract/v3` |
+| Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（待确认） |
+| Cloud forced recall | [`plan-cloud-forced-recall/v2`](plan-cloud-forced-recall/v2/index.md)（已实施 M1；[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案）等 |
 
 ## 扁平 `plan-*.md`（历史实施记录）

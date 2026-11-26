@@ -2081,9 +2081,8 @@ fn card() -> Persona {
         .unwrap();
     }
 
-    /// The screenshot regression: "总结一下我 18 号说了啥" must be answered
-    /// from the event log (via memory_search), not from thin air.
-    /// 云端版本：模型原生 tool_calls 调 memory_search → 结果回传 → 作答。
+    /// 云端强制召回（plan-cloud-forced-recall v2）：引擎代调 memory_search 后
+    /// 模型可空 `tool_calls` 直答；label / 审计仍为 builtin。
     #[test]
     fn builtin_memory_search_full_chain_is_audited_and_labeled() {
         let _g = crate::memory::clock::pinned("2026-11-20T07:00:00Z");
@@ -2097,10 +2096,11 @@ fn card() -> Persona {
             .unwrap();
         });
         let c = card();
-        let mut backend = cloud_backend(vec![
-            tool_calls_reply(&[("memory_search", serde_json::json!({"query": "18号说了啥"}))]),
-            content_reply("18 号那天聊了报销流程怎么走，找谁审批。"),
-        ]);
+        let (client, seen) = tool_client(vec![content_reply(
+            "18 号那天聊了报销流程怎么走，找谁审批。",
+        )]);
+        let mut backend =
+            crate::persona::eval::LocalBackend::with_client(client, crate::llm::ClientKind::Cloud);
         let mut kit = memory_kit();
         let out = chat_turn_with_kit(
             &s, &mut backend, &c, "s1", "总结一下我18号说了啥", 10, false,
@@ -2109,7 +2109,22 @@ fn card() -> Persona {
         .unwrap();
         assert!(out.reply.contains("报销"));
         assert_eq!(out.tool.as_deref(), Some("builtin:memory_search"));
-        // Audit row: kind=builtin, status auto_allowed (local read, no gate).
+        assert!(
+            kit.trace_ref().contains("cloud:forced-memory_search"),
+            "trace={}",
+            kit.trace_ref()
+        );
+        let cap = seen.lock().unwrap();
+        assert!(
+            cap[0].0.iter().any(|r| r == "tool"),
+            "首个 HTTP 前已注入 tool 结果: {:?}",
+            cap[0].0
+        );
+        assert!(
+            cap[0].2.contains("工具结果"),
+            "强制腿辅句应在首轮 msgs: {}",
+            cap[0].2
+        );
         let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].tool, "builtin");
@@ -2247,8 +2262,7 @@ fn card() -> Persona {
         assert!(kit.catalog().iter().any(|d| d.name == "perception_search"));
     }
 
-    /// 云端全链路（plan-perception-tool §5.1）：模型原生 tool_calls 调
-    /// perception_search → 结果回传 → 作答；审计 kind=builtin。
+    /// 云端强制感知腿（plan-cloud-forced-recall v2 + perception）：引擎代调后直答。
     #[test]
     fn builtin_perception_search_full_chain_is_audited_and_labeled() {
         let _g = crate::memory::clock::pinned("2026-11-23T07:00:00Z"); // 本地 11-23 15:00
@@ -2258,10 +2272,9 @@ fn card() -> Persona {
             insert_perception(conn, "2026-11-23T02:30:00+00:00", "app: 微信");
         });
         let c = card();
-        let mut backend = cloud_backend(vec![
-            tool_calls_reply(&[("perception_search", serde_json::json!({"query": "今天在用什么应用"}))]),
-            content_reply("今天你主要在 Cursor 和微信里待着。"),
-        ]);
+        let mut backend = cloud_backend(vec![content_reply(
+            "今天你主要在 Cursor 和微信里待着。",
+        )]);
         let mut kit = perception_kit();
         let out = chat_turn_with_kit(
             &s, &mut backend, &c, "s1", "我今天在用什么应用", 10, false,
@@ -2270,12 +2283,199 @@ fn card() -> Persona {
         .unwrap();
         assert!(out.reply.contains("Cursor"));
         assert_eq!(out.tool.as_deref(), Some("builtin:perception_search"));
+        assert!(
+            kit.trace_ref().contains("cloud:forced-perception_search"),
+            "trace={}",
+            kit.trace_ref()
+        );
         let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].tool, "builtin");
         assert_eq!(records[0].action, "perception_search");
         assert_eq!(records[0].result_status.as_deref(), Some("auto_allowed"));
-        assert!(records[0].params_summary.as_deref().unwrap_or("").contains("今天在用什么应用"), "model echoes the query (dates resolve server-side)");
+        assert!(
+            records[0]
+                .params_summary
+                .as_deref()
+                .unwrap_or("")
+                .contains("今天在用什么应用"),
+            "forced leg uses user utterance as query"
+        );
+    }
+
+    /// 无召回/感知信号 → kit 不挂对应工具 → 强制腿零副作用。
+    #[test]
+    fn cloud_forced_recall_skipped_without_provider() {
+        let s = mem();
+        let c = card();
+        let mut backend = cloud_backend(vec![
+            tool_calls_reply(&[("weather", serde_json::json!({"city": "杭州"}))]),
+            content_reply("杭州多云。"),
+        ]);
+        let mut kit = weather_kit();
+        let out = chat_turn_with_kit(
+            &s, &mut backend, &c, "s1", "今天杭州天气怎么样", 10, false,
+            crate::calendar::CalendarAccess::Denied, &mut kit,
+        )
+        .unwrap();
+        assert!(out.reply.contains("多云"));
+        assert!(!kit.trace_ref().contains("cloud:forced-memory_search"));
+        assert!(!kit.trace_ref().contains("cloud:forced-perception_search"));
+        assert_eq!(out.tool.as_deref(), Some("mcp:weather"));
+    }
+
+    /// 强制腿执行失败 → 有 error 审计，循环仍可直答（Q3）。
+    #[test]
+    fn cloud_forced_recall_failure_continues_to_answer() {
+        let s = mem();
+        let c = card();
+        let mut p = crate::mcp::MockMcpProvider::with_tool(
+            "memory_search",
+            "翻记录",
+            r#"{"type":"object"}"#,
+        );
+        p.fail_for.push("memory_search".into());
+        let mut kit = crate::mcp_admin::AgentKit {
+            providers: vec![Box::new(p)],
+            gate: Box::new(crate::agent_tools::AutoAllowGate),
+            ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(
+                std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
+                None,
+                std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
+            )),
+            task_id: std::sync::Mutex::new(None),
+            prompt_trace: std::sync::Mutex::new(Vec::new()),
+            ..crate::mcp_admin::AgentKit::empty()
+        };
+        let mut backend = cloud_backend(vec![content_reply("检索挂了，我先凭印象说。")]);
+        let out = chat_turn_with_kit(
+            &s, &mut backend, &c, "s1", "我昨天说过什么", 10, false,
+            crate::calendar::CalendarAccess::Denied, &mut kit,
+        )
+        .unwrap();
+        assert!(out.reply.contains("检索挂了"));
+        assert!(
+            kit.trace_ref().contains("cloud:forced-memory_search:error"),
+            "trace={}",
+            kit.trace_ref()
+        );
+        let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
+        assert!(
+            records.iter().any(|r| r.action == "memory_search"
+                && r.result_status.as_deref() != Some("auto_allowed")),
+            "failed forced leg still audited: {records:?}"
+        );
+    }
+
+    /// 强制召回后模型仍可再调其它工具（未短路整轮）。
+    #[test]
+    fn cloud_forced_recall_then_other_tool_still_runs() {
+        let _g = crate::memory::clock::pinned("2026-11-20T07:00:00Z");
+        let s = mem();
+        with_conn(&s, |conn| {
+            conn.execute(
+                "INSERT INTO events (ts, kind, content, role, session_id)
+                 VALUES ('2026-11-19T01:00:00+00:00', 'dialogue', '想去杭州', 'user', 's1')",
+                [],
+            )
+            .unwrap();
+        });
+        let c = card();
+        let mut weather = crate::mcp::MockMcpProvider::with_tool(
+            "weather",
+            "查天气",
+            r#"{"type":"object"}"#,
+        );
+        weather
+            .replies
+            .insert("weather".into(), "杭州今天多云 18 度".into());
+        let mut kit = crate::mcp_admin::AgentKit {
+            providers: vec![
+                Box::new(crate::memory_search::MemorySearchProvider),
+                Box::new(weather),
+            ],
+            gate: Box::new(crate::agent_tools::AutoAllowGate),
+            ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(
+                std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
+                None,
+                std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
+            )),
+            task_id: std::sync::Mutex::new(None),
+            prompt_trace: std::sync::Mutex::new(Vec::new()),
+            ..crate::mcp_admin::AgentKit::empty()
+        };
+        let mut backend = cloud_backend(vec![
+            tool_calls_reply(&[("weather", serde_json::json!({"city": "杭州"}))]),
+            content_reply("你提过想去杭州；今天那边多云 18 度。"),
+        ]);
+        let out = chat_turn_with_kit(
+            &s, &mut backend, &c, "s1", "我说过想去哪，顺便查下杭州天气", 10, false,
+            crate::calendar::CalendarAccess::Denied, &mut kit,
+        )
+        .unwrap();
+        assert!(
+            kit.trace_ref().contains("cloud:forced-memory_search"),
+            "trace={}",
+            kit.trace_ref()
+        );
+        assert!(out.reply.contains("多云") || out.reply.contains("杭州"));
+        let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
+        assert!(
+            records.iter().any(|r| r.action == "memory_search"),
+            "forced memory audited"
+        );
+        assert!(
+            records.iter().any(|r| r.action == "weather"),
+            "subsequent weather still ran: {records:?}"
+        );
+    }
+
+    /// 强制召回成功时 label 优先 builtin，不被 skill 回退掩盖。
+    #[test]
+    fn cloud_forced_recall_label_beats_skill_fallback() {
+        let _g = crate::memory::clock::pinned("2026-11-20T07:00:00Z");
+        let s = mem();
+        with_conn(&s, |conn| {
+            conn.execute(
+                "INSERT INTO events (ts, kind, content, role, session_id)
+                 VALUES ('2026-11-18T01:00:00+00:00', 'dialogue', '说过哈哈哈', 'user', 's1')",
+                [],
+            )
+            .unwrap();
+        });
+        let c = card();
+        let pack = crate::skill::SkillPack {
+            id: "resume".into(),
+            name: "简历助手".into(),
+            description: "求职".into(),
+            version: None,
+            body: "帮写简历。".into(),
+            refs: vec![],
+            dir: std::path::PathBuf::from("/tmp/x"),
+        };
+        let mut kit = crate::mcp_admin::AgentKit {
+            providers: vec![
+                Box::new(crate::memory_search::MemorySearchProvider),
+                Box::new(crate::skill::SkillProvider { packs: vec![pack] }),
+            ],
+            gate: Box::new(crate::agent_tools::AutoAllowGate),
+            ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(
+                std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
+                None,
+                std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
+            )),
+            task_id: std::sync::Mutex::new(None),
+            prompt_trace: std::sync::Mutex::new(Vec::new()),
+            ..crate::mcp_admin::AgentKit::empty()
+        };
+        let mut backend = cloud_backend(vec![content_reply("你说过哈哈哈。")]);
+        let out = chat_turn_with_kit(
+            &s, &mut backend, &c, "s1", "我是否说过奇怪的话", 10, false,
+            crate::calendar::CalendarAccess::Denied, &mut kit,
+        )
+        .unwrap();
+        assert_eq!(out.tool.as_deref(), Some("builtin:memory_search"));
+        assert!(!out.tool.as_deref().unwrap_or("").starts_with("skill:"));
     }
 
     /// 本地模式感知路由（plan-perception-tool §5.2）：perceive 信号命中时

@@ -7,8 +7,11 @@ mod types;
 mod trace;
 mod persist;
 mod prompt;
-mod cloud_loop;
+mod cloud_util;
+mod cloud_plan;
 mod local_legs;
+mod cloud_forced;
+mod cloud_loop;
 mod summary_turn;
 mod turn;
 mod proactive;
@@ -36,7 +39,9 @@ pub(crate) use persist::{clip, filter_json, persist_model_turn};
 pub(crate) use prompt::{
     env_prefix, is_weekend_today, mood_str, system_prompt, turn_budget, turns_to_history,
 };
-pub(crate) use cloud_loop::*;
+pub(crate) use cloud_util::*;
+pub(crate) use cloud_plan::*;
+pub(crate) use cloud_loop::cloud_tool_loop;
 pub(crate) use local_legs::*;
 pub(crate) use summary_turn::*;
 pub(crate) use turn::{call_backend_with_trace, chat_turn_inner};

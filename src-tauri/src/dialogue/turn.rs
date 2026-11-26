@@ -6,7 +6,8 @@ use crate::memory::db;
 use crate::memory::MemoryStore;
 use crate::persona::{eval::DialogueBackend, Persona};
 
-use super::cloud_loop::{cloud_tool_loop, skill_section, tool_label};
+use super::cloud_loop::cloud_tool_loop;
+use super::cloud_util::{skill_section, tool_label};
 use super::local_legs::{local_perception_answer, local_recall_answer};
 use super::persist::persist_model_turn;
 use super::prompt::{system_prompt, turn_budget, turns_to_history, env_prefix};
