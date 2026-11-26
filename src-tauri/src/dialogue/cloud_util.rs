@@ -152,7 +152,8 @@ pub(crate) fn tool_specs(kit: &crate::mcp_admin::AgentKit) -> Vec<crate::llm::To
 pub(crate) fn skill_section(kit: &crate::mcp_admin::AgentKit) -> (String, Vec<String>) {
     let mut section = String::new();
     let mut used = Vec::new();
-    for d in kit.catalog_all().into_iter().filter(|d| d.kind == crate::agent_tools::ToolKind::Skill) {
+    // provider 装包序（含 `/` pin），不走 catalog name 排序。
+    for d in kit.skill_descriptors() {
         if used.len() >= crate::skill::SIMULTANEOUS_SKILLS {
             break;
         }

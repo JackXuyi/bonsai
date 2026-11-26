@@ -2248,16 +2248,16 @@ fn card() -> Persona {
             app: None,
         };
         assert!(
-            !with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "我今天好累", crate::calendar::CalendarAccess::Denied, true).has_capabilities()),
+            !with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "我今天好累", crate::calendar::CalendarAccess::Denied, true, &[]).has_capabilities()),
             "plain chat must not grow a catalog"
         );
-        let kit = with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "总结一下我18号说了啥", crate::calendar::CalendarAccess::Denied, true));
+        let kit = with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "总结一下我18号说了啥", crate::calendar::CalendarAccess::Denied, true, &[]));
         assert!(kit.has_capabilities());
         assert!(kit.catalog().iter().any(|d| d.name == "memory_search"));
         // plan-perception-tool §4：感知门独立于 recall 门——裸日期不挂感知工具。
-        let kit = with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "18号说了啥", crate::calendar::CalendarAccess::Denied, true));
+        let kit = with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "18号说了啥", crate::calendar::CalendarAccess::Denied, true, &[]));
         assert!(!kit.catalog_all().iter().any(|d| d.name == "perception_search"));
-        let kit = with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "我今天在用什么应用", crate::calendar::CalendarAccess::Denied, true));
+        let kit = with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(conn, &state, "我今天在用什么应用", crate::calendar::CalendarAccess::Denied, true, &[]));
         assert!(kit.has_capabilities());
         assert!(kit.catalog().iter().any(|d| d.name == "perception_search"));
     }

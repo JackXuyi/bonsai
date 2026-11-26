@@ -38,6 +38,8 @@ export interface ChatMessage {
   turnId?: number;
   /** 本轮失败（plan-retry T7）：细行 + 可选「重试」 */
   failure?: TurnFailure;
+  /** Composer `/` 本轮点名的 skill（仅会话内展示，不落库）。 */
+  pinnedSkills?: { id: string; name: string }[];
 }
 
 interface ChatState {

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use rusqlite::Connection;
 
 use crate::agent_tools::{
-    format_args_summary, ApprovalDecision, ApprovalGate, ToolCall, ToolDescriptor,
+    format_args_summary, ApprovalDecision, ApprovalGate, ToolCall, ToolDescriptor, ToolKind,
     ToolOutput, ToolProvider,
 };
 use crate::mcp::{McpClient, ERR_UNREACHABLE};
@@ -132,6 +132,21 @@ impl AgentKit {
 
     pub fn has_capabilities(&self) -> bool {
         !self.providers.is_empty()
+    }
+
+    /// Skill descriptors in **provider pack order** (plan-skill-slash pin
+    /// order). Unlike `catalog_all`, this does not sort by name — so `/`
+    /// pin sequence survives into `skill_section`.
+    pub fn skill_descriptors(&self) -> Vec<ToolDescriptor> {
+        let mut out = Vec::new();
+        for p in &self.providers {
+            for d in p.descriptors() {
+                if d.kind == ToolKind::Skill {
+                    out.push(d);
+                }
+            }
+        }
+        out
     }
 
     /// Full descriptor catalog, sorted, UNtruncated. The whitelist / label
@@ -411,12 +426,15 @@ fn audit_log(
 /// legacy single-round chat path.
 /// `cloud`：当前回合是否具备云端 function calling（`tool_client` 非空）。
 /// 日历 / 邮件 **仅**在云端且对应开关开时挂载——本地零规则腿、零代答。
+/// `pinned_skill_ids`：Composer `/` 本轮点名（plan-skill-slash）；非空则
+/// 独占装包，不写 `skill_enabled`。
 pub fn build_agent_kit(
     conn: &Connection,
     state: &AgentState,
     user_text: &str,
     calendar_access: crate::calendar::CalendarAccess,
     cloud: bool,
+    pinned_skill_ids: &[String],
 ) -> AgentKit {
     let mut providers: Vec<Box<dyn ToolProvider>> = Vec::new();
 
@@ -467,24 +485,31 @@ pub fn build_agent_kit(
     let engine_skills = crate::skill::load_engine_packs(&state.skills_dir);
 
     let enabled = crate::skill::enabled_ids(db::get_setting(conn, "skill_enabled").ok().flatten());
-    if !enabled.is_empty() {
-        let packs: Vec<crate::skill::SkillPack> = crate::skill::scan_skills(&state.skills_dir)
-            .into_iter()
-            .filter_map(|r| r.ok())
-            .filter(|p| enabled.iter().any(|id| id == &p.id))
-            .filter(|p| !crate::skill::is_engine_pack(&p.id))
-            .collect();
-        if !packs.is_empty() {
-            // M3：自动提取包被注入 kit 时记一次使用反馈。
-            let meta = crate::skill_auto::load_meta(conn);
-            let auto_ids: Vec<String> = packs
+    // 本地零 skill 注入（AGENTS）：有 pin 也在本地丢弃，避免 kit 仅因 pin
+    // 变「有能力」却进不了 cloud_tool_loop 的 skill_section。
+    let pinned: &[String] = if cloud { pinned_skill_ids } else { &[] };
+    let packs = crate::skill_pin::packs_for_turn(&state.skills_dir, &enabled, pinned);
+    let pinned_trace: Option<String> = if !pinned.is_empty() {
+        Some(format!(
+            "pinned:{}",
+            packs
                 .iter()
-                .map(|p| p.id.clone())
-                .filter(|id| meta.contains_key(id))
-                .collect();
-            crate::skill_auto::record_skill_use(conn, &auto_ids);
-            providers.push(Box::new(crate::skill::SkillProvider { packs }));
-        }
+                .map(|p| p.id.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+        ))
+    } else {
+        None
+    };
+    if !packs.is_empty() {
+        let meta = crate::skill_auto::load_meta(conn);
+        let auto_ids: Vec<String> = packs
+            .iter()
+            .map(|p| p.id.clone())
+            .filter(|id| meta.contains_key(id))
+            .collect();
+        crate::skill_auto::record_skill_use(conn, &auto_ids);
+        providers.push(Box::new(crate::skill::SkillProvider { packs }));
     }
 
     for row in list_raw(conn).unwrap_or_default().into_iter().filter(|r| r.enabled) {
@@ -528,5 +553,18 @@ pub fn build_agent_kit(
         state.session_allow.clone(),
     ));
 
-    AgentKit { providers, gate, ask_gate, task_id: Mutex::new(None), prompt_trace: Mutex::new(Vec::new()), engine_skills, tool_cache: crate::tool_cache::TurnToolCache::new(), canceled: Arc::new(AtomicBool::new(false)) }
+    let kit = AgentKit {
+        providers,
+        gate,
+        ask_gate,
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        engine_skills,
+        tool_cache: crate::tool_cache::TurnToolCache::new(),
+        canceled: Arc::new(AtomicBool::new(false)),
+    };
+    if let Some(line) = pinned_trace {
+        kit.trace(line);
+    }
+    kit
 }

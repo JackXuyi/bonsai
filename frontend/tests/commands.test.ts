@@ -66,6 +66,14 @@ describe("commands", () => {
       onDelta: channel,
     });
 
+    await dialogueChatStream("hi", "default", channel, ["gmp-qa", "mail"]);
+    expect(invokeMock).toHaveBeenCalledWith("dialogue_chat_stream", {
+      userText: "hi",
+      sessionId: "default",
+      onDelta: channel,
+      pinnedSkillIds: ["gmp-qa", "mail"],
+    });
+
     await onboardingSubmit({ ageGroup: "adult", crisisAck: true, answers: [] });
     expect(invokeMock).toHaveBeenCalledWith("onboarding_submit", {
       payload: { ageGroup: "adult", crisisAck: true, answers: [] },

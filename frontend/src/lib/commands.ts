@@ -81,11 +81,20 @@ const DIALOGUE_IPC_TIMEOUT_MS = 600000;
 export const dialogueChatStream = (
   userText: string,
   sessionId: string,
-  onDelta: unknown
+  onDelta: unknown,
+  /** Composer `/` 点名（plan-skill-slash）；缺省不传。 */
+  pinnedSkillIds?: string[]
 ) =>
   invokeWithTimeout<void>(
     "dialogue_chat_stream",
-    { userText, sessionId, onDelta },
+    {
+      userText,
+      sessionId,
+      onDelta,
+      ...(pinnedSkillIds && pinnedSkillIds.length > 0
+        ? { pinnedSkillIds }
+        : {}),
+    },
     DIALOGUE_IPC_TIMEOUT_MS
   );
 /** 中止当前回合（后端 T4 的取消标志）：超时/用户点「停」时前后端对齐。 */

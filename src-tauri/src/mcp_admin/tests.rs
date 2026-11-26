@@ -391,7 +391,7 @@ fn ask_mode_gate_denies_when_no_ui_is_attached() {
     };
     // Separate scopes: execute_audited locks internally, so no guard may
     // be alive here.
-    let kit = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么会", crate::calendar::CalendarAccess::Denied, true));
+    let kit = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么会", crate::calendar::CalendarAccess::Denied, true, &[]));
     assert!(kit.has_capabilities());
     let err = execute_audited(&s, &kit, "weather", serde_json::json!({})).unwrap_err();
     assert_eq!(err, "denied");
@@ -572,7 +572,7 @@ fn mail_provider_mounts_only_when_enabled() {
         session_allow: Arc::new(SessionToolAllow::default()),
         app: None,
     };
-    let off = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么邮件", crate::calendar::CalendarAccess::Denied, true));
+    let off = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么邮件", crate::calendar::CalendarAccess::Denied, true, &[]));
     assert!(
         !off.catalog_all().iter().any(|d| d.name.starts_with("mail_")),
         "默认关时 kit 不得出现 mail_*"
@@ -580,7 +580,7 @@ fn mail_provider_mounts_only_when_enabled() {
     with_conn(&s, |conn| {
         crate::mail::set_enabled(conn, true).unwrap();
     });
-    let on = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么邮件", crate::calendar::CalendarAccess::Denied, true));
+    let on = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么邮件", crate::calendar::CalendarAccess::Denied, true, &[]));
     let names: Vec<_> = on
         .catalog_all()
         .into_iter()
@@ -601,6 +601,7 @@ fn mail_provider_mounts_only_when_enabled() {
             "今天有什么邮件",
             crate::calendar::CalendarAccess::Denied,
             false,
+            &[],
         )
     });
     assert!(
@@ -609,5 +610,82 @@ fn mail_provider_mounts_only_when_enabled() {
             .iter()
             .any(|d| d.name.starts_with("mail_") || d.name.starts_with("calendar_")),
         "本地不得挂 mail/calendar"
+    );
+}
+
+#[test]
+fn pinned_skills_override_enabled_on_cloud() {
+    // plan-skill-slash：有 pin 时 kit 只装 pin，不混 enabled。
+    let root = std::env::temp_dir().join(format!(
+        "bonsai-pin-kit-{}-{}",
+        std::process::id(),
+        super::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    for (id, name) in [("alpha", "技能A"), ("bravo", "技能B"), ("charlie", "技能C")] {
+        let dir = root.join(id);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("SKILL.md"),
+            format!("---\nname: {name}\ndescription: d\n---\n{name} 正文\n"),
+        )
+        .unwrap();
+    }
+    let s = mem_store();
+    with_conn(&s, |conn| {
+        db::set_setting(conn, "skill_enabled", r#"["alpha","charlie"]"#).unwrap();
+    });
+    let state = AgentState {
+        manager: crate::mcp::McpManager::default(),
+        skills_dir: root,
+        approvals: Arc::new(ApprovalBroker::default()),
+        session_allow: Arc::new(SessionToolAllow::default()),
+        app: None,
+    };
+    let pinned = vec!["bravo".into(), "charlie".into()];
+    let kit = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "随便说一句",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &pinned,
+        )
+    });
+    let skill_names: Vec<_> = kit
+        .skill_descriptors()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(skill_names, vec!["技能B".to_string(), "技能C".to_string()]);
+    assert!(
+        kit.trace_ref().contains("pinned:bravo,charlie"),
+        "trace must record pin ids"
+    );
+
+    // 本地丢弃 pin：不得因 pin 单独长出 skill 能力。
+    let local = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "随便说一句",
+            crate::calendar::CalendarAccess::Denied,
+            false,
+            &pinned,
+        )
+    });
+    // enabled 在本地仍会装（现状）；但 pin 不额外加 bravo——且本地不走 skill_section。
+    // 这里断言：本地路径下 pin 被清空后回落 enabled，不含 bravo（未启用）。
+    let local_skills: Vec<_> = local
+        .catalog_all()
+        .into_iter()
+        .filter(|d| d.kind == ToolKind::Skill)
+        .map(|d| d.name)
+        .collect();
+    assert!(
+        !local_skills.iter().any(|n| n == "技能B"),
+        "local must ignore pin of disabled pack"
     );
 }

@@ -50,6 +50,7 @@ pub mod report;
 pub mod session;
 pub mod skill;
 pub mod skill_auto;
+pub mod skill_pin;
 pub mod skill_remote;
 pub mod webtools;
 pub mod summary;

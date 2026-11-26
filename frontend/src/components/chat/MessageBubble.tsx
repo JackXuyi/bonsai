@@ -62,6 +62,15 @@ export function MessageBubble({
         {/* bot 侧按 markdown 渲染（模型输出带粗体/列表等标记）；
             用户消息保持原样显示自己打的字。 */}
         {isUser ? <span className="body">{message.text}</span> : <MarkdownText text={message.text} />}
+        {isUser && message.pinnedSkills && message.pinnedSkills.length > 0 ? (
+          <span className="bubble-pins" aria-label="本轮技能">
+            {message.pinnedSkills.map((p) => (
+              <span key={p.id} className="bubble-pin">
+                {p.name}
+              </span>
+            ))}
+          </span>
+        ) : null}
         {message.streaming && <span className="caret" />}
         {message.note ? (
           <>

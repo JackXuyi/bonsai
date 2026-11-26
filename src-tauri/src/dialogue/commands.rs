@@ -22,13 +22,16 @@ use super::types::{DialogueOutcome, ProactiveReply};
 // Deliberately NOT moved: calendar commands — EventKit must stay on the
 // main thread (TCC ownership, calendar.rs).
 
+/// `pinned_skill_ids`：Composer `/` 点名（plan-skill-slash）；缺省 = 无 pin。
 #[tauri::command]
 pub async fn dialogue_chat(
     app: tauri::AppHandle,
     user_text: String,
     session_id: Option<String>,
     raining: Option<bool>,
+    pinned_skill_ids: Option<Vec<String>>,
 ) -> Result<DialogueOutcome, String> {
+    let pinned = pinned_skill_ids.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
         let store = app.state::<MemoryStore>();
         let card: Persona = app
@@ -54,6 +57,7 @@ pub async fn dialogue_chat(
                 &user_text,
                 cal_access,
                 cloud,
+                &pinned,
             )
         };
         chat_turn_with_kit(
@@ -85,14 +89,17 @@ pub async fn dialogue_chat(
 ///
 /// 管线仍在 `spawn_blocking` 里跑（MAIN-THREAD RULE 见上），事件推送本身
 /// 是线程安全的 channel send。
+/// `pinned_skill_ids`：Composer `/` 点名（plan-skill-slash）；缺省 = 无 pin。
 #[tauri::command]
 pub async fn dialogue_chat_stream(
     app: tauri::AppHandle,
     user_text: String,
     session_id: Option<String>,
     raining: Option<bool>,
+    pinned_skill_ids: Option<Vec<String>>,
     on_delta: tauri::ipc::Channel<serde_json::Value>,
 ) -> Result<(), String> {
+    let pinned = pinned_skill_ids.unwrap_or_default();
     let done_chan = on_delta.clone();
     tauri::async_runtime::spawn(async move {
         let res = tauri::async_runtime::spawn_blocking(move || {
@@ -120,6 +127,7 @@ pub async fn dialogue_chat_stream(
                     &user_text,
                     cal_access,
                     cloud,
+                    &pinned,
                 )
             };
             let mut emit = |delta: &str| {

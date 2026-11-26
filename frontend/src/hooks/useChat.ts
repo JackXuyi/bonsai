@@ -12,10 +12,12 @@ import { dialogueCancel, dialogueChatStream, facePreview } from "@/lib/commands"
 import { inTauri } from "@/lib/tauriInvoke";
 import { noteFor } from "@/components/face/frames";
 import { useChatStore } from "@/lib/stores/chatStore";
+import { useLlmStore } from "@/lib/stores/llmStore";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import { toast } from "@/lib/stores/uiStore";
 import type { DialogueOutcome, TurnFailure } from "@/lib/types";
+import type { ComposerSendMeta } from "@/components/chat/Composer";
 
 /** 事件静默上限：模型层重试（plan-retry §4.2）把最长静默拉到
  *  3 次 × 120s ≈ 360s；240s 是折中——覆盖「一次超时 + 一次重试」的常见
@@ -73,13 +75,30 @@ export function useChat() {
   }, []);
 
   /** 开一轮流：`reuseUserId` 有值时不插新 user 气泡（失败重试）。 */
-  const beginTurn = useCallback((text: string, reuseUserId: number | null) => {
-    if (!text || chattingRef.current) return;
+  const beginTurn = useCallback(
+    (
+      text: string,
+      reuseUserId: number | null,
+      pinnedSkills?: { id: string; name: string }[]
+    ) => {
+    const pins = pinnedSkills ?? [];
+    if (chattingRef.current) return;
+    if (!text.trim() && pins.length === 0) return;
+
+    // Q2：本地 + skill pin → 阻止（技能只在云端注入）。
+    if (pins.length > 0 && useLlmStore.getState().provider !== "cloud") {
+      toast("技能仅在云端模式可用，请先切换到云端模型");
+      return;
+    }
 
     const store = chat.getState();
     if (!inTauri) {
       if (reuseUserId === null) {
-        store.add({ kind: "user", text });
+        store.add({
+          kind: "user",
+          text,
+          pinnedSkills: pins.length ? pins : undefined,
+        });
       }
       store.add({
         kind: "bot",
@@ -90,11 +109,17 @@ export function useChat() {
 
     const userId =
       reuseUserId ??
-      store.add({ kind: "user", text, ts: new Date().toISOString() });
+      store.add({
+        kind: "user",
+        text,
+        ts: new Date().toISOString(),
+        pinnedSkills: pins.length ? pins : undefined,
+      });
     const sessionId = useSessionStore.getState().currentId;
     chattingRef.current = true;
     setChatting(true);
     let typingId = store.add({ kind: "typing", text: "" });
+    const pinnedIds = pins.map((p) => p.id);
 
     const plan = usePlanStore.getState();
     let bubbleId: number | null = null;
@@ -260,19 +285,27 @@ export function useChat() {
     };
 
     armIdle();
-    dialogueChatStream(text, sessionId, onDelta).catch((err) => {
+    dialogueChatStream(
+      text,
+      sessionId,
+      onDelta,
+      pinnedIds.length ? pinnedIds : undefined
+    ).catch((err) => {
       if (settled) return;
       settled = true;
       fail(String(err));
       endTurn();
     });
-  }, [chat]);
+  },
+  [chat]
+  );
 
   const send = useCallback(
-    (raw: string) => {
+    (raw: string, meta?: ComposerSendMeta) => {
       const text = raw.trim();
-      if (!text) return;
-      beginTurn(text, null);
+      const pins = meta?.pinnedSkills ?? [];
+      if (!text && pins.length === 0) return;
+      beginTurn(text, null, pins);
     },
     [beginTurn]
   );
@@ -286,16 +319,19 @@ export function useChat() {
       if (idx < 0) return;
       let userId: number | null = null;
       let userText = "";
+      let pins: { id: string; name: string }[] | undefined;
       for (let i = idx - 1; i >= 0; i--) {
         if (msgs[i].kind === "user") {
           userId = msgs[i].id;
           userText = msgs[i].text;
+          pins = msgs[i].pinnedSkills;
           break;
         }
       }
-      if (userId === null || !userText.trim()) return;
+      if (userId === null) return;
+      if (!userText.trim() && !(pins && pins.length)) return;
       chat.getState().remove(botMessageId);
-      beginTurn(userText.trim(), userId);
+      beginTurn(userText.trim(), userId, pins);
     },
     [beginTurn, chat]
   );
