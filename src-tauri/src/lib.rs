@@ -10,6 +10,8 @@
 //! - L5 Generation:  local-LLM dialogue + anti-sycophancy filter (scaffold)
 //! - L6 Presentation: frontend in ../ui
 
+pub mod ability;
+pub mod action_rank;
 pub mod agent_tools;
 pub mod calendar;
 pub mod context;
@@ -21,30 +23,27 @@ pub mod faceskins;
 pub mod failure;
 pub mod filetools;
 pub mod generation;
+pub mod injection;
 pub mod intent_gate;
 pub mod intent_router;
-pub mod action_rank;
-pub mod task_recovery;
 pub mod llm;
 pub mod llm_admin;
 pub mod llm_cloud;
 pub mod llm_models;
 pub mod llm_pull;
-pub mod injection;
 pub mod mail;
 pub mod mcp;
-pub mod observability;
 pub mod mcp_admin;
 pub mod mcp_discover;
 pub mod memory;
 pub mod memory_search;
 pub mod morph;
+pub mod observability;
 pub mod onboarding;
 pub mod perception;
 pub mod perception_search;
 pub mod persona;
 pub mod predict;
-pub mod ability;
 pub mod relationship;
 pub mod report;
 pub mod session;
@@ -52,11 +51,12 @@ pub mod skill;
 pub mod skill_auto;
 pub mod skill_pin;
 pub mod skill_remote;
-pub mod webtools;
 pub mod summary;
+pub mod task_recovery;
 pub mod tool_cache;
 pub mod tools;
 pub mod tray;
+pub mod webtools;
 
 use memory::MemoryStore;
 use tauri::Manager;
@@ -124,7 +124,9 @@ pub fn run() {
                 // Phase 3 A1：标 interrupted + interrupt_kind；D1 不自动续跑。
                 match task_recovery::mark_stale_and_flag_resumable(&conn) {
                     Ok(0) => {}
-                    Ok(n) => log::info!("startup cleanup: {n} stale 'running' task(s) marked interrupted"),
+                    Ok(n) => log::info!(
+                        "startup cleanup: {n} stale 'running' task(s) marked interrupted"
+                    ),
                     Err(e) => log::warn!("startup cleanup of stale running tasks failed: {e}"),
                 }
                 match task_recovery::list_resumable(&conn, 5) {
@@ -259,11 +261,16 @@ pub fn run() {
             // purpose — TCC attributes permission to the responsible process.
             #[cfg(target_os = "macos")]
             let calendar_source: Box<dyn calendar::CalendarSource> =
-                Box::new(calendar::EkCalendarSource { app: app.handle().clone() });
+                Box::new(calendar::EkCalendarSource {
+                    app: app.handle().clone(),
+                });
             #[cfg(not(target_os = "macos"))]
-            let calendar_source: Box<dyn calendar::CalendarSource> =
-                Box::new(calendar::MockCalendar::new(calendar::CalendarAccess::NotDetermined));
-            app.manage(calendar::CalendarState { source: calendar_source });
+            let calendar_source: Box<dyn calendar::CalendarSource> = Box::new(
+                calendar::MockCalendar::new(calendar::CalendarAccess::NotDetermined),
+            );
+            app.manage(calendar::CalendarState {
+                source: calendar_source,
+            });
             calendar::spawn(app.handle().clone());
 
             // P3-1 邮件（docs/zh/plan-mail/v1）：默认关；Automation 权限由用户
@@ -281,10 +288,7 @@ pub fn run() {
         // Closing the window is "run in the background", not "quit": hide it and
         // fall back to tray-only so the companion keeps living in the menu bar.
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                tray::hide_main_window(window.app_handle());
-            }
+            tray::on_window_event(window, event);
         })
         .invoke_handler(tauri::generate_handler![
             persona::get_persona,
@@ -417,14 +421,23 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running bonsai")
         .run(|app, event| {
-            // Take the bundled LLM server down with us — nothing may leak.
-            if let tauri::RunEvent::Exit = event {
-                app.state::<llm::serve::ServerHandle>().stop();
-                // An in-flight `ollama pull` would otherwise outlive the app.
-                app.state::<llm_pull::PullState>().stop();
-                // Live MCP child processes / HTTP sessions: bounded shutdown,
-                // no orphans (spec-s1).
-                app.state::<mcp_admin::AgentState>().manager.shutdown_all();
+            match event {
+                // Cmd+Q / 系统退出前窗口可能尚未销毁，先趁早落盘几何信息。
+                tauri::RunEvent::ExitRequested { .. } => {
+                    tray::persist_window_geometry(app);
+                }
+                // Take the bundled LLM server down with us — nothing may leak.
+                tauri::RunEvent::Exit => {
+                    // 正常退出时窗口可能还开着（没走过 hide），把最后一次拖动写进设置。
+                    tray::persist_window_geometry(app);
+                    app.state::<llm::serve::ServerHandle>().stop();
+                    // An in-flight `ollama pull` would otherwise outlive the app.
+                    app.state::<llm_pull::PullState>().stop();
+                    // Live MCP child processes / HTTP sessions: bounded shutdown,
+                    // no orphans (spec-s1).
+                    app.state::<mcp_admin::AgentState>().manager.shutdown_all();
+                }
+                _ => {}
             }
         });
 }
@@ -482,7 +495,8 @@ fn open_memory_store(path: &std::path::Path) -> rusqlite::Result<MemoryStore> {
                     // 写失败只 warn 不阻断：库已经建好了，横幅少个键好过起不来。
                     // 但绝不静默——日志里必须有这条 error 级的事实。
                     let recovered_at = chrono::Local::now().to_rfc3339();
-                    if let Err(e) = memory::db::set_setting(&conn, "db_recovered_at", &recovered_at) {
+                    if let Err(e) = memory::db::set_setting(&conn, "db_recovered_at", &recovered_at)
+                    {
                         log::error!("db recovery: 写 db_recovered_at 失败: {e}");
                     }
                     let backup_name = backup
@@ -520,12 +534,14 @@ fn backup_corrupt_db(path: &std::path::Path) -> std::io::Result<std::path::PathB
     for suffix in ["-wal", "-shm"] {
         let sibling = dir.join(format!("{name}{suffix}"));
         if sibling.exists() {
-            let _ = std::fs::rename(&sibling, dir.join(format!("{name}{suffix}.corrupt-{ts}.bak")));
+            let _ = std::fs::rename(
+                &sibling,
+                dir.join(format!("{name}{suffix}.corrupt-{ts}.bak")),
+            );
         }
     }
     Ok(backup)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -564,9 +580,14 @@ mod tests {
         let recovered_at = memory::db::get_setting(&conn, "db_recovered_at")
             .unwrap()
             .expect("db_recovered_at 必须有值");
-        assert!(chrono::DateTime::parse_from_rfc3339(&recovered_at).is_ok(), "必须是 RFC3339");
+        assert!(
+            chrono::DateTime::parse_from_rfc3339(&recovered_at).is_ok(),
+            "必须是 RFC3339"
+        );
         assert_eq!(
-            memory::db::get_setting(&conn, "db_backup_path").unwrap().as_deref(),
+            memory::db::get_setting(&conn, "db_backup_path")
+                .unwrap()
+                .as_deref(),
             Some(backup.as_str()),
             "db_backup_path 存备份文件名"
         );
@@ -585,7 +606,10 @@ mod tests {
             .collect();
         assert!(!entries.iter().any(|n| n.contains(".corrupt-")));
         let conn = store.write_guard().unwrap();
-        assert_eq!(memory::db::get_setting(&conn, "db_recovered_at").unwrap(), None);
+        assert_eq!(
+            memory::db::get_setting(&conn, "db_recovered_at").unwrap(),
+            None
+        );
     }
 
     // ---------------- 启动清残留 running
