@@ -24,16 +24,6 @@ pub(crate) struct TraceRecorder {
 }
 
 impl TraceRecorder {
-    pub(crate) fn new() -> Self {
-        Self {
-            started: std::time::Instant::now(),
-            steps: Vec::new(),
-            user_text: None,
-            error_kind: None,
-            attempts: None,
-        }
-    }
-
     /// Recorder that stamps the current user message onto every step.
     pub(crate) fn with_user(user: &str) -> Self {
         Self {

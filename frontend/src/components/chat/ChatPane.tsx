@@ -91,9 +91,10 @@ export function ChatPane() {
   const closeDrawer = useCallback(() => setDrawerOpen(false), [setDrawerOpen]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showToBottom, setShowToBottom] = useState(false);
-  const [historyStatus, setHistoryStatus] = useState<HistoryStatus>(
-    inTauri ? "loading" : "ready"
-  );
+  // 初值不可依赖 inTauri：静态导出预渲染时为 false，Tauri 水合时为 true，
+  // 会在「空态」与 StatePanel skeleton(<span>) 之间失配（hydration error）。
+  // 加载态只在 useEffect 里切换（对齐 BoundaryCard mounted 门闩）。
+  const [historyStatus, setHistoryStatus] = useState<HistoryStatus>("idle");
 
   // —— 分页回放状态（refs：不参与渲染，避免 onScroll 高频重渲） ——
   const PAGE_SIZE = 30;

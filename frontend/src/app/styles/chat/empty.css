@@ -106,3 +106,16 @@
     transform 0.16s ease;
 }
 
+.chip:hover {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  transform: translateY(-1px);
+}
+
+.chip:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
