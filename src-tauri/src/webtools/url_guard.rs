@@ -41,6 +41,11 @@ fn host_allows(host: &url::Host<&str>, port: u16) -> Result<(), WebError> {
             if lower == "localhost" || lower.ends_with(".localhost") {
                 return Err(WebError::private_host(d));
             }
+            // RFC 6761 特殊用途 TLD：永不解析、不触网——避免本机 DNS
+            // 劫持（如落到 198.18/15 基准网段）把「解析失败」误判成私网。
+            if is_special_use_unresolvable(&lower) {
+                return Err(WebError::offline(format!("特殊用途域名不可解析：{d}")));
+            }
             // 域名：解析出每个记录都必须是公网地址（基础 DNS rebinding 防御）。
             let ips: Vec<IpAddr> = (lower.as_str(), port)
                 .to_socket_addrs()
@@ -48,7 +53,7 @@ fn host_allows(host: &url::Host<&str>, port: u16) -> Result<(), WebError> {
                 .map(|a| a.ip())
                 .collect();
             if ips.is_empty() {
-                return Err(WebError::private_host(d));
+                return Err(WebError::offline(format!("无法解析主机 {d}（无地址记录）")));
             }
             for ip in ips {
                 ip_public(&ip, d)?;
@@ -85,6 +90,15 @@ fn ip_public(ip: &IpAddr, host: &str) -> Result<(), WebError> {
     } else {
         Err(WebError::private_host(host))
     }
+}
+
+/// `.invalid` / `.test` / `.example`（及恰好等于这些标签）按 RFC 6761
+/// 保证不可解析；内核短路为 offline，单测与生产都不依赖本机 DNS。
+fn is_special_use_unresolvable(host: &str) -> bool {
+    matches!(host, "invalid" | "test" | "example")
+        || host.ends_with(".invalid")
+        || host.ends_with(".test")
+        || host.ends_with(".example")
 }
 
 fn v4_public(v4: Ipv4Addr) -> bool {

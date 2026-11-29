@@ -286,9 +286,12 @@ pub fn prediction_stats(conn: &Connection) -> rusqlite::Result<PredictionStats> 
         if resolved_at.is_none() && feedback.is_none() {
             s.no_reply += 1;
         }
+        // 7 日窗必须走可注入时钟（plan-memory §8）：测试钉住时间线时
+        // 不能读墙上 Utc::now()，否则固定 asked_at 会随日历漂移出窗。
         let recent = chrono::DateTime::parse_from_rfc3339(&asked_at)
             .map(|t| {
-                chrono::Utc::now() - t.with_timezone(&chrono::Utc) <= chrono::Duration::days(7)
+                let now = clock::now_local().with_timezone(&chrono::Utc);
+                now - t.with_timezone(&chrono::Utc) <= chrono::Duration::days(7)
             })
             .unwrap_or(false);
         if recent {

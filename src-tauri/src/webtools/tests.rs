@@ -80,11 +80,13 @@ fn fetch_rejects_loopback_before_any_connection() {
 /// （公网页 302 到内网 = 经典 SSRF 绕法）。
 #[test]
 fn redirect_locations_reenter_the_kernel() {
-    let base = validate_url("https://example.com/a/b/").unwrap();
+    // 基址用公网字面 IP，零 DNS——本机若把 example.com 劫持到
+    // 198.18/15（基准网段），字面量路径仍稳定。
+    let base = validate_url("https://93.184.216.34/a/b/").unwrap();
     // 相对路径
     let mut u = base.clone();
     follow_redirect(&mut u, Some("page.html")).unwrap();
-    assert_eq!(u.as_str(), "https://example.com/a/b/page.html");
+    assert_eq!(u.as_str(), "https://93.184.216.34/a/b/page.html");
     // 绝对但指向环回 → 拒绝
     let mut u = base.clone();
     assert_eq!(
