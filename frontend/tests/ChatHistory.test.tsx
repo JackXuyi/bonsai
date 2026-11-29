@@ -105,16 +105,15 @@ describe("ChatPane 启动回放", () => {
     expect(screen.queryByText("昨天的旧消息")).toBeNull();
   });
 
-  it("拉取失败静默降级：保持空态", async () => {
+  it("拉取失败给出可恢复错误态，且不灌入消息", async () => {
     historyMock.mockRejectedValue(new Error("db locked"));
 
     render(<ChatPane />);
 
     await waitFor(() => expect(historyMock).toHaveBeenCalled());
-    // 给 catch 分支足够的时间跑完，然后确认没有灌入任何消息。
-    await new Promise((r) => setTimeout(r, 50));
+    await waitFor(() => expect(screen.getByText("历史读不到")).toBeTruthy());
     expect(useChatStore.getState().messages).toHaveLength(0);
-    expect(screen.getByText("还没聊过")).toBeTruthy();
+    expect(screen.queryByText("还没聊过")).toBeNull();
   });
 
   it("浏览器预览（非 Tauri）不拉历史", async () => {

@@ -17,12 +17,15 @@ import { useUiStore } from "@/lib/stores/uiStore";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { dialogueHistory } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
+import { StatePanel } from "@/components/ui/StatePanel";
 
 const STARTER_PROMPTS = [
   "在忙什么？",
   "帮我记一下今天的事",
   "帮我理一理手头的事",
 ];
+
+type HistoryStatus = "idle" | "loading" | "ready" | "error";
 
 function nearBottom(el: HTMLElement) {
   return el.scrollHeight - el.scrollTop - el.clientHeight < 56;
@@ -88,6 +91,9 @@ export function ChatPane() {
   const closeDrawer = useCallback(() => setDrawerOpen(false), [setDrawerOpen]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showToBottom, setShowToBottom] = useState(false);
+  const [historyStatus, setHistoryStatus] = useState<HistoryStatus>(
+    inTauri ? "loading" : "ready"
+  );
 
   // —— 分页回放状态（refs：不参与渲染，避免 onScroll 高频重渲） ——
   const PAGE_SIZE = 30;
@@ -211,22 +217,36 @@ export function ChatPane() {
       restoreRef.current = null;
       jumpedRef.current = false;
       pinnedRef.current = true;
+      setHistoryStatus(inTauri ? "loading" : "ready");
     } else if (store.messages.length > 0) {
+      setHistoryStatus("ready");
       return;
     }
-    if (!inTauri) return;
+    if (!inTauri) {
+      setHistoryStatus("ready");
+      return;
+    }
 
     let cancelled = false;
+    setHistoryStatus("loading");
     void (async () => {
       try {
         const rows = await dialogueHistory(currentId, PAGE_SIZE);
-        if (cancelled || useChatStore.getState().messages.length > 0) return;
-        if (rows.length === 0) return;
+        if (cancelled || useChatStore.getState().messages.length > 0) {
+          if (!cancelled) setHistoryStatus("ready");
+          return;
+        }
+        if (rows.length === 0) {
+          setHistoryStatus("ready");
+          return;
+        }
         oldestIdRef.current = rows[0].id;
         hasMoreRef.current = rows.length === PAGE_SIZE;
         useChatStore.getState().prefill(bubblesFromHistory(rows));
+        setHistoryStatus("ready");
       } catch {
-        // 历史读不到就当这个会话是空的，不挡本次对话。
+        // 历史读不到仍允许开聊，但给出可恢复提示。
+        if (!cancelled) setHistoryStatus("error");
       }
     })();
     return () => {
@@ -239,6 +259,8 @@ export function ChatPane() {
   }, []);
 
   const empty = messages.length === 0;
+  const showHistoryLoading = empty && historyStatus === "loading";
+  const showHistoryError = empty && historyStatus === "error";
 
   return (
     <div className={`chat-workspace${drawerOpen ? " drawer-open" : ""}`}>
@@ -250,10 +272,44 @@ export function ChatPane() {
         <div className="chat-body">
           <div className="messages" ref={scrollRef} onScroll={onMessagesScroll}>
             <div className={`messages-col${empty ? " is-empty" : ""}`}>
-              {empty && (
+              {showHistoryLoading && (
+                <StatePanel
+                  className="chat-state"
+                  kind="loading"
+                  title="正在读取对话"
+                  description="把这个会话里最近的消息搬回来。"
+                />
+              )}
+              {showHistoryError && (
+                <StatePanel
+                  className="chat-state"
+                  kind="error"
+                  title="历史读不到"
+                  description="不影响继续聊。稍后可再试一次，或直接发第一条消息。"
+                  actionLabel="重试读取"
+                  onAction={() => {
+                    setHistoryStatus("loading");
+                    void (async () => {
+                      try {
+                        const rows = await dialogueHistory(currentId, PAGE_SIZE);
+                        if (rows.length > 0) {
+                          oldestIdRef.current = rows[0].id;
+                          hasMoreRef.current = rows.length === PAGE_SIZE;
+                          useChatStore.getState().prefill(bubblesFromHistory(rows));
+                        }
+                        setHistoryStatus("ready");
+                      } catch {
+                        setHistoryStatus("error");
+                      }
+                    })();
+                  }}
+                />
+              )}
+              {empty && historyStatus === "ready" && (
                 <div className="empty">
                   <EmptyStateFace />
                   <p className="empty-hint">还没聊过</p>
+                  <p className="empty-sub">从一句小事开始就好。</p>
                   <div className="chips">
                     {STARTER_PROMPTS.map((prompt) => (
                       <button

@@ -9,24 +9,38 @@ import { EventList } from "./EventList";
 import { FactsPrefsList } from "./FactsPrefsList";
 import { MemoryActions } from "./MemoryActions";
 import { PredictionCard } from "./PredictionCard";
+import { StatePanel } from "@/components/ui/StatePanel";
 
 export function MemoryOverview() {
   const { data, boundaries, loading, error, refresh } = useMemoryOverview();
 
   if (error) {
     return (
-      <>
-        <p className="model-error">读取记忆失败：{error}</p>
-        <button type="button" className="btn" onClick={() => void refresh()}>
-          重试
-        </button>
-      </>
+      <StatePanel
+        kind="error"
+        title="读取记忆失败"
+        description={error}
+        actionLabel="重试"
+        onAction={() => void refresh()}
+      />
     );
   }
 
   // 首次加载才显示空态；刷新时保留旧数据，避免闪一下空白。
   if (!data) {
-    return <p className="hint-line">{loading ? "读取中…" : "没有拿到记忆快照"}</p>;
+    return (
+      <StatePanel
+        kind={loading ? "loading" : "empty"}
+        title={loading ? "正在读取记忆" : "没有拿到记忆快照"}
+        description={
+          loading
+            ? "正在整理最近的事件、事实与偏好。"
+            : "刷新一下，或者先去对话里留下一些内容。"
+        }
+        actionLabel={loading ? undefined : "重新读取"}
+        onAction={loading ? undefined : () => void refresh()}
+      />
+    );
   }
 
   const lastRun = data.lastConsolidate;
@@ -57,7 +71,11 @@ export function MemoryOverview() {
             <span className="mem-kind">{lastRun.trigger}</span>
             <span className="mem-text">
               抽取 {lastRun.extracted} · 合并 {lastRun.merged} · 升级 {lastRun.promoted} ·{" "}
-              {lastRun.status === "done" ? "完成" : lastRun.status === "failed" ? "失败" : "进行中"}
+              {lastRun.status === "done"
+                ? "完成"
+                : lastRun.status === "failed"
+                  ? "失败"
+                  : "进行中"}
             </span>
             <span className="mem-ts">{formatWhen(lastRun.startedAt)}</span>
           </div>

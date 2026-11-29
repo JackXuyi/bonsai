@@ -49,10 +49,11 @@ export function SettingsSectionView({ sectionId }: { sectionId: string }) {
     <>
       <SecondaryChrome
         title={title}
+        description={def?.blurb}
         backHref={settingsHref()}
         backLabel="返回设置"
       />
-      <div className="tab-body">
+      <div className="tab-body settings-section-body">
         <SectionBody id={id} />
       </div>
     </>

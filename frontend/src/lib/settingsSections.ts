@@ -15,17 +15,54 @@ export interface SettingsSectionDef {
   label: string;
   /** 索引页分组标题 */
   group: string;
+  /** 一行职责说明：索引与详情页共用 */
+  blurb: string;
 }
 
 /** 索引顺序 = 展示顺序（组内按数组序）。 */
 export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
-  { id: "presence", label: "形象", group: "我与它" },
-  { id: "persona", label: "人格与关系", group: "我与它" },
-  { id: "memory", label: "记忆", group: "我与它" },
-  { id: "model", label: "模型", group: "智能" },
-  { id: "agent", label: "能力", group: "智能" },
-  { id: "access", label: "权限与工具", group: "系统" },
-  { id: "ops", label: "运维", group: "系统" },
+  {
+    id: "presence",
+    label: "形象",
+    group: "我与它",
+    blurb: "称呼、皮肤与主题，决定它在桌面上的样子。",
+  },
+  {
+    id: "persona",
+    label: "人格与关系",
+    group: "我与它",
+    blurb: "人格轮廓、关系成长与能力边界。",
+  },
+  {
+    id: "memory",
+    label: "记忆",
+    group: "我与它",
+    blurb: "只读查看它记住的事；可整理，不可偷偷改写。",
+  },
+  {
+    id: "model",
+    label: "模型",
+    group: "智能",
+    blurb: "本地与云端模型、路由与下载状态。",
+  },
+  {
+    id: "agent",
+    label: "能力",
+    group: "智能",
+    blurb: "MCP、Skill 与可扩展能力包。",
+  },
+  {
+    id: "access",
+    label: "权限与工具",
+    group: "系统",
+    blurb: "授权策略、日历、邮件、文件与感知范围。",
+  },
+  {
+    id: "ops",
+    label: "运维",
+    group: "系统",
+    blurb: "循环、诊断、日志与调用记录。",
+  },
 ];
 
 const BY_ID = new Map(SETTINGS_SECTIONS.map((s) => [s.id, s] as const));
