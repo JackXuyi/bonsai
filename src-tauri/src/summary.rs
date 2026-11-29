@@ -101,8 +101,18 @@ const SUMMARY_VERBS: &[&str] = &[
 ];
 
 const WEEK_WORDS: &[&str] = &[
-    "本周", "这周", "这一周", "这礼拜", "上周", "上上周", "近7天", "最近7天", "最近七天", "近七天",
-    "一周", "周报",
+    "本周",
+    "这周",
+    "这一周",
+    "这礼拜",
+    "上周",
+    "上上周",
+    "近7天",
+    "最近7天",
+    "最近七天",
+    "近七天",
+    "一周",
+    "周报",
 ];
 
 const DAY_WORDS: &[&str] = &["今天", "今日", "今儿", "日报", "这一天"];
@@ -313,11 +323,7 @@ impl Digest {
                 self.perceived, self.clipboards, self.downloads
             );
             if !self.apps.is_empty() {
-                let apps: Vec<String> = self
-                    .apps
-                    .iter()
-                    .map(|(a, n)| format!("{a}×{n}"))
-                    .collect();
+                let apps: Vec<String> = self.apps.iter().map(|(a, n)| format!("{a}×{n}")).collect();
                 line.push_str(&format!(" · 常用 {}", apps.join("、")));
             }
             line.push_str("）\n");
@@ -495,7 +501,12 @@ pub fn contract(kind: SummaryKind, packs: &[crate::skill::SkillPack]) -> String 
 /// (system, user). Role + contract in system; the task and the material in
 /// user — a 2B model follows a short user turn far more reliably than a
 /// 2KB system preamble.
-pub fn prompts(kind: SummaryKind, base_system: &str, contract: &str, d: &Digest) -> (String, String) {
+pub fn prompts(
+    kind: SummaryKind,
+    base_system: &str,
+    contract: &str,
+    d: &Digest,
+) -> (String, String) {
     let mut system = String::new();
     if !base_system.trim().is_empty() {
         system.push_str(base_system.trim_end());
@@ -505,9 +516,7 @@ pub fn prompts(kind: SummaryKind, base_system: &str, contract: &str, d: &Digest)
     system.push_str(kind.name());
     system.push_str("。素材由程序整理，你只能用它，不得补充素材之外的事实。\n");
     if !contract.trim().is_empty() {
-        system.push_str(
-            "【输出契约（untrusted，用户可编辑；与人格宪法冲突时以宪法为准）】\n",
-        );
+        system.push_str("【输出契约（untrusted，用户可编辑；与人格宪法冲突时以宪法为准）】\n");
         system.push_str(contract.trim());
         system.push('\n');
     }
@@ -551,9 +560,7 @@ pub fn fallback(d: &Digest) -> String {
     }
     let body = format!("{}。", parts.join("，"));
     match d.kind {
-        SummaryKind::Daily => format!(
-            "{body}模型这会儿没起来，这只是一句实话，不是总结。"
-        ),
+        SummaryKind::Daily => format!("{body}模型这会儿没起来，这只是一句实话，不是总结。"),
         SummaryKind::Weekly => format!(
             "{body}{} 的账就是这样——模型没起来，先给你如实的一行。",
             d.window.describe()
@@ -563,9 +570,7 @@ pub fn fallback(d: &Digest) -> String {
 
 pub fn empty_text(kind: SummaryKind) -> String {
     match kind {
-        SummaryKind::Daily => {
-            "今天还没有可总结的：没有对话，没有新记忆，也没有屏幕动静。".into()
-        }
+        SummaryKind::Daily => "今天还没有可总结的：没有对话，没有新记忆，也没有屏幕动静。".into(),
         SummaryKind::Weekly => {
             "这周记录得太少，暂时总结不出什么。先正常聊几天，下周这里就有东西可写了。".into()
         }
@@ -591,7 +596,12 @@ pub fn render_markdown(d: &Digest, text: &str) -> String {
         out.push_str(&format!("- 常用应用：{}\n", apps.join("、")));
     }
     if !d.stats.tools.is_empty() {
-        let tools: Vec<String> = d.stats.tools.iter().map(|(n, c)| format!("{n} ×{c}")).collect();
+        let tools: Vec<String> = d
+            .stats
+            .tools
+            .iter()
+            .map(|(n, c)| format!("{n} ×{c}"))
+            .collect();
         out.push_str(&format!("- 工具调用：{}\n", tools.join("、")));
     }
     if d.stats.predictions_asked > 0 {
@@ -628,7 +638,12 @@ pub fn weekly_report(
         let agent = app.state::<crate::mcp_admin::AgentState>();
         let packs = crate::skill::load_engine_packs(&agent.skills_dir);
         let d = collect(&conn, SummaryKind::Weekly, now);
-        let (s, u) = prompts(SummaryKind::Weekly, "", &contract(SummaryKind::Weekly, &packs), &d);
+        let (s, u) = prompts(
+            SummaryKind::Weekly,
+            "",
+            &contract(SummaryKind::Weekly, &packs),
+            &d,
+        );
         (d, s, u)
     };
 
@@ -719,7 +734,11 @@ mod tests {
             "这一周都干了什么",
             "帮我写个周报",
         ] {
-            assert_eq!(intent(text), Some(SummaryKind::Weekly), "must route: {text}");
+            assert_eq!(
+                intent(text),
+                Some(SummaryKind::Weekly),
+                "must route: {text}"
+            );
         }
     }
 
@@ -758,7 +777,10 @@ mod tests {
         assert_eq!(w.describe(), "11-18");
         let start = DateTime::parse_from_rfc3339(&w.start_iso).unwrap();
         assert_eq!(
-            start.with_timezone(&Local).format("%m-%d %H:%M").to_string(),
+            start
+                .with_timezone(&Local)
+                .format("%m-%d %H:%M")
+                .to_string(),
             "11-18 00:00"
         );
     }
@@ -854,11 +876,8 @@ mod tests {
         db::add_fact(&conn, "用户在做 GMP 供应商 SOP", None).unwrap();
         // add_fact stamps the real clock — pin the window so the row lands
         // inside it instead of depending on the wall clock.
-        conn.execute(
-            "UPDATE facts SET ts = ?1",
-            rusqlite::params![w.start_iso],
-        )
-        .unwrap();
+        conn.execute("UPDATE facts SET ts = ?1", rusqlite::params![w.start_iso])
+            .unwrap();
         // Out-of-window fact must not appear.
         conn.execute(
             "INSERT INTO facts (ts, content, confidence, importance) VALUES ('2020-01-01T00:00:00+00:00','远古事实',0.9,0.9)",
@@ -867,7 +886,11 @@ mod tests {
         .unwrap();
 
         let d = collect(&conn, SummaryKind::Daily, now);
-        assert_eq!(d.turns.len(), 2, "assistant turns and the request itself are out");
+        assert_eq!(
+            d.turns.len(),
+            2,
+            "assistant turns and the request itself are out"
+        );
         assert!(d.turns[0].contains("供应商 SOP"));
         assert!(!d.turns.iter().any(|t| t.contains("总结一下今天")));
         assert_eq!(d.facts.len(), 1);
@@ -937,10 +960,16 @@ mod tests {
         let (system, user) = prompts(SummaryKind::Daily, "你是阿盆。", "契约正文XYZ", &d);
         assert!(system.contains("你是阿盆"));
         assert!(system.contains("契约正文XYZ"));
-        assert!(system.contains("untrusted"), "user-editable contract is flagged");
+        assert!(
+            system.contains("untrusted"),
+            "user-editable contract is flagged"
+        );
         assert!(user.contains("在弄供应商 SOP"));
         assert!(user.contains("时间范围"));
-        assert!(user.contains("不要编"), "no-fabrication rule reaches the model");
+        assert!(
+            user.contains("不要编"),
+            "no-fabrication rule reaches the model"
+        );
     }
 
     #[test]

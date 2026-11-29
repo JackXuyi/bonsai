@@ -90,7 +90,11 @@ pub(crate) fn cloud_tool_loop(
     }
     kit.trace(format!(
         "cloud:tools:{}",
-        tools.iter().map(|t| t.name.as_str()).collect::<Vec<_>>().join(",")
+        tools
+            .iter()
+            .map(|t| t.name.as_str())
+            .collect::<Vec<_>>()
+            .join(",")
     ));
 
     // 任务卡外壳（v12 §8）：**惰性开卡**——产生第 1 次工具调用才建行
@@ -289,7 +293,12 @@ pub(crate) fn cloud_tool_loop(
         let mut out = if force_answer {
             client.chat_with_tools(&msgs, &[], CHAT_TEMPERATURE, crate::llm::CHAT_TIMEOUT_SECS)
         } else {
-            client.chat_with_tools(&msgs, &tools, CHAT_TEMPERATURE, crate::llm::CHAT_TIMEOUT_SECS)
+            client.chat_with_tools(
+                &msgs,
+                &tools,
+                CHAT_TEMPERATURE,
+                crate::llm::CHAT_TIMEOUT_SECS,
+            )
         };
         requests += 1;
         // T3 §5.2 三段式恢复：失败不是整轮放弃——已跑过的工具成果不许丢。
@@ -470,8 +479,8 @@ pub(crate) fn cloud_tool_loop(
                             Some(&e),
                             t_tool.elapsed(),
                         );
-                        let f = crate::failure::Failure::from_tool(&e)
-                            .with_attempts(attempts as u32);
+                        let f =
+                            crate::failure::Failure::from_tool(&e).with_attempts(attempts as u32);
                         if cloud_util::should_retry(&f, access, &call.name) && attempts < 2 {
                             rec.simple("retry", "工具重试", "pending", Some(&e));
                             std::thread::sleep(cloud_util::RETRY_BACKOFF);

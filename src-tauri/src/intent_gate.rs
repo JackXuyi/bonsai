@@ -15,8 +15,16 @@ pub fn plan_intent(user_text: &str, kit: &AgentKit) -> bool {
 
     let t = normalise(user_text);
     const STRONG: &[&str] = &[
-        "规划一下", "帮我规划", "列个步骤", "列出步骤", "列步骤",
-        "分几步", "分步骤", "一步步", "一起做", "按顺序",
+        "规划一下",
+        "帮我规划",
+        "列个步骤",
+        "列出步骤",
+        "列步骤",
+        "分几步",
+        "分步骤",
+        "一步步",
+        "一起做",
+        "按顺序",
     ];
     if Match::Any(STRONG).hits(&t) {
         return true;
@@ -34,9 +42,8 @@ pub fn plan_intent(user_text: &str, kit: &AgentKit) -> bool {
         return false;
     }
     const ACTIONS: &[&str] = &[
-        "查", "找", "读", "写", "搜", "发", "存", "记到", "记录",
-        "整理", "总结", "合并", "生成", "汇总", "对比", "列出",
-        "下载", "打开", "删除", "导出", "导入", "复制", "移动",
+        "查", "找", "读", "写", "搜", "发", "存", "记到", "记录", "整理", "总结", "合并", "生成",
+        "汇总", "对比", "列出", "下载", "打开", "删除", "导出", "导入", "复制", "移动",
     ];
     if (Match::AtLeast {
         lexicon: ACTIONS,
@@ -47,8 +54,21 @@ pub fn plan_intent(user_text: &str, kit: &AgentKit) -> bool {
         return true;
     }
     const DOMAINS: &[&str] = &[
-        "文件", "文档", "网页", "网址", "链接", "日程", "会议", "日历",
-        "邮件", "记忆", "笔记", "备忘录", "剪贴板", "目录", "文件夹",
+        "文件",
+        "文档",
+        "网页",
+        "网址",
+        "链接",
+        "日程",
+        "会议",
+        "日历",
+        "邮件",
+        "记忆",
+        "笔记",
+        "备忘录",
+        "剪贴板",
+        "目录",
+        "文件夹",
     ];
     (Match::AtLeast {
         lexicon: DOMAINS,

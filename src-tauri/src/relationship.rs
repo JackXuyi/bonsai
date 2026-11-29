@@ -19,8 +19,8 @@ use chrono::{DateTime, Duration, NaiveDate, TimeZone, Utc};
 use rusqlite::Connection;
 use serde::Serialize;
 
-use crate::memory::db;
 use crate::memory::clock;
+use crate::memory::db;
 
 /// (min_day, min_cumulative_evidence) per stage. Both must hold — time only
 /// provides the window, never the progress (plan §3.1).
@@ -46,7 +46,12 @@ pub const FIRST_REFUSAL_WINDOW_DAYS: i64 = 7;
 /// (disagreement / relationship_*) are deliberately excluded: counting our
 /// own writes as activity would mean "keeping itself company", and the plant
 /// already taught us this lesson with `face_state`.
-pub const ACTIVITY_KINDS: &[&str] = &["dialogue", "perception", "prediction_asked", "prediction_feedback"];
+pub const ACTIVITY_KINDS: &[&str] = &[
+    "dialogue",
+    "perception",
+    "prediction_asked",
+    "prediction_feedback",
+];
 
 // ---------------------------------------------------------------- derivation
 
@@ -191,10 +196,7 @@ pub fn day_evidence(
     })
 }
 
-fn local_midnight(
-    day: NaiveDate,
-    offset: &chrono::FixedOffset,
-) -> DateTime<Utc> {
+fn local_midnight(day: NaiveDate, offset: &chrono::FixedOffset) -> DateTime<Utc> {
     let naive = day.and_hms_opt(0, 0, 0).expect("midnight is always valid");
     offset
         .from_local_datetime(&naive)
@@ -211,9 +213,8 @@ pub fn backoff_rate_recent(
     days: i64,
 ) -> rusqlite::Result<Option<f64>> {
     let cutoff = now_local.with_timezone(&Utc) - Duration::days(days);
-    let mut stmt = conn.prepare(
-        "SELECT asked_at, feedback FROM predictions WHERE asked_at IS NOT NULL",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT asked_at, feedback FROM predictions WHERE asked_at IS NOT NULL")?;
     let rows = stmt.query_map([], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
     })?;
@@ -292,8 +293,7 @@ pub fn tick(
         let di = crate::morph::day_index(&growth.born_at, now_local);
         let from = today_naive - Duration::days(EVIDENCE_WINDOW_DAYS);
         let cum = db::progress_sum_between(conn, &from.to_string(), &today)?;
-        let backoff = backoff_rate_recent(conn, now_local, BACKOFF_WINDOW_DAYS)?
-            .unwrap_or(0.0);
+        let backoff = backoff_rate_recent(conn, now_local, BACKOFF_WINDOW_DAYS)?.unwrap_or(0.0);
 
         out.day_index = di;
         out.paused = backoff > BACKOFF_PAUSE_RATE;
@@ -348,11 +348,7 @@ pub fn tick(
     };
     if changed {
         out.cold_changed = Some(cold);
-        db::add_event(
-            conn,
-            "relationship_cold",
-            if cold { "on" } else { "off" },
-        )?;
+        db::add_event(conn, "relationship_cold", if cold { "on" } else { "off" })?;
     }
     Ok(out)
 }
@@ -504,7 +500,12 @@ pub fn status_payload(conn: &Connection) -> RelationshipStatus {
     let pending = db::pending_relationship_logs(conn)
         .unwrap_or_default()
         .into_iter()
-        .map(|(id, kind, stage, note)| PendingRelationship { id, kind, stage, note })
+        .map(|(id, kind, stage, note)| PendingRelationship {
+            id,
+            kind,
+            stage,
+            note,
+        })
         .collect();
     RelationshipStatus {
         stage,
@@ -677,7 +678,12 @@ mod tests {
             db::upsert_progress(
                 &conn,
                 &day,
-                &db::DayEvidence { present: 1, hits: 1, score: 2, ..Default::default() },
+                &db::DayEvidence {
+                    present: 1,
+                    hits: 1,
+                    score: 2,
+                    ..Default::default()
+                },
             )
             .unwrap();
         }
@@ -713,7 +719,12 @@ mod tests {
             db::upsert_progress(
                 &conn,
                 &format!("2026-11-{:02}", d),
-                &db::DayEvidence { present: 1, hits: 1, score: 2, ..Default::default() },
+                &db::DayEvidence {
+                    present: 1,
+                    hits: 1,
+                    score: 2,
+                    ..Default::default()
+                },
             )
             .unwrap();
         }
@@ -740,7 +751,12 @@ mod tests {
         db::upsert_progress(
             &conn,
             "2026-11-05",
-            &db::DayEvidence { present: 1, hits: 1, score: 11, ..Default::default() },
+            &db::DayEvidence {
+                present: 1,
+                hits: 1,
+                score: 11,
+                ..Default::default()
+            },
         )
         .unwrap();
         let _c2 = clock::pinned("2026-11-10T02:00:00+00:00");
@@ -753,7 +769,10 @@ mod tests {
         let out = tick(&conn, now).unwrap();
         assert_eq!(out.stage, 0, "11 + today's 2 must not reach 12 today");
         let today = db::progress_on_day(&conn, "2026-11-10").unwrap().unwrap();
-        assert!(today.score > 0, "the day is still recorded — just not counted");
+        assert!(
+            today.score > 0,
+            "the day is still recorded — just not counted"
+        );
     }
 
     /// Release gate ③ (plan §4): cold needs a relationship to cool down,
@@ -780,7 +799,11 @@ mod tests {
         db::add_event(&conn, "relationship_stage", "{\"stage\":1}").unwrap();
         db::add_event(&conn, "disagreement", "我不同意").unwrap();
         let out2 = tick(&conn, local(2026, 11, 20, 10)).unwrap();
-        assert_eq!(out2.cold_changed, Some(true), "derived events are not activity");
+        assert_eq!(
+            out2.cold_changed,
+            Some(true),
+            "derived events are not activity"
+        );
         assert_eq!(out2.stage, 1, "cold never rewinds the stage");
 
         // One real interaction thaws it on the same tick.
@@ -809,7 +832,12 @@ mod tests {
             db::upsert_progress(
                 &conn,
                 &day,
-                &db::DayEvidence { present: 1, hits: 1, score: 2, ..Default::default() },
+                &db::DayEvidence {
+                    present: 1,
+                    hits: 1,
+                    score: 2,
+                    ..Default::default()
+                },
             )
             .unwrap();
         }
@@ -818,7 +846,11 @@ mod tests {
         assert_eq!(out.stage, 2, "day 24 with 38 evidence jumps straight to R2");
         let pending = db::pending_relationship_logs(&conn).unwrap();
         assert_eq!(pending.len(), 1, "one announcement, not two");
-        assert!(pending[0].3.contains("处了一阵子"), "look-back tone: {}", pending[0].3);
+        assert!(
+            pending[0].3.contains("处了一阵子"),
+            "look-back tone: {}",
+            pending[0].3
+        );
     }
 
     #[test]
@@ -867,6 +899,9 @@ mod tests {
         let r = backoff_rate_recent(&conn, now, 7).unwrap().unwrap();
         assert!((r - 0.5).abs() < 1e-9);
         // Far in the past → outside the window → None again.
-        assert_eq!(backoff_rate_recent(&conn, local(2026, 12, 19, 10), 7).unwrap(), None);
+        assert_eq!(
+            backoff_rate_recent(&conn, local(2026, 12, 19, 10), 7).unwrap(),
+            None
+        );
     }
 }

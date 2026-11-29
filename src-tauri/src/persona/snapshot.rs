@@ -60,11 +60,7 @@ pub fn card_view(p: &super::Persona) -> PersonaCardView {
 
 /// Pure assembly: derive face/growth/relationship from a connection. The
 /// command layer only adds State plumbing and the live face state.
-pub fn payload(
-    p: &super::Persona,
-    conn: &Connection,
-    face_state: &str,
-) -> PersonaSnapshot {
+pub fn payload(p: &super::Persona, conn: &Connection, face_state: &str) -> PersonaSnapshot {
     let mode = crate::relationship::current_mode(conn);
     let stage = crate::memory::db::relationship_state(conn)
         .ok()
@@ -104,11 +100,7 @@ pub fn persona_snapshot(
         .current(base)
         .as_str()
         .to_string();
-    let card = persona
-        .inner()
-        .lock()
-        .map_err(|e| e.to_string())?
-        .clone();
+    let card = persona.inner().lock().map_err(|e| e.to_string())?.clone();
     Ok(payload(&card, &conn, &face_state))
 }
 
@@ -157,8 +149,7 @@ mod tests {
         ));
 
         // cold：≥1 阶 + 7 天无活动 → rusty
-        crate::memory::db::set_relationship_cold(&conn, Some("2026-11-12T00:00:00Z"))
-            .unwrap();
+        crate::memory::db::set_relationship_cold(&conn, Some("2026-11-12T00:00:00Z")).unwrap();
         let s = payload(&p, &conn, "sleepy");
         assert!(matches!(
             s.relationship_mode,

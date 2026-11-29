@@ -59,7 +59,10 @@ const MIN_IDLE_MINUTES: u32 = 5;
 pub const DEFAULT_DAILY_LIMIT: u32 = 1;
 
 fn local_date_key() -> String {
-    clock::now_local().date_naive().format("%Y-%m-%d").to_string()
+    clock::now_local()
+        .date_naive()
+        .format("%Y-%m-%d")
+        .to_string()
 }
 
 /// 忙碌 / 空闲 / 价值闸（不碰配额）。
@@ -148,9 +151,7 @@ pub fn evaluate_live(
 ) -> Decision {
     let day = clock::now_local().date_naive();
     let signals_today = crate::report::local_day_window(day)
-        .and_then(|(start, end)| {
-            crate::memory::db::events_in_window(conn, &start, &end).ok()
-        })
+        .and_then(|(start, end)| crate::memory::db::events_in_window(conn, &start, &end).ok())
         .map(|events| events.iter().filter(|e| e.kind == "perception").count())
         .unwrap_or(0);
     let input = crate::perception::decision_input(
@@ -268,7 +269,13 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(day, clock::now_local().date_naive().format("%Y-%m-%d").to_string());
+        assert_eq!(
+            day,
+            clock::now_local()
+                .date_naive()
+                .format("%Y-%m-%d")
+                .to_string()
+        );
     }
 
     /// D02：提交后「重启」（新连接读同库文件语义：同表）不可再 Speak。

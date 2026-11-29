@@ -170,7 +170,13 @@ impl ApprovalGate for AutoAllowGate {
 /// same prefix (a `while find` loop would spin forever on `sk-`).
 pub fn mask_secrets(s: &str) -> String {
     let mut out = s.to_string();
-    for prefix in ["Bearer ", "bearer ", "Authorization: ", "authorization: ", "sk-"] {
+    for prefix in [
+        "Bearer ",
+        "bearer ",
+        "Authorization: ",
+        "authorization: ",
+        "sk-",
+    ] {
         let mut pos = 0usize;
         while let Some(idx) = out[pos..].find(prefix) {
             let start = pos + idx + prefix.len();
@@ -220,7 +226,11 @@ fn format_args_body(tool: &str, args: &serde_json::Value) -> String {
             let path = str_field(obj, "path");
             let content = str_field(obj, "content");
             let preview = clip_chars(&content, 160);
-            let more = if content.chars().count() > 160 { "…" } else { "" };
+            let more = if content.chars().count() > 160 {
+                "…"
+            } else {
+                ""
+            };
             format!("路径：{path}\n内容预览：{preview}{more}")
         }
         "fs_delete" => format!("删除：{}", str_field(obj, "path")),
@@ -376,7 +386,10 @@ pub struct ToolDecisionReply {
 pub enum ToolDecision {
     /// {"none": true} or garbage → answer as-is.
     None,
-    Call { name: String, args: serde_json::Value },
+    Call {
+        name: String,
+        args: serde_json::Value,
+    },
 }
 
 pub fn parse_tool_decision(reply: &str) -> Result<ToolDecision, ()> {
@@ -386,9 +399,10 @@ pub fn parse_tool_decision(reply: &str) -> Result<ToolDecision, ()> {
         return Ok(ToolDecision::None);
     }
     match (parsed.tool, parsed.args) {
-        (Some(name), Some(args)) if !name.trim().is_empty() => {
-            Ok(ToolDecision::Call { name: name.trim().to_string(), args })
-        }
+        (Some(name), Some(args)) if !name.trim().is_empty() => Ok(ToolDecision::Call {
+            name: name.trim().to_string(),
+            args,
+        }),
         _ => Err(()),
     }
 }
@@ -486,7 +500,9 @@ mod tests {
 
     #[test]
     fn name_catalog_lists_up_to_100() {
-        let d: Vec<_> = (0..120).map(|i| desc(&format!("t{i:03}"), ToolKind::Mcp)).collect();
+        let d: Vec<_> = (0..120)
+            .map(|i| desc(&format!("t{i:03}"), ToolKind::Mcp))
+            .collect();
         let cat = name_catalog(&d);
         assert!(cat.starts_with("t000 · t001"));
         assert!(cat.ends_with("t099"));
@@ -495,7 +511,10 @@ mod tests {
 
     #[test]
     fn mask_secrets_covers_bearer_and_sk() {
-        assert_eq!(mask_secrets("Authorization: Bearer abcdef1234 done"), "Authorization: Bearer ••••1234 done");
+        assert_eq!(
+            mask_secrets("Authorization: Bearer abcdef1234 done"),
+            "Authorization: Bearer ••••1234 done"
+        );
         assert_eq!(mask_secrets("key is sk-abcdef123456"), "key is sk-••••3456");
         let logged = mask_secrets("args {\"auth\": \"Bearer zzzzsecret9\"}");
         assert!(!logged.contains("zzzzsecret9"));
@@ -517,7 +536,8 @@ mod tests {
 
     #[test]
     fn parse_tool_decision_covers_none_call_and_garbage() {
-        let d = parse_tool_decision("{\"tool\": \"weather\", \"args\": {\"city\": \"杭州\"}}").unwrap();
+        let d =
+            parse_tool_decision("{\"tool\": \"weather\", \"args\": {\"city\": \"杭州\"}}").unwrap();
         match d {
             ToolDecision::Call { name, args } => {
                 assert_eq!(name, "weather");
@@ -525,7 +545,10 @@ mod tests {
             }
             _ => panic!("expected call"),
         }
-        assert!(matches!(parse_tool_decision("{\"none\": true}").unwrap(), ToolDecision::None));
+        assert!(matches!(
+            parse_tool_decision("{\"none\": true}").unwrap(),
+            ToolDecision::None
+        ));
         // Prose answer after seeing skill detail → None-ish garbage → Err
         assert!(parse_tool_decision("根据技能包内容，答案是……").is_err());
     }

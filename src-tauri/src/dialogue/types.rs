@@ -135,9 +135,18 @@ mod tests {
 
     #[test]
     fn distinct_kinds_get_distinct_hints() {
-        let a = resolve_model_reply(String::new(), Some(Failure::new(FailureKind::RateLimit, "429")));
-        let b = resolve_model_reply(String::new(), Some(Failure::new(FailureKind::Timeout, "slow")));
-        let c = resolve_model_reply(String::new(), Some(Failure::new(FailureKind::Server, "502")));
+        let a = resolve_model_reply(
+            String::new(),
+            Some(Failure::new(FailureKind::RateLimit, "429")),
+        );
+        let b = resolve_model_reply(
+            String::new(),
+            Some(Failure::new(FailureKind::Timeout, "slow")),
+        );
+        let c = resolve_model_reply(
+            String::new(),
+            Some(Failure::new(FailureKind::Server, "502")),
+        );
         assert_ne!(a.0, b.0);
         assert_ne!(b.0, c.0);
         assert_ne!(a.0, c.0);
@@ -151,4 +160,3 @@ pub struct ProactiveReply {
     pub text: String,
     pub turn_id: i64,
 }
-

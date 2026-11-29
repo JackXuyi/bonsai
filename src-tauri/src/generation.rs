@@ -104,8 +104,10 @@ mod tests {
     fn flags_unconditional_affirmation() {
         assert!(filter("太棒了，就这么干！").unconditional_affirmation);
         assert!(filter("Brilliant idea, let's do it").unconditional_affirmation);
-        assert!(!filter("I disagree with your second point, because the data shows X.")
-            .unconditional_affirmation);
+        assert!(
+            !filter("I disagree with your second point, because the data shows X.")
+                .unconditional_affirmation
+        );
     }
 
     #[test]

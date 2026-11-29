@@ -73,7 +73,12 @@ pub(crate) fn parse_submitted_plan(args: &serde_json::Value) -> Option<db::PlanJ
             effect_class: None,
         });
     }
-    Some(db::PlanJson { version: 1, goal, steps, replans: 0 })
+    Some(db::PlanJson {
+        version: 1,
+        goal,
+        steps,
+        replans: 0,
+    })
 }
 
 /// D1 确认门（plan-planning §5.2）：本版恒放行。

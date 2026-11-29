@@ -94,11 +94,7 @@ mod tests {
         let root = tmp_root("pin-skip");
         write_pack(&root, "ok-pack", "可用");
         // engine id even if on disk must not enter generic section
-        write_pack(
-            &root,
-            "daily-summary",
-            "日总结",
-        );
+        write_pack(&root, "daily-summary", "日总结");
         let pinned = vec![
             "daily-summary".into(),
             "../escape".into(),

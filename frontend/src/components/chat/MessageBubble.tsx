@@ -1,6 +1,6 @@
 "use client";
 
-// 单条消息气泡（旧 addBubble / addAnnouncement / addPrediction 的渲染部分）。
+// 单条消息气泡：按回合包裹，对齐气泡与操作条间距。
 import type { ChatMessage } from "@/lib/stores/chatStore";
 import { PredictionCard } from "./PredictionCard";
 import { ReminderBubble } from "./ReminderBubble";
@@ -20,33 +20,43 @@ export function MessageBubble({
 }) {
   if (message.kind === "typing") {
     return (
-      <div className="bubble bot typing">
-        <i />
-        <i />
-        <i />
+      <div className="msg-turn bot">
+        <div className="bubble bot typing" aria-label="正在输入">
+          <i />
+          <i />
+          <i />
+        </div>
       </div>
     );
   }
 
   if (message.kind === "prediction") {
     return (
-      <div className="bubble bot prediction">
-        <span className="body">{message.prediction?.guess ?? message.text}</span>
-        <br />
-        <PredictionCard id={message.prediction!.id} onStick={onStick} />
+      <div className="msg-turn bot">
+        <div className="bubble bot prediction">
+          <span className="body">{message.prediction?.guess ?? message.text}</span>
+          <br />
+          <PredictionCard id={message.prediction!.id} onStick={onStick} />
+        </div>
       </div>
     );
   }
 
   if (message.kind === "reminder") {
-    return <ReminderBubble message={message} onStick={onStick} />;
+    return (
+      <div className="msg-turn bot">
+        <ReminderBubble message={message} onStick={onStick} />
+      </div>
+    );
   }
 
   if (message.kind === "plan" && message.planTaskId) {
-    return <PlanInlineBubble planTaskId={message.planTaskId} />;
+    return (
+      <div className="msg-turn bot">
+        <PlanInlineBubble planTaskId={message.planTaskId} />
+      </div>
+    );
   }
-
-  // 工具原文不进气泡；计划进度见 kind=plan。明细仍走「查看详情」/trace。
 
   const isUser = message.kind === "user";
   const variant =
@@ -57,10 +67,8 @@ export function MessageBubble({
         : "";
 
   return (
-    <>
+    <div className={`msg-turn ${isUser ? "user" : "bot"}`}>
       <div className={`bubble ${isUser ? "user" : "bot"}${variant ? " " + variant : ""}`}>
-        {/* bot 侧按 markdown 渲染（模型输出带粗体/列表等标记）；
-            用户消息保持原样显示自己打的字。 */}
         {isUser ? <span className="body">{message.text}</span> : <MarkdownText text={message.text} />}
         {isUser && message.pinnedSkills && message.pinnedSkills.length > 0 ? (
           <span className="bubble-pins" aria-label="本轮技能">
@@ -95,8 +103,7 @@ export function MessageBubble({
           ) : null}
         </div>
       ) : null}
-      {/* 操作条（spec-s8）：时间 / 复制 / 查看详情；流式中不渲染 */}
       {!message.streaming && <MessageActions message={message} />}
-    </>
+    </div>
   );
 }

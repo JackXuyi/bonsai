@@ -84,7 +84,10 @@ fn session_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
 
 /// 会话列表：未归档在前，`updated_at` 倒序（同秒再用 rowid 兜底）。
 /// `include_archived` 为 false 时只返回未归档（抽屉默认视图）。
-pub fn session_list(conn: &Connection, include_archived: bool) -> rusqlite::Result<Vec<SessionRow>> {
+pub fn session_list(
+    conn: &Connection,
+    include_archived: bool,
+) -> rusqlite::Result<Vec<SessionRow>> {
     let mut stmt = conn.prepare(&format!(
         "SELECT {SESSION_COLUMNS} FROM sessions
           WHERE (?1 = 1 OR archived = 0)
@@ -203,4 +206,3 @@ pub fn session_digest_candidates(
     let rows = stmt.query_map(params![since, limit as i64], session_from_row)?;
     rows.collect()
 }
-

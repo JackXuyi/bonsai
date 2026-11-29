@@ -32,13 +32,15 @@ pub struct DayDigest {
 pub fn collect(conn: &Connection, day: NaiveDate) -> DayDigest {
     let (start, end) = match local_day_window(day) {
         Some(w) => w,
-        None => return DayDigest {
-            clipboards: Vec::new(),
-            downloads: Vec::new(),
-            apps: Vec::new(),
-            facts: Vec::new(),
-            total_events: 0,
-        },
+        None => {
+            return DayDigest {
+                clipboards: Vec::new(),
+                downloads: Vec::new(),
+                apps: Vec::new(),
+                facts: Vec::new(),
+                total_events: 0,
+            }
+        }
     };
     let events = db::events_in_window(conn, &start, &end).unwrap_or_default();
     let mut digest = DayDigest {
@@ -62,7 +64,9 @@ pub fn collect(conn: &Connection, day: NaiveDate) -> DayDigest {
             }
         }
     }
-    digest.apps.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    digest
+        .apps
+        .sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let facts = db::facts_in_window(conn, &start, &end).unwrap_or_default();
     digest.facts = facts.iter().map(|f| f.content.clone()).collect();
     digest
@@ -210,7 +214,11 @@ pub fn llm_summary(
             digest.push_str("- 明天: 没有安排\n");
         } else {
             let titles: Vec<&str> = t.items.iter().take(5).map(|i| i.title.as_str()).collect();
-            digest.push_str(&format!("- 明天: {} 个安排（{}）\n", t.items.len(), titles.join("、")));
+            digest.push_str(&format!(
+                "- 明天: {} 个安排（{}）\n",
+                t.items.len(),
+                titles.join("、")
+            ));
         }
     }
     if digest.is_empty() {
@@ -221,11 +229,7 @@ pub fn llm_summary(
         "今天是 {day}。下面是盆栽记录到的用户活动：\n{digest}\n请用一两句轻松、朴素的中文总结这一天。不要用列表、不要用标题、不要复述细节，像朋友随口聊一句。内容确实很少时，就如实说今天没什么动静。",
     );
     client
-        .chat(
-            &[Msg::user(prompt)],
-            0.4,
-            crate::llm::EXTRACT_TIMEOUT_SECS,
-        )
+        .chat(&[Msg::user(prompt)], 0.4, crate::llm::EXTRACT_TIMEOUT_SECS)
         .ok()
         .map(|s| s.trim().to_string())
 }
@@ -359,8 +363,18 @@ mod tests {
         let day = NaiveDate::from_ymd_opt(2026, 11, 18).unwrap();
         let (start, end) = local_day_window(day).unwrap();
         seed_utc(&conn, &start, "perception", "clipboard: in window");
-        seed_utc(&conn, &end, "perception", "clipboard: exactly end (excluded)");
-        seed_utc(&conn, "2026-11-10T00:00:00+00:00", "perception", "clipboard: last week");
+        seed_utc(
+            &conn,
+            &end,
+            "perception",
+            "clipboard: exactly end (excluded)",
+        );
+        seed_utc(
+            &conn,
+            "2026-11-10T00:00:00+00:00",
+            "perception",
+            "clipboard: last week",
+        );
 
         let events = db::events_in_window(&conn, &start, &end).unwrap();
         assert_eq!(events.len(), 1);
@@ -383,7 +397,7 @@ mod tests {
         assert!(md.contains("- Code ×12"));
         assert!(md.contains("- 用户喜欢雨天"));
         assert!(md.contains("剪贴板出现了 1 条内容")); // fallback summary used
-        // Sections not present when empty.
+                                                       // Sections not present when empty.
         let empty = DayDigest {
             clipboards: Vec::new(),
             downloads: Vec::new(),
@@ -456,7 +470,10 @@ mod tests {
             day,
             &d,
             None,
-            Some(&TomorrowAgenda { items: vec![item], note: None }),
+            Some(&TomorrowAgenda {
+                items: vec![item],
+                note: None,
+            }),
         );
         assert!(md2.contains("产品评审"));
         assert!(!md2.contains("日历未授权"));
@@ -469,17 +486,30 @@ mod tests {
         let (start, _end) = local_day_window(day).unwrap();
         // Seed with a ts derived from the real window so it lands in-range
         // regardless of timezone.
-        let mid = chrono::DateTime::parse_from_rfc3339(&start)
-            .unwrap()
-            + chrono::Duration::hours(1);
-        seed_utc(&conn, &mid.to_rfc3339(), "perception", "clipboard: hello world");
-        seed_utc(&conn, &mid.to_rfc3339(), "perception", "download: report.pdf (2048 bytes)");
+        let mid =
+            chrono::DateTime::parse_from_rfc3339(&start).unwrap() + chrono::Duration::hours(1);
+        seed_utc(
+            &conn,
+            &mid.to_rfc3339(),
+            "perception",
+            "clipboard: hello world",
+        );
+        seed_utc(
+            &conn,
+            &mid.to_rfc3339(),
+            "perception",
+            "download: report.pdf (2048 bytes)",
+        );
         seed_utc(&conn, &mid.to_rfc3339(), "perception", "app: Code");
 
         let md = build(&conn, None, day);
         assert!(md.contains("- hello world"));
         assert!(md.contains("- report.pdf (2048 bytes)"));
         assert!(md.contains("- Code ×1"));
-        assert!(md.contains("盆栽新记住了 0 件事") || md.contains("没什么动静") || md.contains("剪贴板出现了 1 条内容"));
+        assert!(
+            md.contains("盆栽新记住了 0 件事")
+                || md.contains("没什么动静")
+                || md.contains("剪贴板出现了 1 条内容")
+        );
     }
 }

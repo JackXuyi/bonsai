@@ -29,7 +29,9 @@
 use chrono::{DateTime, Local, NaiveDate, Utc};
 use rusqlite::Connection;
 
-use crate::agent_tools::{ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider};
+use crate::agent_tools::{
+    ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
+};
 use crate::memory::clock;
 
 /// Model-side summary budget (chars). Perception digests are aggregates —
@@ -56,26 +58,73 @@ const WINDOW_LIMIT: usize = 20;
 /// model round) — the list leans inclusive, mirroring might_recall's
 /// 宁滥勿缺 tradeoff; misses are the costly side.
 const PERCEIVE_MARKERS: &[&str] = &[
-    "在用什么", "用了什么", "用的什么", "什么应用", "什么软件", "哪个应用", "用了哪些",
-    "开着什么", "打开过", "切过", "剪贴板", "复制过", "粘贴过", "拷贝过",
-    "下载过", "下载了", "看过什么", "浏览过", "在忙什么",
+    "在用什么",
+    "用了什么",
+    "用的什么",
+    "什么应用",
+    "什么软件",
+    "哪个应用",
+    "用了哪些",
+    "开着什么",
+    "打开过",
+    "切过",
+    "剪贴板",
+    "复制过",
+    "粘贴过",
+    "拷贝过",
+    "下载过",
+    "下载了",
+    "看过什么",
+    "浏览过",
+    "在忙什么",
 ];
 
 /// Verbs that only mean perception when COMBINED with a date phrase
 /// ("18号" alone must NOT mount this tool — that's memory_search's turn).
 const PERCEIVE_VERBS: &[&str] = &[
-    "在用", "用了", "用的", "开着", "打开", "剪贴板", "复制", "下载", "浏览", "看过",
+    "在用",
+    "用了",
+    "用的",
+    "开着",
+    "打开",
+    "剪贴板",
+    "复制",
+    "下载",
+    "浏览",
+    "看过",
 ];
 
 /// Domain scaffolding stripped before keyword extraction (perception flavor
 /// of memory_search's SCAFFOLDING — consumed via the shared keywords_with).
 const PERCEPTION_SCAFFOLDING: &[&str] = &[
-    "在用什么", "用了什么", "用的什么", "什么应用", "什么软件", "哪个应用", "应用",
-    "软件", "用了哪些", "开着什么", "打开过", "剪贴板", "复制过", "粘贴过", "拷贝过",
-    "下载过", "下载了", "看过什么", "浏览过", "在忙什么", "电脑",
+    "在用什么",
+    "用了什么",
+    "用的什么",
+    "什么应用",
+    "什么软件",
+    "哪个应用",
+    "应用",
+    "软件",
+    "用了哪些",
+    "开着什么",
+    "打开过",
+    "剪贴板",
+    "复制过",
+    "粘贴过",
+    "拷贝过",
+    "下载过",
+    "下载了",
+    "看过什么",
+    "浏览过",
+    "在忙什么",
+    "电脑",
     // normalise 去空格会把「在用 Cursor」黏成「在用cursor」——动词本身
     // 也要剥，否则关键词腿匹配不到任何行（整个 digest 变空）。
-    "在用", "用了", "用的", "开着", "用过",
+    "在用",
+    "用了",
+    "用的",
+    "开着",
+    "用过",
 ];
 
 /// Should the kit offer `perception_search` for this user text?
@@ -110,14 +159,24 @@ fn resolve_window(
     }
     if let Some((s, e, phrase)) = crate::memory_search::parse_window(query, today) {
         let (iso_s, iso_e) = crate::memory_search::iso_pair(s, e);
-        return (iso_s, iso_e, crate::memory_search::window_label(s, e), Some(phrase));
+        return (
+            iso_s,
+            iso_e,
+            crate::memory_search::window_label(s, e),
+            Some(phrase),
+        );
     }
     // No date phrase → the trailing 24 hours. Deliberate deviation from
     // memory_search's trailing week: perception events are dense (hundreds
     // per day), a weekly aggregate is mush; "我昨天在用什么" is the common form.
     let start = now - chrono::Duration::hours(24);
     let iso = |t: DateTime<Local>| t.with_timezone(&Utc).to_rfc3339();
-    (iso(start), iso(now), "最近 24 小时".into(), Some("最近 24 小时".into()))
+    (
+        iso(start),
+        iso(now),
+        "最近 24 小时".into(),
+        Some("最近 24 小时".into()),
+    )
 }
 
 // ---------------------------------------------------------------- aggregation
@@ -172,7 +231,11 @@ fn agg_rows(
     newest_first: bool,
     limit: usize,
 ) -> Vec<(String, i64, String, String)> {
-    let order = if newest_first { "MAX(ts) DESC" } else { "n DESC" };
+    let order = if newest_first {
+        "MAX(ts) DESC"
+    } else {
+        "n DESC"
+    };
     let sql = format!(
         "SELECT content, COUNT(*) AS n, MIN(ts), MAX(ts) FROM events
          WHERE kind = 'perception' AND content LIKE '{prefix}%' AND ts >= ?1 AND ts < ?2
@@ -401,7 +464,11 @@ fn perception_enabled(conn: &Connection) -> bool {
         .and_then(|mut stmt| {
             stmt.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(2)?)))
                 .ok()
-                .map(|rows| rows.flatten().find(|(name, _)| name == "main").map(|(_, f)| f))
+                .map(|rows| {
+                    rows.flatten()
+                        .find(|(name, _)| name == "main")
+                        .map(|(_, f)| f)
+                })
         })
         .flatten();
     match main_file {
@@ -412,8 +479,7 @@ fn perception_enabled(conn: &Connection) -> bool {
                 return false;
             };
             let cfg = crate::perception::load_config(&parent.join("perception.json"));
-            cfg.enabled
-                && (cfg.active_app || cfg.clipboard || cfg.downloads || cfg.window_title)
+            cfg.enabled && (cfg.active_app || cfg.clipboard || cfg.downloads || cfg.window_title)
         }
     }
 }
@@ -451,7 +517,11 @@ impl ToolProvider for PerceptionSearchProvider {
     }
 
     fn execute_with_conn(&self, conn: &Connection, call: &ToolCall) -> Result<ToolOutput, String> {
-        let query = call.args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+        let query = call
+            .args
+            .get("query")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
         let parse_d = |k: &str| {
             call.args
                 .get(k)
@@ -464,7 +534,9 @@ impl ToolProvider for PerceptionSearchProvider {
         if !perception_enabled(conn) {
             // Honest refusal, not a fake empty answer (calendar-line precedent).
             return Ok(ToolOutput {
-                summary: format!("【{label}】感知采集没开，工具页里打开我才能看到你的电脑使用情况。"),
+                summary: format!(
+                    "【{label}】感知采集没开，工具页里打开我才能看到你的电脑使用情况。"
+                ),
                 full: serde_json::json!({ "window": label, "perception_enabled": false })
                     .to_string(),
             });
@@ -474,7 +546,10 @@ impl ToolProvider for PerceptionSearchProvider {
             .map(|p| crate::memory_search::keywords_with(query, &p, PERCEPTION_SCAFFOLDING))
             .unwrap_or_default();
         let digest = collect(conn, &label, &iso_s, &iso_e, &kws);
-        Ok(ToolOutput { summary: digest.summary(), full: digest.full() })
+        Ok(ToolOutput {
+            summary: digest.summary(),
+            full: digest.full(),
+        })
     }
 }
 
@@ -534,8 +609,11 @@ mod tests {
     fn execute_without_conn_is_unsupported_like_memory_search() {
         let p = PerceptionSearchProvider;
         assert_eq!(
-            p.execute(&ToolCall { name: "perception_search".into(), args: serde_json::json!({}) })
-                .unwrap_err(),
+            p.execute(&ToolCall {
+                name: "perception_search".into(),
+                args: serde_json::json!({})
+            })
+            .unwrap_err(),
             "unsupported"
         );
     }
@@ -554,25 +632,40 @@ mod tests {
             "2026-11-23T03:05:00+00:00",
             "clipboard: https://example.com/very/long/link/that/exceeds/the/preview/budget",
         );
-        insert_perception(&conn, "2026-11-23T02:00:00+00:00", "download: design-v2.pdf (2400000 bytes)");
+        insert_perception(
+            &conn,
+            "2026-11-23T02:00:00+00:00",
+            "download: design-v2.pdf (2400000 bytes)",
+        );
         // 窗口外的事件不许进来。
         insert_perception(&conn, "2026-11-20T02:00:00+00:00", "app: 旧应用");
 
         let p = PerceptionSearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({ "query": "今天在用什么应用" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({ "query": "今天在用什么应用" }),
+                },
+            )
             .unwrap();
 
         assert!(out.summary.contains("【11月23日"), "label: {}", out.summary);
-        assert!(out.summary.contains("Cursor ×3"), "count desc: {}", out.summary);
+        assert!(
+            out.summary.contains("Cursor ×3"),
+            "count desc: {}",
+            out.summary
+        );
         assert!(out.summary.contains("微信 ×2"), "{}", out.summary);
         assert!(out.summary.contains("剪贴板 1 条"), "{}", out.summary);
         assert!(out.summary.contains("下载 1 个"), "{}", out.summary);
         assert!(out.summary.contains("design-v2.pdf"), "{}", out.summary);
-        assert!(!out.summary.contains("旧应用"), "out-of-window row: {}", out.summary);
+        assert!(
+            !out.summary.contains("旧应用"),
+            "out-of-window row: {}",
+            out.summary
+        );
 
         // 隐私硬约束：模型侧剪贴板只有 ≤24 字符预览。
         let pv_line = out
@@ -580,9 +673,15 @@ mod tests {
             .lines()
             .find(|l| l.starts_with("剪贴板："))
             .unwrap();
-        assert!(pv_line.contains("https://example.com/very"), "preview present: {pv_line}");
+        assert!(
+            pv_line.contains("https://example.com/very"),
+            "preview present: {pv_line}"
+        );
         assert!(pv_line.contains('…'), "ellipsis marks the cut: {pv_line}");
-        assert!(!pv_line.contains("preview/budget"), "full text must NOT reach the model: {pv_line}");
+        assert!(
+            !pv_line.contains("preview/budget"),
+            "full text must NOT reach the model: {pv_line}"
+        );
 
         // full 是 JSON（/trace 结构化渲染），剪贴板全文只在 user 自己的 trace 里。
         let parsed: serde_json::Value = serde_json::from_str(&out.full).expect("full must be JSON");
@@ -617,17 +716,32 @@ mod tests {
         let conn = mem();
         insert_perception(&conn, "2026-11-23T01:00:00+00:00", "app: Cursor");
         insert_perception(&conn, "2026-11-23T01:10:00+00:00", "app: 微信");
-        insert_perception(&conn, "2026-11-23T02:00:00+00:00", "clipboard: cursor 配置备忘");
+        insert_perception(
+            &conn,
+            "2026-11-23T02:00:00+00:00",
+            "clipboard: cursor 配置备忘",
+        );
 
         let p = PerceptionSearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({ "query": "今天在用 Cursor" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({ "query": "今天在用 Cursor" }),
+                },
+            )
             .unwrap();
-        assert!(out.summary.contains("Cursor"), "kw app kept: {}", out.summary);
-        assert!(!out.summary.contains("微信"), "non-matching app dropped: {}", out.summary);
+        assert!(
+            out.summary.contains("Cursor"),
+            "kw app kept: {}",
+            out.summary
+        );
+        assert!(
+            !out.summary.contains("微信"),
+            "non-matching app dropped: {}",
+            out.summary
+        );
     }
 
     #[test]
@@ -637,20 +751,30 @@ mod tests {
         insert_perception(&conn, "2026-11-23T05:00:00+00:00", "app: bonsai");
         let p = PerceptionSearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({}),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({}),
+                },
+            )
             .unwrap();
-        assert!(out.summary.contains("最近 24 小时"), "fallback label: {}", out.summary);
+        assert!(
+            out.summary.contains("最近 24 小时"),
+            "fallback label: {}",
+            out.summary
+        );
         assert!(out.summary.contains("bonsai"));
 
         // 坏日期对 → 落回 24h 兜底，不报错。
         let out2 = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({ "date_from": "11月23日", "date_to": "not-a-date" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({ "date_from": "11月23日", "date_to": "not-a-date" }),
+                },
+            )
             .unwrap();
         assert!(out2.summary.contains("bonsai"));
     }
@@ -661,20 +785,30 @@ mod tests {
         let conn = mem();
         let p = PerceptionSearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({ "query": "今天在用什么" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({ "query": "今天在用什么" }),
+                },
+            )
             .unwrap();
         assert!(out.summary.contains("没有感知记录"), "{}", out.summary);
 
         let out2 = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({ "date_from": "2026-11-22", "date_to": "2026-11-22" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({ "date_from": "2026-11-22", "date_to": "2026-11-22" }),
+                },
+            )
             .unwrap();
-        assert!(out2.summary.contains("11月22日"), "explicit window label: {}", out2.summary);
+        assert!(
+            out2.summary.contains("11月22日"),
+            "explicit window label: {}",
+            out2.summary
+        );
     }
 
     /// Off-collection is explained, never faked as "no records". Requires a
@@ -694,10 +828,13 @@ mod tests {
 
         let p = PerceptionSearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "perception_search".into(),
-                args: serde_json::json!({ "query": "今天在用什么应用" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "perception_search".into(),
+                    args: serde_json::json!({ "query": "今天在用什么应用" }),
+                },
+            )
             .unwrap();
         assert!(out.summary.contains("感知采集没开"), "{}", out.summary);
         let parsed: serde_json::Value = serde_json::from_str(&out.full).unwrap();

@@ -94,7 +94,10 @@ pub fn run(
     let candidates = if events.is_empty() {
         Vec::new()
     } else {
-        extractor.extract(&SessionDigest { user_utterances: &user_events, active_facts: &facts })
+        extractor.extract(&SessionDigest {
+            user_utterances: &user_events,
+            active_facts: &facts,
+        })
     };
     report.extracted = candidates.len();
     write_phase(conn, &mut report, &candidates)?;
@@ -118,7 +121,10 @@ pub fn run_with_store(
     let candidates = if events.is_empty() {
         Vec::new()
     } else {
-        extractor.extract(&SessionDigest { user_utterances: &user_events, active_facts: &facts })
+        extractor.extract(&SessionDigest {
+            user_utterances: &user_events,
+            active_facts: &facts,
+        })
     };
     report.extracted = candidates.len();
     let mut conn = store.write_guard()?;
@@ -131,7 +137,12 @@ pub fn run_with_store(
 fn read_phase(
     conn: &Connection,
     opts: &Options,
-) -> rusqlite::Result<(Vec<db::EventRow>, Vec<db::EventRow>, usize, Vec<db::ActiveFact>)> {
+) -> rusqlite::Result<(
+    Vec<db::EventRow>,
+    Vec<db::EventRow>,
+    usize,
+    Vec<db::ActiveFact>,
+)> {
     // Window events (unconsumed only — the second idempotency leg).
     let events = db::unconsumed_events(conn, opts.window_start, opts.window_end)?;
 
@@ -226,8 +237,12 @@ fn apply_candidates(
                 let old_id = old.id;
                 report.contradicted += db::invalidate_fact(conn, old_id)?;
                 facts.retain(|f| f.id != old_id);
-                let id =
-                    db::add_fact_confident(conn, &cand.content, cand.source_event_id, cand.confidence)?;
+                let id = db::add_fact_confident(
+                    conn,
+                    &cand.content,
+                    cand.source_event_id,
+                    cand.confidence,
+                )?;
                 facts.push(new_fact(id, cand));
             }
             continue; // correction with no target: 宁漏勿误, skip
@@ -250,7 +265,10 @@ fn apply_candidates(
         // Stage ③: merge. Normalized exact match bumps confidence instead of
         // inserting a duplicate.
         let norm = super::extract::normalize(&cand.content);
-        let fact_id = match facts.iter_mut().find(|f| super::extract::normalize(&f.content) == norm) {
+        let fact_id = match facts
+            .iter_mut()
+            .find(|f| super::extract::normalize(&f.content) == norm)
+        {
             Some(existing) => {
                 // I3：同 independence_group 不重复 bump；跨会话才加置信。
                 let mut bumped = false;
@@ -277,8 +295,12 @@ fn apply_candidates(
                 existing.id
             }
             None => {
-                let id =
-                    db::add_fact_confident(conn, &cand.content, cand.source_event_id, cand.confidence)?;
+                let id = db::add_fact_confident(
+                    conn,
+                    &cand.content,
+                    cand.source_event_id,
+                    cand.confidence,
+                )?;
                 facts.push(new_fact(id, cand));
                 id
             }
@@ -379,7 +401,10 @@ pub fn run_with_local_or_rules(
 ) -> rusqlite::Result<Report> {
     let local = super::extract::LocalExtractor::new();
     if local.client.is_up() {
-        log::info!("consolidate: model leg = LocalExtractor ({})", local.client.label());
+        log::info!(
+            "consolidate: model leg = LocalExtractor ({})",
+            local.client.label()
+        );
         run_with_store(store, &local, opts)
     } else {
         log::info!("consolidate: local LLM unreachable, falling back to RuleExtractor");
@@ -404,7 +429,11 @@ pub fn digest_pass(
         let Ok(conn) = store.write_guard() else {
             return report;
         };
-        match db::get_setting(&conn, SETTING_DIGEST_MODEL).ok().flatten().as_deref() {
+        match db::get_setting(&conn, SETTING_DIGEST_MODEL)
+            .ok()
+            .flatten()
+            .as_deref()
+        {
             Some("local") => {}
             _ => return report, // 默认 off（D4）
         }
@@ -414,7 +443,12 @@ pub fn digest_pass(
     };
 
     for row in candidates {
-        let Some(old) = row.digest.as_deref().map(str::trim).filter(|d| !d.is_empty()) else {
+        let Some(old) = row
+            .digest
+            .as_deref()
+            .map(str::trim)
+            .filter(|d| !d.is_empty())
+        else {
             continue;
         };
         let Some(new) = rewrite_digest(client, old) else {
@@ -422,7 +456,8 @@ pub fn digest_pass(
             continue;
         };
         // 锁只在读候选与写回这两小段里持有，模型推理全程零锁（同巩固管线）。
-        let written = store.write_guard()
+        let written = store
+            .write_guard()
             .ok()
             .and_then(|conn| db::session_set_digest_if(&conn, &row.id, old, &new).ok())
             .unwrap_or(0);
@@ -491,7 +526,11 @@ mod tests {
     }
 
     fn nightly() -> Options<'static> {
-        Options { trigger: "nightly", window_start: START, window_end: END }
+        Options {
+            trigger: "nightly",
+            window_start: START,
+            window_end: END,
+        }
     }
 
     // ------------------------------------------------------ L2 digest（§6.5）
@@ -503,7 +542,10 @@ mod tests {
 
     impl FakeClient {
         fn new(reply: Option<&'static str>) -> Self {
-            FakeClient { reply, calls: std::sync::atomic::AtomicUsize::new(0) }
+            FakeClient {
+                reply,
+                calls: std::sync::atomic::AtomicUsize::new(0),
+            }
         }
         fn calls(&self) -> usize {
             self.calls.load(std::sync::atomic::Ordering::SeqCst)
@@ -541,7 +583,10 @@ mod tests {
         let conn = mem();
         db::session_create(&conn, "s1", "封窗报价").unwrap();
         db::session_set_digest(&conn, "s1", digest, 12).unwrap();
-        (crate::memory::MemoryStore::from_connection(conn), "s1".to_string())
+        (
+            crate::memory::MemoryStore::from_connection(conn),
+            "s1".to_string(),
+        )
     }
 
     fn digest_of(store: &crate::memory::MemoryStore, id: &str) -> Option<String> {
@@ -559,7 +604,10 @@ mod tests {
 
         assert!(!report.enabled, "默认关（D4）");
         assert_eq!(client.calls(), 0, "关着就不该花一次推理");
-        assert_eq!(digest_of(&store, &id).as_deref(), Some("- [11-22] 问报价 → 给了估算"));
+        assert_eq!(
+            digest_of(&store, &id).as_deref(),
+            Some("- [11-22] 问报价 → 给了估算")
+        );
     }
 
     #[test]
@@ -647,7 +695,11 @@ mod tests {
         // Re-running the same window is a no-op (double idempotency).
         let again = run_with_rules(
             &mut conn,
-            &Options { trigger: "catchup", window_start: START, window_end: END },
+            &Options {
+                trigger: "catchup",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         assert_eq!(again.extracted, 0);
@@ -663,7 +715,11 @@ mod tests {
         say(&conn, "我喜欢雨天");
         let r1 = run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         assert_eq!(r1.promoted, 0); // 0.7 < 0.8 — not confident enough yet
@@ -672,14 +728,22 @@ mod tests {
         say_in(&conn, "我喜欢雨天", "s2");
         let r2 = run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         assert_eq!(r2.merged, 1); // 0.7 + 0.1 = 0.8
         assert_eq!(r2.promoted, 1);
 
         let prefs: i64 = conn
-            .query_row("SELECT COUNT(*) FROM preferences WHERE category = 'like'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM preferences WHERE category = 'like'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(prefs, 1); // promote_fact dedup guard held
     }
@@ -691,13 +755,21 @@ mod tests {
         say(&conn, "我喜欢雨天");
         run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         say(&conn, "我喜欢雨天");
         let r2 = run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         assert_eq!(r2.merged, 0, "同会话复读不得 bump");
@@ -717,7 +789,11 @@ mod tests {
 
         let report = run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         assert_eq!(report.extracted, 2);
@@ -727,7 +803,11 @@ mod tests {
         assert_eq!(n, 1);
         // Boundary rows trace back to a fact (traceability invariant).
         let linked: i64 = conn
-            .query_row("SELECT COUNT(*) FROM boundaries WHERE source_fact_id IS NOT NULL", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM boundaries WHERE source_fact_id IS NOT NULL",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(linked, 1);
     }
@@ -737,13 +817,20 @@ mod tests {
         let _guard = clock::pinned("2026-11-18T12:00:00Z");
         let mut conn = mem();
         let old_id = db::add_fact_confident(&conn, "stale guess", None, 0.4).unwrap();
-        conn.execute("UPDATE facts SET ts = '2026-10-01T00:00:00Z' WHERE id = ?1", [old_id])
-            .unwrap();
+        conn.execute(
+            "UPDATE facts SET ts = '2026-10-01T00:00:00Z' WHERE id = ?1",
+            [old_id],
+        )
+        .unwrap();
 
         let report = run_with_rules(&mut conn, &nightly()).unwrap(); // empty window, sweep still runs
         assert_eq!(report.deleted, 1);
         let active: i64 = conn
-            .query_row("SELECT COUNT(*) FROM facts WHERE invalid_at IS NULL", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM facts WHERE invalid_at IS NULL",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(active, 0);
     }
@@ -768,18 +855,36 @@ mod tests {
         say(&conn, "今天体检报告显示一切正常");
         let report = run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
-        assert_eq!(report.blocked, 1, "the health-report event is counted, not extracted");
-        assert_eq!(report.extracted, 1, "only the rainy-day event becomes a candidate");
+        assert_eq!(
+            report.blocked, 1,
+            "the health-report event is counted, not extracted"
+        );
+        assert_eq!(
+            report.extracted, 1,
+            "only the rainy-day event becomes a candidate"
+        );
         let facts: i64 = conn
-            .query_row("SELECT COUNT(*) FROM facts WHERE content LIKE '%体检%'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM facts WHERE content LIKE '%体检%'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(facts, 0, "no-record content must never become a fact");
         // The raw event stays (ground truth + forget path need it).
         let raw: i64 = conn
-            .query_row("SELECT COUNT(*) FROM events WHERE content LIKE '%体检%'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE content LIKE '%体检%'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(raw, 1);
     }
@@ -850,7 +955,11 @@ mod tests {
         say(&conn, "我在用 Ollama");
         run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
 
@@ -887,7 +996,11 @@ mod tests {
         say(&conn, "我叫许一，上周体检报告有问题");
         run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         let profile: i64 = conn
@@ -905,7 +1018,11 @@ mod tests {
         say(&conn, "我叫许一");
         run_with_rules(
             &mut conn,
-            &Options { trigger: "manual", window_start: START, window_end: END },
+            &Options {
+                trigger: "manual",
+                window_start: START,
+                window_end: END,
+            },
         )
         .unwrap();
         let rows = crate::memory::profile::get_all(&conn).unwrap();
@@ -946,10 +1063,13 @@ mod tests {
         // Nothing committed: event still pending, no facts, no audit rows.
         let pending = db::unconsumed_events(&conn, START, END).unwrap();
         assert_eq!(pending.len(), 1);
-        let facts: i64 = conn.query_row("SELECT COUNT(*) FROM facts", [], |r| r.get(0)).unwrap();
+        let facts: i64 = conn
+            .query_row("SELECT COUNT(*) FROM facts", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(facts, 0);
-        let audits: i64 =
-            conn.query_row("SELECT COUNT(*) FROM consolidate_runs", [], |r| r.get(0)).unwrap();
+        let audits: i64 = conn
+            .query_row("SELECT COUNT(*) FROM consolidate_runs", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(audits, 0);
     }
 
@@ -973,10 +1093,14 @@ mod tests {
         static SEQ3: AtomicU32 = AtomicU32::new(0);
         let dir = std::env::temp_dir().join("bonsai-consolidate-test");
         std::fs::create_dir_all(&dir).unwrap();
-        let store = std::sync::Arc::new(super::super::MemoryStore::open(
-            &dir.join(format!("lk-{}-{}.sqlite3", std::process::id(), SEQ3.fetch_add(1, AtomicOrdering::SeqCst))),
-        )
-        .unwrap());
+        let store = std::sync::Arc::new(
+            super::super::MemoryStore::open(&dir.join(format!(
+                "lk-{}-{}.sqlite3",
+                std::process::id(),
+                SEQ3.fetch_add(1, AtomicOrdering::SeqCst)
+            )))
+            .unwrap(),
+        );
 
         // Seed one event so the run has a window to read.
         {
@@ -999,7 +1123,11 @@ mod tests {
             }
         });
         let start = std::time::Instant::now();
-        let opts = Options { trigger: "manual", window_start: START, window_end: END };
+        let opts = Options {
+            trigger: "manual",
+            window_start: START,
+            window_end: END,
+        };
         let report = run_with_store(&store, &SlowExtractor { ms: 800 }, &opts).unwrap();
         assert_eq!(report.events_in_window, 1);
         let turn_end = start.elapsed();

@@ -4,26 +4,26 @@
 //! 严禁投影 `trace_steps.prompt`（防自噬）。SCHEMA 不 bump，状态在 settings KV。
 //! M3：草稿超时淘汰 + 启用后使用计数（见 `run::gc_stale_drafts` / `record_skill_use`）。
 
-mod state;
-mod select;
 mod evidence;
-mod validate;
 mod run;
+mod select;
+mod state;
+mod validate;
 mod views;
 
 #[cfg(test)]
 mod tests;
 
+pub use evidence::{project_evidence, Evidence};
+pub use run::{
+    extract_candidate, extract_now, gc_stale_drafts, record_skill_use, run_if_due, ExtractResult,
+};
+pub use select::{select_candidates, Candidate, TaskSnap};
 pub use state::{
     enqueue_candidate, is_feature_enabled, load_meta, load_state, save_meta, save_state,
     set_feature_enabled, AutoMeta, AutoMetaEntry, AutoState, KEY_ENABLED, KEY_META, KEY_STATE,
 };
-pub use select::{select_candidates, Candidate, TaskSnap};
-pub use evidence::{project_evidence, Evidence};
 pub use validate::{make_auto_id, validate_generated, Generated};
-pub use run::{
-    extract_candidate, extract_now, gc_stale_drafts, record_skill_use, run_if_due, ExtractResult,
-};
 pub use views::{dismiss_candidate, list_pending_views, CandidateView};
 
 /// 显式「固化流程」短语。

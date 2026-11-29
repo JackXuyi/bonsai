@@ -80,19 +80,21 @@ pub fn reentry_decision(
     effect: EffectClass,
     idempotent_success_exists: bool,
 ) -> ReentryDecision {
-    if idempotent_success_exists || is_checkpoint_complete(
-        &PlanStep {
-            seq: 0,
-            intent: String::new(),
-            tool_hint: String::new(),
-            status: step_status.to_string(),
-            attempts: 0,
-            tool_call_id: Some(1),
-            idempotency_key: None,
-            effect_class: None,
-        },
-        audit_outcome,
-    ) {
+    if idempotent_success_exists
+        || is_checkpoint_complete(
+            &PlanStep {
+                seq: 0,
+                intent: String::new(),
+                tool_hint: String::new(),
+                status: step_status.to_string(),
+                attempts: 0,
+                tool_call_id: Some(1),
+                idempotency_key: None,
+                effect_class: None,
+            },
+            audit_outcome,
+        )
+    {
         return ReentryDecision::Skip;
     }
     // 审计 ok 但计划未标 done → 补提交（调用方 heal），此处当 Skip。
@@ -145,10 +147,7 @@ pub fn heal_plan_checkpoints(
 }
 
 /// 最大满足 checkpoint-complete 的 seq；若无则 -1。
-pub fn last_safe_seq(
-    plan: &PlanJson,
-    audit_by_id: &dyn Fn(i64) -> Option<String>,
-) -> i32 {
+pub fn last_safe_seq(plan: &PlanJson, audit_by_id: &dyn Fn(i64) -> Option<String>) -> i32 {
     let mut best = -1;
     for step in &plan.steps {
         let outcome = step.tool_call_id.and_then(|id| audit_by_id(id));
@@ -200,10 +199,7 @@ pub fn audit_outcome_of(conn: &Connection, tool_call_id: i64) -> rusqlite::Resul
 }
 
 /// 同幂等键是否已有成功审计。
-pub fn idempotent_success_exists(
-    conn: &Connection,
-    key: &str,
-) -> rusqlite::Result<bool> {
+pub fn idempotent_success_exists(conn: &Connection, key: &str) -> rusqlite::Result<bool> {
     if key.is_empty() {
         return Ok(false);
     }
@@ -217,7 +213,12 @@ pub fn idempotent_success_exists(
 }
 
 /// 构造幂等键（方案 §5.3）。
-pub fn make_idempotency_key(task_id: &str, seq: i32, tool_name: &str, canonical_params: &str) -> String {
+pub fn make_idempotency_key(
+    task_id: &str,
+    seq: i32,
+    tool_name: &str,
+    canonical_params: &str,
+) -> String {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
     let mut h = DefaultHasher::new();
@@ -238,7 +239,8 @@ pub fn prepare_resume(conn: &Connection, task_id: &str) -> rusqlite::Result<Resu
                 Ok((
                     r.get::<_, String>(0)?,
                     r.get::<_, Option<String>>(1)?,
-                    r.get::<_, Option<String>>(2)?.unwrap_or_else(|| "none".into()),
+                    r.get::<_, Option<String>>(2)?
+                        .unwrap_or_else(|| "none".into()),
                 ))
             },
         )
@@ -541,7 +543,10 @@ mod tests {
         let s = step(0, "done", Some(9));
         assert!(is_checkpoint_complete(&s, Some("ok")));
         assert!(!is_checkpoint_complete(&s, Some("error")));
-        assert!(!is_checkpoint_complete(&step(0, "running", Some(9)), Some("ok")));
+        assert!(!is_checkpoint_complete(
+            &step(0, "running", Some(9)),
+            Some("ok")
+        ));
         assert!(!is_checkpoint_complete(&step(0, "done", None), Some("ok")));
     }
 

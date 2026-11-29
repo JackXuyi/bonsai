@@ -18,7 +18,11 @@ fn mem() -> Connection {
     db::open(&{
         let dir = std::env::temp_dir().join("bonsai-mcp-admin-test");
         std::fs::create_dir_all(&dir).unwrap();
-        dir.join(format!("t-{}-{}.sqlite3", std::process::id(), super::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)))
+        dir.join(format!(
+            "t-{}-{}.sqlite3",
+            std::process::id(),
+            super::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        ))
     })
     .unwrap()
 }
@@ -42,7 +46,10 @@ fn with_conn<T>(s: &crate::memory::MemoryStore, f: impl FnOnce(&Connection) -> T
 }
 
 fn hdrs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
 }
 
 // cross-module helpers (mcp_discover tests share the temp-db pattern)
@@ -77,7 +84,10 @@ fn save_list_masks_secrets() {
     let v = view(&rows[0], &conn);
     assert!(!v.enabled, "new server starts disabled (RK-04)");
     let rendered = serde_json::to_string(&v).unwrap();
-    assert!(!rendered.contains("supersecret99"), "plaintext must not leak");
+    assert!(
+        !rendered.contains("supersecret99"),
+        "plaintext must not leak"
+    );
     assert!(rendered.contains("••••"));
     assert_eq!(v.id, id);
 }
@@ -102,7 +112,17 @@ fn save_validation_rejects_bad_transport_fields() {
 #[test]
 fn remove_deletes_row_and_reports_missing() {
     let conn = mem();
-    let id = insert_server(&conn, "n", "http", None, &[], Some("https://x.com"), &[], &[]).unwrap();
+    let id = insert_server(
+        &conn,
+        "n",
+        "http",
+        None,
+        &[],
+        Some("https://x.com"),
+        &[],
+        &[],
+    )
+    .unwrap();
     delete_server(&conn, &id).unwrap();
     assert!(list_raw(&conn).unwrap().is_empty());
     assert_eq!(delete_server(&conn, &id).unwrap_err(), "server_not_found");
@@ -112,7 +132,18 @@ fn remove_deletes_row_and_reports_missing() {
 fn update_missing_row_errors_loudly() {
     let conn = mem();
     assert_eq!(
-        update_server(&conn, "nope", "n", "http", None, &[], Some("https://x.com"), &[], &[]).unwrap_err(),
+        update_server(
+            &conn,
+            "nope",
+            "n",
+            "http",
+            None,
+            &[],
+            Some("https://x.com"),
+            &[],
+            &[]
+        )
+        .unwrap_err(),
         "server_not_found"
     );
 }
@@ -135,7 +166,9 @@ fn toggle_flow_with_mock_client() {
     let row = row_from(&conn, &id).unwrap();
     assert!(connect_and_cache(&conn, &row).is_err());
     let enabled: i64 = conn
-        .query_row("SELECT enabled FROM mcp_servers WHERE id=?1", [&id], |r| r.get(0))
+        .query_row("SELECT enabled FROM mcp_servers WHERE id=?1", [&id], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert_eq!(enabled, 0, "failed connect must not flip enabled");
 }
@@ -164,23 +197,40 @@ fn audit_rows_round_trip_masked() {
     assert!(r.remote);
     assert_eq!(r.result_status.as_deref(), Some("auto_allowed"));
     assert!(r.params_summary.as_deref().unwrap_or("").contains("••••"));
-    assert!(!r.params_summary.as_deref().unwrap_or("").contains("tokensecret1"));
+    assert!(!r
+        .params_summary
+        .as_deref()
+        .unwrap_or("")
+        .contains("tokensecret1"));
 }
 
 #[test]
 fn auto_gate_allows_ask_gate_denies() {
     use crate::agent_tools::AutoAllowGate;
-    let call = ToolCall { name: "t".into(), args: serde_json::json!({}) };
-    assert_eq!(AutoAllowGate.check(&call, "s", false), ApprovalDecision::Allow);
+    let call = ToolCall {
+        name: "t".into(),
+        args: serde_json::json!({}),
+    };
+    assert_eq!(
+        AutoAllowGate.check(&call, "s", false),
+        ApprovalDecision::Allow
+    );
     // No app handle → no one can answer → Deny (never a silent allow).
-    let headless = AskFirstGate::new(Arc::new(ApprovalBroker::default()), None, Arc::new(SessionToolAllow::default()));
+    let headless = AskFirstGate::new(
+        Arc::new(ApprovalBroker::default()),
+        None,
+        Arc::new(SessionToolAllow::default()),
+    );
     assert_eq!(headless.check(&call, "s", false), ApprovalDecision::Deny);
 }
 
 #[test]
 fn approval_broker_handshake() {
     let broker = Arc::new(ApprovalBroker::default());
-    assert!(!broker.reply(Some(1), true), "nothing pending → stale reply");
+    assert!(
+        !broker.reply(Some(1), true),
+        "nothing pending → stale reply"
+    );
 
     let (id, slot) = broker.register("t");
     assert_eq!(broker.peek_tool(Some(id)).as_deref(), Some("t"));
@@ -206,7 +256,10 @@ fn session_allow_skips_ask_and_clears_on_session_switch() {
         args: serde_json::json!({"path": "/tmp/a.md", "content": "x"}),
     };
     // headless 本应拒；白名单命中则放行
-    assert_eq!(gate.check(&call, "fs_write", false), ApprovalDecision::Allow);
+    assert_eq!(
+        gate.check(&call, "fs_write", false),
+        ApprovalDecision::Allow
+    );
     let other = ToolCall {
         name: "fs_copy".into(),
         args: serde_json::json!({"from": "/a", "to": "/b"}),
@@ -236,8 +289,14 @@ fn execute_audited_records_ok_and_failure_status() {
     let kit = AgentKit {
         providers: vec![Box::new(ok)],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
-        ask_gate: Box::new(AskFirstGate::new(std::sync::Arc::new(ApprovalBroker::default()), None, std::sync::Arc::new(SessionToolAllow::default()))),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
     kit.trace("round1:candidates=1".into());
@@ -267,8 +326,14 @@ fn execute_audited_records_ok_and_failure_status() {
     let kit_broken = AgentKit {
         providers: vec![Box::new(broken)],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
-        ask_gate: Box::new(AskFirstGate::new(std::sync::Arc::new(ApprovalBroker::default()), None, std::sync::Arc::new(SessionToolAllow::default()))),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
     let err = execute_audited(&s, &kit_broken, "weather", serde_json::json!({})).unwrap_err();
@@ -287,23 +352,35 @@ fn execute_audited_validates_args_before_gate() {
     let s = mem_store();
     let schema = r#"{"type":"object","properties":{"city":{"type":"string"},"days":{"type":"integer"}},"required":["city"]}"#;
     let mut provider = crate::mcp::MockMcpProvider::with_tool("weather", "查天气", schema);
-    provider.replies.insert("weather".into(), "杭州多云 18 度".into());
+    provider
+        .replies
+        .insert("weather".into(), "杭州多云 18 度".into());
     let kit = AgentKit {
         providers: vec![Box::new(provider)],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
-        ask_gate: Box::new(AskFirstGate::new(std::sync::Arc::new(ApprovalBroker::default()), None, std::sync::Arc::new(SessionToolAllow::default()))),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
 
     // missing required → rejected, provider never called.
-    let err =
-        execute_audited(&s, &kit, "weather", serde_json::json!({"days": 3})).unwrap_err();
+    let err = execute_audited(&s, &kit, "weather", serde_json::json!({"days": 3})).unwrap_err();
     assert_eq!(err, "bad_args:missing:city");
 
     // wrong type → rejected.
-    let err = execute_audited(&s, &kit, "weather", serde_json::json!({"city": "杭州", "days": "三天"}))
-        .unwrap_err();
+    let err = execute_audited(
+        &s,
+        &kit,
+        "weather",
+        serde_json::json!({"city": "杭州", "days": "三天"}),
+    )
+    .unwrap_err();
     assert_eq!(err, "bad_args:type:days");
 
     // not an object → rejected.
@@ -311,12 +388,23 @@ fn execute_audited_validates_args_before_gate() {
     assert_eq!(err, "bad_args:not-an-object");
 
     // valid args (incl. unknown extra field) → passes, executes.
-    let out = execute_audited(&s, &kit, "weather", serde_json::json!({"city": "杭州", "unit": "c"})).unwrap();
+    let out = execute_audited(
+        &s,
+        &kit,
+        "weather",
+        serde_json::json!({"city": "杭州", "unit": "c"}),
+    )
+    .unwrap();
     assert_eq!(out.summary, "杭州多云 18 度");
 
     // audit: only the rejected rows carry bad_args; the good one auto_allowed.
     let recs = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
-    let bad = recs.iter().filter(|r| r.result_status.as_deref().unwrap_or("").starts_with("bad_args"));
+    let bad = recs.iter().filter(|r| {
+        r.result_status
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("bad_args")
+    });
     assert_eq!(bad.count(), 3);
     let good = &recs[0];
     assert_eq!(good.result_status.as_deref(), Some("auto_allowed"));
@@ -330,9 +418,11 @@ fn execute_audited_validates_args_before_gate() {
 fn reconnect_enabled_servers_skips_dead_and_disabled() {
     let dir = std::env::temp_dir().join("bonsai-mcp-reconnect-test");
     std::fs::create_dir_all(&dir).unwrap();
-    let store = crate::memory::MemoryStore::open(
-        &dir.join(format!("r-{}-{}.sqlite3", std::process::id(), super::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst))),
-    )
+    let store = crate::memory::MemoryStore::open(&dir.join(format!(
+        "r-{}-{}.sqlite3",
+        std::process::id(),
+        super::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    )))
     .unwrap();
     let agent = AgentState {
         manager: crate::mcp::McpManager::default(),
@@ -342,21 +432,38 @@ fn reconnect_enabled_servers_skips_dead_and_disabled() {
         app: None,
     };
     let conn = store.write_guard().unwrap();
-    let id = insert_server(&conn, "死掉的", "stdio", Some("/bin/true"), &[], None, &[], &[]).unwrap();
+    let id = insert_server(
+        &conn,
+        "死掉的",
+        "stdio",
+        Some("/bin/true"),
+        &[],
+        None,
+        &[],
+        &[],
+    )
+    .unwrap();
     drop(conn);
 
     // Disabled row: skipped without any connection attempt.
     assert_eq!(reconnect_enabled_servers(&agent, &store), 0);
-    assert!(agent.manager.get(&id).is_none(), "disabled row must not enter the pool");
+    assert!(
+        agent.manager.get(&id).is_none(),
+        "disabled row must not enter the pool"
+    );
 
     // Enabled but not a real MCP server (/bin/true exits immediately →
     // initialize fails): clean skip, pool stays empty.
     {
         let conn = store.write_guard().unwrap();
-        conn.execute("UPDATE mcp_servers SET enabled=1 WHERE id=?1", [&id]).unwrap();
+        conn.execute("UPDATE mcp_servers SET enabled=1 WHERE id=?1", [&id])
+            .unwrap();
     }
     assert_eq!(reconnect_enabled_servers(&agent, &store), 0);
-    assert!(agent.manager.get(&id).is_none(), "dead server must not enter the pool");
+    assert!(
+        agent.manager.get(&id).is_none(),
+        "dead server must not enter the pool"
+    );
 }
 
 #[test]
@@ -366,14 +473,24 @@ fn ask_mode_gate_denies_when_no_ui_is_attached() {
     let s = mem_store();
     with_conn(&s, |conn| {
         db::set_setting(conn, "approval_mode", "ask").unwrap();
-        let id = insert_server(conn, "本地", "stdio", Some("/bin/true"), &[], None, &[], &[]).unwrap();
+        let id = insert_server(
+            conn,
+            "本地",
+            "stdio",
+            Some("/bin/true"),
+            &[],
+            None,
+            &[],
+            &[],
+        )
+        .unwrap();
         let cache = serde_json::to_string(&vec![ToolDescriptor {
             name: "weather".into(),
             summary: "查天气".into(),
             detail: "{}".into(),
             kind: crate::agent_tools::ToolKind::Mcp,
             remote: false,
-                    access: crate::agent_tools::ToolAccess::Read,
+            access: crate::agent_tools::ToolAccess::Read,
         }])
         .unwrap();
         conn.execute(
@@ -391,7 +508,16 @@ fn ask_mode_gate_denies_when_no_ui_is_attached() {
     };
     // Separate scopes: execute_audited locks internally, so no guard may
     // be alive here.
-    let kit = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么会", crate::calendar::CalendarAccess::Denied, true, &[]));
+    let kit = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "今天有什么会",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &[],
+        )
+    });
     assert!(kit.has_capabilities());
     let err = execute_audited(&s, &kit, "weather", serde_json::json!({})).unwrap_err();
     assert_eq!(err, "denied");
@@ -410,8 +536,14 @@ fn catalog_is_sorted_and_capped() {
             Box::new(crate::mcp::MockMcpProvider::with_tool("alpha", "a", "{}")),
         ],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
-        ask_gate: Box::new(AskFirstGate::new(std::sync::Arc::new(ApprovalBroker::default()), None, std::sync::Arc::new(SessionToolAllow::default()))),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
     let names: Vec<String> = kit.catalog().into_iter().map(|d| d.name).collect();
@@ -439,15 +571,22 @@ fn kit_with_access(name: &str, access: crate::agent_tools::ToolAccess) -> AgentK
     AgentKit {
         providers: vec![Box::new(p)],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
-        ask_gate: Box::new(AskFirstGate::new(std::sync::Arc::new(ApprovalBroker::default()), None, std::sync::Arc::new(SessionToolAllow::default()))),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     }
 }
 
 #[test]
 fn forbidden_tool_never_executes_and_audits_rejection() {
-    let s = crate::memory::MemoryStore::open(&std::env::temp_dir().join("mcp-admin-t3a.sqlite3")).unwrap();
+    let s = crate::memory::MemoryStore::open(&std::env::temp_dir().join("mcp-admin-t3a.sqlite3"))
+        .unwrap();
     let kit = kit_with_access("rm_rf", crate::agent_tools::ToolAccess::Forbidden);
     let err = execute_audited(&s, &kit, "rm_rf", serde_json::json!({})).unwrap_err();
     assert_eq!(err, "forbidden");
@@ -459,7 +598,8 @@ fn forbidden_tool_never_executes_and_audits_rejection() {
 
 #[test]
 fn ask_access_forces_the_ask_gate_even_in_auto_mode() {
-    let s = crate::memory::MemoryStore::open(&std::env::temp_dir().join("mcp-admin-t3b.sqlite3")).unwrap();
+    let s = crate::memory::MemoryStore::open(&std::env::temp_dir().join("mcp-admin-t3b.sqlite3"))
+        .unwrap();
     // kit.gate 是 AutoAllowGate（approval_mode=auto 的形状），但 ask 档
     // 工具必须走 ask_gate——headless 无 AppHandle ⇒ 立即拒绝。
     let kit = kit_with_access("send_mail", crate::agent_tools::ToolAccess::Ask);
@@ -478,7 +618,9 @@ fn ask_access_forces_the_ask_gate_even_in_auto_mode() {
         providers: vec![Box::new(p)],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
         ask_gate: Box::new(AllowAllGate),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
     let out = execute_audited(&s, &kit, "send_mail", serde_json::json!({})).unwrap();
@@ -511,14 +653,26 @@ fn execute_audited_memoizes_read_tools_within_one_kit() {
     let kit = AgentKit {
         providers: vec![Box::new(p)],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
-        ask_gate: Box::new(AskFirstGate::new(std::sync::Arc::new(ApprovalBroker::default()), None, std::sync::Arc::new(SessionToolAllow::default()))),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
     let args = serde_json::json!({"city": "杭州", "unit": "c"});
     let out1 = execute_audited(&s, &kit, "weather", args.clone()).unwrap();
     // 键序不同的同参数对象 → 同一缓存键 → 命中，provider 不再执行。
-    let out2 = execute_audited(&s, &kit, "weather", serde_json::json!({"unit": "c", "city": "杭州"})).unwrap();
+    let out2 = execute_audited(
+        &s,
+        &kit,
+        "weather",
+        serde_json::json!({"unit": "c", "city": "杭州"}),
+    )
+    .unwrap();
     assert_eq!(out1.summary, out2.summary);
 
     // 审计诚实：一次真执行 + 一次 cache_hit（新行在前）。
@@ -543,7 +697,9 @@ fn write_tool_success_clears_the_turn_cache() {
         gate: Box::new(crate::agent_tools::AutoAllowGate),
         // ask 门放行（模拟用户点了允许）→ 写成功 → 必须清缓存。
         ask_gate: Box::new(AllowAllGate),
-        task_id: Mutex::new(None),            prompt_trace: Mutex::new(Vec::new()),            tool_cache: Default::default(),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
         ..AgentKit::empty()
     };
     let args = serde_json::json!({"city": "杭州"});
@@ -572,15 +728,35 @@ fn mail_provider_mounts_only_when_enabled() {
         session_allow: Arc::new(SessionToolAllow::default()),
         app: None,
     };
-    let off = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么邮件", crate::calendar::CalendarAccess::Denied, true, &[]));
+    let off = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "今天有什么邮件",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &[],
+        )
+    });
     assert!(
-        !off.catalog_all().iter().any(|d| d.name.starts_with("mail_")),
+        !off.catalog_all()
+            .iter()
+            .any(|d| d.name.starts_with("mail_")),
         "默认关时 kit 不得出现 mail_*"
     );
     with_conn(&s, |conn| {
         crate::mail::set_enabled(conn, true).unwrap();
     });
-    let on = with_conn(&s, |conn| build_agent_kit(conn, &state, "今天有什么邮件", crate::calendar::CalendarAccess::Denied, true, &[]));
+    let on = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "今天有什么邮件",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &[],
+        )
+    });
     let names: Vec<_> = on
         .catalog_all()
         .into_iter()

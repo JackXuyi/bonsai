@@ -267,9 +267,7 @@ pub fn ability_ack(
 
 /// 只清能力线；记忆 / 盆栽 / 关系不动。
 #[tauri::command]
-pub fn ability_reset(
-    store: tauri::State<'_, crate::memory::MemoryStore>,
-) -> Result<(), String> {
+pub fn ability_reset(store: tauri::State<'_, crate::memory::MemoryStore>) -> Result<(), String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
     db::forget_ability(&conn).map_err(|e| e.to_string())
 }
@@ -384,13 +382,7 @@ mod tests {
         };
         // finished_at 用本地日窗口内的 UTC 戳
         let fin = local_midnight(now.date_naive(), now.offset()) + Duration::hours(3);
-        finish_task(
-            &conn,
-            "合并摘要",
-            "done",
-            &fin.to_rfc3339(),
-            Some(plan),
-        );
+        finish_task(&conn, "合并摘要", "done", &fin.to_rfc3339(), Some(plan));
         let ev = day_evidence(&conn, now.date_naive(), now).unwrap();
         assert_eq!(ev.present, 1);
         assert!(ev.validated >= 1, "A1 validated={}", ev.validated);
@@ -504,7 +496,11 @@ mod tests {
         // day_index from Sep 1 to Nov 2 ≈ 62
         let _c2 = clock::pinned("2026-11-02T02:00:00+00:00");
         let out = tick(&conn, local(2026, 11, 2, 10)).unwrap();
-        assert!(out.stage >= 1, "day≥31 + cum≥15 → ≥能办事, got {}", out.stage);
+        assert!(
+            out.stage >= 1,
+            "day≥31 + cum≥15 → ≥能办事, got {}",
+            out.stage
+        );
         assert!(out.unlocked.is_some());
         let out2 = tick(&conn, local(2026, 11, 2, 15)).unwrap();
         assert!(out2.unlocked.is_none());

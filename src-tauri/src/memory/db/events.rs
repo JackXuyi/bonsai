@@ -54,7 +54,11 @@ pub fn add_event_meta(
     if kind == "dialogue" {
         if let Some(sid) = session_id {
             if sid != super::PROACTIVE_SESSION_ID {
-                let title_from = if role == Some("user") { Some(content) } else { None };
+                let title_from = if role == Some("user") {
+                    Some(content)
+                } else {
+                    None
+                };
                 super::session_touch(conn, sid, title_from)?;
             }
         }
@@ -62,7 +66,11 @@ pub fn add_event_meta(
     Ok(id)
 }
 
-pub fn add_fact(conn: &Connection, content: &str, source_event_id: Option<i64>) -> rusqlite::Result<i64> {
+pub fn add_fact(
+    conn: &Connection,
+    content: &str,
+    source_event_id: Option<i64>,
+) -> rusqlite::Result<i64> {
     add_fact_confident(conn, content, source_event_id, 0.6)
 }
 
@@ -449,7 +457,11 @@ fn fact_score(
 ) -> f64 {
     (importance as f64 / 3.0)
         * (0.5 + 0.5 * confidence)
-        * if with_decayed { decay(age_days(ts)) } else { 1.0 }
+        * if with_decayed {
+            decay(age_days(ts))
+        } else {
+            1.0
+        }
         * if invalidated { 0.1 } else { 1.0 }
 }
 
@@ -596,7 +608,12 @@ pub fn search(
         })?;
         for row in rows {
             let hit = row?;
-            let score = 0.6 * if with_decayed { decay(age_days(&hit.ts)) } else { 1.0 };
+            let score = 0.6
+                * if with_decayed {
+                    decay(age_days(&hit.ts))
+                } else {
+                    1.0
+                };
             scored.push((score, hit));
         }
     }
@@ -611,7 +628,10 @@ pub fn search(
 /// 最近 60 条对话整段倒出来（S1 基线里这一行是 0%：倒出来的是噪声，
 /// 目标事实在里面也被挤掉了）。人这时候期待的是「我最在意的那几件事」，
 /// 所以按 importance × confidence × decay 取前 N 条有效事实。
-pub fn salient_facts(conn: &Connection, limit: usize) -> rusqlite::Result<Vec<crate::memory::MemoryHit>> {
+pub fn salient_facts(
+    conn: &Connection,
+    limit: usize,
+) -> rusqlite::Result<Vec<crate::memory::MemoryHit>> {
     let mut stmt = conn.prepare(
         "SELECT id, ts, content, confidence, importance FROM facts
           WHERE invalid_at IS NULL",

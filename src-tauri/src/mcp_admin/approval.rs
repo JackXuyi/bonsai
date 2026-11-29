@@ -5,9 +5,7 @@ use std::time::Instant;
 
 use tauri::Emitter;
 
-use crate::agent_tools::{
-    format_args_summary, ApprovalDecision, ApprovalGate, ToolCall,
-};
+use crate::agent_tools::{format_args_summary, ApprovalDecision, ApprovalGate, ToolCall};
 
 use super::state::SessionToolAllow;
 use super::APPROVAL_WAIT;
@@ -155,7 +153,9 @@ impl ApprovalGate for AskFirstGate {
             if left.is_zero() {
                 break;
             }
-            let (guard, wait) = cv.wait_timeout(decided, left).unwrap_or_else(|p| p.into_inner());
+            let (guard, wait) = cv
+                .wait_timeout(decided, left)
+                .unwrap_or_else(|p| p.into_inner());
             decided = guard;
             if wait.timed_out() {
                 break;

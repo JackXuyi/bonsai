@@ -107,7 +107,12 @@ pub fn link_boundary(conn: &Connection, boundary_id: i64, event_id: i64) -> rusq
     )
 }
 
-pub fn link_profile(conn: &Connection, key: &str, event_id: i64, relation: &str) -> rusqlite::Result<()> {
+pub fn link_profile(
+    conn: &Connection,
+    key: &str,
+    event_id: i64,
+    relation: &str,
+) -> rusqlite::Result<()> {
     link(conn, TYPE_PROFILE, key, event_id, relation)
 }
 

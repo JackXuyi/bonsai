@@ -4,8 +4,8 @@ use serde::Serialize;
 
 use crate::memory::db;
 
-use super::state::AgentState;
 use super::now_conn;
+use super::state::AgentState;
 
 // ---- skills
 
@@ -102,8 +102,12 @@ pub fn skill_toggle(
     } else {
         ids.retain(|x| x != &id);
     }
-    db::set_setting(&conn, "skill_enabled", &serde_json::to_string(&ids).unwrap_or_default())
-        .map_err(|e| e.to_string())
+    db::set_setting(
+        &conn,
+        "skill_enabled",
+        &serde_json::to_string(&ids).unwrap_or_default(),
+    )
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -182,10 +186,7 @@ pub fn skill_read(
 /// Import an external pack directory (path from the system folder picker).
 /// Returns the imported id; failures carry a mapping key for humanizeAgentError.
 #[tauri::command]
-pub fn skill_import(
-    agent: tauri::State<'_, AgentState>,
-    source: String,
-) -> Result<String, String> {
+pub fn skill_import(agent: tauri::State<'_, AgentState>, source: String) -> Result<String, String> {
     crate::skill::import_skill_dir(&agent.skills_dir, std::path::Path::new(&source))
         .map_err(|e| e.map_key())
 }

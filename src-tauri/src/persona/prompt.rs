@@ -54,9 +54,7 @@ fn relationship_block(mode: &str, card: &Persona) -> String {
             }
             s
         }
-        "rusty" => {
-            "很久没聊了，有点生分。语气收一点，别一上来就热络。\n".into()
-        }
+        "rusty" => "很久没聊了，有点生分。语气收一点，别一上来就热络。\n".into(),
         _ => "刚认识不久。客气一点，别装熟；想反对先留余地。\n".into(),
     }
 }
@@ -293,7 +291,12 @@ mod tests {
     fn profile_section_respects_the_200_char_budget() {
         let c = card();
         let long: Vec<(&str, &str)> = (0..20)
-            .map(|i| (Box::leak(format!("字段{i}").into_boxed_str()) as &str, Box::leak("值".repeat(30).into_boxed_str()) as &str))
+            .map(|i| {
+                (
+                    Box::leak(format!("字段{i}").into_boxed_str()) as &str,
+                    Box::leak("值".repeat(30).into_boxed_str()) as &str,
+                )
+            })
             .collect();
         let pc = PromptContext {
             mood: "平静",
@@ -323,7 +326,10 @@ mod tests {
         assert!(out.contains("# 关系"));
         assert!(out.contains("不同意就直说"));
         for banned in &c.disagreement_policy.banned_forms {
-            assert!(out.contains(banned), "banned form missing from prompt: {banned}");
+            assert!(
+                out.contains(banned),
+                "banned form missing from prompt: {banned}"
+            );
         }
         // The other modes must not carry the hard ban.
         let reserved = render(&c, &ctx_mode("reserved"));
@@ -367,7 +373,9 @@ mod env_tests {
         assert!(s.starts_with("# 环境（系统注入，不可变）"));
         assert!(s.contains("2026-11-20 11:45（周五）"));
         assert!(s.contains("语言：简体中文"));
-        assert!(s.contains("平台：macos") || s.contains("平台：windows") || s.contains("平台：linux"));
+        assert!(
+            s.contains("平台：macos") || s.contains("平台：windows") || s.contains("平台：linux")
+        );
         assert!(s.contains("UTC+08:00"));
     }
 }

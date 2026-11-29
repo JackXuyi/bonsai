@@ -70,15 +70,18 @@ mod tests {
         let mut hits = 0;
         for i in 0..50 {
             let results = db::search(&conn, &format!("topic{i:02}"), 10, true).unwrap();
-            let found = results
-                .iter()
-                .any(|h| h.kind == "fact" && !h.invalidated && h.content.contains(&format!("topic{i:02}")));
+            let found = results.iter().any(|h| {
+                h.kind == "fact" && !h.invalidated && h.content.contains(&format!("topic{i:02}"))
+            });
             if found {
                 hits += 1;
             }
         }
         let rate = hits as f64 / 50.0;
-        assert!(rate > 0.85, "hit rate {rate:.2} ({hits}/50) below target 0.85");
+        assert!(
+            rate > 0.85,
+            "hit rate {rate:.2} ({hits}/50) below target 0.85"
+        );
     }
 
     /// Metric 2 — 误记率: 5 corrections poison 5 old facts; for those topics
@@ -121,7 +124,10 @@ mod tests {
             }
         }
         let rate = misremembered as f64 / 50.0; // over the whole 50-question set
-        assert!(rate < 0.01, "misremember rate {rate:.3} ({misremembered}/50) at/above 1%");
+        assert!(
+            rate < 0.01,
+            "misremember rate {rate:.3} ({misremembered}/50) at/above 1%"
+        );
     }
 
     /// Metric 3 — 衰减正确率: 30 sixty-day-old memories must never outrank a
@@ -133,8 +139,8 @@ mod tests {
         let mut ok = 0;
 
         for i in 0..30 {
-            let old = db::add_fact_confident(&conn, &format!("stale{i:02} old fact"), None, 0.7)
-                .unwrap();
+            let old =
+                db::add_fact_confident(&conn, &format!("stale{i:02} old fact"), None, 0.7).unwrap();
             conn.execute(
                 "UPDATE facts SET ts = '2026-10-01T00:00:00Z' WHERE id = ?1",
                 [old],
@@ -151,6 +157,9 @@ mod tests {
                 ok += 1;
             }
         }
-        assert_eq!(ok, 30, "decay correctness {ok}/30 — expired memories outranked fresh ones");
+        assert_eq!(
+            ok, 30,
+            "decay correctness {ok}/30 — expired memories outranked fresh ones"
+        );
     }
 }

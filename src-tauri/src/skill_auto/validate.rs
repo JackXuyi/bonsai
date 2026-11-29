@@ -56,18 +56,23 @@ fn parse_model_output(raw: &str) -> Option<Generated> {
         }
     }
     let body = if let Some(idx) = body_start {
-        text.lines().skip(idx).collect::<Vec<_>>().join("\n").trim().to_string()
+        text.lines()
+            .skip(idx)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim()
+            .to_string()
     } else {
         // fallback: whole text as body if headings present
         text.to_string()
     };
     let name = name.or_else(|| {
         // try first heading line
-        text.lines().next().map(|s| s.trim().trim_start_matches('#').trim().to_string())
+        text.lines()
+            .next()
+            .map(|s| s.trim().trim_start_matches('#').trim().to_string())
     })?;
-    let description = description.unwrap_or_else(|| {
-        "自动提取的可复用流程。".into()
-    });
+    let description = description.unwrap_or_else(|| "自动提取的可复用流程。".into());
     if body.is_empty() {
         return None;
     }

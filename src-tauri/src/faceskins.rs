@@ -110,7 +110,11 @@ pub fn list_inner(base: &Path) -> Result<Vec<FaceSkinManifest>, String> {
             }
         }
     }
-    out.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
+    out.sort_by(|a, b| {
+        a.created_at
+            .cmp(&b.created_at)
+            .then_with(|| a.id.cmp(&b.id))
+    });
     Ok(out)
 }
 
@@ -127,7 +131,9 @@ pub fn new_skin_id() -> String {
     let mut id = String::from("c-");
     for _ in 0..8 {
         id.push(ALPHABET[(n % 36) as usize] as char);
-        n = n.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        n = n
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
     }
     id
 }
@@ -151,11 +157,7 @@ pub fn create_inner(base: &Path, name: &str) -> Result<FaceSkinManifest, String>
     let dir = skins_dir(base).join(new_skin_id());
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let m = FaceSkinManifest {
-        id: dir
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .to_string(),
+        id: dir.file_name().unwrap().to_string_lossy().to_string(),
         name,
         created_at: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -230,7 +232,18 @@ fn jpeg_dims(bytes: &[u8]) -> Option<(u32, u32)> {
         // SOF0..SOF3 / SOF5..SOF7 / SOF9..SOF11 / SOF13..SOF15（基线/渐进等）
         if matches!(
             marker,
-            0xC0 | 0xC1 | 0xC2 | 0xC3 | 0xC5 | 0xC6 | 0xC7 | 0xC9 | 0xCA | 0xCB | 0xCD | 0xCE | 0xCF
+            0xC0 | 0xC1
+                | 0xC2
+                | 0xC3
+                | 0xC5
+                | 0xC6
+                | 0xC7
+                | 0xC9
+                | 0xCA
+                | 0xCB
+                | 0xCD
+                | 0xCE
+                | 0xCF
         ) && seglen >= 7
         {
             let h = u16::from_be_bytes([bytes[i + 3], bytes[i + 4]]) as u32;
@@ -259,7 +272,11 @@ fn webp_dims(bytes: &[u8]) -> Option<(u32, u32)> {
             let h = 1 + u32::from_le_bytes([data[7], data[8], data[9], 0]);
             return Some((w, h));
         }
-        if tag == b"VP8 " && data.len() >= 10 && data[3] == 0x9d && data[4] == 0x01 && data[5] == 0x2a
+        if tag == b"VP8 "
+            && data.len() >= 10
+            && data[3] == 0x9d
+            && data[4] == 0x01
+            && data[5] == 0x2a
         {
             let w = u16::from_le_bytes([data[6], data[7]]) as u32 & 0x3fff;
             let h = u16::from_le_bytes([data[8], data[9]]) as u32 & 0x3fff;
@@ -305,7 +322,12 @@ pub fn validate_image_dims(w: u32, h: u32) -> Result<(), String> {
     Ok(())
 }
 
-pub fn import_inner(base: &Path, skin_id: &str, slot: &str, src: &Path) -> Result<FaceSkinManifest, String> {
+pub fn import_inner(
+    base: &Path,
+    skin_id: &str,
+    slot: &str,
+    src: &Path,
+) -> Result<FaceSkinManifest, String> {
     if !SLOTS.contains(&slot) {
         return Err("face_bad_slot:表情槽位不合法".into());
     }
@@ -315,7 +337,10 @@ pub fn import_inner(base: &Path, skin_id: &str, slot: &str, src: &Path) -> Resul
     // 大小前置拒绝（不读入内存再拒）
     let meta = fs::metadata(src).map_err(|_| "face_no_file:文件不可读".to_string())?;
     if meta.len() > MAX_IMAGE_BYTES {
-        return Err(format!("face_too_large:图片需 ≤ {} MB", MAX_IMAGE_BYTES / 1024 / 1024));
+        return Err(format!(
+            "face_too_large:图片需 ≤ {} MB",
+            MAX_IMAGE_BYTES / 1024 / 1024
+        ));
     }
     let bytes = fs::read(src).map_err(|_| "face_no_file:文件不可读".to_string())?;
     let ext = detect_image_kind(&bytes)
@@ -336,7 +361,11 @@ pub fn import_inner(base: &Path, skin_id: &str, slot: &str, src: &Path) -> Resul
     Ok(m)
 }
 
-pub fn clear_slot_inner(base: &Path, skin_id: &str, slot: &str) -> Result<FaceSkinManifest, String> {
+pub fn clear_slot_inner(
+    base: &Path,
+    skin_id: &str,
+    slot: &str,
+) -> Result<FaceSkinManifest, String> {
     if !SLOTS.contains(&slot) {
         return Err("face_bad_slot:表情槽位不合法".into());
     }
@@ -362,10 +391,7 @@ fn skins_base(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     // 此前这里错误地多 join 了一层 face_skins，数据落在
     // <app_data>/face_skins/face_skins/<id>/，而前端 asset URL 与
     // assetProtocol scope 都按一层构造 → 图片全部 404（2026-11-23）。
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     migrate_legacy_nesting(&dir);
     Ok(dir)
 }
@@ -400,7 +426,10 @@ pub async fn face_skin_list(app: tauri::AppHandle) -> Result<Vec<FaceSkinManifes
 }
 
 #[tauri::command]
-pub async fn face_skin_create(app: tauri::AppHandle, name: String) -> Result<FaceSkinManifest, String> {
+pub async fn face_skin_create(
+    app: tauri::AppHandle,
+    name: String,
+) -> Result<FaceSkinManifest, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let base = skins_base(&app)?;
         create_inner(&base, &name)
@@ -497,11 +526,11 @@ mod tests {
         assert!(validate_skin_id("c-k3f9q2ab").is_ok());
         for bad in [
             "",
-            "c-K3F9Q2AB",     // 大写
-            "c-k3f9q2a",      // 8 位不够
-            "c-k3f9q2abc",    // 超长
-            "x-k3f9q2ab",     // 前缀
-            "c-k3f9_q2a",     // 非法字符
+            "c-K3F9Q2AB",  // 大写
+            "c-k3f9q2a",   // 8 位不够
+            "c-k3f9q2abc", // 超长
+            "x-k3f9q2ab",  // 前缀
+            "c-k3f9_q2a",  // 非法字符
             "../evil0000",
             "c-../../..",
         ] {
@@ -621,7 +650,10 @@ mod tests {
 
     #[test]
     fn image_dims_and_validate() {
-        assert_eq!(read_image_dims(&png_bytes_sized(512, 512)), Some((512, 512)));
+        assert_eq!(
+            read_image_dims(&png_bytes_sized(512, 512)),
+            Some((512, 512))
+        );
         assert!(validate_image_dims(512, 512).is_ok());
         assert!(validate_image_dims(256, 256).is_ok());
         assert!(validate_image_dims(1024, 1024).is_ok());

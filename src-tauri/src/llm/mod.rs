@@ -88,7 +88,11 @@ impl serde::Serialize for ToolSpec {
         st.serialize_field("type", "function")?;
         st.serialize_field(
             "function",
-            &ToolSpecFunc { name: &self.name, description: &self.description, parameters: &self.parameters },
+            &ToolSpecFunc {
+                name: &self.name,
+                description: &self.description,
+                parameters: &self.parameters,
+            },
         )?;
         st.end()
     }
@@ -134,7 +138,13 @@ impl serde::Serialize for ToolCallOut {
         let mut st = serializer.serialize_struct("ToolCallOut", 3)?;
         st.serialize_field("id", &self.id)?;
         st.serialize_field("type", "function")?;
-        st.serialize_field("function", &ToolCallFunc { name: &self.name, arguments: &self.arguments })?;
+        st.serialize_field(
+            "function",
+            &ToolCallFunc {
+                name: &self.name,
+                arguments: &self.arguments,
+            },
+        )?;
         st.end()
     }
 }
@@ -165,22 +175,47 @@ pub struct ToolMsg {
 
 impl ToolMsg {
     pub fn system(content: impl Into<String>) -> Self {
-        ToolMsg { role: "system".into(), content: Some(content.into()), tool_calls: Vec::new(), tool_call_id: None }
+        ToolMsg {
+            role: "system".into(),
+            content: Some(content.into()),
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+        }
     }
     pub fn user(content: impl Into<String>) -> Self {
-        ToolMsg { role: "user".into(), content: Some(content.into()), tool_calls: Vec::new(), tool_call_id: None }
+        ToolMsg {
+            role: "user".into(),
+            content: Some(content.into()),
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+        }
     }
     pub fn assistant(content: impl Into<String>) -> Self {
-        ToolMsg { role: "assistant".into(), content: Some(content.into()), tool_calls: Vec::new(), tool_call_id: None }
+        ToolMsg {
+            role: "assistant".into(),
+            content: Some(content.into()),
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+        }
     }
     /// assistant 的工具调用声明（Chat Completion 协议：assistant 消息的
     /// content 可为空，tool_calls 必须原样回传）。
     pub fn assistant_tool_calls(calls: Vec<ToolCallOut>) -> Self {
-        ToolMsg { role: "assistant".into(), content: None, tool_calls: calls, tool_call_id: None }
+        ToolMsg {
+            role: "assistant".into(),
+            content: None,
+            tool_calls: calls,
+            tool_call_id: None,
+        }
     }
     /// 工具执行结果。`tool_call_id` 必须对应上一次 assistant 消息里的 id。
     pub fn tool_result(call_id: impl Into<String>, content: impl Into<String>) -> Self {
-        ToolMsg { role: "tool".into(), content: Some(content.into()), tool_calls: Vec::new(), tool_call_id: Some(call_id.into()) }
+        ToolMsg {
+            role: "tool".into(),
+            content: Some(content.into()),
+            tool_calls: Vec::new(),
+            tool_call_id: Some(call_id.into()),
+        }
     }
 }
 
@@ -291,13 +326,22 @@ pub struct Msg {
 
 impl Msg {
     pub fn system(content: impl Into<String>) -> Self {
-        Msg { role: "system".into(), content: content.into() }
+        Msg {
+            role: "system".into(),
+            content: content.into(),
+        }
     }
     pub fn user(content: impl Into<String>) -> Self {
-        Msg { role: "user".into(), content: content.into() }
+        Msg {
+            role: "user".into(),
+            content: content.into(),
+        }
     }
     pub fn assistant(content: impl Into<String>) -> Self {
-        Msg { role: "assistant".into(), content: content.into() }
+        Msg {
+            role: "assistant".into(),
+            content: content.into(),
+        }
     }
 
     pub fn role(&self) -> &str {
@@ -460,7 +504,9 @@ mod tests {
             "Chat 仍跟主配置"
         );
         assert!(
-            client_for(TaskLeg::Background).label().starts_with("ollama:"),
+            client_for(TaskLeg::Background)
+                .label()
+                .starts_with("ollama:"),
             "Auto 后台钉本地"
         );
 
@@ -539,15 +585,27 @@ mod tests {
         assert_eq!(json[0]["role"], serde_json::json!("system"));
         assert_eq!(json[1]["role"], serde_json::json!("user"));
         // assistant: content 为空时省略（协议允许 null content + tool_calls）
-        assert!(json[2].get("content").is_none(), "empty content must be omitted");
+        assert!(
+            json[2].get("content").is_none(),
+            "empty content must be omitted"
+        );
         assert_eq!(json[2]["tool_calls"][0]["id"], serde_json::json!("call_1"));
-        assert_eq!(json[2]["tool_calls"][0]["function"]["name"], serde_json::json!("weather"));
-        assert_eq!(json[2]["tool_calls"][0]["function"]["arguments"], serde_json::json!(r#"{"city":"杭州"}"#));
+        assert_eq!(
+            json[2]["tool_calls"][0]["function"]["name"],
+            serde_json::json!("weather")
+        );
+        assert_eq!(
+            json[2]["tool_calls"][0]["function"]["arguments"],
+            serde_json::json!(r#"{"city":"杭州"}"#)
+        );
         // tool 消息：tool_call_id 对应
         assert_eq!(json[3]["role"], serde_json::json!("tool"));
         assert_eq!(json[3]["tool_call_id"], serde_json::json!("call_1"));
         assert_eq!(json[3]["content"], serde_json::json!("多云 18 度"));
-        assert!(json[3].get("tool_calls").is_none(), "tool 结果消息不带 tool_calls");
+        assert!(
+            json[3].get("tool_calls").is_none(),
+            "tool 结果消息不带 tool_calls"
+        );
     }
 
     #[test]

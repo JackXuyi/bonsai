@@ -33,7 +33,9 @@ pub(crate) fn chain_key(chain: &[String]) -> String {
 }
 
 pub(crate) fn has_explicit(texts: &[String]) -> bool {
-    texts.iter().any(|t| EXPLICIT_PHRASES.iter().any(|p| t.contains(p)))
+    texts
+        .iter()
+        .any(|t| EXPLICIT_PHRASES.iter().any(|p| t.contains(p)))
 }
 
 /// 纯函数：从快照筛候选（§4.2 + 测试清单 1–2）。
@@ -74,9 +76,9 @@ pub fn select_candidates(snaps: &[TaskSnap], consumed: &HashSet<String>) -> Vec<
             out.push(Candidate {
                 task_ids: group.iter().map(|s| s.id.clone()).collect(),
                 chain_key: key,
-                explicit: group.iter().any(|s| {
-                    has_explicit(&s.user_texts) || has_explicit(&[s.goal.clone()])
-                }),
+                explicit: group
+                    .iter()
+                    .any(|s| has_explicit(&s.user_texts) || has_explicit(&[s.goal.clone()])),
             });
         } else if let Some(s) = group.first() {
             // 单次成功任务也可成包（§4.2 入选条件一）；聚类只是抬置信。

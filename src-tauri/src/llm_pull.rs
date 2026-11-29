@@ -57,7 +57,11 @@ pub struct PullProgress {
 /// `ollama pull` 的一行 NDJSON（纯函数，协议处理可单测）。
 #[derive(Debug, PartialEq)]
 pub enum PullLine {
-    Progress { percent: u8, completed: u64, total: u64 },
+    Progress {
+        percent: u8,
+        completed: u64,
+        total: u64,
+    },
     /// manifest / verifying 这类无计数的状态行：保持上一个 percent。
     StatusOnly,
     Done,
@@ -90,7 +94,11 @@ pub fn parse_pull_line(line: &str) -> Option<PullLine> {
     if l.total > 0 {
         let clamped = l.completed.min(l.total);
         let percent = ((clamped.saturating_mul(100)) / l.total) as u8;
-        return Some(PullLine::Progress { percent, completed: l.completed, total: l.total });
+        return Some(PullLine::Progress {
+            percent,
+            completed: l.completed,
+            total: l.total,
+        });
     }
     if l.status.is_empty() {
         return None;
@@ -102,7 +110,13 @@ pub fn parse_pull_line(line: &str) -> Option<PullLine> {
 fn free_bytes(dir: &std::path::Path) -> Option<u64> {
     let out = Command::new("df").arg("-k").arg(dir).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
-    let avail_kb: u64 = text.lines().nth(1)?.split_whitespace().nth(3)?.parse().ok()?;
+    let avail_kb: u64 = text
+        .lines()
+        .nth(1)?
+        .split_whitespace()
+        .nth(3)?
+        .parse()
+        .ok()?;
     Some(avail_kb.saturating_mul(1024))
 }
 
@@ -149,7 +163,10 @@ pub fn start_pull(app: tauri::AppHandle, tag: String) -> Result<(), String> {
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| format!("spawn_failed: {e}"))?;
-    let stdout = child.stdout.take().ok_or_else(|| "spawn_failed: no stdout".to_string())?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "spawn_failed: no stdout".to_string())?;
 
     {
         let state = app.state::<PullState>();
@@ -165,7 +182,11 @@ pub fn start_pull(app: tauri::AppHandle, tag: String) -> Result<(), String> {
         for line in BufReader::new(stdout).lines() {
             let Ok(line) = line else { break };
             match parse_pull_line(&line) {
-                Some(PullLine::Progress { percent: p, completed: c, total: t }) => {
+                Some(PullLine::Progress {
+                    percent: p,
+                    completed: c,
+                    total: t,
+                }) => {
                     percent = p;
                     completed = c;
                     total = t;
@@ -255,13 +276,21 @@ mod tests {
         let line = r#"{"status":"pulling 8f3","digest":"sha256:x","total":1000,"completed":425}"#;
         assert_eq!(
             parse_pull_line(line),
-            Some(PullLine::Progress { percent: 42, completed: 425, total: 1000 })
+            Some(PullLine::Progress {
+                percent: 42,
+                completed: 425,
+                total: 1000
+            })
         );
         // 溢出边界：completed > total 时钳位
         let over = r#"{"status":"x","total":10,"completed":99}"#;
         assert_eq!(
             parse_pull_line(over),
-            Some(PullLine::Progress { percent: 100, completed: 99, total: 10 })
+            Some(PullLine::Progress {
+                percent: 100,
+                completed: 99,
+                total: 10
+            })
         );
     }
 
@@ -271,19 +300,27 @@ mod tests {
             parse_pull_line(r#"{"status":"verifying sha256 digest"}"#),
             Some(PullLine::StatusOnly)
         );
-        assert_eq!(parse_pull_line(r#"{"status":"writing manifest"}"#), Some(PullLine::StatusOnly));
+        assert_eq!(
+            parse_pull_line(r#"{"status":"writing manifest"}"#),
+            Some(PullLine::StatusOnly)
+        );
     }
 
     #[test]
     fn pull_line_done() {
-        assert_eq!(parse_pull_line(r#"{"status":"success"}"#), Some(PullLine::Done));
+        assert_eq!(
+            parse_pull_line(r#"{"status":"success"}"#),
+            Some(PullLine::Done)
+        );
     }
 
     #[test]
     fn pull_line_error() {
         assert_eq!(
             parse_pull_line(r#"{"error":"pull model manifest: file does not exist"}"#),
-            Some(PullLine::Failed("pull model manifest: file does not exist".into()))
+            Some(PullLine::Failed(
+                "pull model manifest: file does not exist".into()
+            ))
         );
     }
 

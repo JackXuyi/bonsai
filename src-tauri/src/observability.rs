@@ -78,7 +78,11 @@ pub fn build_day_timeline(conn: &Connection, day: NaiveDate) -> DayTimelineExpor
         md.push_str("_（无）_\n");
     } else {
         for s in &security {
-            md.push_str(&format!("- `{}` · {}\n", short_ts(&s.ts), clip(&s.content, 200)));
+            md.push_str(&format!(
+                "- `{}` · {}\n",
+                short_ts(&s.ts),
+                clip(&s.content, 200)
+            ));
         }
     }
 
@@ -234,15 +238,19 @@ mod tests {
             rusqlite::params![&start],
         )
         .unwrap();
-        db::log_tool_call(&conn, "web", "fetch", "ok", Some("ok_injection_flagged"), Some(12))
-            .unwrap();
-        // tool_calls.ts 用 now — 若测试跑在「今天」且 day 固定 11-24 可能对不齐。
-        // 直接改 ts：
-        conn.execute(
-            "UPDATE tool_calls SET ts = ?1",
-            rusqlite::params![&start],
+        db::log_tool_call(
+            &conn,
+            "web",
+            "fetch",
+            "ok",
+            Some("ok_injection_flagged"),
+            Some(12),
         )
         .unwrap();
+        // tool_calls.ts 用 now — 若测试跑在「今天」且 day 固定 11-24 可能对不齐。
+        // 直接改 ts：
+        conn.execute("UPDATE tool_calls SET ts = ?1", rusqlite::params![&start])
+            .unwrap();
         conn.execute(
             "INSERT INTO turn_trace (session_id, kind, user_text, reply_text, ts)
              VALUES ('s1','model','hi','hello',?1)",

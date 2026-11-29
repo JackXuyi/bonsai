@@ -242,7 +242,9 @@ mod tests {
         assert_eq!(got.len(), 2);
         assert_eq!(
             got[1],
-            format!("row-{:04} {padding} padding", line_no - 1).trim_end().to_string()
+            format!("row-{:04} {padding} padding", line_no - 1)
+                .trim_end()
+                .to_string()
         );
         let _ = std::fs::remove_file(&p);
     }

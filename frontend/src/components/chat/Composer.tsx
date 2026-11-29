@@ -1,6 +1,6 @@
 "use client";
 
-// composer：浮起条 + ModelChip + IME guard + `/` skill pin + 发送/停
+// composer：浮起双层输入卡片 + ModelChip + `/` skill pin + 发送/停
 // （plan-chat-first-ui v2 · plan-skill-slash）。
 // 授权条挂在 dock 顶部（plan-chat-agent-inline）。
 // ChatPet 贴在输入框右上角（注视感）。
@@ -50,7 +50,7 @@ export function Composer({
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 66)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }
 
   function submit() {
@@ -60,40 +60,65 @@ export function Composer({
     setValue("");
     slash.clearPins();
     slash.closeMenu();
-    autosize();
+    if (ref.current) ref.current.style.height = "auto";
     onSend(text, { pinnedSkills });
+  }
+
+  function triggerSlash() {
+    const el = ref.current;
+    if (!el) return;
+    if (slash.menuOpen) {
+      slash.closeMenu();
+      el.focus();
+      return;
+    }
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? start;
+    const prefix = value.slice(0, start);
+    const needsSpace = prefix.length > 0 && !/\s$/.test(prefix);
+    const insert = needsSpace ? " /" : "/";
+    const next = `${prefix}${insert}${value.slice(end)}`;
+    const cursor = start + insert.length;
+    setValue(next);
+    slash.syncSlashFromValue(next, cursor);
+    requestAnimationFrame(() => {
+      autosize();
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+    });
   }
 
   return (
     <div className="composer-dock">
-      <InlineApprovalBar placement="dock" onActiveChange={onApprovalActive} />
-      <div className="composer-stage">
-        {petVisible ? <ChatPet chatting={chatBusy} /> : null}
-        <form
-          className="composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (canSend) submit();
-          }}
-        >
-          {slash.pinned.length > 0 ? (
-            <div className="composer-pins" aria-label="本轮技能">
-              {slash.pinned.map((p) => (
-                <span key={p.id} className="composer-pin">
-                  <span className="composer-pin-label">{p.name}</span>
-                  <button
-                    type="button"
-                    className="composer-pin-x"
-                    aria-label={`移除 ${p.name}`}
-                    onClick={() => slash.removePin(p.id)}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <div className="composer-row">
+      <div className="composer-col">
+        <InlineApprovalBar placement="dock" onActiveChange={onApprovalActive} />
+        <div className="composer-stage">
+          {petVisible ? <ChatPet chatting={chatBusy} /> : null}
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (canSend) submit();
+            }}
+          >
+            {slash.pinned.length > 0 ? (
+              <div className="composer-pins" aria-label="本轮技能">
+                {slash.pinned.map((p) => (
+                  <span key={p.id} className="composer-pin">
+                    <span className="composer-pin-label">{p.name}</span>
+                    <button
+                      type="button"
+                      className="composer-pin-x"
+                      aria-label={`移除 ${p.name}`}
+                      onClick={() => slash.removePin(p.id)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
             <textarea
               ref={ref}
               rows={1}
@@ -130,38 +155,63 @@ export function Composer({
                 submit();
               }}
             />
-            <ModelChip />
-            {chatBusy && onCancel ? (
-              <button
-                type="button"
-                className="send stop"
-                aria-label="停止"
-                title="叫停这一轮"
-                onClick={onCancel}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="7" y="7" width="10" height="10" rx="2" />
-                </svg>
-              </button>
-            ) : (
-              <button type="submit" className="send" aria-label="发送" disabled={!canSend}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <line x1="12" y1="19" x2="12" y2="6" />
-                  <polyline points="6 12 12 6 18 12" />
-                </svg>
-              </button>
-            )}
-          </div>
-          {slash.menuOpen ? (
-            <SkillSlashMenu
-              items={slash.filtered}
-              activeIndex={slash.activeIndex}
-              onHover={slash.setActiveIndex}
-              onPick={(s) => slash.pick(s, value, setValue)}
-              capped={slash.capped}
-            />
-          ) : null}
-        </form>
+
+            <div className="composer-toolbar">
+              <div className="composer-tools">
+                <button
+                  type="button"
+                  className={`composer-tool-btn${slash.menuOpen ? " on" : ""}`}
+                  aria-label="选择技能"
+                  aria-expanded={slash.menuOpen}
+                  title="选择本轮技能（/）"
+                  onClick={triggerSlash}
+                >
+                  <span className="composer-tool-slash" aria-hidden="true">
+                    /
+                  </span>
+                  <span>技能</span>
+                </button>
+                <span className="composer-kbd" aria-hidden="true">
+                  Enter 发送
+                </span>
+              </div>
+
+              <div className="composer-actions">
+                <ModelChip />
+                {chatBusy && onCancel ? (
+                  <button
+                    type="button"
+                    className="send stop"
+                    aria-label="停止"
+                    title="叫停这一轮"
+                    onClick={onCancel}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="7" y="7" width="10" height="10" rx="2" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button type="submit" className="send" aria-label="发送" disabled={!canSend}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <line x1="12" y1="19" x2="12" y2="6" />
+                      <polyline points="6 12 12 6 18 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {slash.menuOpen ? (
+              <SkillSlashMenu
+                items={slash.filtered}
+                activeIndex={slash.activeIndex}
+                onHover={slash.setActiveIndex}
+                onPick={(s) => slash.pick(s, value, setValue)}
+                capped={slash.capped}
+              />
+            ) : null}
+          </form>
+        </div>
       </div>
     </div>
   );

@@ -9,8 +9,8 @@ use tauri::Manager;
 use crate::agent_tools::{mask_secrets, ToolDescriptor};
 use crate::mcp::{McpClient, McpTransport};
 
-use super::state::AgentState;
 use super::now_conn;
+use super::state::AgentState;
 
 // ---------------------------------------------------------------- rows
 
@@ -182,7 +182,17 @@ pub(crate) fn insert_server(
     Ok(id)
 }
 
-pub(crate) fn update_server(conn: &Connection, id: &str, name: &str, transport: &str, command: Option<&str>, args: &[String], url: Option<&str>, headers: &[(String, String)], env: &[(String, String)]) -> Result<(), String> {
+pub(crate) fn update_server(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+    transport: &str,
+    command: Option<&str>,
+    args: &[String],
+    url: Option<&str>,
+    headers: &[(String, String)],
+    env: &[(String, String)],
+) -> Result<(), String> {
     validate_transport(transport, command, url)?;
     let n = conn
         .execute(
@@ -196,10 +206,19 @@ pub(crate) fn update_server(conn: &Connection, id: &str, name: &str, transport: 
                 command,
                 serde_json::to_string(args).unwrap_or_default(),
                 url,
-                serde_json::to_string(&headers.iter().cloned().collect::<std::collections::HashMap<_, _>>())
-                    .unwrap_or_default(),
-                serde_json::to_string(&env.iter().cloned().collect::<std::collections::HashMap<_, _>>())
-                    .unwrap_or_default(),
+                serde_json::to_string(
+                    &headers
+                        .iter()
+                        .cloned()
+                        .collect::<std::collections::HashMap<_, _>>()
+                )
+                .unwrap_or_default(),
+                serde_json::to_string(
+                    &env.iter()
+                        .cloned()
+                        .collect::<std::collections::HashMap<_, _>>()
+                )
+                .unwrap_or_default(),
             ],
         )
         .map_err(|e| e.to_string())?;
@@ -210,7 +229,11 @@ pub(crate) fn update_server(conn: &Connection, id: &str, name: &str, transport: 
     Ok(())
 }
 
-fn validate_transport(transport: &str, command: Option<&str>, url: Option<&str>) -> Result<(), String> {
+fn validate_transport(
+    transport: &str,
+    command: Option<&str>,
+    url: Option<&str>,
+) -> Result<(), String> {
     match transport {
         "http" => {
             let url = url.unwrap_or_default().trim();
@@ -231,7 +254,10 @@ fn validate_transport(transport: &str, command: Option<&str>, url: Option<&str>)
 /// entropy for a locally-stored config row).
 pub(crate) fn uuid_v4() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     let pid = std::process::id() as u128;
     let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst) as u128;
     let mut x = nanos ^ (pid << 64) ^ (seq << 96) ^ 0x9E3779B97F4A7C15;
@@ -259,7 +285,11 @@ pub(crate) static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU
 
 /// Refresh tool_cache for one server row (shared by toggle / test / startup
 /// reconnect).
-fn write_tool_cache(conn: &Connection, id: &str, descriptors: &[ToolDescriptor]) -> Result<(), String> {
+fn write_tool_cache(
+    conn: &Connection,
+    id: &str,
+    descriptors: &[ToolDescriptor],
+) -> Result<(), String> {
     conn.execute(
         "UPDATE mcp_servers SET tool_cache=?2, tool_cache_at=?3 WHERE id=?1",
         rusqlite::params![
@@ -274,7 +304,10 @@ fn write_tool_cache(conn: &Connection, id: &str, descriptors: &[ToolDescriptor])
 
 /// Build a transport row → live client, refresh tool_cache. Used by toggle
 /// and test-connect.
-pub(crate) fn connect_and_cache(conn: &Connection, row: &RawRow) -> Result<(Arc<McpClient>, Vec<ToolDescriptor>), String> {
+pub(crate) fn connect_and_cache(
+    conn: &Connection,
+    row: &RawRow,
+) -> Result<(Arc<McpClient>, Vec<ToolDescriptor>), String> {
     let transport = McpTransport::from_row(
         &row.transport,
         row.command.as_deref(),
@@ -347,7 +380,11 @@ pub fn reconnect_enabled_servers(agent: &AgentState, store: &crate::memory::Memo
             };
             let _ = write_tool_cache(&conn, &row.id, &descriptors);
         }
-        log::info!("mcp_reconnect: {} up ({} tools)", row.name, descriptors.len());
+        log::info!(
+            "mcp_reconnect: {} up ({} tools)",
+            row.name,
+            descriptors.len()
+        );
         agent.manager.insert(row.id.clone(), Arc::new(client));
         ok += 1;
     }
@@ -392,7 +429,17 @@ pub fn mcp_server_save(
             if !existed {
                 return Err("server_not_found".into());
             }
-            update_server(&conn, &id, &name, &transport, command.as_deref(), &args, url.as_deref(), &headers, &env)?;
+            update_server(
+                &conn,
+                &id,
+                &name,
+                &transport,
+                command.as_deref(),
+                &args,
+                url.as_deref(),
+                &headers,
+                &env,
+            )?;
             agent.manager.remove(&id); // config changed → old connection is stale
             Ok(id)
         }
@@ -439,7 +486,11 @@ pub(crate) fn delete_server(conn: &Connection, id: &str) -> Result<(), String> {
 /// — spawn_blocking per the MAIN-THREAD RULE in dialogue.rs: a sync command
 /// would freeze the whole app while the handshake runs.
 #[tauri::command]
-pub async fn mcp_server_toggle(app: tauri::AppHandle, id: String, enable: bool) -> Result<(), String> {
+pub async fn mcp_server_toggle(
+    app: tauri::AppHandle,
+    id: String,
+    enable: bool,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let store = app.state::<crate::memory::MemoryStore>();
         let agent = app.state::<AgentState>();

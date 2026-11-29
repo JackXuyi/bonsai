@@ -236,7 +236,11 @@ impl PredictionGenerator for RulePredictor {
             if hdiff > 2 {
                 continue;
             }
-            if cont_best.as_ref().map(|(h, _, _, _)| *hour < *h).unwrap_or(true) {
+            if cont_best
+                .as_ref()
+                .map(|(h, _, _, _)| *hour < *h)
+                .unwrap_or(true)
+            {
                 cont_best = Some((*hour, app.clone(), *hour, *event_id));
             }
         }
@@ -338,7 +342,8 @@ fn last_shut_up(conn: &Connection) -> rusqlite::Result<Option<chrono::NaiveDate>
             |r| r.get(0),
         )
         .ok();
-    Ok(row.and_then(|s| chrono::DateTime::parse_from_rfc3339(&s).ok())
+    Ok(row
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s).ok())
         .map(|t| t.with_timezone(&chrono::Local).date_naive()))
 }
 
@@ -351,72 +356,75 @@ pub fn spawn(app: tauri::AppHandle) {
         crate::failure::try_register(&app, "predict");
         let mut pg = crate::failure::PanicGuard::new("predict");
         loop {
-        std::thread::sleep(std::time::Duration::from_secs(60));
-        crate::failure::try_heartbeat(&app, "predict");
-        let _ = pg.tick(|| {
-        let Some(store) = app.try_state::<crate::memory::MemoryStore>() else {
-            return;
-        };
-        let Ok(conn) = store.inner().write_guard() else {
-            return;
-        };
-        let _ = db::resolve_stale_predictions(&conn);
+            std::thread::sleep(std::time::Duration::from_secs(60));
+            crate::failure::try_heartbeat(&app, "predict");
+            let _ = pg.tick(|| {
+                let Some(store) = app.try_state::<crate::memory::MemoryStore>() else {
+                    return;
+                };
+                let Ok(conn) = store.inner().write_guard() else {
+                    return;
+                };
+                let _ = db::resolve_stale_predictions(&conn);
 
-        let busy = {
-            // L1 signals: typing / fullscreen / meeting via the decision
-            // layer's view of the latest signals.
-            let signals = app
-                .try_state::<crate::perception::PerceptionState>()
-                .map(|p| {
-                    p.inner()
-                        .latest
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .clone()
-                });
-            match signals {
-                Some(s) => {
-                    // Same view as L4: a meeting in progress is "busy" for the
-                    // guess channel too (plan-calendar.md §3.7).
-                    let input = crate::perception::decision_input(
-                        &s,
-                        0,
-                        crate::calendar::in_meeting_now(&conn, chrono::Local::now()),
-                    );
-                    input.is_typing || input.is_fullscreen || input.in_meeting
+                let busy = {
+                    // L1 signals: typing / fullscreen / meeting via the decision
+                    // layer's view of the latest signals.
+                    let signals = app
+                        .try_state::<crate::perception::PerceptionState>()
+                        .map(|p| {
+                            p.inner()
+                                .latest
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .clone()
+                        });
+                    match signals {
+                        Some(s) => {
+                            // Same view as L4: a meeting in progress is "busy" for the
+                            // guess channel too (plan-calendar.md §3.7).
+                            let input = crate::perception::decision_input(
+                                &s,
+                                0,
+                                crate::calendar::in_meeting_now(&conn, chrono::Local::now()),
+                            );
+                            input.is_typing || input.is_fullscreen || input.in_meeting
+                        }
+                        None => true, // unknown → don't interrupt
+                    }
+                };
+
+                let digest = match build_digest(&conn) {
+                    Ok(d) => d,
+                    Err(_) => return,
+                };
+                let now = chrono::Local::now();
+                match schedule_iteration(&conn, &digest, now, busy) {
+                    Ok(ScheduleOutcome::Asked(id, guess)) => {
+                        let _ = db::add_event(
+                            &conn,
+                            "prediction_asked",
+                            &format!(
+                                "{{\"id\":{id},\"guess\":{}}}",
+                                serde_json::to_string(&guess).unwrap_or_default()
+                            ),
+                        );
+                        drop(conn);
+                        use tauri::Emitter;
+                        let _ = app.emit(
+                            "prediction:asked",
+                            serde_json::json!({ "id": id, "guess": guess }),
+                        );
+                    }
+                    _ => {}
                 }
-                None => true, // unknown → don't interrupt
+            });
+            if pg.stopped() {
+                if crate::failure::on_loop_cap(&app, "predict", "consecutive panic cap") {
+                    spawn(app.clone());
+                }
+                break;
             }
-        };
-
-        let digest = match build_digest(&conn) {
-            Ok(d) => d,
-            Err(_) => return,
-        };
-        let now = chrono::Local::now();
-        match schedule_iteration(&conn, &digest, now, busy) {
-            Ok(ScheduleOutcome::Asked(id, guess)) => {
-                let _ = db::add_event(
-                    &conn,
-                    "prediction_asked",
-                    &format!("{{\"id\":{id},\"guess\":{}}}", serde_json::to_string(&guess).unwrap_or_default()),
-                );
-                drop(conn);
-                use tauri::Emitter;
-                let _ = app.emit(
-                    "prediction:asked",
-                    serde_json::json!({ "id": id, "guess": guess }),
-                );
-            }
-            _ => {}
-        }
-        });
-        if pg.stopped() {
-            if crate::failure::on_loop_cap(&app, "predict", "consecutive panic cap") {
-                spawn(app.clone());
-            }
-            break;
-        }
         }
     });
 }
@@ -492,10 +500,7 @@ mod tests {
         let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let dir = std::env::temp_dir().join("bonsai-predict-test");
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join(format!(
-            "test-{}-{n}.sqlite3",
-            std::process::id()
-        ));
+        let path = dir.join(format!("test-{}-{n}.sqlite3", std::process::id()));
         let _ = std::fs::remove_file(&path);
         db::open(&path).unwrap()
     }
@@ -568,7 +573,9 @@ mod tests {
             ScheduleOutcome::Skipped(None) => {}
             other => panic!("expected silent wait, got {other:?}"),
         }
-        assert!(db::prediction_on_day(&conn, "2026-11-19").unwrap().is_none());
+        assert!(db::prediction_on_day(&conn, "2026-11-19")
+            .unwrap()
+            .is_none());
     }
 
     #[test]
@@ -606,7 +613,14 @@ mod tests {
             other => panic!("expected busy skip, got {other:?}"),
         }
         // Simulate the proactive channel having spoken today.
-        db::add_event_meta(&conn, "dialogue", "早", Some("assistant"), Some(crate::dialogue::PROACTIVE_SESSION)).unwrap();
+        db::add_event_meta(
+            &conn,
+            "dialogue",
+            "早",
+            Some("assistant"),
+            Some(crate::dialogue::PROACTIVE_SESSION),
+        )
+        .unwrap();
         match schedule_iteration(&conn, &digest, now, false).unwrap() {
             ScheduleOutcome::Skipped(Some("spoke_today")) => {}
             other => panic!("expected spoke_today skip, got {other:?}"),
@@ -679,7 +693,8 @@ mod tests {
 
         // Second day: miss.
         let _clock2 = clock::pinned("2026-11-20T06:00:00+00:00");
-        let id2 = match schedule_iteration(&conn, &digest, local(2026, 11, 20, 14), false).unwrap() {
+        let id2 = match schedule_iteration(&conn, &digest, local(2026, 11, 20, 14), false).unwrap()
+        {
             ScheduleOutcome::Asked(id, _) => id,
             other => panic!("expected asked, got {other:?}"),
         };
@@ -721,14 +736,9 @@ mod tests {
         // 9 asked days: 8 hits, 1 miss, 0 shut_up → accuracy 0.89, backoff 0.
         for i in 0..9 {
             let _clock = clock::pinned(&format!("2026-11-{:02}T06:00:00+00:00", 10 + i));
-            let row = db::record_prediction(
-                &conn,
-                &format!("2026-11-{:02}", 10 + i),
-                "guess",
-                "[]",
-                14,
-            )
-            .unwrap();
+            let row =
+                db::record_prediction(&conn, &format!("2026-11-{:02}", 10 + i), "guess", "[]", 14)
+                    .unwrap();
             let verdict = if i == 4 { "miss" } else { "hit" };
             assert!(apply_feedback(&conn, row, verdict).unwrap());
         }
@@ -740,14 +750,9 @@ mod tests {
         let conn2 = mem();
         for i in 0..4 {
             let _clock = clock::pinned(&format!("2026-12-{:02}T06:00:00+00:00", 1 + i));
-            let row = db::record_prediction(
-                &conn2,
-                &format!("2026-12-{:02}", 1 + i),
-                "guess",
-                "[]",
-                14,
-            )
-            .unwrap();
+            let row =
+                db::record_prediction(&conn2, &format!("2026-12-{:02}", 1 + i), "guess", "[]", 14)
+                    .unwrap();
             let verdict = if i < 2 { "shut_up" } else { "hit" };
             assert!(apply_feedback(&conn2, row, verdict).unwrap());
         }

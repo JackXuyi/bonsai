@@ -119,7 +119,10 @@ mod tests {
         // 手动改名后，后续自动命名不得覆盖。
         db::session_rename(&conn, "s1", "黄山行程").unwrap();
         db::session_touch(&conn, "s1", Some("还有别的吗")).unwrap();
-        assert_eq!(db::session_get(&conn, "s1").unwrap().unwrap().title, "黄山行程");
+        assert_eq!(
+            db::session_get(&conn, "s1").unwrap().unwrap().title,
+            "黄山行程"
+        );
     }
 
     #[test]
@@ -129,7 +132,10 @@ mod tests {
         assert_eq!(db::session_get(&conn, "s1").unwrap().unwrap().title, "");
         // 下一条有内容的消息补上名字。
         db::session_touch(&conn, "s1", Some("正经问题")).unwrap();
-        assert_eq!(db::session_get(&conn, "s1").unwrap().unwrap().title, "正经问题");
+        assert_eq!(
+            db::session_get(&conn, "s1").unwrap().unwrap().title,
+            "正经问题"
+        );
     }
 
     #[test]

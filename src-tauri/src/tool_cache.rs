@@ -73,7 +73,10 @@ mod tests {
     use serde_json::json;
 
     fn out(summary: &str) -> ToolOutput {
-        ToolOutput { summary: summary.into(), full: summary.into() }
+        ToolOutput {
+            summary: summary.into(),
+            full: summary.into(),
+        }
     }
 
     #[test]
@@ -85,13 +88,19 @@ mod tests {
         let nested_a = json!({"query": {"from": "a", "to": "b"}, "k": 1});
         let nested_b = json!({"k": 1, "query": {"to": "b", "from": "a"}});
         assert_eq!(cache_key("weather", &a), cache_key("weather", &b));
-        assert_eq!(cache_key("search", &nested_a), cache_key("search", &nested_b));
+        assert_eq!(
+            cache_key("search", &nested_a),
+            cache_key("search", &nested_b)
+        );
     }
 
     #[test]
     fn different_tool_or_args_are_different_keys() {
         let args = json!({"q": "预算"});
-        assert_ne!(cache_key("memory_search", &args), cache_key("perception_search", &args));
+        assert_ne!(
+            cache_key("memory_search", &args),
+            cache_key("perception_search", &args)
+        );
         assert_ne!(
             cache_key("memory_search", &args),
             cache_key("memory_search", &json!({"q": "部门"}))
@@ -119,7 +128,9 @@ mod tests {
         cache.put("web_fetch", &json!({"url": "https://x"}), out("stale2"));
         cache.clear();
         assert!(cache.get("fs_read", &json!({"path": "/a"})).is_none());
-        assert!(cache.get("web_fetch", &json!({"url": "https://x"})).is_none());
+        assert!(cache
+            .get("web_fetch", &json!({"url": "https://x"}))
+            .is_none());
     }
 
     #[test]
@@ -135,10 +146,22 @@ mod tests {
         .join();
         // Recover-the-guard semantics (mirrors ApprovalBroker): pre-existing
         // entries stay exactly what they were — a hit is never fabricated.
-        assert_eq!(cache.get("fs_read", &json!({"path": "/a"})).unwrap().summary, "v");
+        assert_eq!(
+            cache
+                .get("fs_read", &json!({"path": "/a"}))
+                .unwrap()
+                .summary,
+            "v"
+        );
         assert!(cache.get("fs_read", &json!({"path": "/b"})).is_none());
         // And read/write keep working through the poisoned lock.
         cache.put("fs_read", &json!({"path": "/b"}), out("v2"));
-        assert_eq!(cache.get("fs_read", &json!({"path": "/b"})).unwrap().summary, "v2");
+        assert_eq!(
+            cache
+                .get("fs_read", &json!({"path": "/b"}))
+                .unwrap()
+                .summary,
+            "v2"
+        );
     }
 }

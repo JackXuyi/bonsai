@@ -39,7 +39,10 @@ pub fn score(c: &ActionCandidate, already_spoken_keys: &[String]) -> f32 {
 }
 
 /// 排序；低于阈值的丢弃。阈值默认 0。
-pub fn rank(mut candidates: Vec<ActionCandidate>, already_spoken_keys: &[String]) -> Vec<ActionCandidate> {
+pub fn rank(
+    mut candidates: Vec<ActionCandidate>,
+    already_spoken_keys: &[String],
+) -> Vec<ActionCandidate> {
     candidates.retain(|c| score(c, already_spoken_keys) > 0.0);
     candidates.sort_by(|a, b| {
         score(b, already_spoken_keys)
@@ -69,7 +72,10 @@ pub fn generate_ambient(observations: &str, local_date: &str) -> Vec<ActionCandi
 }
 
 /// 选出本 tick 唯一候选（D6：第一名被 Silent 时本 tick 不降级强行说）。
-pub fn pick_top(candidates: Vec<ActionCandidate>, already_spoken_keys: &[String]) -> Option<ActionCandidate> {
+pub fn pick_top(
+    candidates: Vec<ActionCandidate>,
+    already_spoken_keys: &[String],
+) -> Option<ActionCandidate> {
     rank(candidates, already_spoken_keys).into_iter().next()
 }
 
@@ -90,10 +96,7 @@ mod tests {
 
     #[test]
     fn rank_orders_by_net_value() {
-        let ranked = rank(
-            vec![c("a", 0.9, 0.8, "a"), c("b", 0.7, 0.1, "b")],
-            &[],
-        );
+        let ranked = rank(vec![c("a", 0.9, 0.8, "a"), c("b", 0.7, 0.1, "b")], &[]);
         assert_eq!(ranked[0].id, "b");
     }
 

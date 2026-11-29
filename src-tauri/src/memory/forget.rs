@@ -78,7 +78,10 @@ pub fn forget_session(conn: &Connection, session_id: &str) -> rusqlite::Result<u
         "DELETE FROM turn_trace WHERE session_id = ?1",
         params![session_id],
     )?;
-    conn.execute("DELETE FROM tasks WHERE session_id = ?1", params![session_id])?;
+    conn.execute(
+        "DELETE FROM tasks WHERE session_id = ?1",
+        params![session_id],
+    )?;
     conn.execute("DELETE FROM sessions WHERE id = ?1", params![session_id])?;
     Ok(n)
 }
@@ -172,8 +175,8 @@ mod tests {
     #[test]
     fn m06_forget_session_clears_sole_source_derived() {
         let conn = mem();
-        let e1 = add_event_meta(&conn, "dialogue", "我对花生过敏", Some("user"), Some("s1"))
-            .unwrap();
+        let e1 =
+            add_event_meta(&conn, "dialogue", "我对花生过敏", Some("user"), Some("s1")).unwrap();
         let fact = add_fact(&conn, "用户对花生过敏", Some(e1)).unwrap();
         db::add_boundary(&conn, "不准推荐含花生的食物", Some(fact)).unwrap();
         assert!(promote_fact(&conn, "like", "用户对花生过敏", 0.9, &[e1]).unwrap());
@@ -208,7 +211,8 @@ mod tests {
     fn m08_shared_preference_survives_one_session_forget() {
         let conn = mem();
         let a = add_event_meta(&conn, "dialogue", "我喜欢雨天", Some("user"), Some("s-a")).unwrap();
-        let b = add_event_meta(&conn, "dialogue", "还是喜欢雨天", Some("user"), Some("s-b")).unwrap();
+        let b =
+            add_event_meta(&conn, "dialogue", "还是喜欢雨天", Some("user"), Some("s-b")).unwrap();
         add_fact(&conn, "用户喜欢雨天", Some(a)).unwrap();
         add_fact(&conn, "用户喜欢雨天", Some(b)).unwrap();
         assert!(promote_fact(&conn, "like", "用户喜欢雨天", 0.9, &[a]).unwrap());

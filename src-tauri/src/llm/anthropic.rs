@@ -26,7 +26,11 @@ impl AnthropicClient {
         model: impl Into<String>,
         api_key: impl Into<String>,
     ) -> Self {
-        AnthropicClient { base_url: base_url.into(), model: model.into(), api_key: api_key.into() }
+        AnthropicClient {
+            base_url: base_url.into(),
+            model: model.into(),
+            api_key: api_key.into(),
+        }
     }
 
     pub fn model(&self) -> &str {
@@ -62,7 +66,11 @@ impl AnthropicClient {
             .set("Content-Type", "application/json")
             .set(
                 "Accept",
-                if stream { "text/event-stream" } else { "application/json" },
+                if stream {
+                    "text/event-stream"
+                } else {
+                    "application/json"
+                },
             )
             .send_string(&body.to_string())
             .map_err(|e| match e {
@@ -132,9 +140,15 @@ impl ChatClient for AnthropicClient {
     fn chat(&self, messages: &[Msg], temperature: f64, timeout: u64) -> Result<String, LlmError> {
         let body = anthropic_body(&self.model, messages, temperature, false, CLOUD_MAX_TOKENS);
         let resp = self.post(&body, timeout, false)?;
-        let parsed: AnthropicResponse =
-            resp.into_json().map_err(|e| LlmError::Decode(e.to_string()))?;
-        Ok(parsed.content.into_iter().map(|b| b.text).collect::<Vec<_>>().join(""))
+        let parsed: AnthropicResponse = resp
+            .into_json()
+            .map_err(|e| LlmError::Decode(e.to_string()))?;
+        Ok(parsed
+            .content
+            .into_iter()
+            .map(|b| b.text)
+            .collect::<Vec<_>>()
+            .join(""))
     }
 
     fn chat_stream(
@@ -214,10 +228,7 @@ pub fn parse_anthropic_sse_line(line: &str) -> Result<Option<String>, String> {
 
     let ev: Event = serde_json::from_str(payload).map_err(|e| format!("bad sse line: {e}"))?;
     match ev.kind.as_str() {
-        "content_block_delta" => Ok(ev
-            .delta
-            .map(|d| d.text)
-            .filter(|t| !t.is_empty())),
+        "content_block_delta" => Ok(ev.delta.map(|d| d.text).filter(|t| !t.is_empty())),
         "error" => Err(ev
             .error
             .map(|e| e.message)
@@ -236,14 +247,21 @@ mod tests {
     #[test]
     fn delta_event_carries_text() {
         let line = r#"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"你好"}}"#;
-        assert_eq!(parse_anthropic_sse_line(line).unwrap(), Some("你好".to_string()));
+        assert_eq!(
+            parse_anthropic_sse_line(line).unwrap(),
+            Some("你好".to_string())
+        );
     }
 
     #[test]
     fn message_stop_and_bookkeeping_are_silent() {
-        assert_eq!(parse_anthropic_sse_line(r#"data: {"type":"message_stop"}"#).unwrap(), None);
         assert_eq!(
-            parse_anthropic_sse_line(r#"data: {"type":"message_start","message":{"id":"m1"}}"#).unwrap(),
+            parse_anthropic_sse_line(r#"data: {"type":"message_stop"}"#).unwrap(),
+            None
+        );
+        assert_eq!(
+            parse_anthropic_sse_line(r#"data: {"type":"message_start","message":{"id":"m1"}}"#)
+                .unwrap(),
             None
         );
         assert_eq!(
@@ -251,16 +269,25 @@ mod tests {
             None
         );
         assert_eq!(
-            parse_anthropic_sse_line(r#"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}"#).unwrap(),
+            parse_anthropic_sse_line(
+                r#"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}"#
+            )
+            .unwrap(),
             None
         );
-        assert_eq!(parse_anthropic_sse_line("event: content_block_delta").unwrap(), None);
+        assert_eq!(
+            parse_anthropic_sse_line("event: content_block_delta").unwrap(),
+            None
+        );
         assert_eq!(parse_anthropic_sse_line(": keepalive").unwrap(), None);
     }
 
     #[test]
     fn ping_is_ignored() {
-        assert_eq!(parse_anthropic_sse_line(r#"data: {"type":"ping"}"#).unwrap(), None);
+        assert_eq!(
+            parse_anthropic_sse_line(r#"data: {"type":"ping"}"#).unwrap(),
+            None
+        );
         assert_eq!(
             parse_anthropic_sse_line(r#"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":""}}"#).unwrap(),
             None,
@@ -270,13 +297,20 @@ mod tests {
 
     #[test]
     fn error_event_surfaces_the_reason() {
-        let line = r#"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#;
-        assert_eq!(parse_anthropic_sse_line(line).unwrap_err(), "Overloaded".to_string());
+        let line =
+            r#"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#;
+        assert_eq!(
+            parse_anthropic_sse_line(line).unwrap_err(),
+            "Overloaded".to_string()
+        );
         assert_eq!(
             parse_anthropic_sse_line(r#"data: {"type":"error","error":{}}"#).unwrap_err(),
             "claude error".to_string()
         );
-        assert!(parse_anthropic_sse_line("data: not-json").is_err(), "垃圾行必须报错不能静默");
+        assert!(
+            parse_anthropic_sse_line("data: not-json").is_err(),
+            "垃圾行必须报错不能静默"
+        );
     }
 
     // ---------- 请求体（2）
@@ -289,9 +323,19 @@ mod tests {
             Msg::assistant("在"),
             Msg::user("今天好累"),
         ];
-        let body = anthropic_body("claude-3-5-sonnet-latest", &msgs, 0.7, true, CLOUD_MAX_TOKENS);
+        let body = anthropic_body(
+            "claude-3-5-sonnet-latest",
+            &msgs,
+            0.7,
+            true,
+            CLOUD_MAX_TOKENS,
+        );
 
-        assert_eq!(body["system"], serde_json::json!("你是阿盆"), "system 必须是顶层字段");
+        assert_eq!(
+            body["system"],
+            serde_json::json!("你是阿盆"),
+            "system 必须是顶层字段"
+        );
         let turns = body["messages"].as_array().unwrap();
         assert_eq!(turns.len(), 3, "messages 里不得残留 system");
         assert_eq!(turns[0]["role"], serde_json::json!("user"));
@@ -304,7 +348,10 @@ mod tests {
     #[test]
     fn body_without_system_omits_the_field_and_merges_multi_system() {
         let plain = anthropic_body("m", &[Msg::user("hi")], 0.0, false, 1);
-        assert!(plain.get("system").is_none(), "没有 system 就不该带这个字段");
+        assert!(
+            plain.get("system").is_none(),
+            "没有 system 就不该带这个字段"
+        );
 
         // 人格卡 + 记忆摘要两条 system → 合成一段，用空行分段。
         let merged = anthropic_body(

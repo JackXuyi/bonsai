@@ -10,7 +10,7 @@ use super::cloud_loop::cloud_tool_loop;
 use super::cloud_util::{skill_section, tool_label};
 use super::local_legs::{local_perception_answer, local_recall_answer};
 use super::persist::persist_model_turn;
-use super::prompt::{system_prompt, turn_budget, turns_to_history, env_prefix};
+use super::prompt::{env_prefix, system_prompt, turn_budget, turns_to_history};
 use super::summary_turn::summary_turn;
 use super::trace::TraceRecorder;
 use super::types::{
@@ -33,7 +33,9 @@ pub fn chat_turn(
     raining: bool,
     access: crate::calendar::CalendarAccess,
 ) -> rusqlite::Result<DialogueOutcome> {
-    chat_turn_inner(store, backend, card, session_id, user_text, hour, raining, access, None, None, None)
+    chat_turn_inner(
+        store, backend, card, session_id, user_text, hour, raining, access, None, None, None,
+    )
 }
 
 /// Same turn, with the agent pipeline (spec-s3): three-stage progressive
@@ -49,7 +51,19 @@ pub fn chat_turn_with_kit(
     access: crate::calendar::CalendarAccess,
     kit: &mut crate::mcp_admin::AgentKit,
 ) -> rusqlite::Result<DialogueOutcome> {
-    chat_turn_inner(store, backend, card, session_id, user_text, hour, raining, access, Some(kit), None, None)
+    chat_turn_inner(
+        store,
+        backend,
+        card,
+        session_id,
+        user_text,
+        hour,
+        raining,
+        access,
+        Some(kit),
+        None,
+        None,
+    )
 }
 
 /// Same turn with incremental delivery: every model chunk goes to `on_delta`
@@ -65,7 +79,19 @@ pub fn chat_turn_streaming(
     access: crate::calendar::CalendarAccess,
     on_delta: &mut dyn FnMut(&str),
 ) -> rusqlite::Result<DialogueOutcome> {
-    chat_turn_inner(store, backend, card, session_id, user_text, hour, raining, access, None, Some(on_delta), None)
+    chat_turn_inner(
+        store,
+        backend,
+        card,
+        session_id,
+        user_text,
+        hour,
+        raining,
+        access,
+        None,
+        Some(on_delta),
+        None,
+    )
 }
 
 /// Streaming + agent pipeline: deltas fire on the final round only
@@ -84,8 +110,17 @@ pub fn chat_turn_streaming_with_kit(
     on_task: &mut dyn FnMut(serde_json::Value),
 ) -> rusqlite::Result<DialogueOutcome> {
     chat_turn_inner(
-        store, backend, card, session_id, user_text, hour, raining, access,
-        Some(kit), Some(on_delta), Some(on_task),
+        store,
+        backend,
+        card,
+        session_id,
+        user_text,
+        hour,
+        raining,
+        access,
+        Some(kit),
+        Some(on_delta),
+        Some(on_task),
     )
 }
 
@@ -116,7 +151,12 @@ pub(crate) fn call_backend_with_trace(
         None => "answered",
     };
     let output = match &f {
-        Some(x) => format!("kind={} attempts={} {}", x.kind.as_str(), x.attempts, x.detail),
+        Some(x) => format!(
+            "kind={} attempts={} {}",
+            x.kind.as_str(),
+            x.attempts,
+            x.detail
+        ),
         None => raw.clone(),
     };
     rec.llm_round("直接对话", system, &output, outcome, t.elapsed());
@@ -162,8 +202,13 @@ pub(crate) fn chat_turn_inner(
         let conn = store.write_guard()?;
         let user_id =
             db::add_event_meta(&conn, "dialogue", user_text, Some("user"), Some(session_id))?;
-        let asst_id =
-            db::add_event_meta(&conn, "dialogue", &reply, Some("assistant"), Some(session_id))?;
+        let asst_id = db::add_event_meta(
+            &conn,
+            "dialogue",
+            &reply,
+            Some("assistant"),
+            Some(session_id),
+        )?;
         let turn_id = rec.persist(
             &conn,
             session_id,
@@ -199,7 +244,10 @@ pub(crate) fn chat_turn_inner(
     // 行为逐条等价（system = env + body，历史原样），装不下时从最旧开始丢，
     // 最近 2 轮必留。这里仍是**唯一**装配点——云端循环 / 本地腿 /
     // 直答 / 总结全部消费这一份 system + history。
-    let will_use_tools = kit.as_deref().map(|k| k.has_capabilities()).unwrap_or(false);
+    let will_use_tools = kit
+        .as_deref()
+        .map(|k| k.has_capabilities())
+        .unwrap_or(false);
     let (system, history) = {
         let conn = store.write_guard()?;
         let env = env_prefix(&conn);
@@ -306,7 +354,14 @@ pub(crate) fn chat_turn_inner(
             Some(client) => {
                 kit.trace("mode:cloud".into());
                 cloud_tool_loop(
-                    store, client, kit, &system, &history, user_text, session_id, &mut rec,
+                    store,
+                    client,
+                    kit,
+                    &system,
+                    &history,
+                    user_text,
+                    session_id,
+                    &mut rec,
                     on_task.take(),
                 )?
             }
@@ -316,13 +371,25 @@ pub(crate) fn chat_turn_inner(
                 // 两枚内置工具（None = 回落直答）：recall 信号 → memory_search；
                 // perceive 信号 → perception_search（plan-perception-tool §5.2）。
                 match local_recall_answer(
-                    store, backend, kit, &system, &history, user_text, &mut rec,
+                    store,
+                    backend,
+                    kit,
+                    &system,
+                    &history,
+                    user_text,
+                    &mut rec,
                     reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                 )? {
                     Some(triple) => (triple.0, triple.1, None, triple.2, None),
                     None => {
                         match local_perception_answer(
-                            store, backend, kit, &system, &history, user_text, &mut rec,
+                            store,
+                            backend,
+                            kit,
+                            &system,
+                            &history,
+                            user_text,
+                            &mut rec,
                             reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                         )? {
                             Some(triple) => (triple.0, triple.1, None, triple.2, None),
@@ -330,7 +397,11 @@ pub(crate) fn chat_turn_inner(
                                 // 直答：Failure 进 trace 并交回轮层（T2/T7）。
                                 let mut reborrow = on_delta.as_deref_mut();
                                 let (raw, f) = call_backend_with_trace(
-                                    backend, &system, &history, user_text, CHAT_TEMPERATURE,
+                                    backend,
+                                    &system,
+                                    &history,
+                                    user_text,
+                                    CHAT_TEMPERATURE,
                                     reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                                     &mut rec,
                                 );
@@ -354,7 +425,13 @@ pub(crate) fn chat_turn_inner(
         let filter = generation::filter(&reply);
         // disagreement 证据已并入 persist_model_turn（plan-store-lock T2/C2）。
         let turn_id = persist_model_turn(
-            store, &mut rec, session_id, user_text, &reply, model_used, tool_label.clone(),
+            store,
+            &mut rec,
+            session_id,
+            user_text,
+            &reply,
+            model_used,
+            tool_label.clone(),
             Some(&filter),
         )?;
         return Ok(DialogueOutcome {
@@ -371,14 +448,25 @@ pub(crate) fn chat_turn_inner(
 
     let mut reborrow = on_delta.as_deref_mut();
     let (raw, f) = call_backend_with_trace(
-        backend, &system, &history, user_text, CHAT_TEMPERATURE,
+        backend,
+        &system,
+        &history,
+        user_text,
+        CHAT_TEMPERATURE,
         reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
         &mut rec,
     );
     let (reply, model_used, failure) = resolve_model_reply(raw, f);
     let filter = generation::filter(&reply);
     let turn_id = persist_model_turn(
-        store, &mut rec, session_id, user_text, &reply, model_used, None, Some(&filter),
+        store,
+        &mut rec,
+        session_id,
+        user_text,
+        &reply,
+        model_used,
+        None,
+        Some(&filter),
     )?;
     Ok(DialogueOutcome {
         reply,
@@ -391,4 +479,3 @@ pub(crate) fn chat_turn_inner(
         failure,
     })
 }
-

@@ -50,10 +50,7 @@ pub fn prediction_on_day(conn: &Connection, date: &str) -> rusqlite::Result<Opti
 }
 
 /// Fetch a prediction row by id (feedback writeback needs the basis).
-pub fn prediction_on_day_by_id(
-    conn: &Connection,
-    id: i64,
-) -> rusqlite::Result<PredictionRow> {
+pub fn prediction_on_day_by_id(conn: &Connection, id: i64) -> rusqlite::Result<PredictionRow> {
     conn.query_row(
         &format!("SELECT {PREDICTION_COLS} FROM predictions WHERE id = ?1"),
         params![id],
@@ -199,7 +196,11 @@ pub fn app_rhythm(conn: &Connection, days: i64) -> rusqlite::Result<Vec<RhythmEn
          WHERE kind = 'perception' AND content LIKE 'app: %' AND ts >= ?1 ORDER BY ts ASC",
     )?;
     let rows = stmt.query_map(params![since], |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+        ))
     })?;
     // (app, hour) -> distinct local dates; first-seen event id kept.
     let mut seen: BTreeMap<(String, u32), (std::collections::BTreeSet<String>, i64)> =
@@ -207,13 +208,15 @@ pub fn app_rhythm(conn: &Connection, days: i64) -> rusqlite::Result<Vec<RhythmEn
     for row in rows {
         let (id, ts, content) = row?;
         let app = content.trim_start_matches("app: ").trim().to_string();
-        let parsed = chrono::DateTime::parse_from_rfc3339(&ts)
-            .map(|d| d.with_timezone(&chrono::Local));
+        let parsed =
+            chrono::DateTime::parse_from_rfc3339(&ts).map(|d| d.with_timezone(&chrono::Local));
         let (hour, date) = match parsed {
             Ok(local) => (local.hour(), local.format("%Y-%m-%d").to_string()),
             Err(_) => continue,
         };
-        let entry = seen.entry((app, hour)).or_insert_with(|| (Default::default(), id));
+        let entry = seen
+            .entry((app, hour))
+            .or_insert_with(|| (Default::default(), id));
         entry.0.insert(date);
     }
     Ok(seen
@@ -284,7 +287,9 @@ pub fn prediction_stats(conn: &Connection) -> rusqlite::Result<PredictionStats> 
             s.no_reply += 1;
         }
         let recent = chrono::DateTime::parse_from_rfc3339(&asked_at)
-            .map(|t| chrono::Utc::now() - t.with_timezone(&chrono::Utc) <= chrono::Duration::days(7))
+            .map(|t| {
+                chrono::Utc::now() - t.with_timezone(&chrono::Utc) <= chrono::Duration::days(7)
+            })
             .unwrap_or(false);
         if recent {
             match feedback.as_deref() {
@@ -321,9 +326,8 @@ pub struct GrowthState {
 
 /// The single growth row, if it exists yet.
 pub fn growth_state(conn: &Connection) -> rusqlite::Result<Option<GrowthState>> {
-    let mut stmt = conn.prepare(
-        "SELECT born_at, stage, last_tick_date, dormant_since FROM growth WHERE id = 1",
-    )?;
+    let mut stmt = conn
+        .prepare("SELECT born_at, stage, last_tick_date, dormant_since FROM growth WHERE id = 1")?;
     let mut rows = stmt.query_map([], |row| {
         Ok(GrowthState {
             born_at: row.get(0)?,
@@ -408,7 +412,11 @@ pub fn pending_growth_logs(conn: &Connection) -> rusqlite::Result<Vec<(i64, i64,
          WHERE notified_at IS NULL ORDER BY id ASC",
     )?;
     let rows = stmt.query_map([], |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, String>(2)?))
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, i64>(1)?,
+            row.get::<_, String>(2)?,
+        ))
     })?;
     rows.collect()
 }
@@ -467,7 +475,10 @@ pub fn ensure_relationship(conn: &Connection) -> rusqlite::Result<RelationshipSt
     if let Some(s) = relationship_state(conn)? {
         return Ok(s);
     }
-    conn.execute("INSERT OR IGNORE INTO relationship (id, stage) VALUES (1, 0)", [])?;
+    conn.execute(
+        "INSERT OR IGNORE INTO relationship (id, stage) VALUES (1, 0)",
+        [],
+    )?;
     Ok(RelationshipState {
         stage: 0,
         stage_since: None,
@@ -511,11 +522,7 @@ pub fn set_relationship_tick_date(conn: &Connection, date: &str) -> rusqlite::Re
 /// Recompute-then-store for one local day. Idempotent by construction: the
 /// caller derives `ev` from source tables every time, so a second call with
 /// unchanged sources writes the same numbers.
-pub fn upsert_progress(
-    conn: &Connection,
-    date: &str,
-    ev: &DayEvidence,
-) -> rusqlite::Result<()> {
+pub fn upsert_progress(conn: &Connection, date: &str, ev: &DayEvidence) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO relationship_progress
              (date, present, hits, misses, disagreements, shut_ups, score, computed_at)
@@ -572,11 +579,7 @@ pub fn progress_sum_before(conn: &Connection, date: &str) -> rusqlite::Result<i6
 
 /// Cumulative evidence in the half-open window `[from, before)` — the rolling
 /// 30-day view used by the promotion rule (plan §3.3).
-pub fn progress_sum_between(
-    conn: &Connection,
-    from: &str,
-    before: &str,
-) -> rusqlite::Result<i64> {
+pub fn progress_sum_between(conn: &Connection, from: &str, before: &str) -> rusqlite::Result<i64> {
     conn.query_row(
         "SELECT COALESCE(SUM(score), 0) FROM relationship_progress
          WHERE date >= ?1 AND date < ?2",
@@ -649,9 +652,8 @@ pub struct AbilityDayEvidence {
 }
 
 pub fn ability_state(conn: &Connection) -> rusqlite::Result<Option<AbilityState>> {
-    let mut stmt = conn.prepare(
-        "SELECT stage, stage_since, last_tick_date FROM ability WHERE id = 1",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT stage, stage_since, last_tick_date FROM ability WHERE id = 1")?;
     let mut rows = stmt.query_map([], |row| {
         Ok(AbilityState {
             stage: row.get(0)?,
@@ -666,7 +668,10 @@ pub fn ensure_ability(conn: &Connection) -> rusqlite::Result<AbilityState> {
     if let Some(s) = ability_state(conn)? {
         return Ok(s);
     }
-    conn.execute("INSERT OR IGNORE INTO ability (id, stage) VALUES (1, 0)", [])?;
+    conn.execute(
+        "INSERT OR IGNORE INTO ability (id, stage) VALUES (1, 0)",
+        [],
+    )?;
     Ok(AbilityState {
         stage: 0,
         stage_since: None,
@@ -756,4 +761,3 @@ pub fn mark_ability_notified(conn: &Connection, id: i64) -> rusqlite::Result<boo
     )?;
     Ok(n > 0)
 }
-

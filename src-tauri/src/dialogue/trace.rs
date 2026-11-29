@@ -149,7 +149,13 @@ impl TraceRecorder {
     }
 
     /// A non-model step (rule checks, retries, filter).
-    pub(crate) fn simple(&mut self, step_kind: &str, title: &str, outcome: &str, output: Option<&str>) {
+    pub(crate) fn simple(
+        &mut self,
+        step_kind: &str,
+        title: &str,
+        outcome: &str,
+        output: Option<&str>,
+    ) {
         self.steps.push(db::TraceStepDraft {
             step_kind: step_kind.into(),
             title: title.into(),
@@ -199,4 +205,3 @@ impl TraceRecorder {
         )
     }
 }
-

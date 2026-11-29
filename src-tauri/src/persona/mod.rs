@@ -110,7 +110,9 @@ pub fn validate_display_name(raw: &str) -> Result<String, String> {
         return Err("persona_name_empty:称呼不能为空".into());
     }
     if n > NAME_MAX_CHARS {
-        return Err(format!("persona_name_too_long:称呼最多 {NAME_MAX_CHARS} 个字"));
+        return Err(format!(
+            "persona_name_too_long:称呼最多 {NAME_MAX_CHARS} 个字"
+        ));
     }
     Ok(name)
 }
@@ -239,7 +241,10 @@ fn map_legacy(l: LegacyCard) -> Persona {
             traits: l
                 .traits
                 .into_iter()
-                .map(|text| Trait { text, scenario_tag: "legacy".into() })
+                .map(|text| Trait {
+                    text,
+                    scenario_tag: "legacy".into(),
+                })
                 .collect(),
             values: l.values,
             boundaries: l
@@ -289,11 +294,9 @@ pub fn set_persona_name(
         .path()
         .app_data_dir()
         .map_err(|e| format!("persona_name_io:无法定位数据目录：{e}"))?;
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("persona_name_io:无法创建数据目录：{e}"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("persona_name_io:无法创建数据目录：{e}"))?;
     let path = dir.join(NAME_OVERRIDE_FILE);
-    std::fs::write(&path, &name)
-        .map_err(|e| format!("persona_name_io:无法写入称呼：{e}"))?;
+    std::fs::write(&path, &name).map_err(|e| format!("persona_name_io:无法写入称呼：{e}"))?;
     let mut guard = persona.inner().lock().map_err(|e| e.to_string())?;
     guard.name = name;
     Ok(guard.clone())

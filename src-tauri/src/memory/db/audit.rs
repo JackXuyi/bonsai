@@ -87,7 +87,10 @@ pub fn calendar_replace(
             ],
         )?;
     }
-    tx.execute("DELETE FROM calendar_cache WHERE fetched_at < ?1", params![fetched_at])?;
+    tx.execute(
+        "DELETE FROM calendar_cache WHERE fetched_at < ?1",
+        params![fetched_at],
+    )?;
     tx.commit()
 }
 
@@ -339,11 +342,13 @@ pub fn plan_put(conn: &Connection, task_id: &str, plan: &PlanJson) -> rusqlite::
 /// 读计划 JSON。解析失败视为「无计划」（降级为单步任务），不 panic——
 /// 一条脏数据不能打挂 trace/进度面板（沿用 v10 教训的防御姿态）。
 pub fn plan_get(conn: &Connection, task_id: &str) -> rusqlite::Result<Option<PlanJson>> {
-    let raw: Option<String> = conn.query_row(
-        "SELECT plan_json FROM tasks WHERE id = ?1",
-        params![task_id],
-        |r| r.get(0),
-    ).optional()?;
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT plan_json FROM tasks WHERE id = ?1",
+            params![task_id],
+            |r| r.get(0),
+        )
+        .optional()?;
     Ok(raw.and_then(|s| serde_json::from_str(&s).ok()))
 }
 
@@ -402,7 +407,9 @@ pub fn task_list(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<TaskRow>
         let raw_plan: Option<String> = r.get(6)?;
         let status: String = r.get(3)?;
         let cancel_reason: Option<String> = r.get(8)?;
-        let plan_mode: String = r.get::<_, Option<String>>(7)?.unwrap_or_else(|| "none".into());
+        let plan_mode: String = r
+            .get::<_, Option<String>>(7)?
+            .unwrap_or_else(|| "none".into());
         let resumable = plan_mode == "planned"
             && matches!(status.as_str(), "interrupted" | "failed" | "running")
             && cancel_reason.as_deref() != Some("user");
@@ -416,7 +423,9 @@ pub fn task_list(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<TaskRow>
             plan: raw_plan.and_then(|s| serde_json::from_str(&s).ok()),
             plan_mode,
             cancel_reason,
-            confirm_mode: r.get::<_, Option<String>>(9)?.unwrap_or_else(|| "auto".into()),
+            confirm_mode: r
+                .get::<_, Option<String>>(9)?
+                .unwrap_or_else(|| "auto".into()),
             resume_cursor: r.get(10)?,
             interrupt_kind: r.get(11)?,
             resumable,
@@ -510,4 +519,3 @@ pub fn tool_calls_recent(
     })?;
     rows.collect()
 }
-

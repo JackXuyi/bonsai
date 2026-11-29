@@ -1,13 +1,14 @@
 "use client";
 
-// Companion 对话页（plan-chat-first-ui v2）：ChatChrome + 消息流 + 浮起
-// Composer + 左会话抽屉。主动搭话等事件在 useAppEvents；消息在 chatStore。
+// Companion 对话页：自适应左会话栏/抽屉 + ChatChrome + 居中阅读栏消息流 + 浮起 Composer。
+// 主动搭话等事件在 useAppEvents；消息在 chatStore。
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
 import { SessionDrawer } from "./SessionDrawer";
 import { ChatChrome } from "@/components/layout/ChatChrome";
 import { PokeFace } from "@/components/face/PokeFace";
+import { MOOD_COLORS, MOODS } from "@/components/face/frames";
 import { useFaceFrame } from "@/hooks/useFaceFrame";
 import { useChat } from "@/hooks/useChat";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
@@ -17,6 +18,12 @@ import { usePersonaStore } from "@/lib/stores/personaStore";
 import { dialogueHistory } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 
+const STARTER_PROMPTS = [
+  "在忙什么？",
+  "帮我记一下今天的事",
+  "帮我理一理手头的事",
+];
+
 function nearBottom(el: HTMLElement) {
   return el.scrollHeight - el.scrollTop - el.clientHeight < 56;
 }
@@ -25,15 +32,28 @@ function nearBottom(el: HTMLElement) {
 function EmptyStateFace() {
   const frame = useFaceFrame();
   const name = usePersonaStore((s) => s.name);
+  const faceState = useUiStore((s) => s.faceState);
   const ensurePersona = usePersonaStore((s) => s.ensureLoaded);
   useEffect(() => {
     ensurePersona();
   }, [ensurePersona]);
+
+  const mood = MOODS[faceState] ?? MOODS.calm;
+  const dotColor = MOOD_COLORS[faceState] ?? MOOD_COLORS.calm;
+
   return (
     <div className="empty-face">
-      <PokeFace size="lg" frame={frame} />
-      <p className="empty-title">{name}</p>
-      <p className="empty-sub">社区同人形象 · 非官方</p>
+      <div className="empty-halo">
+        <PokeFace size="lg" frame={frame} />
+      </div>
+      <div className="empty-identity">
+        <h1 className="empty-title">{name}</h1>
+        <span className="empty-mood">
+          {/* 动态情绪点色值随 faceState 切换 */}
+          <i className="mood-dot" style={{ background: dotColor }} aria-hidden="true" />
+          <span>{mood}</span>
+        </span>
+      </div>
     </div>
   );
 }
@@ -72,20 +92,12 @@ export function ChatPane() {
   // —— 分页回放状态（refs：不参与渲染，避免 onScroll 高频重渲） ——
   const PAGE_SIZE = 30;
   const SCROLL_TOP_TRIGGER = 80;
-  const oldestIdRef = useRef<number | null>(null); // 已加载最旧一行的 db id（游标）
+  const oldestIdRef = useRef<number | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
-  /** 前插历史页时记录 (height, top)，渲染后按差值复位，视口不跳动。 */
   const restoreRef = useRef<{ prevHeight: number; prevTop: number } | null>(null);
-  /** 首次有内容时直接跳到底部（prefill 后 nearBottom 条件会误判停在顶部）。 */
   const jumpedRef = useRef(false);
-  /** 用户是否贴底：贴底时流式增量涨多少都跟着滚；用户往上翻就别打扰。 */
   const pinnedRef = useRef(true);
-  /**
-   * 程序化改 scrollTop 期间忽略 onScroll 里的 setShowToBottom。
-   * WebKit 可在 effect/rAF 写 scrollTop 时同步派发 scroll；若立刻 setState，
-   * 会与 messages 更新叠成 Maximum update depth exceeded。
-   */
   const programmaticScrollRef = useRef(false);
 
   const syncToBottom = useCallback(() => {
@@ -95,7 +107,6 @@ export function ChatPane() {
     setShowToBottom((prev) => (prev === next ? prev : next));
   }, []);
 
-  /** 写 scrollTop 并短时屏蔽 scroll→setState；随后再同步按钮显隐。 */
   const setScrollTopSafe = useCallback(
     (top: number) => {
       const el = scrollRef.current;
@@ -116,8 +127,6 @@ export function ChatPane() {
     setScrollTopSafe(el.scrollHeight);
   }, [setScrollTopSafe]);
 
-  // 消息变化时的滚动策略：前插历史 → 差值复位；首次 → 跳底；贴底 → 跟最新。
-  // 所有 scrollTop 写入都走 setScrollTopSafe（rAF 外的写 + 屏蔽 onScroll setState）。
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || messages.length === 0) return;
@@ -149,7 +158,6 @@ export function ChatPane() {
     }
   }, [messages, setScrollTopSafe, syncToBottom]);
 
-  // 向上分页：滚近顶部时拉更早的一页（游标 = 已加载最旧的 db id）。
   const loadOlder = useCallback(async () => {
     if (!inTauri || loadingRef.current || !hasMoreRef.current) return;
     const before = oldestIdRef.current;
@@ -167,7 +175,7 @@ export function ChatPane() {
       if (el) restoreRef.current = { prevHeight: el.scrollHeight, prevTop: el.scrollTop };
       useChatStore.getState().prepend(bubblesFromHistory(rows));
     } catch {
-      hasMoreRef.current = false; // 读不到更早的就到此为止，不打扰对话
+      hasMoreRef.current = false;
     } finally {
       loadingRef.current = false;
     }
@@ -183,15 +191,12 @@ export function ChatPane() {
     if (el.scrollTop <= SCROLL_TOP_TRIGGER) void loadOlder();
   }
 
-  // 进入对话页时聚焦输入框
   useEffect(() => {
     document.querySelector<HTMLTextAreaElement>(".composer textarea")?.focus({
       preventScroll: true,
     });
   }, []);
 
-  // 会话载入（首次挂载 + 每次切换共用一条路）：只拉第一页（30 条），其余
-  // 滚到顶部再分页加载。
   const loadedSessionRef = useRef<string | null>(null);
   useEffect(() => {
     const switching =
@@ -211,7 +216,7 @@ export function ChatPane() {
     }
     if (!inTauri) return;
 
-    let cancelled = false; // 快速连切：只认最后一次请求
+    let cancelled = false;
     void (async () => {
       try {
         const rows = await dialogueHistory(currentId, PAGE_SIZE);
@@ -229,7 +234,6 @@ export function ChatPane() {
     };
   }, [currentId]);
 
-  // 会话索引只在壳层拉一次；抽屉每次打开会自己重拉（标题/条数会变）。
   useEffect(() => {
     void useSessionStore.getState().load();
   }, []);
@@ -237,64 +241,71 @@ export function ChatPane() {
   const empty = messages.length === 0;
 
   return (
-    <>
-      <ChatChrome />
-
-      <div className="chat-body">
-        <div className="messages" ref={scrollRef} onScroll={onMessagesScroll}>
-          {empty && (
-            <div className="empty">
-              <EmptyStateFace />
-              <p className="empty-hint">还没聊过</p>
-              <p className="empty-sub">说句话，或者等它自己开口。</p>
-              <div className="chips">
-                <button
-                  className="chip"
-                  onClick={() => send("在忙什么？")}
-                >
-                  在忙什么？
-                </button>
-                <button
-                  className="chip"
-                  onClick={() => send("帮我记一下今天的事")}
-                >
-                  帮我记一下今天的事
-                </button>
-              </div>
-            </div>
-          )}
-          {!empty &&
-            messages.map((m: ChatMessage) => (
-              <MessageBubble
-                key={m.id}
-                message={m}
-                onStick={stick}
-                onRetry={m.kind === "bot" && m.failure?.retryable ? retry : undefined}
-              />
-            ))}
-        </div>
-        {showToBottom && (
-          <button
-            className="to-bottom"
-            aria-label="回到最新"
-            onClick={() => {
-              const el = scrollRef.current;
-              if (!el) return;
-              programmaticScrollRef.current = true;
-              el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-              requestAnimationFrame(() => {
-                programmaticScrollRef.current = false;
-                syncToBottom();
-              });
-            }}
-          >
-            ↓
-          </button>
-        )}
-      </div>
-
-      <Composer onSend={send} onCancel={cancel} chatBusy={chatting} showPet={!empty} />
+    <div className={`chat-workspace${drawerOpen ? " drawer-open" : ""}`}>
       <SessionDrawer open={drawerOpen} onClose={closeDrawer} busy={chatting} />
-    </>
+
+      <div className="chat-main">
+        <ChatChrome />
+
+        <div className="chat-body">
+          <div className="messages" ref={scrollRef} onScroll={onMessagesScroll}>
+            <div className={`messages-col${empty ? " is-empty" : ""}`}>
+              {empty && (
+                <div className="empty">
+                  <EmptyStateFace />
+                  <p className="empty-hint">还没聊过</p>
+                  <div className="chips">
+                    {STARTER_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        className="chip"
+                        onClick={() => send(prompt)}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {!empty &&
+                messages.map((m: ChatMessage) => (
+                  <MessageBubble
+                    key={m.id}
+                    message={m}
+                    onStick={stick}
+                    onRetry={m.kind === "bot" && m.failure?.retryable ? retry : undefined}
+                  />
+                ))}
+            </div>
+          </div>
+          {showToBottom && (
+            <button
+              type="button"
+              className="to-bottom"
+              aria-label="回到最新"
+              title="回到最新"
+              onClick={() => {
+                const el = scrollRef.current;
+                if (!el) return;
+                programmaticScrollRef.current = true;
+                el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+                requestAnimationFrame(() => {
+                  programmaticScrollRef.current = false;
+                  syncToBottom();
+                });
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <polyline points="6 13 12 19 18 13" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        <Composer onSend={send} onCancel={cancel} chatBusy={chatting} showPet={!empty} />
+      </div>
+    </div>
   );
 }

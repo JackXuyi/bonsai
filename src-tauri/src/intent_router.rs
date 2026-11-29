@@ -26,23 +26,24 @@ pub enum Match<'a> {
     /// 整句精确等于其一（短取消指令）。
     Exact(&'a [&'a str]),
     /// 含短语且整句字节长 ≤ 短语长 + `slack`（短取消，防「别做了那件事…」）。
-    NearPhrase { phrases: &'a [&'a str], slack: usize },
+    NearPhrase {
+        phrases: &'a [&'a str],
+        slack: usize,
+    },
 }
 
 impl Match<'_> {
     pub fn hits(&self, hay: &str) -> bool {
         match *self {
             Match::Any(phrases) => phrases.iter().any(|p| hay.contains(p)),
-            Match::All(groups) => groups
-                .iter()
-                .all(|g| g.iter().any(|p| hay.contains(p))),
+            Match::All(groups) => groups.iter().all(|g| g.iter().any(|p| hay.contains(p))),
             Match::AtLeast { lexicon, min } => {
                 lexicon.iter().filter(|p| hay.contains(**p)).count() >= min
             }
             Match::Exact(phrases) => phrases.iter().any(|p| hay == *p),
-            Match::NearPhrase { phrases, slack } => phrases.iter().any(|s| {
-                hay == *s || (hay.len() <= s.len() + slack && hay.contains(s))
-            }),
+            Match::NearPhrase { phrases, slack } => phrases
+                .iter()
+                .any(|s| hay == *s || (hay.len() <= s.len() + slack && hay.contains(s))),
         }
     }
 }

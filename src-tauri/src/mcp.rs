@@ -16,7 +16,10 @@ use rmcp::model::{
 use rmcp::service::{RoleClient, RunningService, ServiceExt};
 use rmcp::transport::TokioChildProcess;
 
-use crate::agent_tools::{clip_chars, mask_secrets, ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider};
+use crate::agent_tools::{
+    clip_chars, mask_secrets, ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput,
+    ToolProvider,
+};
 
 /// Hard timeouts (spec-s1 §2): connect 10s, list/call 60s.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -39,8 +42,15 @@ pub const ERR_UNREACHABLE: &str = "mcp_unreachable";
 /// How one server is reached (spec-s1 §2). Transport-agnostic above this.
 #[derive(Debug, Clone)]
 pub enum McpTransport {
-    Stdio { command: String, args: Vec<String>, env: Vec<(String, String)> },
-    Http { url: String, headers: Vec<(String, String)> },
+    Stdio {
+        command: String,
+        args: Vec<String>,
+        env: Vec<(String, String)>,
+    },
+    Http {
+        url: String,
+        headers: Vec<(String, String)>,
+    },
 }
 
 impl McpTransport {
@@ -65,7 +75,10 @@ impl McpTransport {
                 if !(url.starts_with("https://") || url.starts_with("http://")) {
                     return Err("bad_url".into());
                 }
-                Ok(McpTransport::Http { url, headers: parse_kv(headers_json) })
+                Ok(McpTransport::Http {
+                    url,
+                    headers: parse_kv(headers_json),
+                })
             }
             _ => {
                 let command = command.unwrap_or_default().trim().to_string();
@@ -73,7 +86,11 @@ impl McpTransport {
                     return Err("bad_command".into());
                 }
                 let args = serde_json::from_str::<Vec<String>>(args_json).unwrap_or_default();
-                Ok(McpTransport::Stdio { command, args, env: parse_kv(env_json) })
+                Ok(McpTransport::Stdio {
+                    command,
+                    args,
+                    env: parse_kv(env_json),
+                })
             }
         }
     }
@@ -81,7 +98,10 @@ impl McpTransport {
 
 fn client_info() -> ClientConfig {
     // ClientConfig (= InitializeRequestParams) is non-exhaustive → constructor.
-    ClientConfig::new(ClientCapabilities::default(), Implementation::from_build_env())
+    ClientConfig::new(
+        ClientCapabilities::default(),
+        Implementation::from_build_env(),
+    )
 }
 
 /// One live MCP connection. Holding the RunningService keeps the child
@@ -108,12 +128,17 @@ impl McpClient {
                 let service = tauri::async_runtime::block_on(async move {
                     let transport = TokioChildProcess::new(cmd)
                         .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
-                    match tokio::time::timeout(CONNECT_TIMEOUT, client_info().serve(transport)).await {
+                    match tokio::time::timeout(CONNECT_TIMEOUT, client_info().serve(transport))
+                        .await
+                    {
                         Ok(res) => res.map_err(|e| format!("{ERR_UNREACHABLE}: {e}")),
                         Err(_) => Err(ERR_TIMEOUT.to_string()),
                     }
                 })?;
-                Ok(McpClient { service, local: true })
+                Ok(McpClient {
+                    service,
+                    local: true,
+                })
             }
             McpTransport::Http { url, headers } => {
                 let transport = http_transport(url, headers)?;
@@ -122,7 +147,10 @@ impl McpClient {
                 })
                 .map_err(|_| ERR_TIMEOUT.to_string())?
                 .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
-                Ok(McpClient { service, local: false })
+                Ok(McpClient {
+                    service,
+                    local: false,
+                })
             }
         }
     }
@@ -144,7 +172,14 @@ impl McpClient {
                 .map(|d| clip_chars(&mask_secrets(d), 40))
                 .unwrap_or_default();
             let detail = serde_json::to_string(&tool.input_schema).unwrap_or_default();
-            out.push(ToolDescriptor { name, summary, detail, kind: ToolKind::Mcp, remote: false, access: ToolAccess::Read });
+            out.push(ToolDescriptor {
+                name,
+                summary,
+                detail,
+                kind: ToolKind::Mcp,
+                remote: false,
+                access: ToolAccess::Read,
+            });
         }
         out.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(out)
@@ -172,7 +207,10 @@ impl McpClient {
         if result.is_error.unwrap_or(false) {
             return Err(format!("tool_error: {}", clip_chars(&full, 120)));
         }
-        Ok(ToolOutput { summary: clip_summary(self.local, &full), full })
+        Ok(ToolOutput {
+            summary: clip_summary(self.local, &full),
+            full,
+        })
     }
 
     pub fn ping(&self) -> bool {
@@ -189,7 +227,11 @@ impl McpClient {
 /// the online-LLM-sized window (SUMMARY_MAX_LOCAL), remote http stays at the
 /// conservative SUMMARY_MAX. Secrets are masked in both.
 fn clip_summary(local: bool, full: &str) -> String {
-    let cap = if local { SUMMARY_MAX_LOCAL } else { SUMMARY_MAX };
+    let cap = if local {
+        SUMMARY_MAX_LOCAL
+    } else {
+        SUMMARY_MAX
+    };
     clip_chars(&mask_secrets(full), cap)
 }
 
@@ -207,11 +249,14 @@ fn http_transport(
     for (k, v) in headers {
         if k.eq_ignore_ascii_case("authorization") {
             // rmcp expects the raw token; strip a "Bearer " prefix if present.
-            let token = v.strip_prefix("Bearer ").or_else(|| v.strip_prefix("bearer ")).unwrap_or(v);
+            let token = v
+                .strip_prefix("Bearer ")
+                .or_else(|| v.strip_prefix("bearer "))
+                .unwrap_or(v);
             config = config.auth_header(token.to_string());
         } else {
-            let name = HeaderName::from_bytes(k.as_bytes())
-                .map_err(|e| format!("bad_header: {e}"))?;
+            let name =
+                HeaderName::from_bytes(k.as_bytes()).map_err(|e| format!("bad_header: {e}"))?;
             let value = HeaderValue::from_str(v).map_err(|e| format!("bad_header: {e}"))?;
             custom.insert(name, value);
         }
@@ -219,7 +264,9 @@ fn http_transport(
     if !custom.is_empty() {
         config = config.custom_headers(custom);
     }
-    Ok(rmcp::transport::StreamableHttpClientTransport::from_config(config))
+    Ok(rmcp::transport::StreamableHttpClientTransport::from_config(
+        config,
+    ))
 }
 
 impl Drop for McpClient {
@@ -299,7 +346,10 @@ impl ToolProvider for MockMcpProvider {
             return Err(ERR_TIMEOUT.into());
         }
         match self.replies.get(&call.name) {
-            Some(text) => Ok(ToolOutput { summary: clip_chars(text, SUMMARY_MAX), full: text.clone() }),
+            Some(text) => Ok(ToolOutput {
+                summary: clip_chars(text, SUMMARY_MAX),
+                full: text.clone(),
+            }),
             None => Err(ERR_UNREACHABLE.into()),
         }
     }
@@ -324,19 +374,32 @@ mod tests {
         );
 
         let local = clip_summary(true, &long);
-        assert!(local.contains("curlExitCode"), "local budget must keep conclusion fields: {local}");
+        assert!(
+            local.contains("curlExitCode"),
+            "local budget must keep conclusion fields: {local}"
+        );
         assert!(local.chars().count() <= SUMMARY_MAX_LOCAL);
-        assert!(local.chars().count() > 200, "local budget must exceed the old 200-char clip");
+        assert!(
+            local.chars().count() > 200,
+            "local budget must exceed the old 200-char clip"
+        );
 
         let remote = clip_summary(false, &long);
-        assert!(remote.chars().count() <= 200, "remote budget stays conservative");
-        assert!(!remote.contains("ENDMARK"), "remote clip still cuts the tail");
+        assert!(
+            remote.chars().count() <= 200,
+            "remote budget stays conservative"
+        );
+        assert!(
+            !remote.contains("ENDMARK"),
+            "remote clip still cuts the tail"
+        );
     }
 
     #[test]
     fn summary_budget_masks_secrets_in_both_modes() {
         let secret = "sk-abc123def456ghi789";
-        let full = format!("token={secret} and some more padding text to fill the window out a bit");
+        let full =
+            format!("token={secret} and some more padding text to fill the window out a bit");
         assert!(!clip_summary(true, &full).contains(secret));
         assert!(!clip_summary(false, &full).contains(secret));
     }
@@ -346,7 +409,8 @@ mod tests {
         // 回归（2026-11-20 崩溃）：TokioChildProcess::new 曾在 tokio runtime
         // 上下文外 spawn 子进程 → panic → abort（点「启用」即闪退）。
         // 修复后：spawn 在 block_on 内进行，失败必须是干净的 Err。
-        let t = McpTransport::from_row("stdio", Some("/bin/echo"), r#"["hi"]"#, None, "{}", "{}").unwrap();
+        let t = McpTransport::from_row("stdio", Some("/bin/echo"), r#"["hi"]"#, None, "{}", "{}")
+            .unwrap();
         let err = match McpClient::connect(&t) {
             Err(e) => e,
             Ok(_) => panic!("expected connect failure, got live client"),
@@ -359,14 +423,17 @@ mod tests {
 
     #[test]
     fn transport_from_row_validates_fields() {
-        let t = McpTransport::from_row(
-            "stdio", Some("/bin/echo"), r#"["hi"]"#, None, "{}", "{}",
-        )
-        .unwrap();
+        let t = McpTransport::from_row("stdio", Some("/bin/echo"), r#"["hi"]"#, None, "{}", "{}")
+            .unwrap();
         assert!(matches!(t, McpTransport::Stdio { .. }));
 
         let t = McpTransport::from_row(
-            "http", None, "[]", Some("https://mcp.example.com/v1"), r#"{"Authorization":"Bearer abc"}"#, "{}",
+            "http",
+            None,
+            "[]",
+            Some("https://mcp.example.com/v1"),
+            r#"{"Authorization":"Bearer abc"}"#,
+            "{}",
         )
         .unwrap();
         match t {
@@ -386,15 +453,22 @@ mod tests {
     #[test]
     fn mock_provider_executes_and_fails() {
         let mut p = MockMcpProvider::with_tool("weather", "查天气", r#"{"type":"object"}"#);
-        p.replies.insert("weather".into(), "杭州今天多云 18 度".into());
+        p.replies
+            .insert("weather".into(), "杭州今天多云 18 度".into());
         p.fail_for.push("weather".to_string());
         let err = p
-            .execute(&ToolCall { name: "weather".into(), args: serde_json::json!({"city": "杭州"}) })
+            .execute(&ToolCall {
+                name: "weather".into(),
+                args: serde_json::json!({"city": "杭州"}),
+            })
             .unwrap_err();
         assert_eq!(err, ERR_TIMEOUT);
         p.fail_for.clear();
         let out = p
-            .execute(&ToolCall { name: "weather".into(), args: serde_json::json!({}) })
+            .execute(&ToolCall {
+                name: "weather".into(),
+                args: serde_json::json!({}),
+            })
             .unwrap();
         assert_eq!(out.summary, "杭州今天多云 18 度");
         assert_eq!(p.descriptors()[0].summary, "查天气");
@@ -410,7 +484,10 @@ mod tests {
         p.replies.insert("dump".into(), long.clone());
 
         let out = p
-            .execute(&ToolCall { name: "dump".into(), args: serde_json::json!({}) })
+            .execute(&ToolCall {
+                name: "dump".into(),
+                args: serde_json::json!({}),
+            })
             .unwrap();
         assert_eq!(out.full, long, "full text stays intact");
         assert!(out.full.chars().count() > 200);
@@ -423,7 +500,10 @@ mod tests {
         // never an empty result that reads like "no data".
         let p = MockMcpProvider::with_tool("weather", "查天气", "{}");
         let err = p
-            .execute(&ToolCall { name: "ghost".into(), args: serde_json::json!({}) })
+            .execute(&ToolCall {
+                name: "ghost".into(),
+                args: serde_json::json!({}),
+            })
             .unwrap_err();
         assert_eq!(err, ERR_UNREACHABLE);
     }

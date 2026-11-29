@@ -77,8 +77,11 @@ pub fn normalize(text: &str) -> String {
         .filter(|c| {
             !c.is_whitespace()
                 && !c.is_ascii_punctuation()
-                && !['，', '。', '！', '？', '、', '：', '；', '「', '」', '…', '·', '“', '”', '‘', '’']
-                    .contains(c)
+                && ![
+                    '，', '。', '！', '？', '、', '：', '；', '「', '」', '…', '·', '“', '”', '‘',
+                    '’',
+                ]
+                .contains(c)
         })
         .flat_map(|c| c.to_lowercase())
         .collect()
@@ -105,11 +108,26 @@ const DIRECT_PATTERNS: &[(&str, Category, f64)] = &[
 
 /// Correction markers: candidate supersedes the most recent active fact with
 /// the highest content overlap.
-const CORRECTION_MARKERS: &[&str] = &["说错了", "不对", "其实是", "我记错了", "not actually", "actually, i"];
+const CORRECTION_MARKERS: &[&str] = &[
+    "说错了",
+    "不对",
+    "其实是",
+    "我记错了",
+    "not actually",
+    "actually, i",
+];
 
 /// Boundary markers → written straight to the boundaries table (highest
 /// priority, plan §5.3), plus a `boundary`-category fact for traceability.
-const BOUNDARY_MARKERS: &[&str] = &["别再", "不要再", "别在", "禁止", "别打断", "don't interrupt", "stop interrupting"];
+const BOUNDARY_MARKERS: &[&str] = &[
+    "别再",
+    "不要再",
+    "别在",
+    "禁止",
+    "别打断",
+    "don't interrupt",
+    "stop interrupting",
+];
 
 // ------------------------------------------------------------- profile rules
 // (docs/zh/plan-user-profile.md §3.1) — 规则层画像抽取。产出与 facts 同一批
@@ -134,10 +152,40 @@ const NAME_EXCLUDES: &[&str] = &["大肥鱼", "阿盆", "你", "它", "他", "�
 /// city 词表校验（方案 §3.1）：「我在 Cursor 上写代码」不能误进 city——
 /// 必须命中真实城市名才落库。宁漏勿误：词表短就短，漏的城市靠模型层/UI。
 const CITY_WORDS: &[&str] = &[
-    "北京", "上海", "广州", "深圳", "杭州", "成都", "重庆", "武汉", "西安", "南京",
-    "苏州", "天津", "长沙", "郑州", "青岛", "合肥", "厦门", "宁波", "无锡", "济南",
-    "大连", "福州", "昆明", "沈阳", "哈尔滨", "石家庄", "南昌", "贵阳", "太原",
-    "南宁", "兰州", "海口", "中国香港", "中国澳门",
+    "北京",
+    "上海",
+    "广州",
+    "深圳",
+    "杭州",
+    "成都",
+    "重庆",
+    "武汉",
+    "西安",
+    "南京",
+    "苏州",
+    "天津",
+    "长沙",
+    "郑州",
+    "青岛",
+    "合肥",
+    "厦门",
+    "宁波",
+    "无锡",
+    "济南",
+    "大连",
+    "福州",
+    "昆明",
+    "沈阳",
+    "哈尔滨",
+    "石家庄",
+    "南昌",
+    "贵阳",
+    "太原",
+    "南宁",
+    "兰州",
+    "海口",
+    "中国香港",
+    "中国澳门",
 ];
 
 /// name 值的合理长度上限（中文名）。
@@ -146,7 +194,9 @@ const NAME_MAX_CHARS: usize = 6;
 /// 剥掉画像前缀后的值清洗：去尾部语气/标点（「我是做 QA 的」→「QA」）。
 fn trim_profile_value(v: &str) -> String {
     v.trim()
-        .trim_end_matches(['的', '了', '呢', '啊', '呀', '。', '！', '，', '？', ' ', '~', '…'])
+        .trim_end_matches([
+            '的', '了', '呢', '啊', '呀', '。', '！', '，', '？', ' ', '~', '…',
+        ])
         .trim()
         .to_string()
 }
@@ -199,10 +249,7 @@ fn overlap(a: &str, b: &str) -> usize {
 }
 
 /// 规则路径：最重叠的有效 fact。阈值 ≥3 共享 2-gram（I3 D8，降低短中文误匹配）。
-pub fn correction_target<'a>(
-    facts: &'a [ActiveFact],
-    content: &str,
-) -> Option<&'a ActiveFact> {
+pub fn correction_target<'a>(facts: &'a [ActiveFact], content: &str) -> Option<&'a ActiveFact> {
     facts
         .iter()
         .map(|f| (overlap(content, &f.content), f))
@@ -363,7 +410,8 @@ impl Default for LocalExtractor {
 
 impl FactExtractor for LocalExtractor {
     fn extract(&self, digest: &SessionDigest) -> Vec<CandidateFact> {
-        self.extract_via_llm(digest).unwrap_or_else(|| RuleExtractor.extract(digest))
+        self.extract_via_llm(digest)
+            .unwrap_or_else(|| RuleExtractor.extract(digest))
     }
 }
 
@@ -401,7 +449,9 @@ fn strip_fences(text: &str) -> &str {
     let t = text.trim();
     if let Some(rest) = t.strip_prefix("```") {
         // drop an optional language tag line ("json")
-        let rest = rest.trim_start_matches(['j', 's', 'o', 'n']).trim_start_matches('\n');
+        let rest = rest
+            .trim_start_matches(['j', 's', 'o', 'n'])
+            .trim_start_matches('\n');
         return rest.strip_suffix("```").unwrap_or(rest).trim();
     }
     t
@@ -537,7 +587,10 @@ mod tests {
         assert_eq!(ex.len(), 1);
         assert!(ex[0].is_correction);
         // Target resolves at apply time; here we only verify the resolver.
-        assert_eq!(correction_target(&facts, &evs[0].content).map(|f| f.id), Some(7));
+        assert_eq!(
+            correction_target(&facts, &evs[0].content).map(|f| f.id),
+            Some(7)
+        );
     }
 
     #[test]
@@ -577,11 +630,41 @@ mod tests {
             active_facts: &[],
         });
         assert_eq!(ex.len(), 5);
-        assert_eq!(ex[0].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("name", "许一")));
-        assert_eq!(ex[1].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("occupation", "质量管理")));
-        assert_eq!(ex[2].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("occupation", "写代码")));
-        assert_eq!(ex[3].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("occupation", "QA")));
-        assert_eq!(ex[4].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("tools", "Figma 画图")));
+        assert_eq!(
+            ex[0]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("name", "许一"))
+        );
+        assert_eq!(
+            ex[1]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("occupation", "质量管理"))
+        );
+        assert_eq!(
+            ex[2]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("occupation", "写代码"))
+        );
+        assert_eq!(
+            ex[3]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("occupation", "QA"))
+        );
+        assert_eq!(
+            ex[4]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("tools", "Figma 画图"))
+        );
     }
 
     #[test]
@@ -595,7 +678,13 @@ mod tests {
         });
         assert_eq!(ex.len(), 1);
         assert_eq!(ex[0].category, Category::Context);
-        assert_eq!(ex[0].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("tools", "Cursor")));
+        assert_eq!(
+            ex[0]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("tools", "Cursor"))
+        );
     }
 
     #[test]
@@ -609,34 +698,44 @@ mod tests {
         });
         assert_eq!(ex.len(), 1);
         assert_eq!(ex[0].category, Category::Context);
-        assert_eq!(ex[0].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("name", "许一")));
+        assert_eq!(
+            ex[0]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("name", "许一"))
+        );
     }
 
     #[test]
     fn city_requires_wordlist_hit() {
-        let evs = vec![
-            event(1, "我在杭州工作"),
-            event(2, "我在 Cursor 上写代码"),
-        ];
+        let evs = vec![event(1, "我在杭州工作"), event(2, "我在 Cursor 上写代码")];
         let ex = RuleExtractor.extract(&SessionDigest {
             user_utterances: &evs,
             active_facts: &[],
         });
         let by_id = |id: i64| ex.iter().find(|c| c.source_event_id == Some(id));
         assert_eq!(
-            by_id(1).unwrap().profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())),
+            by_id(1)
+                .unwrap()
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
             Some(("city", "杭州"))
         );
         // 非城市词不进 city；「没命中任何规则就不出 candidate」是既有语义，
         // 出了 candidate 也不许带画像。
-        assert!(by_id(2).map(|c| c.profile.is_some()) != Some(true), "非城市词不进 city");
+        assert!(
+            by_id(2).map(|c| c.profile.is_some()) != Some(true),
+            "非城市词不进 city"
+        );
     }
 
     #[test]
     fn name_false_positives_are_rejected() {
         let evs = vec![
-            event(1, "我叫你放心"),      // 指代不是自称
-            event(2, "叫我阿盆就行"),    // 给阿盆起名
+            event(1, "我叫你放心"),   // 指代不是自称
+            event(2, "叫我阿盆就行"), // 给阿盆起名
             event(3, "我叫王长征就是不服"),
         ];
         let ex = RuleExtractor.extract(&SessionDigest {
@@ -644,9 +743,18 @@ mod tests {
             active_facts: &[],
         });
         let by_id = |id: i64| ex.iter().find(|c| c.source_event_id == Some(id));
-        assert!(by_id(1).map(|c| c.profile.is_some()) != Some(true), "「我叫你」不是自我介绍");
-        assert!(by_id(2).map(|c| c.profile.is_some()) != Some(true), "阿盆是阿盆不是用户");
-        assert!(by_id(3).map(|c| c.profile.is_some()) != Some(true), "超长值不是姓名");
+        assert!(
+            by_id(1).map(|c| c.profile.is_some()) != Some(true),
+            "「我叫你」不是自我介绍"
+        );
+        assert!(
+            by_id(2).map(|c| c.profile.is_some()) != Some(true),
+            "阿盆是阿盆不是用户"
+        );
+        assert!(
+            by_id(3).map(|c| c.profile.is_some()) != Some(true),
+            "超长值不是姓名"
+        );
     }
 
     #[test]
@@ -746,7 +854,13 @@ mod tests {
             {"idx":1,"fact":"用户谈到了收入","category":"context","confidence":0.9,"correction":false,"profile":{"key":"income","value":"50w"}}
         ]"#;
         let parsed = parse_candidates(reply, &evs).unwrap();
-        assert_eq!(parsed[0].profile.as_ref().map(|(k, v)| (k.as_str(), v.as_str())), Some(("name", "许一")));
+        assert_eq!(
+            parsed[0]
+                .profile
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+            Some(("name", "许一"))
+        );
         // 白名单外的 key（income）静默丢弃——candidate 本身保留，画像不落。
         assert_eq!(parsed[1].profile, None);
         assert_eq!(parsed[0].source, "model");
@@ -784,10 +898,16 @@ mod tests {
         // Port 1 on localhost: nothing listens → LLM call fails → the trait
         // impl must behave exactly like RuleExtractor (plan §5.2).
         let ex = LocalExtractor {
-            client: std::sync::Arc::new(crate::llm::OllamaClient::new("http://127.0.0.1:1", "test")),
+            client: std::sync::Arc::new(crate::llm::OllamaClient::new(
+                "http://127.0.0.1:1",
+                "test",
+            )),
         };
         let evs = vec![event(1, "我喜欢雨天"), event(2, "今天天气不错")];
-        let out = ex.extract(&SessionDigest { user_utterances: &evs, active_facts: &[] });
+        let out = ex.extract(&SessionDigest {
+            user_utterances: &evs,
+            active_facts: &[],
+        });
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].category, Category::Like);
     }

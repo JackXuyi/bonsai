@@ -39,11 +39,15 @@ fn stage_sidecar_runtime() {
         return;
     };
 
-    let Ok(entries) = std::fs::read_dir(&src) else { return };
+    let Ok(entries) = std::fs::read_dir(&src) else {
+        return;
+    };
     for entry in entries.flatten() {
         let from = entry.path();
         let to = dest.join(entry.file_name());
-        let Ok(file_type) = entry.file_type() else { continue };
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
         if file_type.is_symlink() {
             // Versioned dylib names are real files; the unversioned ones are
             // symlinks that the runtime's install names rely on. Windows
@@ -77,11 +81,15 @@ fn copy_dir_contents(from: &std::path::Path, to: &std::path::Path) {
     if std::fs::create_dir_all(to).is_err() {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(from) else { return };
+    let Ok(entries) = std::fs::read_dir(from) else {
+        return;
+    };
     for entry in entries.flatten() {
         let src_path = entry.path();
         let dst_path = to.join(entry.file_name());
-        let Ok(file_type) = entry.file_type() else { continue };
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
         if file_type.is_dir() {
             copy_dir_contents(&src_path, &dst_path);
         } else if std::fs::copy(&src_path, &dst_path).is_ok() {
@@ -106,7 +114,10 @@ fn ensure_sidecar_placeholder() {
         _ => return, // Linux sidecar is not shipped yet
     };
     let windows = triple == "pc-windows-msvc";
-    let file = format!("ollama-{arch}-{triple}{}", if windows { ".exe" } else { "" });
+    let file = format!(
+        "ollama-{arch}-{triple}{}",
+        if windows { ".exe" } else { "" }
+    );
     let path = std::path::Path::new("binaries").join(file);
     if path.exists() {
         return; // real sidecar (or a previous placeholder) is in place

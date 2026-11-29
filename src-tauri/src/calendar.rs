@@ -302,9 +302,8 @@ mod ek {
                 let store = EKEventStore::new();
                 let from = NSDate::dateWithTimeIntervalSince1970(start.timestamp() as f64);
                 let to = NSDate::dateWithTimeIntervalSince1970(end.timestamp() as f64);
-                let predicate = store.predicateForEventsWithStartDate_endDate_calendars(
-                    &from, &to, None,
-                );
+                let predicate =
+                    store.predicateForEventsWithStartDate_endDate_calendars(&from, &to, None);
                 let events = store.eventsMatchingPredicate(&predicate);
                 Ok(collect(&events))
             }
@@ -331,7 +330,8 @@ mod ek {
                 Some(list) => {
                     let mut declined = false;
                     for p in list.iter() {
-                        if p.isCurrentUser() && p.participantStatus() == EKParticipantStatus::Declined
+                        if p.isCurrentUser()
+                            && p.participantStatus() == EKParticipantStatus::Declined
                         {
                             declined = true;
                         }
@@ -426,7 +426,9 @@ pub fn muted_today(conn: &Connection, today: NaiveDate) -> bool {
 // ---------------------------------------------------------------- windows
 
 fn local_midnight(day: NaiveDate) -> Option<DateTime<Local>> {
-    Local.from_local_datetime(&day.and_hms_opt(0, 0, 0)?).single()
+    Local
+        .from_local_datetime(&day.and_hms_opt(0, 0, 0)?)
+        .single()
 }
 
 /// Read window: today 00:00 → day after tomorrow 00:00 (plan §1: never
@@ -475,7 +477,8 @@ pub fn refresh(
     source: &dyn CalendarSource,
     now: DateTime<Local>,
 ) -> Result<usize, CalendarError> {
-    let (start, end) = horizon(now).ok_or_else(|| CalendarError::Unavailable("bad clock".into()))?;
+    let (start, end) =
+        horizon(now).ok_or_else(|| CalendarError::Unavailable("bad clock".into()))?;
     let items = source.events_between(start, end)?;
     let rows: Vec<db::CalendarRow> = items.iter().map(row_from_item).collect();
     let stamp = clock::now_iso();
@@ -512,10 +515,7 @@ pub fn agenda(
 }
 
 /// Events overlapping `now` for a given day, oldest first.
-pub fn agenda_for_day(
-    conn: &Connection,
-    day: NaiveDate,
-) -> Result<Vec<EventItem>, CalendarError> {
+pub fn agenda_for_day(conn: &Connection, day: NaiveDate) -> Result<Vec<EventItem>, CalendarError> {
     let start = local_midnight(day).ok_or_else(|| CalendarError::Unavailable("bad day".into()))?;
     let end = local_midnight(day + ChronoDuration::days(1))
         .ok_or_else(|| CalendarError::Unavailable("bad day".into()))?;
@@ -664,8 +664,7 @@ pub fn tick(
         return Ok(None);
     };
 
-    if !db::mark_calendar_reminded(conn, &reminder.external_id, &reminder.start_at)
-        .unwrap_or(false)
+    if !db::mark_calendar_reminded(conn, &reminder.external_id, &reminder.start_at).unwrap_or(false)
     {
         return Ok(None); // already announced
     }
@@ -770,15 +769,25 @@ pub struct CalendarStatus {
     pub supported: bool,
 }
 
-pub fn status(conn: &Connection, source: &dyn CalendarSource, now: DateTime<Local>) -> CalendarStatus {
+pub fn status(
+    conn: &Connection,
+    source: &dyn CalendarSource,
+    now: DateTime<Local>,
+) -> CalendarStatus {
     let access = source.access();
     let (day_start, day_end) = crate::report::local_day_window(now.date_naive())
         .map(|(a, b)| (a, b))
         .unwrap_or_default();
-    let today_reads = ["agenda", "agenda_today", "agenda_tomorrow", "next", "search"]
-        .iter()
-        .map(|a| count_audit(conn, "calendar", Some(a), &day_start, &day_end))
-        .sum();
+    let today_reads = [
+        "agenda",
+        "agenda_today",
+        "agenda_tomorrow",
+        "next",
+        "search",
+    ]
+    .iter()
+    .map(|a| count_audit(conn, "calendar", Some(a), &day_start, &day_end))
+    .sum();
     let today_reminds = count_reminders_today(conn, &day_start, &day_end) as i64;
     let next = db::calendar_next_after(conn, &now.with_timezone(&Utc).to_rfc3339())
         .ok()
@@ -810,7 +819,14 @@ pub fn status(conn: &Connection, source: &dyn CalendarSource, now: DateTime<Loca
 /// "it read your calendar 3 times today" without storing any content.
 pub fn log_read(conn: &Connection, action: &str, outcome: &str, count: usize, ms: u128) {
     let detail = format!("{count} events, {ms}ms");
-    let _ = db::log_tool_call(conn, "calendar", action, outcome, Some(&detail), Some(ms as i64));
+    let _ = db::log_tool_call(
+        conn,
+        "calendar",
+        action,
+        outcome,
+        Some(&detail),
+        Some(ms as i64),
+    );
 }
 
 // ---------------------------------------------------------------- commands
@@ -908,8 +924,12 @@ pub fn calendar_mute_today(
     state: tauri::State<'_, CalendarState>,
 ) -> Result<CalendarStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    db::set_setting(&conn, SETTING_MUTED_DATE, &Local::now().date_naive().to_string())
-        .map_err(|e| e.to_string())?;
+    db::set_setting(
+        &conn,
+        SETTING_MUTED_DATE,
+        &Local::now().date_naive().to_string(),
+    )
+    .map_err(|e| e.to_string())?;
     Ok(status(&conn, state.inner().source(), Local::now()))
 }
 
@@ -965,7 +985,13 @@ pub fn agenda_for_intent(
         let q = q.to_lowercase();
         items.retain(|e| e.title.to_lowercase().contains(&q));
     }
-    log_read(conn, action, "ok", items.len(), started.elapsed().as_millis());
+    log_read(
+        conn,
+        action,
+        "ok",
+        items.len(),
+        started.elapsed().as_millis(),
+    );
     Ok(items)
 }
 
@@ -976,7 +1002,7 @@ mod tests {
     use super::*;
 
     fn mem() -> Connection {
-       Connection::open_in_memory().unwrap_or_else(|e| panic!("{e}"))
+        Connection::open_in_memory().unwrap_or_else(|e| panic!("{e}"))
     }
 
     fn item(id: &str, start_iso: &str, attendees: i64, all_day: bool) -> EventItem {
@@ -1017,7 +1043,11 @@ mod tests {
     }
 
     fn ctx(today: usize, last: Option<DateTime<Local>>, muted: bool) -> ReminderContext {
-        ReminderContext { today_count: today, last_remind_at: last, muted_today: muted }
+        ReminderContext {
+            today_count: today,
+            last_remind_at: last,
+            muted_today: muted,
+        }
     }
 
     #[test]
@@ -1036,9 +1066,7 @@ mod tests {
     #[test]
     fn write_only_never_reads_even_though_it_was_granted() {
         let src = MockCalendar::new(CalendarAccess::WriteOnly);
-        let err = src
-            .events_between(Utc::now(), Utc::now())
-            .unwrap_err();
+        let err = src.events_between(Utc::now(), Utc::now()).unwrap_err();
         assert_eq!(err.code(), "calendar_write_only");
     }
 
@@ -1047,8 +1075,12 @@ mod tests {
         let mut conn = mem();
         db::init_schema_for_test(&conn).unwrap();
         let now = at(2026, 11, 19, 14, 5);
-        let start = (now - ChronoDuration::minutes(5)).with_timezone(&Utc).to_rfc3339();
-        let end = (now + ChronoDuration::minutes(25)).with_timezone(&Utc).to_rfc3339();
+        let start = (now - ChronoDuration::minutes(5))
+            .with_timezone(&Utc)
+            .to_rfc3339();
+        let end = (now + ChronoDuration::minutes(25))
+            .with_timezone(&Utc)
+            .to_rfc3339();
         let mut r = row("solo", &start, 1);
         r.start_at = start.clone();
         r.end_at = end.clone();
@@ -1067,53 +1099,109 @@ mod tests {
     fn reminder_window_is_ten_plus_minus_two() {
         let now = at(2026, 11, 19, 9, 0);
         // 16 min out → too early (break, no reminder).
-        let rows = vec![row("far", &(now + ChronoDuration::minutes(16)).with_timezone(&Utc).to_rfc3339(), 3)];
+        let rows = vec![row(
+            "far",
+            &(now + ChronoDuration::minutes(16))
+                .with_timezone(&Utc)
+                .to_rfc3339(),
+            3,
+        )];
         assert!(pick_reminder(now, &rows, &ctx(0, None, false)).is_none());
 
         // 11 min out → inside the window.
-        let rows = vec![row("near", &(now + ChronoDuration::minutes(11)).with_timezone(&Utc).to_rfc3339(), 3)];
+        let rows = vec![row(
+            "near",
+            &(now + ChronoDuration::minutes(11))
+                .with_timezone(&Utc)
+                .to_rfc3339(),
+            3,
+        )];
         let r = pick_reminder(now, &rows, &ctx(0, None, false)).unwrap();
         assert_eq!(r.minutes_left, 11);
 
         // 9 min out → still inside (±2 tolerance).
-        let rows = vec![row("near", &(now + ChronoDuration::minutes(9)).with_timezone(&Utc).to_rfc3339(), 3)];
+        let rows = vec![row(
+            "near",
+            &(now + ChronoDuration::minutes(9))
+                .with_timezone(&Utc)
+                .to_rfc3339(),
+            3,
+        )];
         assert!(pick_reminder(now, &rows, &ctx(0, None, false)).is_some());
 
         // Already started 3 min ago → never announce a meeting in progress.
-        let rows = vec![row("started", &(now - ChronoDuration::minutes(3)).with_timezone(&Utc).to_rfc3339(), 3)];
+        let rows = vec![row(
+            "started",
+            &(now - ChronoDuration::minutes(3))
+                .with_timezone(&Utc)
+                .to_rfc3339(),
+            3,
+        )];
         assert!(pick_reminder(now, &rows, &ctx(0, None, false)).is_none());
     }
 
     #[test]
     fn reminder_respects_quota_gap_quiet_hours_and_mute() {
         let now = at(2026, 11, 19, 9, 0);
-        let soon = (now + ChronoDuration::minutes(10)).with_timezone(&Utc).to_rfc3339();
+        let soon = (now + ChronoDuration::minutes(10))
+            .with_timezone(&Utc)
+            .to_rfc3339();
         let rows = vec![row("a", &soon, 3)];
 
-        assert!(pick_reminder(now, &rows, &ctx(3, None, false)).is_none(), "daily cap");
-        assert!(pick_reminder(now, &rows, &ctx(0, None, true)).is_none(), "muted");
         assert!(
-            pick_reminder(now, &rows, &ctx(0, Some(now - ChronoDuration::minutes(4)), false)).is_none(),
+            pick_reminder(now, &rows, &ctx(3, None, false)).is_none(),
+            "daily cap"
+        );
+        assert!(
+            pick_reminder(now, &rows, &ctx(0, None, true)).is_none(),
+            "muted"
+        );
+        assert!(
+            pick_reminder(
+                now,
+                &rows,
+                &ctx(0, Some(now - ChronoDuration::minutes(4)), false)
+            )
+            .is_none(),
             "min gap"
         );
         assert!(
-            pick_reminder(now, &rows, &ctx(0, Some(now - ChronoDuration::minutes(11)), false)).is_some(),
+            pick_reminder(
+                now,
+                &rows,
+                &ctx(0, Some(now - ChronoDuration::minutes(11)), false)
+            )
+            .is_some(),
             "gap cleared"
         );
 
         // Quiet hours: 23:00 and 07:00 say nothing.
         let late = at(2026, 11, 19, 23, 0);
-        let rows_late = vec![row("b", &(late + ChronoDuration::minutes(10)).with_timezone(&Utc).to_rfc3339(), 3)];
+        let rows_late = vec![row(
+            "b",
+            &(late + ChronoDuration::minutes(10))
+                .with_timezone(&Utc)
+                .to_rfc3339(),
+            3,
+        )];
         assert!(pick_reminder(late, &rows_late, &ctx(0, None, false)).is_none());
         let early = at(2026, 11, 19, 7, 0);
-        let rows_early = vec![row("c", &(early + ChronoDuration::minutes(10)).with_timezone(&Utc).to_rfc3339(), 3)];
+        let rows_early = vec![row(
+            "c",
+            &(early + ChronoDuration::minutes(10))
+                .with_timezone(&Utc)
+                .to_rfc3339(),
+            3,
+        )];
         assert!(pick_reminder(early, &rows_early, &ctx(0, None, false)).is_none());
     }
 
     #[test]
     fn all_day_declined_canceled_and_free_blocks_stay_silent() {
         let now = at(2026, 11, 19, 9, 0);
-        let soon = (now + ChronoDuration::minutes(10)).with_timezone(&Utc).to_rfc3339();
+        let soon = (now + ChronoDuration::minutes(10))
+            .with_timezone(&Utc)
+            .to_rfc3339();
 
         let mut all_day = row("x", &soon, 3);
         all_day.all_day = true;
@@ -1139,7 +1227,14 @@ mod tests {
         let now = at(2026, 11, 19, 9, 0);
         let source = MockCalendar::with_items(
             CalendarAccess::Full,
-            vec![item("m1", &(now + ChronoDuration::minutes(10)).with_timezone(&Utc).to_rfc3339(), 3, false)],
+            vec![item(
+                "m1",
+                &(now + ChronoDuration::minutes(10))
+                    .with_timezone(&Utc)
+                    .to_rfc3339(),
+                3,
+                false,
+            )],
         );
         db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
         db::set_setting(&conn, SETTING_REMIND, "1").unwrap();
@@ -1158,7 +1253,14 @@ mod tests {
         let now = at(2026, 11, 19, 9, 0);
         let source = MockCalendar::with_items(
             CalendarAccess::Full,
-            vec![item("m1", &(now + ChronoDuration::minutes(10)).with_timezone(&Utc).to_rfc3339(), 3, false)],
+            vec![item(
+                "m1",
+                &(now + ChronoDuration::minutes(10))
+                    .with_timezone(&Utc)
+                    .to_rfc3339(),
+                3,
+                false,
+            )],
         );
         assert!(tick(&mut conn, &source, now).unwrap().is_none());
     }

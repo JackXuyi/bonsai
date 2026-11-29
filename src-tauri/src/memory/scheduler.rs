@@ -142,7 +142,9 @@ fn run_consolidate(
     now_local: chrono::DateTime<chrono::Local>,
     kind: DueKind,
 ) -> Result<(), String> {
-    let job_guard = crate::failure::JobGuard { name: "consolidate" };
+    let job_guard = crate::failure::JobGuard {
+        name: "consolidate",
+    };
     {
         let conn = store.write_guard().map_err(|e| e.to_string())?;
         if !job_guard.should_run(&conn, now_local) {
@@ -429,7 +431,9 @@ mod tests {
     fn a8_consolidate_failure_leaves_a_row_and_a_backoff() {
         let conn = rusqlite::Connection::open_in_memory().unwrap();
         conn.execute_batch(crate::memory::db::SCHEMA).unwrap();
-        let guard = crate::failure::JobGuard { name: "consolidate" };
+        let guard = crate::failure::JobGuard {
+            name: "consolidate",
+        };
         let now = chrono::Local::now();
 
         let st = record_consolidate_failure(
@@ -464,7 +468,9 @@ mod tests {
     fn a8_five_failures_stop_the_day() {
         let conn = rusqlite::Connection::open_in_memory().unwrap();
         conn.execute_batch(crate::memory::db::SCHEMA).unwrap();
-        let guard = crate::failure::JobGuard { name: "consolidate" };
+        let guard = crate::failure::JobGuard {
+            name: "consolidate",
+        };
         let now = chrono::Local::now();
         for _ in 0..5 {
             record_consolidate_failure(&conn, &guard, now, "nightly", "1970", "2026", "boom");

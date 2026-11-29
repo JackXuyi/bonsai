@@ -2,8 +2,8 @@
 
 use crate::memory::db;
 
-use super::state::AgentState;
 use super::now_conn;
+use super::state::AgentState;
 
 /// Audit read for the tool-page records card (spec-s6 §3).
 #[tauri::command]
@@ -88,7 +88,11 @@ pub fn agent_approval_get(
     store: tauri::State<'_, crate::memory::MemoryStore>,
 ) -> Result<String, String> {
     let conn = now_conn(&store)?;
-    Ok(match db::get_setting(&conn, "approval_mode").ok().flatten().as_deref() {
+    Ok(match db::get_setting(&conn, "approval_mode")
+        .ok()
+        .flatten()
+        .as_deref()
+    {
         Some("ask") => "ask",
         _ => "auto",
     }

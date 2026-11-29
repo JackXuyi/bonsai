@@ -19,7 +19,14 @@ use super::clock;
 
 /// 画像字段白名单（方案 §2）。顺序即展示/注入顺序——name 在前，身份先于
 /// 环境。新增字段 = 加一行 + 前端 label 映射补一格，都要过一次产品裁决。
-pub const KEYS: &[&str] = &["name", "occupation", "tools", "city", "projects", "schedule"];
+pub const KEYS: &[&str] = &[
+    "name",
+    "occupation",
+    "tools",
+    "city",
+    "projects",
+    "schedule",
+];
 
 /// key → 中文标签（方案 §6.2 / prompt 注入共用一处，不许两份映射）。
 pub fn label(key: &str) -> &'static str {
@@ -95,13 +102,27 @@ pub fn apply(
         conn.execute(
             "UPDATE user_profile SET value = ?1, source = ?2, source_event_id = ?3,
                  confidence = ?4, updated_at = ?5 WHERE key = ?6",
-            params![value, source, source_event_id, confidence, clock::now_iso(), key],
+            params![
+                value,
+                source,
+                source_event_id,
+                confidence,
+                clock::now_iso(),
+                key
+            ],
         )?;
     } else {
         conn.execute(
             "INSERT INTO user_profile (key, value, source, source_event_id, confidence, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![key, value, source, source_event_id, confidence, clock::now_iso()],
+            params![
+                key,
+                value,
+                source,
+                source_event_id,
+                confidence,
+                clock::now_iso()
+            ],
         )?;
     }
     if let Some(eid) = source_event_id {
@@ -127,9 +148,8 @@ fn archive(conn: &Connection, key: &str, value: &str, source: &str) -> rusqlite:
 
 /// 全量画像，按白名单顺序（稳定：prompt 注入顺序确定，前端展示顺序也确定）。
 pub fn get_all(conn: &Connection) -> rusqlite::Result<Vec<ProfileRow>> {
-    let mut stmt = conn.prepare(
-        "SELECT key, value, source, confidence, updated_at FROM user_profile",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT key, value, source, confidence, updated_at FROM user_profile")?;
     let mut rows: Vec<ProfileRow> = stmt
         .query_map([], |row| {
             Ok(ProfileRow {
@@ -164,7 +184,9 @@ pub fn delete(conn: &Connection, key: &str) -> rusqlite::Result<usize> {
 // （工具页画像卡的数据链路，方案 §6.3。UI 保存一律 source='manual'。）
 
 #[tauri::command]
-pub fn profile_list(state: tauri::State<'_, super::MemoryStore>) -> Result<Vec<ProfileRow>, String> {
+pub fn profile_list(
+    state: tauri::State<'_, super::MemoryStore>,
+) -> Result<Vec<ProfileRow>, String> {
     state
         .inner()
         .with_read(|conn| get_all(conn))
@@ -182,7 +204,10 @@ pub fn profile_set(
 }
 
 #[tauri::command]
-pub fn profile_delete(state: tauri::State<'_, super::MemoryStore>, key: String) -> Result<usize, String> {
+pub fn profile_delete(
+    state: tauri::State<'_, super::MemoryStore>,
+    key: String,
+) -> Result<usize, String> {
     let conn = state.inner().write_guard().map_err(|e| e.to_string())?;
     delete(&conn, &key).map_err(|e| e.to_string())
 }
@@ -241,7 +266,11 @@ mod tests {
         assert_eq!(rows[0].value, "产品经理");
         assert_eq!(rows[0].source, "model");
         let hist: i64 = conn
-            .query_row("SELECT COUNT(*) FROM user_profile_history WHERE key = 'occupation'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM user_profile_history WHERE key = 'occupation'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(hist, 1, "被替换的旧值进 history，不静默消失");
     }
@@ -252,7 +281,9 @@ mod tests {
         apply(&conn, "name", "许一", "rule", None, 0.7).unwrap();
         assert!(!apply(&conn, "name", "许一", "rule", None, 0.7).unwrap());
         let hist: i64 = conn
-            .query_row("SELECT COUNT(*) FROM user_profile_history", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM user_profile_history", [], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(hist, 0);
     }
@@ -276,7 +307,10 @@ mod tests {
         let conn = mem();
         apply(&conn, "tools", "Cursor", "rule", None, 0.7).unwrap();
         assert!(apply(&conn, "tools", "Cursor、Ollama", "manual", None, 1.0).unwrap());
-        assert!(!apply(&conn, "tools", "VS Code", "model", None, 0.9).unwrap(), "manual 后自动抽取不再覆盖");
+        assert!(
+            !apply(&conn, "tools", "VS Code", "model", None, 0.9).unwrap(),
+            "manual 后自动抽取不再覆盖"
+        );
     }
 
     #[test]
@@ -286,7 +320,11 @@ mod tests {
         assert_eq!(delete(&conn, "city").unwrap(), 1);
         assert!(get_all(&conn).unwrap().is_empty());
         let hist: i64 = conn
-            .query_row("SELECT COUNT(*) FROM user_profile_history WHERE key = 'city'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM user_profile_history WHERE key = 'city'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(hist, 1);
         // 再删一次：0 行，无害。
@@ -301,7 +339,9 @@ mod tests {
         db::forget_all(&conn).unwrap();
         assert!(get_all(&conn).unwrap().is_empty());
         let hist: i64 = conn
-            .query_row("SELECT COUNT(*) FROM user_profile_history", [], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM user_profile_history", [], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(hist, 0, "「忘掉一切」包含忘了你是谁——history 也不留");
     }

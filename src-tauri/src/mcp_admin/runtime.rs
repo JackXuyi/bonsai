@@ -249,7 +249,10 @@ pub fn execute_audited(
         );
         return Err(reason);
     }
-    let call = ToolCall { name: name.to_string(), args };
+    let call = ToolCall {
+        name: name.to_string(),
+        args,
+    };
     // 权限三档（plan-task-card v0.2 §6）：forbidden 永拒（不进审批）；
     // ask 档无视全局 approval_mode 强制走 ask_gate；read 走全局门。
     if descriptor.access == crate::agent_tools::ToolAccess::Forbidden {
@@ -315,7 +318,9 @@ pub fn execute_audited(
         }
     }
     let result = if provider.needs_conn() {
-        let conn = store.write_guard().map_err(|_| "store_poisoned".to_string())?;
+        let conn = store
+            .write_guard()
+            .map_err(|_| "store_poisoned".to_string())?;
         provider.execute_with_conn(&conn, &call)
     } else {
         provider.execute(&call)
@@ -369,7 +374,11 @@ pub fn execute_audited(
                 store,
                 descriptor.kind.as_str(),
                 &descriptor.name,
-                if status == "mcp_unreachable" { "unavailable" } else { "error" },
+                if status == "mcp_unreachable" {
+                    "unavailable"
+                } else {
+                    "error"
+                },
                 status,
                 Some(&args_summary),
                 Some(kit.trace_ref().as_str()),
@@ -456,7 +465,9 @@ pub fn build_agent_kit(
         let roots = crate::filetools::load_roots(conn);
         if !roots.is_empty() {
             let cloud_read = crate::filetools::cloud_read_enabled(conn);
-            providers.push(Box::new(crate::filetools::FileToolsProvider::new(roots, cloud_read)));
+            providers.push(Box::new(crate::filetools::FileToolsProvider::new(
+                roots, cloud_read,
+            )));
         }
     }
 
@@ -512,7 +523,11 @@ pub fn build_agent_kit(
         providers.push(Box::new(crate::skill::SkillProvider { packs }));
     }
 
-    for row in list_raw(conn).unwrap_or_default().into_iter().filter(|r| r.enabled) {
+    for row in list_raw(conn)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|r| r.enabled)
+    {
         let descriptors: Vec<ToolDescriptor> = row
             .tool_cache
             .as_ref()
@@ -538,7 +553,11 @@ pub fn build_agent_kit(
         }));
     }
 
-    let gate: Box<dyn ApprovalGate> = match db::get_setting(conn, "approval_mode").ok().flatten().as_deref() {
+    let gate: Box<dyn ApprovalGate> = match db::get_setting(conn, "approval_mode")
+        .ok()
+        .flatten()
+        .as_deref()
+    {
         Some("ask") => Box::new(AskFirstGate::new(
             state.approvals.clone(),
             state.app.clone(),

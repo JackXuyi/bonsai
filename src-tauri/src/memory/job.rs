@@ -99,7 +99,14 @@ pub fn upsert_job(
            schedule_expr = excluded.schedule_expr,
            enabled = excluded.enabled,
            payload_json = excluded.payload_json",
-        params![id, name, schedule_kind, schedule_expr, enabled as i64, payload_json],
+        params![
+            id,
+            name,
+            schedule_kind,
+            schedule_expr,
+            enabled as i64,
+            payload_json
+        ],
     )?;
     Ok(())
 }
@@ -153,9 +160,7 @@ pub fn set_enabled(conn: &Connection, name: &str, enabled: bool) -> rusqlite::Re
 pub fn job_list(
     store: tauri::State<'_, crate::memory::MemoryStore>,
 ) -> Result<Vec<JobRow>, String> {
-    store
-        .with_write(list_jobs)
-        .map_err(|e| e.to_string())
+    store.with_write(list_jobs).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -196,7 +201,9 @@ pub fn record_job_failed(conn: &Connection, name: &str) -> rusqlite::Result<i64>
           WHERE name = ?1",
         params![name, clock::now_iso()],
     )?;
-    Ok(get_job(conn, name)?.map(|j| j.consecutive_fails).unwrap_or(0))
+    Ok(get_job(conn, name)?
+        .map(|j| j.consecutive_fails)
+        .unwrap_or(0))
 }
 
 pub fn record_job_skipped(conn: &Connection, name: &str) -> rusqlite::Result<()> {
@@ -226,7 +233,10 @@ pub fn last_run_local_date(last_run_at: Option<&str>) -> Option<NaiveDate> {
 
 pub fn hours_since(last_run_at: Option<&str>, now: DateTime<Local>) -> Option<f64> {
     let last = DateTime::parse_from_rfc3339(last_run_at?).ok()?;
-    Some((now.with_timezone(&chrono::Utc) - last.with_timezone(&chrono::Utc)).num_seconds() as f64 / 3600.0)
+    Some(
+        (now.with_timezone(&chrono::Utc) - last.with_timezone(&chrono::Utc)).num_seconds() as f64
+            / 3600.0,
+    )
 }
 
 /// consolidate：对齐旧 `decide_trigger`（日界 + 36h catchup）。
@@ -251,11 +261,7 @@ pub fn consolidate_due(
 }
 
 /// `daily@HH:MM`：今日尚未成功/跳过跑过，且本地时 ≥ 指定时刻。
-pub fn daily_at_due(
-    expr: &str,
-    now: DateTime<Local>,
-    last_run_date: Option<NaiveDate>,
-) -> bool {
+pub fn daily_at_due(expr: &str, now: DateTime<Local>, last_run_date: Option<NaiveDate>) -> bool {
     let Some((h, m)) = parse_daily_at(expr) else {
         return false;
     };
@@ -284,7 +290,8 @@ pub fn interval_due(expr: &str, now: DateTime<Local>, last_run_at: Option<&str>)
             let Ok(last) = DateTime::parse_from_rfc3339(ts) else {
                 return true;
             };
-            (now.with_timezone(&chrono::Utc) - last.with_timezone(&chrono::Utc)).num_seconds() >= secs
+            (now.with_timezone(&chrono::Utc) - last.with_timezone(&chrono::Utc)).num_seconds()
+                >= secs
         }
     }
 }
@@ -310,8 +317,11 @@ pub fn is_due(job: &JobRow, now: DateTime<Local>) -> Option<DueKind> {
             }
         }
         "daily_digest" => {
-            if daily_at_due(&job.schedule_expr, now, last_run_local_date(job.last_run_at.as_deref()))
-            {
+            if daily_at_due(
+                &job.schedule_expr,
+                now,
+                last_run_local_date(job.last_run_at.as_deref()),
+            ) {
                 Some(DueKind::Daily)
             } else {
                 None

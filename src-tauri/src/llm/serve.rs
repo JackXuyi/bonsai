@@ -41,7 +41,10 @@ fn sidecar_name() -> String {
 /// is only present if someone dropped the raw build asset there by hand, so it
 /// is just a fallback.
 fn sidecar_candidates() -> Vec<PathBuf> {
-    let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())) else {
+    let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+    else {
         return Vec::new();
     };
     vec![
@@ -53,7 +56,11 @@ fn sidecar_candidates() -> Vec<PathBuf> {
 
 /// Runner file name Ollama v0.40+ looks for next to its CLI.
 fn runner_name() -> &'static str {
-    if cfg!(windows) { "llama-server.exe" } else { "llama-server" }
+    if cfg!(windows) {
+        "llama-server.exe"
+    } else {
+        "llama-server"
+    }
 }
 
 /// Packaged bundles keep the inference runtime under `$RESOURCE`, while the
@@ -70,10 +77,15 @@ fn stage_packaged_runtime(app: &tauri::AppHandle, sidecar_dir: &std::path::Path)
     };
     let src = resources.join("ollama-runtime");
     if !src.is_dir() {
-        log::warn!("bundled runtime missing at {} — local LLM will not start", src.display());
+        log::warn!(
+            "bundled runtime missing at {} — local LLM will not start",
+            src.display()
+        );
         return;
     }
-    let Ok(entries) = std::fs::read_dir(&src) else { return };
+    let Ok(entries) = std::fs::read_dir(&src) else {
+        return;
+    };
     for entry in entries.flatten() {
         let from = entry.path();
         let to = sidecar_dir.join(entry.file_name());
@@ -86,7 +98,10 @@ fn stage_packaged_runtime(app: &tauri::AppHandle, sidecar_dir: &std::path::Path)
             std::fs::copy(&from, &to).map(|_| ())
         };
         if let Err(e) = copied {
-            log::warn!("cannot stage runtime {:?} next to sidecar: {e}", entry.file_name());
+            log::warn!(
+                "cannot stage runtime {:?} next to sidecar: {e}",
+                entry.file_name()
+            );
         }
     }
 }
@@ -218,7 +233,9 @@ pub fn restart(app: &tauri::AppHandle) {
             Outcome::Retry => continue,
         }
     }
-    log::warn!("watchdog: llm sidecar restart failed after 3 attempts; model legs stay on fallbacks");
+    log::warn!(
+        "watchdog: llm sidecar restart failed after 3 attempts; model legs stay on fallbacks"
+    );
 }
 
 fn attempt_start(app: &tauri::AppHandle, probe: &OllamaClient) -> Outcome {
@@ -322,7 +339,11 @@ mod tests {
     #[test]
     fn sidecar_name_follows_tauri_convention() {
         let name = sidecar_name();
-        let suffix = if cfg!(windows) { "pc-windows-msvc.exe" } else { "apple-darwin" };
+        let suffix = if cfg!(windows) {
+            "pc-windows-msvc.exe"
+        } else {
+            "apple-darwin"
+        };
         assert!(name.starts_with("ollama-"));
         assert!(name.ends_with(suffix));
     }
@@ -335,7 +356,10 @@ mod tests {
         let candidates = sidecar_candidates();
         assert_eq!(candidates.len(), 3);
         assert_eq!(candidates[0].file_name().unwrap().to_str(), Some("ollama"));
-        assert_eq!(candidates[1].file_name().unwrap().to_str(), Some("ollama.exe"));
+        assert_eq!(
+            candidates[1].file_name().unwrap().to_str(),
+            Some("ollama.exe")
+        );
         assert_eq!(
             candidates[2].file_name().unwrap().to_str(),
             Some(sidecar_name().as_str())

@@ -51,8 +51,9 @@ pub fn dialogue_turns_meta(
         match role.as_str() {
             "user" => pending_user = Some(content),
             "assistant" => {
-                let user =
-                    pending_user.take().unwrap_or_else(|| "(盆栽主动说的)".to_string());
+                let user = pending_user
+                    .take()
+                    .unwrap_or_else(|| "(盆栽主动说的)".to_string());
                 out.push(TurnMeta {
                     user,
                     assistant: content,
@@ -73,15 +74,13 @@ pub fn dialogue_history(
     session_id: &str,
     max_turns: usize,
 ) -> rusqlite::Result<Vec<crate::persona::eval::Turn>> {
-    Ok(
-        dialogue_turns_meta(conn, session_id, max_turns)?
-            .into_iter()
-            .map(|t| crate::persona::eval::Turn {
-                user: t.user,
-                assistant: t.assistant,
-            })
-            .collect(),
-    )
+    Ok(dialogue_turns_meta(conn, session_id, max_turns)?
+        .into_iter()
+        .map(|t| crate::persona::eval::Turn {
+            user: t.user,
+            assistant: t.assistant,
+        })
+        .collect())
 }
 
 /// One dialogue row, flat, for the chat page's startup replay (spec: 对话页
@@ -284,7 +283,9 @@ pub fn turn_trace_get(conn: &Connection, turn_id: i64) -> rusqlite::Result<Optio
             },
         )
         .optional()?;
-    let Some(mut turn) = turn else { return Ok(None) };
+    let Some(mut turn) = turn else {
+        return Ok(None);
+    };
     let mut stmt = conn.prepare(
         "SELECT seq, step_kind, title, prompt, output, args_json, summary,
                 outcome, duration_ms, user_text, ts

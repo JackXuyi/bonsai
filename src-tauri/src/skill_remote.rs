@@ -26,7 +26,7 @@ use serde::Deserialize;
 // short names this file uses — one source of truth, no drift between the
 // remote pre-check and the validator that actually enforces them.
 pub use crate::skill::{
-    REFERENCE_MAX as MAX_REF, REFERENCES_MAX_COUNT as MAX_REFS, SKILL_MD_MAX as MAX_MD,
+    REFERENCES_MAX_COUNT as MAX_REFS, REFERENCE_MAX as MAX_REF, SKILL_MD_MAX as MAX_MD,
 };
 const TIMEOUT_SECS: u64 = 15;
 const UA: &str = "bonsai-skill-loader";
@@ -60,7 +60,12 @@ pub fn parse(url: &str) -> Result<Plan, String> {
             }
             let (owner, repo) = (segs[0].to_string(), segs[1].to_string());
             if segs.len() == 2 {
-                return Ok(Plan::Github { owner, repo, git_ref: None, path: String::new() });
+                return Ok(Plan::Github {
+                    owner,
+                    repo,
+                    git_ref: None,
+                    path: String::new(),
+                });
             }
             match (segs.get(2), segs.len()) {
                 (Some(&"tree"), 4) => Ok(Plan::Github {
@@ -239,7 +244,12 @@ pub fn fetch(url: &str) -> Result<(String, Vec<(String, String)>), String> {
     let id = derive_id(&plan);
     let agent = agent();
     match plan {
-        Plan::Github { owner, repo, git_ref, path } => {
+        Plan::Github {
+            owner,
+            repo,
+            git_ref,
+            path,
+        } => {
             let git_ref = match git_ref {
                 Some(r) => r,
                 None => {
@@ -265,14 +275,17 @@ pub fn fetch(url: &str) -> Result<(String, Vec<(String, String)>), String> {
             if skill_entry.size as usize > MAX_MD {
                 return Err("skill_too_large".into());
             }
-            let skill_url = skill_entry
-                .download_url
-                .clone()
-                .ok_or("skill_not_found")?;
+            let skill_url = skill_entry.download_url.clone().ok_or("skill_not_found")?;
 
-            let mut files = vec![("SKILL.md".to_string(), get_text(&agent, &skill_url, MAX_MD)?)];
+            let mut files = vec![(
+                "SKILL.md".to_string(),
+                get_text(&agent, &skill_url, MAX_MD)?,
+            )];
 
-            if dir.iter().any(|e| e.name == "references" && e.kind == "dir") {
+            if dir
+                .iter()
+                .any(|e| e.name == "references" && e.kind == "dir")
+            {
                 let refs_path = if dir_path.is_empty() {
                     "references".to_string()
                 } else {
@@ -302,7 +315,10 @@ pub fn fetch(url: &str) -> Result<(String, Vec<(String, String)>), String> {
             }
             Ok((id, files))
         }
-        Plan::File(u) => Ok((id, vec![("SKILL.md".to_string(), get_text(&agent, &u, MAX_MD)?)])),
+        Plan::File(u) => Ok((
+            id,
+            vec![("SKILL.md".to_string(), get_text(&agent, &u, MAX_MD)?)],
+        )),
     }
 }
 
@@ -370,7 +386,10 @@ mod tests {
             "https://example.com/packs/gmp.zip",
             "",
         ] {
-            assert!(matches!(parse(bad), Err(ref e) if e == "bad_skill_url"), "{bad}");
+            assert!(
+                matches!(parse(bad), Err(ref e) if e == "bad_skill_url"),
+                "{bad}"
+            );
         }
     }
 

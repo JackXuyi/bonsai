@@ -52,7 +52,11 @@ pub fn fetch_installed() -> Result<Vec<OllamaModelRow>, String> {
     Ok(body
         .models
         .into_iter()
-        .map(|m| OllamaModelRow { name: m.name, size_bytes: m.size, modified: m.modified_at })
+        .map(|m| OllamaModelRow {
+            name: m.name,
+            size_bytes: m.size,
+            modified: m.modified_at,
+        })
         .collect())
 }
 
@@ -221,10 +225,7 @@ pub fn llm_catalog() -> Vec<CatalogRow> {
 }
 
 #[tauri::command]
-pub fn llm_model_remove(
-    store: tauri::State<'_, MemoryStore>,
-    tag: String,
-) -> Result<(), String> {
+pub fn llm_model_remove(store: tauri::State<'_, MemoryStore>, tag: String) -> Result<(), String> {
     let cfg = {
         let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
         crate::llm_admin::effective(&conn)

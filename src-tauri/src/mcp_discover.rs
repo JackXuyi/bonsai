@@ -92,7 +92,12 @@ pub(crate) fn parse_config_text(text: &str, source: &str, home: &str) -> Vec<Dis
         .collect()
 }
 
-fn parse_entry(name: &str, cfg: &serde_json::Value, source: &str, home: &str) -> Option<DiscoveredServer> {
+fn parse_entry(
+    name: &str,
+    cfg: &serde_json::Value,
+    source: &str,
+    home: &str,
+) -> Option<DiscoveredServer> {
     let obj = cfg.as_object()?;
     let url = obj
         .get("url")
@@ -173,7 +178,9 @@ pub(crate) fn expand_str(s: &str, home: &str) -> String {
             if let Some(end_rel) = s[i + 2..].find('}') {
                 let inner = &s[i + 2..i + 2 + end_rel];
                 let var = inner.strip_prefix("env:").unwrap_or(inner);
-                out.push_str(&std::env::var(var).unwrap_or_else(|_| s[i..i + end_rel + 3].to_string()));
+                out.push_str(
+                    &std::env::var(var).unwrap_or_else(|_| s[i..i + end_rel + 3].to_string()),
+                );
                 i += end_rel + 3;
                 continue;
             }
@@ -194,10 +201,19 @@ pub(crate) fn expand_str(s: &str, home: &str) -> String {
 fn known_sources(home: &Path) -> Vec<(&'static str, PathBuf)> {
     vec![
         ("cursor", home.join(".cursor/mcp.json")),
-        ("claude-desktop", home.join("Library/Application Support/Claude/claude_desktop_config.json")),
+        (
+            "claude-desktop",
+            home.join("Library/Application Support/Claude/claude_desktop_config.json"),
+        ),
         ("claude-code", home.join(".claude.json")),
-        ("vscode", home.join("Library/Application Support/Code/User/mcp.json")),
-        ("vscode-insiders", home.join("Library/Application Support/Code - Insiders/User/mcp.json")),
+        (
+            "vscode",
+            home.join("Library/Application Support/Code/User/mcp.json"),
+        ),
+        (
+            "vscode-insiders",
+            home.join("Library/Application Support/Code - Insiders/User/mcp.json"),
+        ),
         ("windsurf", home.join(".codeium/windsurf/mcp_config.json")),
     ]
 }
@@ -212,15 +228,22 @@ const SWEEP_DIR_CAP: usize = 200;
 /// skipped so a server never reports two different sources.
 fn manifest_sweep(home: &Path, covered: &HashSet<PathBuf>) -> Vec<(String, PathBuf)> {
     let mut out = Vec::new();
-    let roots = [home.join("Library/Application Support"), home.join(".config")];
+    let roots = [
+        home.join("Library/Application Support"),
+        home.join(".config"),
+    ];
     for root in roots {
-        let Ok(apps) = std::fs::read_dir(&root) else { continue };
+        let Ok(apps) = std::fs::read_dir(&root) else {
+            continue;
+        };
         for app in apps.flatten().take(SWEEP_DIR_CAP) {
             let dir = app.path();
             if !dir.is_dir() || covered.contains(&dir) {
                 continue;
             }
-            let Ok(files) = std::fs::read_dir(&dir) else { continue };
+            let Ok(files) = std::fs::read_dir(&dir) else {
+                continue;
+            };
             for f in files.flatten() {
                 let name = f.file_name().to_string_lossy().to_lowercase();
                 if name.starts_with("mcp") && name.ends_with(".json") {
@@ -292,7 +315,11 @@ pub(crate) fn dedup_views(
                 .into_iter()
                 .map(|(k, v)| (k, mask_secrets(&v)))
                 .collect(),
-            env: s.env.into_iter().map(|(k, v)| (k, mask_secrets(&v))).collect(),
+            env: s
+                .env
+                .into_iter()
+                .map(|(k, v)| (k, mask_secrets(&v)))
+                .collect(),
             source: s.source,
             signature: sig.clone(),
             imported: existing.contains(&sig),
@@ -402,11 +429,20 @@ mod tests {
 
         let http = got.iter().find(|s| s.name == "followup").unwrap();
         assert_eq!(http.transport, "http");
-        assert_eq!(http.url.as_deref(), Some("https://api.followup.us/api/v1/mcp"));
-        assert_eq!(http.headers, vec![("Authorization".into(), "Bearer abc".into())]);
+        assert_eq!(
+            http.url.as_deref(),
+            Some("https://api.followup.us/api/v1/mcp")
+        );
+        assert_eq!(
+            http.headers,
+            vec![("Authorization".into(), "Bearer abc".into())]
+        );
 
         // `type: "command"` is ignored — command presence decides.
-        assert_eq!(got.iter().find(|s| s.name == "obs").unwrap().transport, "stdio");
+        assert_eq!(
+            got.iter().find(|s| s.name == "obs").unwrap().transport,
+            "stdio"
+        );
     }
 
     #[test]
@@ -427,7 +463,12 @@ mod tests {
         assert!(parse_config_text(r#"{"mcpServers": 3}"#, "cursor", "/Users/x").is_empty());
         // VS Code's "servers" key works too.
         assert_eq!(
-            parse_config_text(r#"{"servers": {"a": {"command": "x"}}}"#, "vscode", "/Users/x").len(),
+            parse_config_text(
+                r#"{"servers": {"a": {"command": "x"}}}"#,
+                "vscode",
+                "/Users/x"
+            )
+            .len(),
             1
         );
     }
@@ -444,13 +485,19 @@ mod tests {
         let a = &got[0];
         assert_eq!(a.command.as_deref(), Some("/opt/tools/run"));
         assert_eq!(a.args, vec!["/Users/x/docs"]);
-        let env: std::collections::HashMap<&str, &str> =
-            a.env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let env: std::collections::HashMap<&str, &str> = a
+            .env
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect();
         assert_eq!(env["PORT"], "3000");
         assert_eq!(env["HOME_DIR"], std::env::var("HOME").unwrap());
         // Missing var stays literal — visible, not silently emptied.
         let text2 = r#"{"mcpServers": {"b": {"command": "/bin/b", "args": ["${env:NOPE_XYZ}"]}}}"#;
-        assert_eq!(parse_config_text(text2, "cursor", "/h")[0].args, vec!["${env:NOPE_XYZ}"]);
+        assert_eq!(
+            parse_config_text(text2, "cursor", "/h")[0].args,
+            vec!["${env:NOPE_XYZ}"]
+        );
     }
 
     #[test]
@@ -469,7 +516,11 @@ mod tests {
             &[("PATH".into(), "/usr/bin".into())],
         )
         .unwrap();
-        let row = list_raw(&conn).unwrap().into_iter().find(|r| r.id == id).unwrap();
+        let row = list_raw(&conn)
+            .unwrap()
+            .into_iter()
+            .find(|r| r.id == id)
+            .unwrap();
         let cand = DiscoveredServer {
             name: "prune".into(),
             transport: "stdio".into(),
@@ -493,7 +544,11 @@ mod tests {
             &[],
         )
         .unwrap();
-        let row2 = list_raw(&conn).unwrap().into_iter().find(|r| r.id == id2).unwrap();
+        let row2 = list_raw(&conn)
+            .unwrap()
+            .into_iter()
+            .find(|r| r.id == id2)
+            .unwrap();
         let cand2 = DiscoveredServer {
             name: "followup".into(),
             transport: "http".into(),
@@ -515,16 +570,36 @@ mod tests {
 
     #[test]
     fn scan_reads_known_sources_and_sweep_with_dedup() {
-        let root = std::env::temp_dir().join(format!("bonsai-discover-{}-{}", std::process::id(), crate::mcp_admin::tests::next_seq()));
+        let root = std::env::temp_dir().join(format!(
+            "bonsai-discover-{}-{}",
+            std::process::id(),
+            crate::mcp_admin::tests::next_seq()
+        ));
         std::fs::create_dir_all(&root).unwrap();
         let home = home_of(&root);
-        write(&root, ".cursor/mcp.json", r#"{"mcpServers": {"prune": {"command": "/bin/prune", "args": ["mcp"]}}}"#);
+        write(
+            &root,
+            ".cursor/mcp.json",
+            r#"{"mcpServers": {"prune": {"command": "/bin/prune", "args": ["mcp"]}}}"#,
+        );
         // Same server self-declared via a manifest → dedup keeps the known source.
-        write(&root, "Library/Application Support/prune-app/mcp.json", r#"{"mcpServers": {"prune": {"command": "/bin/prune", "args": ["mcp"]}}}"#);
+        write(
+            &root,
+            "Library/Application Support/prune-app/mcp.json",
+            r#"{"mcpServers": {"prune": {"command": "/bin/prune", "args": ["mcp"]}}}"#,
+        );
         // A different manifest server is picked up by the sweep.
-        write(&root, "Library/Application Support/toolbox/mcp.json", r#"{"servers": {"box": {"command": "/bin/box"}}}"#);
+        write(
+            &root,
+            "Library/Application Support/toolbox/mcp.json",
+            r#"{"servers": {"box": {"command": "/bin/box"}}}"#,
+        );
         // A stray json that isn't an MCP config is ignored.
-        write(&root, "Library/Application Support/noisy/mcp-notes.json", r#"{"hello": 1}"#);
+        write(
+            &root,
+            "Library/Application Support/noisy/mcp-notes.json",
+            r#"{"hello": 1}"#,
+        );
 
         let got = scan_with(&root);
         assert_eq!(got.len(), 2, "dedup within scan: {got:?}");
@@ -543,9 +618,17 @@ mod tests {
     #[test]
     fn import_inserts_disabled_and_skips_duplicates() {
         let conn = crate::mcp_admin::tests::mem_conn();
-        let root = std::env::temp_dir().join(format!("bonsai-import-{}-{}", std::process::id(), crate::mcp_admin::tests::next_seq()));
+        let root = std::env::temp_dir().join(format!(
+            "bonsai-import-{}-{}",
+            std::process::id(),
+            crate::mcp_admin::tests::next_seq()
+        ));
         std::fs::create_dir_all(&root).unwrap();
-        write(&root, ".cursor/mcp.json", r#"{"mcpServers": {"prune": {"command": "/bin/prune", "args": ["mcp"], "env": {"TOKEN": "sk-secret42"}}}}"#);
+        write(
+            &root,
+            ".cursor/mcp.json",
+            r#"{"mcpServers": {"prune": {"command": "/bin/prune", "args": ["mcp"], "env": {"TOKEN": "sk-secret42"}}}}"#,
+        );
         let candidates = scan_with(&root);
         let sigs: Vec<String> = candidates.iter().map(|s| s.signature()).collect();
 

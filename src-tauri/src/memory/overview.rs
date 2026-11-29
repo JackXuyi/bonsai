@@ -131,7 +131,10 @@ pub fn build(conn: &Connection, limit: Option<u32>) -> rusqlite::Result<MemoryOv
     )?;
     let events_by_kind = stmt
         .query_map([], |row| {
-            Ok(KindCount { kind: row.get(0)?, count: row.get(1)? })
+            Ok(KindCount {
+                kind: row.get(0)?,
+                count: row.get(1)?,
+            })
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
@@ -139,9 +142,15 @@ pub fn build(conn: &Connection, limit: Option<u32>) -> rusqlite::Result<MemoryOv
         events: scalar(conn, "SELECT COUNT(*) FROM events")?,
         events_by_kind,
         facts: scalar(conn, "SELECT COUNT(*) FROM facts WHERE invalid_at IS NULL")?,
-        preferences: scalar(conn, "SELECT COUNT(*) FROM preferences WHERE invalid_at IS NULL")?,
+        preferences: scalar(
+            conn,
+            "SELECT COUNT(*) FROM preferences WHERE invalid_at IS NULL",
+        )?,
         boundaries: scalar(conn, "SELECT COUNT(*) FROM boundaries")?,
-        predictions_total: scalar(conn, "SELECT COUNT(*) FROM predictions WHERE asked_at IS NOT NULL")?,
+        predictions_total: scalar(
+            conn,
+            "SELECT COUNT(*) FROM predictions WHERE asked_at IS NOT NULL",
+        )?,
         // 分子必须与分母同域：没问过的预测不可能有反馈，但历史数据/测试脚本
         // 可能留下这种行，算进去命中率就会 >100%。
         predictions_hit: scalar(
@@ -170,9 +179,8 @@ pub fn build(conn: &Connection, limit: Option<u32>) -> rusqlite::Result<MemoryOv
 
 fn recent_events(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<EventRow>> {
     // 按 id 倒序：同一毫秒内写入的事件 ts 相同，id 才是稳定顺序。
-    let mut stmt = conn.prepare(
-        "SELECT id, ts, kind, content, role FROM events ORDER BY id DESC LIMIT ?1",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT id, ts, kind, content, role FROM events ORDER BY id DESC LIMIT ?1")?;
     let rows = stmt
         .query_map([limit], |row| {
             let kind: String = row.get(2)?;
@@ -323,7 +331,11 @@ mod tests {
     #[test]
     fn clamp_limit_defaults_and_caps() {
         assert_eq!(clamp_limit(None), DEFAULT_LIMIT);
-        assert_eq!(clamp_limit(Some(0)), 1, "0 更可能是 bug，夹到 1 而不是默认值");
+        assert_eq!(
+            clamp_limit(Some(0)),
+            1,
+            "0 更可能是 bug，夹到 1 而不是默认值"
+        );
         assert_eq!(clamp_limit(Some(5)), 5);
         assert_eq!(clamp_limit(Some(500)), MAX_LIMIT);
     }
@@ -341,7 +353,10 @@ mod tests {
         assert!(ov.recent_facts.is_empty());
         assert!(ov.recent_preferences.is_empty());
         assert!(ov.recent_predictions.is_empty());
-        assert!(ov.last_consolidate.is_none(), "没跑过整理就是 None，不是空对象");
+        assert!(
+            ov.last_consolidate.is_none(),
+            "没跑过整理就是 None，不是空对象"
+        );
     }
 
     #[test]
@@ -418,8 +433,9 @@ mod tests {
     #[test]
     fn prediction_hit_count_matches_feedback() {
         let conn = mem();
-        let ask = |guess: &str, feedback: Option<&str>, asked: bool| {
-            conn.execute(
+        let ask =
+            |guess: &str, feedback: Option<&str>, asked: bool| {
+                conn.execute(
                 "INSERT INTO predictions (date, guess, basis, ask_after_hour, asked_at, feedback)
                  VALUES (?1, ?2, '[]', 20, ?3, ?4)",
                 rusqlite::params![
@@ -430,7 +446,7 @@ mod tests {
                 ],
             )
             .unwrap();
-        };
+            };
         ask("带伞", Some("hit"), true);
         ask("开会", Some("hit"), true);
         ask("早睡", Some("miss"), true);

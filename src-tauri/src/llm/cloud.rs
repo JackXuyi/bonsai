@@ -25,7 +25,11 @@ impl CloudClient {
         model: impl Into<String>,
         api_key: impl Into<String>,
     ) -> Self {
-        CloudClient { base_url: base_url.into(), model: model.into(), api_key: api_key.into() }
+        CloudClient {
+            base_url: base_url.into(),
+            model: model.into(),
+            api_key: api_key.into(),
+        }
     }
 
     pub fn model(&self) -> &str {
@@ -34,7 +38,10 @@ impl CloudClient {
 
     /// Tolerates a trailing slash: users paste `https://x/v1` and `.../v1/`.
     fn endpoint(&self) -> String {
-        format!("{}/chat/completions", self.base_url.trim().trim_end_matches('/'))
+        format!(
+            "{}/chat/completions",
+            self.base_url.trim().trim_end_matches('/')
+        )
     }
 
     /// One-token probe used by "测试连接" and by the switch path. Success means
@@ -59,7 +66,11 @@ impl CloudClient {
             .set("Content-Type", "application/json")
             .set(
                 "Accept",
-                if stream { "text/event-stream" } else { "application/json" },
+                if stream {
+                    "text/event-stream"
+                } else {
+                    "application/json"
+                },
             )
             .send_string(&body.to_string())
             .map_err(|e| match e {
@@ -68,7 +79,11 @@ impl CloudClient {
                 // debug a bad entry, so it goes to the log.
                 ureq::Error::Status(code, resp) => {
                     let raw = resp.into_string().unwrap_or_default();
-                    log::warn!("cloud llm {} failed {code}: {}", self.endpoint(), error_message(&raw));
+                    log::warn!(
+                        "cloud llm {} failed {code}: {}",
+                        self.endpoint(),
+                        error_message(&raw)
+                    );
                     LlmError::Status(code, error_message(&raw))
                 }
                 other => LlmError::Transport(other.to_string()),
@@ -163,9 +178,16 @@ pub fn parse_tool_response(body: &serde_json::Value) -> Result<crate::llm::ToolR
         .map(str::to_string)
         .filter(|c| !c.trim().is_empty());
     let mut tool_calls = Vec::new();
-    if let Some(calls) = message.and_then(|m| m.get("tool_calls")).and_then(|t| t.as_array()) {
+    if let Some(calls) = message
+        .and_then(|m| m.get("tool_calls"))
+        .and_then(|t| t.as_array())
+    {
         for call in calls {
-            let id = call.get("id").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            let id = call
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or_default()
+                .to_string();
             let name = call
                 .get("function")
                 .and_then(|f| f.get("name"))
@@ -179,10 +201,18 @@ pub fn parse_tool_response(body: &serde_json::Value) -> Result<crate::llm::ToolR
                 .unwrap_or("{}");
             let arguments = serde_json::from_str(raw_args)
                 .unwrap_or(serde_json::Value::String(raw_args.to_string()));
-            tool_calls.push(crate::llm::ToolCallReq { id, name, arguments });
+            tool_calls.push(crate::llm::ToolCallReq {
+                id,
+                name,
+                arguments,
+            });
         }
     }
-    Ok(crate::llm::ToolReply { content, tool_calls, finish_reason })
+    Ok(crate::llm::ToolReply {
+        content,
+        tool_calls,
+        finish_reason,
+    })
 }
 
 #[derive(Debug, Deserialize)]
@@ -205,9 +235,18 @@ struct CloudMessage {
 
 impl ChatClient for CloudClient {
     fn chat(&self, messages: &[Msg], temperature: f64, timeout: u64) -> Result<String, LlmError> {
-        let body = chat_body(&self.model, messages, temperature, false, CLOUD_MAX_TOKENS, None);
+        let body = chat_body(
+            &self.model,
+            messages,
+            temperature,
+            false,
+            CLOUD_MAX_TOKENS,
+            None,
+        );
         let resp = self.post(&body, timeout, false)?;
-        let parsed: CloudResponse = resp.into_json().map_err(|e| LlmError::Decode(e.to_string()))?;
+        let parsed: CloudResponse = resp
+            .into_json()
+            .map_err(|e| LlmError::Decode(e.to_string()))?;
         Ok(parsed
             .choices
             .into_iter()
@@ -224,7 +263,14 @@ impl ChatClient for CloudClient {
         timeout: u64,
         on_delta: &mut dyn FnMut(&str),
     ) -> Result<String, LlmError> {
-        let body = chat_body(&self.model, messages, temperature, true, CLOUD_MAX_TOKENS, None);
+        let body = chat_body(
+            &self.model,
+            messages,
+            temperature,
+            true,
+            CLOUD_MAX_TOKENS,
+            None,
+        );
         let resp = self.post(&body, timeout, true)?;
         let reader = std::io::BufReader::new(resp.into_reader());
         use std::io::BufRead;
@@ -265,8 +311,9 @@ impl ChatClient for CloudClient {
     ) -> Result<crate::llm::ToolReply, LlmError> {
         let body = tool_chat_body(&self.model, messages, tools, temperature, CLOUD_MAX_TOKENS);
         let resp = self.post(&body, timeout, false)?;
-        let parsed: serde_json::Value =
-            resp.into_json().map_err(|e| LlmError::Decode(e.to_string()))?;
+        let parsed: serde_json::Value = resp
+            .into_json()
+            .map_err(|e| LlmError::Decode(e.to_string()))?;
         parse_tool_response(&parsed)
     }
 
@@ -289,7 +336,9 @@ impl ChatClient for CloudClient {
             Some(&fmt),
         );
         let resp = self.post(&body, timeout, false)?;
-        let parsed: CloudResponse = resp.into_json().map_err(|e| LlmError::Decode(e.to_string()))?;
+        let parsed: CloudResponse = resp
+            .into_json()
+            .map_err(|e| LlmError::Decode(e.to_string()))?;
         Ok(parsed
             .choices
             .into_iter()
@@ -341,7 +390,11 @@ pub fn parse_sse_line(line: &str) -> Result<Option<String>, String> {
     }
     let chunk: Chunk = serde_json::from_str(payload).map_err(|e| format!("bad sse line: {e}"))?;
     if let Some(err) = chunk.error {
-        return Err(if err.message.is_empty() { "cloud error".into() } else { err.message });
+        return Err(if err.message.is_empty() {
+            "cloud error".into()
+        } else {
+            err.message
+        });
     }
     Ok(chunk
         .choices
@@ -380,16 +433,29 @@ mod tests {
     #[test]
     fn sse_line_without_choices_is_none() {
         // Role-only first chunk, and a usage-only last chunk: no text either way.
-        assert_eq!(parse_sse_line(r#"data: {"choices":[{"delta":{"role":"assistant"}}]}"#).unwrap(), None);
+        assert_eq!(
+            parse_sse_line(r#"data: {"choices":[{"delta":{"role":"assistant"}}]}"#).unwrap(),
+            None
+        );
         assert_eq!(parse_sse_line(r#"data: {"choices":[]}"#).unwrap(), None);
-        assert_eq!(parse_sse_line(r#"data: {"choices":[{"delta":{"content":""}}]}"#).unwrap(), None);
+        assert_eq!(
+            parse_sse_line(r#"data: {"choices":[{"delta":{"content":""}}]}"#).unwrap(),
+            None
+        );
     }
 
     #[test]
     fn sse_line_surfaces_error_json() {
-        let line = r#"data: {"error":{"message":"model not found","type":"invalid_request_error"}}"#;
-        assert_eq!(parse_sse_line(line).unwrap_err(), "model not found".to_string());
-        assert_eq!(parse_sse_line(r#"data: {"error":{}}"#).unwrap_err(), "cloud error".to_string());
+        let line =
+            r#"data: {"error":{"message":"model not found","type":"invalid_request_error"}}"#;
+        assert_eq!(
+            parse_sse_line(line).unwrap_err(),
+            "model not found".to_string()
+        );
+        assert_eq!(
+            parse_sse_line(r#"data: {"error":{}}"#).unwrap_err(),
+            "cloud error".to_string()
+        );
     }
 
     #[test]
@@ -440,7 +506,10 @@ mod tests {
             CloudClient::new("https://api.openai.com/v1/", "m", "k").endpoint(),
             "https://api.openai.com/v1/chat/completions"
         );
-        assert_eq!(CloudClient::new("  https://x/v1  ", "m", "k").endpoint(), "https://x/v1/chat/completions");
+        assert_eq!(
+            CloudClient::new("  https://x/v1  ", "m", "k").endpoint(),
+            "https://x/v1/chat/completions"
+        );
     }
 
     #[test]
@@ -469,14 +538,24 @@ mod tests {
         assert_eq!(body["tool_choice"], serde_json::json!("auto"));
         assert_eq!(body["stream"], serde_json::json!(false), "工具轮恒非流式");
         assert_eq!(body["tools"][0]["type"], serde_json::json!("function"));
-        assert_eq!(body["tools"][0]["function"]["name"], serde_json::json!("weather"));
-        assert_eq!(body["tools"][0]["function"]["parameters"]["type"], serde_json::json!("object"));
+        assert_eq!(
+            body["tools"][0]["function"]["name"],
+            serde_json::json!("weather")
+        );
+        assert_eq!(
+            body["tools"][0]["function"]["parameters"]["type"],
+            serde_json::json!("object")
+        );
         // 不携带 DeepSeek 扩展字段（thinking/title/safety_check）
         assert!(body.get("thinking").is_none());
         assert!(body.get("title").is_none());
         assert!(body.get("safety_check").is_none());
         // 无参数工具：parameters 省略（协议规定省略即空参数表）
-        let no_args = vec![ToolSpec { name: "t".into(), description: "d".into(), parameters: None }];
+        let no_args = vec![ToolSpec {
+            name: "t".into(),
+            description: "d".into(),
+            parameters: None,
+        }];
         let b2 = tool_chat_body("m", &msgs, &no_args, 0.7, CLOUD_MAX_TOKENS);
         assert!(b2["tools"][0]["function"].get("parameters").is_none());
         // 空 tools（强制收尾轮）→ 整个省略 tools/tool_choice 键
@@ -501,7 +580,10 @@ mod tests {
         assert_eq!(reply.tool_calls.len(), 1);
         assert_eq!(reply.tool_calls[0].id, "call_abc");
         assert_eq!(reply.tool_calls[0].name, "get_weather");
-        assert_eq!(reply.tool_calls[0].arguments["location"], serde_json::json!("杭州"));
+        assert_eq!(
+            reply.tool_calls[0].arguments["location"],
+            serde_json::json!("杭州")
+        );
         assert!(reply.content.is_none());
 
         // finish_reason=stop → 正文
@@ -525,7 +607,10 @@ mod tests {
         )
         .unwrap();
         let reply = parse_tool_response(&body).unwrap();
-        assert_eq!(reply.tool_calls[0].arguments, serde_json::Value::String("不是json".into()));
+        assert_eq!(
+            reply.tool_calls[0].arguments,
+            serde_json::Value::String("不是json".into())
+        );
     }
 
     #[test]

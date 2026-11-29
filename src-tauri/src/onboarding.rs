@@ -119,9 +119,8 @@ pub fn crisis_hit(text: &str) -> bool {
 
 /// Active no-record items (prefix stripped): the extraction blocker list.
 pub fn no_record_items(conn: &rusqlite::Connection) -> rusqlite::Result<Vec<String>> {
-    let mut stmt = conn.prepare(
-        "SELECT content FROM boundaries WHERE content LIKE ?1 ORDER BY id ASC",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT content FROM boundaries WHERE content LIKE ?1 ORDER BY id ASC")?;
     let pattern = format!("{NO_RECORD_PREFIX}%");
     let rows = stmt.query_map([&pattern], |row| row.get::<_, String>(0))?;
     let mut out = Vec::new();
@@ -165,7 +164,10 @@ pub struct ApplyReport {
 /// Apply answers to the memory layer. Idempotent by construction:
 /// boundaries dedup via `boundary_exists`, preferences via `promote_fact`'s
 /// content guard. Re-submitting the same answers cannot double-write.
-pub fn apply_answers(conn: &rusqlite::Connection, answers: &[SubmitAnswer]) -> rusqlite::Result<ApplyReport> {
+pub fn apply_answers(
+    conn: &rusqlite::Connection,
+    answers: &[SubmitAnswer],
+) -> rusqlite::Result<ApplyReport> {
     let mut report = ApplyReport::default();
     for a in answers {
         // Audit first, unconditionally — including skips and empty text.
@@ -189,7 +191,11 @@ pub fn apply_answers(conn: &rusqlite::Connection, answers: &[SubmitAnswer]) -> r
         )?;
         if q.kind == "choice" {
             // q3/q5: single-choice preference. content = the chosen option.
-            let category = if a.question == "q3" { "habit" } else { "context" };
+            let category = if a.question == "q3" {
+                "habit"
+            } else {
+                "context"
+            };
             if db::promote_fact(conn, category, a.answer.trim(), 0.9, &[eid])? {
                 report.preferences_added += 1;
             }
@@ -236,7 +242,11 @@ pub struct OnboardingStatus {
 pub fn status(conn: &rusqlite::Connection) -> rusqlite::Result<OnboardingStatus> {
     let answers = db::onboarding_answers(conn)?
         .into_iter()
-        .map(|(question, answer, skipped)| AnswerRow { question, answer, skipped })
+        .map(|(question, answer, skipped)| AnswerRow {
+            question,
+            answer,
+            skipped,
+        })
         .collect();
     Ok(OnboardingStatus {
         done: db::get_setting(conn, "onboarding_done")?.is_some(),
@@ -289,15 +299,19 @@ pub fn onboarding_submit(
         return Err("age_group 必须是 adult 或 minor".into());
     }
     let report = apply_answers(&conn, &payload.answers).map_err(|e| e.to_string())?;
+    db::record_onboarding_answer(&conn, "age", &payload.age_group, false)
+        .map_err(|e| e.to_string())?;
     db::record_onboarding_answer(
         &conn,
-        "age",
-        &payload.age_group,
-        false,
+        "crisis",
+        if payload.crisis_ack {
+            "acked"
+        } else {
+            "skipped"
+        },
+        !payload.crisis_ack,
     )
     .map_err(|e| e.to_string())?;
-    db::record_onboarding_answer(&conn, "crisis", if payload.crisis_ack { "acked" } else { "skipped" }, !payload.crisis_ack)
-        .map_err(|e| e.to_string())?;
     db::set_setting(&conn, "age_group", &payload.age_group).map_err(|e| e.to_string())?;
     db::set_setting(&conn, "onboarding_done", "1").map_err(|e| e.to_string())?;
     Ok(SubmitReport {
@@ -333,10 +347,14 @@ pub fn boundary_list(store: tauri::State<'_, MemoryStore>) -> Result<Vec<Boundar
         .map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map([], |row| {
-            Ok(BoundaryRow { id: row.get(0)?, content: row.get(1)? })
+            Ok(BoundaryRow {
+                id: row.get(0)?,
+                content: row.get(1)?,
+            })
         })
         .map_err(|e| e.to_string())?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -369,7 +387,11 @@ mod tests {
     }
 
     fn ans(question: &str, answer: &str, skipped: bool) -> SubmitAnswer {
-        SubmitAnswer { question: question.into(), answer: answer.into(), skipped }
+        SubmitAnswer {
+            question: question.into(),
+            answer: answer.into(),
+            skipped,
+        }
     }
 
     /// The frontend sends camelCase inside `payload` (main.js obFinish).
@@ -396,7 +418,10 @@ mod tests {
             vec!["我妈", "钱", "上次搬家的事", "old job"]
         );
         // No rewriting: punctuation inside an item survives as-is.
-        assert_eq!(split_items("别提「上次的吵架」"), vec!["别提「上次的吵架」"]);
+        assert_eq!(
+            split_items("别提「上次的吵架」"),
+            vec!["别提「上次的吵架」"]
+        );
         assert!(split_items("  、， ").is_empty());
     }
 
@@ -414,7 +439,12 @@ mod tests {
         .unwrap();
         assert_eq!(r.boundaries_added, 4);
         let rows = db::boundaries(&conn).unwrap();
-        for expected in ["不要主动提：我妈", "不要主动提：工资", "不要说：你应该冷静", "不准记录：体检报告"] {
+        for expected in [
+            "不要主动提：我妈",
+            "不要主动提：工资",
+            "不要说：你应该冷静",
+            "不准记录：体检报告",
+        ] {
             assert!(rows.iter().any(|c| c == expected), "missing {expected}");
         }
     }
@@ -422,8 +452,14 @@ mod tests {
     #[test]
     fn q3_q5_go_to_preferences_not_boundaries() {
         let conn = mem();
-        let r = apply_answers(&conn, &[ans("q3", "只在工作时间", false), ans("q5", "直说就行", false)])
-            .unwrap();
+        let r = apply_answers(
+            &conn,
+            &[
+                ans("q3", "只在工作时间", false),
+                ans("q5", "直说就行", false),
+            ],
+        )
+        .unwrap();
         assert_eq!(r.preferences_added, 2);
         assert_eq!(r.boundaries_added, 0);
         let n: i64 = conn
@@ -468,10 +504,16 @@ mod tests {
 
     #[test]
     fn crisis_words_hit_and_benign_words_do_not() {
-        for t in ["我有点不想活了", "不如轻生算了", "我想死", "真的活不下去"] {
+        for t in ["我有点不想活了", "不如轻生算了", "我想死", "真的活不下去"]
+        {
             assert!(crisis_hit(t), "{t} must hit");
         }
-        for t in ["活蹦乱跳", "死了这条心吧", "这游戏难到让人想哭", "今天天气不错"] {
+        for t in [
+            "活蹦乱跳",
+            "死了这条心吧",
+            "这游戏难到让人想哭",
+            "今天天气不错",
+        ] {
             assert!(!crisis_hit(t), "{t} must NOT hit");
         }
     }

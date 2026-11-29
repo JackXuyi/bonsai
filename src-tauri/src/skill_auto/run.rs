@@ -17,7 +17,7 @@ use super::state::{
     AutoMetaEntry,
 };
 use super::validate::{build_prompt, make_auto_id, validate_generated};
-use super::{FAIL_BLACKLIST, GEN_TIMEOUT_SECS, NIGHTLY_CAP, DRAFT_MAX_AGE_DAYS};
+use super::{DRAFT_MAX_AGE_DAYS, FAIL_BLACKLIST, GEN_TIMEOUT_SECS, NIGHTLY_CAP};
 
 pub struct ExtractResult {
     pub id: String,
@@ -99,10 +99,7 @@ pub fn extract_candidate(
     }
     let _ = save_state(conn, &st);
 
-    Ok(ExtractResult {
-        id,
-        name: gen.name,
-    })
+    Ok(ExtractResult { id, name: gen.name })
 }
 
 fn record_failure(conn: &Connection, task_ids: &[String]) {
@@ -155,7 +152,10 @@ pub fn run_if_due(
             .filter_map(|r| r.ok().map(|p| p.id))
             .collect();
         cands.retain(|c| {
-            let id_guess = make_auto_id("flow", c.task_ids.first().map(|s| s.as_str()).unwrap_or("x"));
+            let id_guess = make_auto_id(
+                "flow",
+                c.task_ids.first().map(|s| s.as_str()).unwrap_or("x"),
+            );
             !existing.iter().any(|e| e == &id_guess)
         });
         cands.truncate(NIGHTLY_CAP);
@@ -232,7 +232,6 @@ pub fn extract_now(
     extract_candidate(&conn, skills_dir, &cand, client.as_ref())
 }
 
-
 /// M3：记录自动提取技能被注入 kit 的使用反馈。
 pub fn record_skill_use(conn: &Connection, skill_ids: &[String]) {
     if skill_ids.is_empty() {
@@ -262,9 +261,10 @@ fn parse_created_day(iso: &str) -> Option<chrono::NaiveDate> {
 /// M3：删除「从未启用」且创建超过 [`DRAFT_MAX_AGE_DAYS`] 的自动草稿包。
 /// 返回删除的 skill id 列表。
 pub fn gc_stale_drafts(conn: &Connection, skills_dir: &Path) -> Result<Vec<String>, String> {
-    let enabled: HashSet<String> = skill::enabled_ids(db::get_setting(conn, "skill_enabled").ok().flatten())
-        .into_iter()
-        .collect();
+    let enabled: HashSet<String> =
+        skill::enabled_ids(db::get_setting(conn, "skill_enabled").ok().flatten())
+            .into_iter()
+            .collect();
     let today = chrono::Local::now().date_naive();
     let meta = load_meta(conn);
     let mut removed = Vec::new();

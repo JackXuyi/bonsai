@@ -10,7 +10,11 @@ use crate::memory::clock;
 /// Read a settings key. Missing key → None (this is how "old user without
 /// onboarding_done" is detected: they get the flow on next window open).
 pub fn get_setting(conn: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
-    match conn.query_row("SELECT value FROM settings WHERE key = ?1", params![key], |r| r.get(0)) {
+    match conn.query_row(
+        "SELECT value FROM settings WHERE key = ?1",
+        params![key],
+        |r| r.get(0),
+    ) {
         Ok(v) => Ok(Some(v)),
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
         Err(e) => Err(e),
@@ -49,9 +53,8 @@ pub fn record_onboarding_answer(
 
 /// All recorded answers, oldest first.
 pub fn onboarding_answers(conn: &Connection) -> rusqlite::Result<Vec<(String, String, bool)>> {
-    let mut stmt = conn.prepare(
-        "SELECT question, answer, skipped FROM onboarding_answers ORDER BY id ASC",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT question, answer, skipped FROM onboarding_answers ORDER BY id ASC")?;
     let rows = stmt.query_map([], |row| {
         Ok((
             row.get::<_, String>(0)?,
@@ -61,4 +64,3 @@ pub fn onboarding_answers(conn: &Connection) -> rusqlite::Result<Vec<(String, St
     })?;
     rows.collect()
 }
-

@@ -34,7 +34,9 @@ use std::time::Duration;
 use rusqlite::Connection;
 use url::{form_urlencoded, Url};
 
-use crate::agent_tools::{ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider};
+use crate::agent_tools::{
+    ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
+};
 
 // ---------------------------------------------------------------- caps (plan §3.3)
 
@@ -78,7 +80,10 @@ pub struct WebError {
 
 impl WebError {
     fn new(code: &'static str, message: impl Into<String>) -> Self {
-        Self { code, message: message.into() }
+        Self {
+            code,
+            message: message.into(),
+        }
     }
     pub fn bad_scheme(s: &str) -> Self {
         Self::new("web_bad_scheme", format!("仅支持 http/https，不支持 {s}:"))
@@ -96,7 +101,10 @@ impl WebError {
         Self::new("web_bad_redirect", "重定向缺少 Location 或目标非法")
     }
     pub fn redirect_loop() -> Self {
-        Self::new("web_redirect_loop", format!("重定向超过 {MAX_REDIRECT_HOPS} 跳上限"))
+        Self::new(
+            "web_redirect_loop",
+            format!("重定向超过 {MAX_REDIRECT_HOPS} 跳上限"),
+        )
     }
     pub fn timeout() -> Self {
         Self::new("web_timeout", "抓取超时")
@@ -108,7 +116,10 @@ impl WebError {
         Self::new("web_http_status", format!("目标返回 HTTP {code}"))
     }
     pub fn too_large() -> Self {
-        Self::new("web_too_large", format!("响应超过 {}MB 上限", MAX_RESPONSE_BYTES / 1024 / 1024))
+        Self::new(
+            "web_too_large",
+            format!("响应超过 {}MB 上限", MAX_RESPONSE_BYTES / 1024 / 1024),
+        )
     }
     pub fn binary_type(ct: &str) -> Self {
         Self::new("web_binary_type", format!("不支持抓取 {ct} 这类内容"))
@@ -136,7 +147,9 @@ pub fn validate_url(raw: &str) -> Result<Url, WebError> {
     // 主机门优先于端口门：环回/私网是深层违规，不该被表层的端口错误码
     // 掩盖（也保证内核拒绝语义的确定性）。
     let host = url.host().ok_or_else(|| WebError::bad_url("缺少主机名"))?;
-    let port = url.port_or_known_default().unwrap_or(if url.scheme() == "https" { 443 } else { 80 });
+    let port = url
+        .port_or_known_default()
+        .unwrap_or(if url.scheme() == "https" { 443 } else { 80 });
     host_allows(&host, port)?;
     // 显式端口白名单（缺省端口 scheme 决定，天然合法）。
     if let Some(p) = url.port() {
@@ -198,7 +211,11 @@ fn ip_public(ip: &IpAddr, host: &str) -> Result<(), WebError> {
             }
         }
     };
-    if ok { Ok(()) } else { Err(WebError::private_host(host)) }
+    if ok {
+        Ok(())
+    } else {
+        Err(WebError::private_host(host))
+    }
 }
 
 fn v4_public(v4: Ipv4Addr) -> bool {
@@ -279,7 +296,10 @@ fn content_type_ok(ct: &str) -> bool {
 
 /// Content-Length 前置拒绝 + take() 读取上限双保险。
 fn read_capped(resp: ureq::Response) -> Result<String, WebError> {
-    if let Some(len) = resp.header("content-length").and_then(|v| v.trim().parse::<u64>().ok()) {
+    if let Some(len) = resp
+        .header("content-length")
+        .and_then(|v| v.trim().parse::<u64>().ok())
+    {
         if len > MAX_RESPONSE_BYTES as u64 {
             return Err(WebError::too_large());
         }
@@ -363,7 +383,9 @@ fn follow_redirect(url: &mut Url, location: Option<&str>) -> Result<(), WebError
 fn extract_page_text(html: &str) -> (String, String) {
     use scraper::{ElementRef, Html, Selector};
 
-    const STRIP_TAGS: &[&str] = &["script", "style", "noscript", "nav", "footer", "aside", "header"];
+    const STRIP_TAGS: &[&str] = &[
+        "script", "style", "noscript", "nav", "footer", "aside", "header",
+    ];
 
     let doc = Html::parse_document(html);
     let title = doc
@@ -409,9 +431,13 @@ pub(crate) fn web_enabled(conn: &Connection) -> bool {
 }
 
 #[tauri::command]
-pub fn web_status(store: tauri::State<'_, crate::memory::MemoryStore>) -> Result<WebStatus, String> {
+pub fn web_status(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+) -> Result<WebStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    Ok(WebStatus { enabled: web_enabled(&conn) })
+    Ok(WebStatus {
+        enabled: web_enabled(&conn),
+    })
 }
 
 #[derive(serde::Serialize)]
@@ -429,7 +455,9 @@ pub fn web_set_config(
         crate::memory::db::set_setting(&conn, SETTING_ENABLED, if v { "1" } else { "0" })
             .map_err(|e| e.to_string())?;
     }
-    Ok(WebStatus { enabled: web_enabled(&conn) })
+    Ok(WebStatus {
+        enabled: web_enabled(&conn),
+    })
 }
 
 // ---------------------------------------------------------------- search (plan §3.5)
@@ -458,12 +486,16 @@ impl WebSearchSource for DuckDuckGoSearch {
                 .finish()
         );
         let url = validate_url(&target)?;
-        let resp = search_agent().get(url.as_str()).call().map_err(|e| match e {
-            // DDG 反爬（429/403）是「搜索失败」而非「网络离线」，错误码分离。
-            ureq::Error::Status(code, resp) => WebError::search_failed(format!("HTTP {code}"))
-                .with_body_note(resp),
-            other => WebError::search_failed(map_ureq_error(other).to_string()),
-        })?;
+        let resp = search_agent()
+            .get(url.as_str())
+            .call()
+            .map_err(|e| match e {
+                // DDG 反爬（429/403）是「搜索失败」而非「网络离线」，错误码分离。
+                ureq::Error::Status(code, resp) => {
+                    WebError::search_failed(format!("HTTP {code}")).with_body_note(resp)
+                }
+                other => WebError::search_failed(map_ureq_error(other).to_string()),
+            })?;
         let html = read_capped(resp)?;
         Ok(parse_ddg(&html, count))
     }
@@ -481,7 +513,9 @@ fn parse_ddg(html: &str, count: usize) -> Vec<SearchHit> {
 
     let mut hits = Vec::new();
     for el in doc.select(&result_sel).take(count) {
-        let Some(a) = el.select(&link_sel).next() else { continue };
+        let Some(a) = el.select(&link_sel).next() else {
+            continue;
+        };
         let title = collapse_ws(&a.text().collect::<String>());
         let href = a.value().attr("href").unwrap_or_default();
         let url = resolve_result_href(href);
@@ -491,7 +525,11 @@ fn parse_ddg(html: &str, count: usize) -> Vec<SearchHit> {
             .map(|s| collapse_ws(&s.text().collect::<String>()))
             .unwrap_or_default();
         if !title.is_empty() && !url.is_empty() {
-            hits.push(SearchHit { title, url, snippet });
+            hits.push(SearchHit {
+                title,
+                url,
+                snippet,
+            });
         }
     }
     hits
@@ -505,8 +543,13 @@ fn resolve_result_href(href: &str) -> String {
         Some(rest) => format!("https://{rest}"),
         None => href.to_string(),
     };
-    let Ok(u) = Url::parse(&absolute) else { return String::new() };
-    if u.domain().map(|d| d.ends_with("duckduckgo.com")).unwrap_or(false) {
+    let Ok(u) = Url::parse(&absolute) else {
+        return String::new();
+    };
+    if u.domain()
+        .map(|d| d.ends_with("duckduckgo.com"))
+        .unwrap_or(false)
+    {
         let target = u
             .query_pairs()
             .find(|(k, _)| k == "uddg")
@@ -562,7 +605,9 @@ pub struct WebToolsProvider {
 
 impl WebToolsProvider {
     pub fn new() -> Self {
-        Self { search: Box::new(DuckDuckGoSearch) }
+        Self {
+            search: Box::new(DuckDuckGoSearch),
+        }
     }
 }
 
@@ -572,7 +617,10 @@ impl Default for WebToolsProvider {
     }
 }
 
-fn web_search_tool(search: &dyn WebSearchSource, args: &serde_json::Value) -> Result<ToolOutput, WebError> {
+fn web_search_tool(
+    search: &dyn WebSearchSource,
+    args: &serde_json::Value,
+) -> Result<ToolOutput, WebError> {
     let query = args
         .get("query")
         .and_then(|v| v.as_str())
@@ -614,7 +662,10 @@ fn web_fetch_tool(args: &serde_json::Value) -> Result<ToolOutput, WebError> {
         .ok_or_else(|| WebError::bad_url("缺少 url 参数"))?;
     let page = fetch_page(url)?;
     let summary = build_fetch_summary(&page);
-    Ok(ToolOutput { summary, full: page.text })
+    Ok(ToolOutput {
+        summary,
+        full: page.text,
+    })
 }
 
 /// 纯函数（单测直调）：untrusted 首行 + 标题/URL 元数据 + 截断标记 + 正文。
@@ -625,11 +676,20 @@ fn build_fetch_summary(page: &FetchedPage) -> String {
     } else {
         format!("「{}」", page.title)
     };
-    let mut summary = format!("{UNTRUSTED_FETCH}\n网页：{title_note}\n来源 URL：{}\n", page.url);
+    let mut summary = format!(
+        "{UNTRUSTED_FETCH}\n网页：{title_note}\n来源 URL：{}\n",
+        page.url
+    );
     if truncated {
         summary.push_str("…[截断]\n");
     }
-    summary.push_str(&page.text.chars().take(FETCH_SUMMARY_CHARS).collect::<String>());
+    summary.push_str(
+        &page
+            .text
+            .chars()
+            .take(FETCH_SUMMARY_CHARS)
+            .collect::<String>(),
+    );
     summary
 }
 
@@ -640,7 +700,9 @@ impl ToolProvider for WebToolsProvider {
 
     fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String> {
         match call.name.as_str() {
-            "web_search" => web_search_tool(self.search.as_ref(), &call.args).map_err(|e| e.to_string()),
+            "web_search" => {
+                web_search_tool(self.search.as_ref(), &call.args).map_err(|e| e.to_string())
+            }
             "web_fetch" => web_fetch_tool(&call.args).map_err(|e| e.to_string()),
             _ => Err("unsupported".into()),
         }
@@ -685,12 +747,24 @@ mod tests {
             assert_eq!(code_of(validate_url(url)), "web_private_host", "url: {url}");
         }
         // scheme 白名单
-        assert_eq!(code_of(validate_url("file:///etc/passwd")), "web_bad_scheme");
-        assert_eq!(code_of(validate_url("ftp://example.com/x")), "web_bad_scheme");
+        assert_eq!(
+            code_of(validate_url("file:///etc/passwd")),
+            "web_bad_scheme"
+        );
+        assert_eq!(
+            code_of(validate_url("ftp://example.com/x")),
+            "web_bad_scheme"
+        );
         // 端口白名单
-        assert_eq!(code_of(validate_url("http://8.8.8.8:8080/")), "web_bad_port");
+        assert_eq!(
+            code_of(validate_url("http://8.8.8.8:8080/")),
+            "web_bad_port"
+        );
         // scheme 合法但域名解析不出来 → 明确离线报错，不虚构
-        assert_eq!(code_of(validate_url("http://bonsai-nonexistent.invalid/")), "web_offline");
+        assert_eq!(
+            code_of(validate_url("http://bonsai-nonexistent.invalid/")),
+            "web_offline"
+        );
     }
 
     /// 公网字面 IP 放行（不需要 DNS）；域名用 .invalid 测失败路径，避免
@@ -726,21 +800,36 @@ mod tests {
         // 绝对但指向环回 → 拒绝
         let mut u = base.clone();
         assert_eq!(
-            follow_redirect(&mut u, Some("http://127.0.0.1:8080/")).unwrap_err().code,
+            follow_redirect(&mut u, Some("http://127.0.0.1:8080/"))
+                .unwrap_err()
+                .code,
             "web_private_host"
         );
         // 缺 Location → 显式报错
         let mut u = base.clone();
-        assert_eq!(follow_redirect(&mut u, None).unwrap_err().code, "web_bad_redirect");
+        assert_eq!(
+            follow_redirect(&mut u, None).unwrap_err().code,
+            "web_bad_redirect"
+        );
     }
 
     /// Content-Type 闸门：文本类放行，二进制拒绝，空按 html 处理。
     #[test]
     fn content_type_gate() {
-        for ct in ["text/html; charset=utf-8", "text/plain", "application/json", ""] {
+        for ct in [
+            "text/html; charset=utf-8",
+            "text/plain",
+            "application/json",
+            "",
+        ] {
             assert!(content_type_ok(ct), "ct: {ct}");
         }
-        for ct in ["application/zip", "image/png", "video/mp4", "application/octet-stream"] {
+        for ct in [
+            "application/zip",
+            "image/png",
+            "video/mp4",
+            "application/octet-stream",
+        ] {
             assert!(!content_type_ok(ct), "ct: {ct}");
         }
     }
@@ -828,7 +917,11 @@ mod tests {
     }
 
     fn hit(i: usize) -> SearchHit {
-        SearchHit { title: format!("结果{i}"), url: format!("https://example.com/{i}"), snippet: format!("摘要{i}") }
+        SearchHit {
+            title: format!("结果{i}"),
+            url: format!("https://example.com/{i}"),
+            snippet: format!("摘要{i}"),
+        }
     }
 
     #[test]
@@ -836,37 +929,64 @@ mod tests {
         let p = WebToolsProvider {
             search: Box::new(MockSearch((0..10).map(hit).collect())),
         };
-        let call = |name: &str, args: serde_json::Value| ToolCall { name: name.into(), args };
+        let call = |name: &str, args: serde_json::Value| ToolCall {
+            name: name.into(),
+            args,
+        };
 
         // 缺 query → 结构化报错
         assert_eq!(
-            p.execute(&call("web_search", serde_json::json!({}))).unwrap_err(),
+            p.execute(&call("web_search", serde_json::json!({})))
+                .unwrap_err(),
             "web_bad_query: 缺少搜索关键词 query"
         );
         // 正常路径：count clamp 到 5，full 带 untrusted 首行
-        let out = p.execute(&call("web_search", serde_json::json!({"query": "rust", "count": 99}))).unwrap();
+        let out = p
+            .execute(&call(
+                "web_search",
+                serde_json::json!({"query": "rust", "count": 99}),
+            ))
+            .unwrap();
         assert!(out.full.starts_with(UNTRUSTED_SEARCH));
         assert!(out.full.contains("\"url\""));
         assert!(out.summary.contains("5 条结果"));
         // 空结果 → 诚实「没有搜索到」，不是编造
-        let p0 = WebToolsProvider { search: Box::new(MockSearch(vec![])) };
-        let out = p0.execute(&call("web_search", serde_json::json!({"query": "x"}))).unwrap();
+        let p0 = WebToolsProvider {
+            search: Box::new(MockSearch(vec![])),
+        };
+        let out = p0
+            .execute(&call("web_search", serde_json::json!({"query": "x"})))
+            .unwrap();
         assert!(out.summary.contains("没有搜索到"));
         // 未知工具名 → unsupported（沿用 skill 语义）
-        assert_eq!(p.execute(&call("web_delete", serde_json::json!({}))).unwrap_err(), "unsupported");
+        assert_eq!(
+            p.execute(&call("web_delete", serde_json::json!({})))
+                .unwrap_err(),
+            "unsupported"
+        );
     }
 
     #[test]
     fn provider_fetch_arg_validation() {
         let p = WebToolsProvider::default();
-        let call = |args: serde_json::Value| ToolCall { name: "web_fetch".into(), args };
+        let call = |args: serde_json::Value| ToolCall {
+            name: "web_fetch".into(),
+            args,
+        };
         // 缺 url
-        assert!(p.execute(&call(serde_json::json!({}))).unwrap_err().starts_with("web_bad_url"));
+        assert!(p
+            .execute(&call(serde_json::json!({})))
+            .unwrap_err()
+            .starts_with("web_bad_url"));
         // 内网 URL 在执行前被内核拦截（不触网）
-        let err = p.execute(&call(serde_json::json!({"url": "http://127.0.0.1:1/x"}))).unwrap_err();
+        let err = p
+            .execute(&call(serde_json::json!({"url": "http://127.0.0.1:1/x"})))
+            .unwrap_err();
         assert!(err.starts_with("web_private_host"));
         // file scheme
-        let err = p.execute(&call(serde_json::json!({"url": "file:///etc/passwd"}))).unwrap_err();
+        let err = p
+            .execute(&call(serde_json::json!({"url": "file:///etc/passwd"})))
+            .unwrap_err();
         assert!(err.starts_with("web_bad_scheme"));
     }
 

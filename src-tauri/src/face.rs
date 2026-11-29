@@ -99,10 +99,7 @@ impl FaceController {
 }
 
 pub fn is_weekend(now: &chrono::DateTime<chrono::Local>) -> bool {
-    matches!(
-        now.weekday(),
-        chrono::Weekday::Sat | chrono::Weekday::Sun
-    )
+    matches!(now.weekday(), chrono::Weekday::Sat | chrono::Weekday::Sun)
 }
 
 /// Background loop: every 5 s, recompute the base state, log changes to the

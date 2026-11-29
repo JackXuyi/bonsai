@@ -53,7 +53,11 @@ pub(crate) fn audit_max_id(conn: &rusqlite::Connection, task_id: &str) -> Option
     .ok()
     .flatten()
 }
-pub(crate) fn should_retry(f: &crate::failure::Failure, access: crate::agent_tools::ToolAccess, name: &str) -> bool {
+pub(crate) fn should_retry(
+    f: &crate::failure::Failure,
+    access: crate::agent_tools::ToolAccess,
+    name: &str,
+) -> bool {
     use crate::agent_tools::ToolAccess;
     if matches!(name, "web_search" | "web_fetch") {
         return matches!(
@@ -86,7 +90,10 @@ pub(crate) fn tool_failure_reply(access: crate::agent_tools::ToolAccess, err: &s
 /// T4：从 kit catalog 查工具权限档（catalog_all 公开且含 access；
 /// find_owner 私有，这里只读 descriptor 不执行）。未知工具按 Read 处理——
 /// unknown_tool 已被 should_retry 排除。
-pub(crate) fn tool_access(kit: &crate::mcp_admin::AgentKit, name: &str) -> crate::agent_tools::ToolAccess {
+pub(crate) fn tool_access(
+    kit: &crate::mcp_admin::AgentKit,
+    name: &str,
+) -> crate::agent_tools::ToolAccess {
     kit.catalog_all()
         .into_iter()
         .find(|d| d.name == name)
@@ -97,7 +104,9 @@ pub(crate) fn tool_access(kit: &crate::mcp_admin::AgentKit, name: &str) -> crate
 /// T4：把计划里剩余 pending 步骤标 skipped，并写 cancel_reason。
 /// 用于取消/护栏触发的强制收尾——已执行步骤不动（不回滚、不造假）。
 pub(crate) fn skip_remaining_steps(store: &MemoryStore, task_id: &str, reason: &str) {
-    let Ok(conn) = store.write_guard() else { return; };
+    let Ok(conn) = store.write_guard() else {
+        return;
+    };
     if let Ok(Some(mut plan)) = db::plan_get(&conn, task_id) {
         let mut changed = false;
         for step in &mut plan.steps {

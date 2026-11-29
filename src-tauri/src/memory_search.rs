@@ -24,7 +24,9 @@
 use chrono::{Datelike, NaiveDate, NaiveTime, TimeZone, Weekday};
 use rusqlite::Connection;
 
-use crate::agent_tools::{ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider};
+use crate::agent_tools::{
+    ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
+};
 use crate::memory::clock;
 
 /// Hard caps: how many dialogue rows / fact lines enter one answer.
@@ -46,24 +48,63 @@ const SUMMARY_TOTAL_CHARS: usize = 1600;
 /// list leans inclusive; false negatives are the costly side (the 18th
 /// question must never be answerable from air again).
 const RECALL_MARKERS: &[&str] = &[
-    "总结", "回顾", "复盘", "回忆", "还记得", "记得吗", "印象", "上次", "历史",
-    "说过", "说了", "说啥", "聊过", "聊了", "聊到", "讲过", "讲了", "讲啥",
-    "提过", "提到", "谈过", "谈到", "记录", "聊天记录",
+    "总结",
+    "回顾",
+    "复盘",
+    "回忆",
+    "还记得",
+    "记得吗",
+    "印象",
+    "上次",
+    "历史",
+    "说过",
+    "说了",
+    "说啥",
+    "聊过",
+    "聊了",
+    "聊到",
+    "讲过",
+    "讲了",
+    "讲啥",
+    "提过",
+    "提到",
+    "谈过",
+    "谈到",
+    "记录",
+    "聊天记录",
     // 2026-11-21 turn 13–20 教训：「周四聊天原文」一个词都不沾——用户要的
     // 是回看原文，不是新聊天。「原文/逐字」进了词表，星期词由 has_weekday 兜底。
-    "原文", "逐字",
+    "原文",
+    "逐字",
     // 2026-11-23（S1，S0 基线暴露）：元指代词一个都不在表里 → 「之前说过的
     // 那个事」根本不上工具，模型凭 6 轮上下文硬答。这类词只指向「过去的
     // 对话」本身，命中就该给工具（多一轮的成本远低于装不记得）。
-    "之前", "以前", "那次", "当时", "刚才", "刚刚", "那件事", "那个事",
+    "之前",
+    "以前",
+    "那次",
+    "当时",
+    "刚才",
+    "刚刚",
+    "那件事",
+    "那个事",
     // 2026-11-23（体感闸门探针，gate_opens_on_colloquial_recall）：17 条真实
     // 语感语料漏 8 条（47%）。口语时间词 parse_window 本来就认识（「昨天
     // 说了啥」能解析窗口），闸门却不放行——窗口解析与闸门必须是同一份认知。
     // 「来着」是「X叫什么来着」的专用语气词，精度极高。「记不记得」是
     // 「还记得/记得吗」都盖不住的第三种说法。「讨论过/商量过」补齐过去式
     // 动词组；「说到哪」补续聊问法（「聊到」已有，「说到」没有）。
-    "昨天", "前天", "大前天", "上周", "这周", "本周", "上个月",
-    "来着", "记不记得", "讨论过", "商量过", "说到哪",
+    "昨天",
+    "前天",
+    "大前天",
+    "上周",
+    "这周",
+    "本周",
+    "上个月",
+    "来着",
+    "记不记得",
+    "讨论过",
+    "商量过",
+    "说到哪",
 ];
 
 /// Lowercase + strip whitespace. Shared with perception_search (single
@@ -110,7 +151,8 @@ fn has_weekday(t: &str) -> bool {
             continue;
         }
         let prev = chars[i - 1];
-        if prev == '周' || (i >= 2 && chars[i - 2] == '星' && chars[i - 1] == '期')
+        if prev == '周'
+            || (i >= 2 && chars[i - 2] == '星' && chars[i - 1] == '期')
             || (i >= 2 && chars[i - 2] == '礼' && chars[i - 1] == '拜')
         {
             return true;
@@ -164,13 +206,20 @@ fn number_before(t: &[char], unit_start: usize) -> Option<(u32, usize)> {
     }
     if start < unit_start {
         let digits: String = t[start..unit_start].iter().collect();
-        return digits.parse::<u32>().ok().filter(|n| *n > 0).map(|n| (n, start));
+        return digits
+            .parse::<u32>()
+            .ok()
+            .filter(|n| *n > 0)
+            .map(|n| (n, start));
     }
     while start > 0 && cn_numeral(t[start - 1]).is_some() {
         start -= 1;
     }
     if start < unit_start {
-        let n = t[start..unit_start].iter().filter_map(|c| cn_numeral(*c)).sum::<u32>();
+        let n = t[start..unit_start]
+            .iter()
+            .filter_map(|c| cn_numeral(*c))
+            .sum::<u32>();
         return Some((n, start)).filter(|(n, _)| (1..=10).contains(n));
     }
     None
@@ -187,7 +236,9 @@ pub fn parse_window(text: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDat
     let t: Vec<char> = normalise(text).chars().collect();
     let at = |s: &str| {
         let sc: Vec<char> = s.chars().collect();
-        t.windows(sc.len()).position(|w| w == sc).map(|i| (i, i + sc.len()))
+        t.windows(sc.len())
+            .position(|w| w == sc)
+            .map(|i| (i, i + sc.len()))
     };
     let monday_this_week =
         today - chrono::Duration::days(today.weekday().num_days_from_monday() as i64);
@@ -212,7 +263,11 @@ pub fn parse_window(text: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDat
     // 否则「上周四」会被整周窗口抢先。
     let weekday_day = |wd: Weekday, base: NaiveDate| -> NaiveDate {
         let day = base + chrono::Duration::days(wd.num_days_from_monday() as i64);
-        if day > today { day - chrono::Duration::days(7) } else { day }
+        if day > today {
+            day - chrono::Duration::days(7)
+        } else {
+            day
+        }
     };
     for (name, wd) in [
         ("一", Weekday::Mon),
@@ -289,7 +344,13 @@ pub fn parse_window(text: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDat
     }
     // "N天前" / "N周前" / "N个月(月)前" / "N年前" — fuzzy: 天=单日, 周=整周,
     // 月/年 = 从那天起的七天窗口（口语本来就指大概那阵子）。
-    for (unit, step) in [("天前", 1i64), ("周前", 7), ("个月前", 30), ("月前", 30), ("年前", 365)] {
+    for (unit, step) in [
+        ("天前", 1i64),
+        ("周前", 7),
+        ("个月前", 30),
+        ("月前", 30),
+        ("年前", 365),
+    ] {
         if let Some((s, e)) = at(unit) {
             if let Some((n, ns)) = number_before(&t, s) {
                 let back = step * n as i64;
@@ -299,7 +360,11 @@ pub fn parse_window(text: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDat
                     "周前" => 7,
                     _ => 7,
                 };
-                return Some((begin, begin + chrono::Duration::days(span), span_text(&t, ns, e)));
+                return Some((
+                    begin,
+                    begin + chrono::Duration::days(span),
+                    span_text(&t, ns, e),
+                ));
             }
         }
     }
@@ -332,7 +397,12 @@ pub fn parse_window(text: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDat
 }
 
 /// "M月D日" — a future date in this year rolls back one year.
-fn make_ymd(today: NaiveDate, m: u32, d: u32, label: String) -> Option<(NaiveDate, NaiveDate, String)> {
+fn make_ymd(
+    today: NaiveDate,
+    m: u32,
+    d: u32,
+    label: String,
+) -> Option<(NaiveDate, NaiveDate, String)> {
     let this_year = NaiveDate::from_ymd_opt(today.year(), m, d)?;
     if this_year > today {
         let last = NaiveDate::from_ymd_opt(today.year() - 1, m, d)?;
@@ -342,7 +412,11 @@ fn make_ymd(today: NaiveDate, m: u32, d: u32, label: String) -> Option<(NaiveDat
 }
 
 /// "18号" — this month; a day beyond today means last month.
-fn make_day_of_month(today: NaiveDate, d: u32, label: String) -> Option<(NaiveDate, NaiveDate, String)> {
+fn make_day_of_month(
+    today: NaiveDate,
+    d: u32,
+    label: String,
+) -> Option<(NaiveDate, NaiveDate, String)> {
     let (y, m) = (today.year(), today.month());
     if d > today.day() {
         let (py, pm) = if m == 1 { (y - 1, 12) } else { (y, m - 1) };
@@ -355,30 +429,71 @@ fn make_day_of_month(today: NaiveDate, d: u32, label: String) -> Option<(NaiveDa
 
 /// Default when no date phrase: the trailing seven days.
 fn fallback_window(today: NaiveDate) -> (NaiveDate, NaiveDate, String) {
-    (today - chrono::Duration::days(6), today.succ_opt().unwrap(), "最近一周".into())
+    (
+        today - chrono::Duration::days(6),
+        today.succ_opt().unwrap(),
+        "最近一周".into(),
+    )
 }
 
 // ---------------------------------------------------------------- keywords
 
 const SCAFFOLDING: &[&str] = &[
-    "总结一下", "总结", "整理一下", "整理", "回顾一下", "回顾", "复盘",
-    "帮我", "说说", "讲讲", "翻翻", "翻一下", "查查", "查一下", "找找", "找一下",
-    "看看", "看一下", "什么", "哪些", "咋样", "怎么样", "那天", "当天", "时候",
+    "总结一下",
+    "总结",
+    "整理一下",
+    "整理",
+    "回顾一下",
+    "回顾",
+    "复盘",
+    "帮我",
+    "说说",
+    "讲讲",
+    "翻翻",
+    "翻一下",
+    "查查",
+    "查一下",
+    "找找",
+    "找一下",
+    "看看",
+    "看一下",
+    "什么",
+    "哪些",
+    "咋样",
+    "怎么样",
+    "那天",
+    "当天",
+    "时候",
     // 2026-11-21：「周四聊天原文」去掉日期后剩下的「聊天原文」做不出有效
     // LIKE 腿——回看原文类请求要的是整窗扫描，这些词一律剥掉。
-    "原文", "逐字", "聊天", "内容",
+    "原文",
+    "逐字",
+    "聊天",
+    "内容",
     // 2026-11-23（S1）：S0 基线暴露的元指代词——它们指向「对话行为」本身，
     // 不是可检索的内容。留着只会切出「之前」「上次」这种全库噪声腿，
     // 反而让真正的整窗兜底跑不起来。
-    "上次", "之前", "以前", "那次", "当时", "刚才", "刚刚",
-    "那件事", "那个事", "这件事", "那个", "这个", "还记得", "记得吗",
+    "上次",
+    "之前",
+    "以前",
+    "那次",
+    "当时",
+    "刚才",
+    "刚刚",
+    "那件事",
+    "那个事",
+    "这件事",
+    "那个",
+    "这个",
+    "还记得",
+    "记得吗",
 ];
 
 /// Single-char particles and dialogue verbs that never make a keyword.
 const STOP_CHARS: &[char] = &[
-    '的', '了', '吗', '呢', '吧', '啊', '啥', '我', '你', '他', '她', '它', '们',
-    '这', '那', '跟', '和', '与', '就', '也', '都', '还', '说', '聊', '讲', '谈',
-    '提', '问', '记', '得', '过', '有', '个',
+    '的', '了', '吗', '呢', '吧', '啊', '啥', '我', '你', '他', '她', '它', '们', '这', '那', '跟',
+    '和', '与', '就', '也', '都', '还', '说', '聊', '讲', '谈', '提', '问', '记', '得', '过', '有',
+    '个',
 ];
 
 /// What is left after the date phrase and the scaffolding fall off — the
@@ -392,7 +507,13 @@ pub fn keywords_with(text: &str, date_phrase: &str, extra_scaffolding: &[&str]) 
     let t = stripped(text, date_phrase, extra_scaffolding);
     let segments = t
         .chars()
-        .map(|c| if STOP_CHARS.contains(&c) || c.is_ascii_punctuation() { ' ' } else { c })
+        .map(|c| {
+            if STOP_CHARS.contains(&c) || c.is_ascii_punctuation() {
+                ' '
+            } else {
+                c
+            }
+        })
         .collect::<String>();
     let mut out: Vec<String> = segments
         .split_whitespace()
@@ -554,9 +675,7 @@ pub fn iso_pair(start: NaiveDate, end: NaiveDate) -> (String, String) {
             chrono::LocalResult::None => chrono::Local
                 .from_local_datetime(&naive)
                 .earliest()
-                .unwrap_or_else(|| chrono::Local
-                    .with_ymd_and_hms(1970, 1, 1, 0, 0, 0)
-                    .unwrap()),
+                .unwrap_or_else(|| chrono::Local.with_ymd_and_hms(1970, 1, 1, 0, 0, 0).unwrap()),
         }
         .with_timezone(&chrono::Utc)
         .to_rfc3339()
@@ -567,7 +686,10 @@ pub fn iso_pair(start: NaiveDate, end: NaiveDate) -> (String, String) {
 /// RFC3339 UTC → local `MM-DD HH:MM` stamp, shared with perception_search.
 pub fn local_stamp(ts: &str) -> String {
     match chrono::DateTime::parse_from_rfc3339(ts) {
-        Ok(t) => t.with_timezone(&chrono::Local).format("%m-%d %H:%M").to_string(),
+        Ok(t) => t
+            .with_timezone(&chrono::Local)
+            .format("%m-%d %H:%M")
+            .to_string(),
         Err(_) => ts.to_string(),
     }
 }
@@ -626,7 +748,10 @@ fn beyond_window(
         if out.facts.iter().any(|f| f == &hit.content) {
             continue;
         }
-        if out_rows.iter().any(|(_, c): &(String, String)| c == &hit.content) {
+        if out_rows
+            .iter()
+            .any(|(_, c): &(String, String)| c == &hit.content)
+        {
             continue;
         }
         let kind = match hit.kind.as_str() {
@@ -749,10 +874,19 @@ impl Recall {
             self.window_label,
             self.lines.len(),
             self.facts.len(),
-            if self.degraded { "（关键词未命中，已退回整窗）" } else { "" }
+            if self.degraded {
+                "（关键词未命中，已退回整窗）"
+            } else {
+                ""
+            }
         );
         for (stamp, who, content) in &self.lines {
-            out.push_str(&format!("[{} {}] {}\n", stamp, who, clip(content, line_chars)));
+            out.push_str(&format!(
+                "[{} {}] {}\n",
+                stamp,
+                who,
+                clip(content, line_chars)
+            ));
         }
         for f in &self.facts {
             out.push_str(&format!("【记忆】{}\n", clip(f, line_chars)));
@@ -782,8 +916,7 @@ impl Recall {
                 crate::agent_tools::clip_chars(&body, body_budget)
             );
         }
-        let body =
-            crate::agent_tools::clip_chars(&self.render(SUMMARY_LINE_CHARS), body_budget);
+        let body = crate::agent_tools::clip_chars(&self.render(SUMMARY_LINE_CHARS), body_budget);
         format!("{TOOL_UNTRUSTED}{body}")
     }
 
@@ -846,7 +979,11 @@ impl ToolProvider for MemorySearchProvider {
     }
 
     fn execute_with_conn(&self, conn: &Connection, call: &ToolCall) -> Result<ToolOutput, String> {
-        let query = call.args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+        let query = call
+            .args
+            .get("query")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
         // Explicit date window wins over query-text parsing (inclusive both
         // ends → exclusive end inside the scan). Garbled dates fall back to
         // the deterministic parse of the query, then the trailing week.
@@ -862,7 +999,10 @@ impl ToolProvider for MemorySearchProvider {
             }
             _ => recall(conn, query),
         };
-        Ok(ToolOutput { summary: recall.summary(), full: recall.full() })
+        Ok(ToolOutput {
+            summary: recall.summary(),
+            full: recall.full(),
+        })
     }
 }
 
@@ -1013,7 +1153,10 @@ mod tests {
         assert_eq!(keywords("18号聊了退款的事", "18号"), vec!["退款"]);
         assert!(keywords("我们聊过什么", "").is_empty());
         // normalise 小写化后进入 LIKE——SQLite 对 ASCII 大小写不敏感，不影响命中
-        assert_eq!(keywords("11月18日和A公司谈合同", "11月18日"), vec!["a公司", "合同"]);
+        assert_eq!(
+            keywords("11月18日和A公司谈合同", "11月18日"),
+            vec!["a公司", "合同"]
+        );
     }
 
     #[test]
@@ -1021,7 +1164,12 @@ mod tests {
         let _g = crate::memory::clock::pinned("2026-11-20T07:00:00Z"); // 本地 11-20 15:00
         let conn = mem();
         insert_dialogue(&conn, "2026-11-18T01:10:00+00:00", "user", "报销流程怎么走");
-        insert_dialogue(&conn, "2026-11-18T01:11:00+00:00", "assistant", "先找直属主管审批，再走财务系统。");
+        insert_dialogue(
+            &conn,
+            "2026-11-18T01:11:00+00:00",
+            "assistant",
+            "先找直属主管审批，再走财务系统。",
+        );
         insert_dialogue(&conn, "2026-11-15T01:00:00+00:00", "user", "无关的旧对话");
         insert_dialogue(&conn, "2026-11-20T02:00:00+00:00", "user", "今天的话");
         conn.execute(
@@ -1055,10 +1203,13 @@ mod tests {
         let p = MemorySearchProvider;
 
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "memory_search".into(),
-                args: serde_json::json!({"query": "18号说了啥"}),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "memory_search".into(),
+                    args: serde_json::json!({"query": "18号说了啥"}),
+                },
+            )
             .unwrap();
         assert!(out.summary.contains("盆栽的形态"));
         // full 是 JSON（/trace 结构化渲染），行文本在 lines[].text 里
@@ -1070,9 +1221,19 @@ mod tests {
 
         // 缺 args → 仍给出最近一周的诚实结果，不报错
         let out2 = p
-            .execute_with_conn(&conn, &ToolCall { name: "memory_search".into(), args: serde_json::json!({}) })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "memory_search".into(),
+                    args: serde_json::json!({}),
+                },
+            )
             .unwrap();
-        assert!(out2.summary.contains("对话 1 条"), "window fallback must still find the row: {}", out2.summary);
+        assert!(
+            out2.summary.contains("对话 1 条"),
+            "window fallback must still find the row: {}",
+            out2.summary
+        );
     }
 
     /// Explicit date window (2026-11-21): date_from/date_to must win over
@@ -1083,35 +1244,67 @@ mod tests {
         let _g = crate::memory::clock::pinned("2026-11-21T07:00:00Z"); // 本地 11-21 15:00
         let conn = mem();
         insert_dialogue(&conn, "2026-11-20T01:00:00+00:00", "user", "聊了盆栽的形态");
-        insert_dialogue(&conn, "2026-11-20T02:00:00+00:00", "assistant", "换水别太勤。");
-        insert_dialogue(&conn, "2026-11-21T01:00:00+00:00", "user", "今天的话不该进昨天窗口");
+        insert_dialogue(
+            &conn,
+            "2026-11-20T02:00:00+00:00",
+            "assistant",
+            "换水别太勤。",
+        );
+        insert_dialogue(
+            &conn,
+            "2026-11-21T01:00:00+00:00",
+            "user",
+            "今天的话不该进昨天窗口",
+        );
         let p = MemorySearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "memory_search".into(),
-                args: serde_json::json!({
-                    "query": "昨天说了什么",
-                    "date_from": "2026-11-20",
-                    "date_to": "2026-11-20",
-                }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "memory_search".into(),
+                    args: serde_json::json!({
+                        "query": "昨天说了什么",
+                        "date_from": "2026-11-20",
+                        "date_to": "2026-11-20",
+                    }),
+                },
+            )
             .unwrap();
-        assert!(out.summary.contains("11月20日（周五）"), "explicit window label: {}", out.summary);
-        assert!(out.summary.contains("盆栽的形态"), "row inside the window: {}", out.summary);
-        assert!(!out.summary.contains("今天的话"), "row outside the window: {}", out.summary);
+        assert!(
+            out.summary.contains("11月20日（周五）"),
+            "explicit window label: {}",
+            out.summary
+        );
+        assert!(
+            out.summary.contains("盆栽的形态"),
+            "row inside the window: {}",
+            out.summary
+        );
+        assert!(
+            !out.summary.contains("今天的话"),
+            "row outside the window: {}",
+            out.summary
+        );
 
         // 坏日期 → 落回 query 解析，不报错
         let out2 = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "memory_search".into(),
-                args: serde_json::json!({
-                    "query": "昨天说了什么",
-                    "date_from": "11月20日",
-                    "date_to": "not-a-date",
-                }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "memory_search".into(),
+                    args: serde_json::json!({
+                        "query": "昨天说了什么",
+                        "date_from": "11月20日",
+                        "date_to": "not-a-date",
+                    }),
+                },
+            )
             .unwrap();
-        assert!(out2.summary.contains("11月20日"), "garbled dates fall back to query parse: {}", out2.summary);
+        assert!(
+            out2.summary.contains("11月20日"),
+            "garbled dates fall back to query parse: {}",
+            out2.summary
+        );
     }
 
     /// query is OPTIONAL since 2026-11-21: a date-only call must run the
@@ -1123,13 +1316,24 @@ mod tests {
         insert_dialogue(&conn, "2026-11-20T01:00:00+00:00", "user", "聊了水培");
         let p = MemorySearchProvider;
         let out = p
-            .execute_with_conn(&conn, &ToolCall {
-                name: "memory_search".into(),
-                args: serde_json::json!({ "date_from": "2026-11-20", "date_to": "2026-11-20" }),
-            })
+            .execute_with_conn(
+                &conn,
+                &ToolCall {
+                    name: "memory_search".into(),
+                    args: serde_json::json!({ "date_from": "2026-11-20", "date_to": "2026-11-20" }),
+                },
+            )
             .unwrap();
-        assert!(out.summary.contains("11月20日"), "date-only window: {}", out.summary);
-        assert!(out.summary.contains("水培"), "row inside the window: {}", out.summary);
+        assert!(
+            out.summary.contains("11月20日"),
+            "date-only window: {}",
+            out.summary
+        );
+        assert!(
+            out.summary.contains("水培"),
+            "row inside the window: {}",
+            out.summary
+        );
 
         // 校验器对 date-only 也不拦（query 已可选）
         let d = builtin_descriptor();
@@ -1144,8 +1348,11 @@ mod tests {
     fn execute_without_conn_is_unsupported_like_prompt_kinds() {
         let p = MemorySearchProvider;
         assert_eq!(
-            p.execute(&ToolCall { name: "memory_search".into(), args: serde_json::json!({}) })
-                .unwrap_err(),
+            p.execute(&ToolCall {
+                name: "memory_search".into(),
+                args: serde_json::json!({})
+            })
+            .unwrap_err(),
             "unsupported"
         );
     }
@@ -1170,8 +1377,15 @@ mod tests {
         assert!(s.contains("【11月18日"), "{s}");
         // 倒序取（2026-11-21 方案A）：100 条中保住的是最近的 60 条，
         // 第 99 条（最新）必须在、第 0 条（最旧）必须被挤出。
-        assert!(r.lines.iter().any(|(_, _, c)| c.contains("第99条")), "keep the newest: {:?}", r.lines.first());
-        assert!(!r.lines.iter().any(|(_, _, c)| c.contains("第0条")), "drop the oldest");
+        assert!(
+            r.lines.iter().any(|(_, _, c)| c.contains("第99条")),
+            "keep the newest: {:?}",
+            r.lines.first()
+        );
+        assert!(
+            !r.lines.iter().any(|(_, _, c)| c.contains("第0条")),
+            "drop the oldest"
+        );
     }
 
     // ------------------------------------------------ S1：腿展开 / 降级 / 事实取新
@@ -1181,8 +1395,14 @@ mod tests {
     #[test]
     fn legs_expand_segments_into_bigrams() {
         let got = legs("报销流程怎么走", "");
-        assert!(got.contains(&"报销流程怎么走".to_string()), "长腿保留: {got:?}");
-        assert!(got.contains(&"报销".to_string()), "二字切片必须进腿: {got:?}");
+        assert!(
+            got.contains(&"报销流程怎么走".to_string()),
+            "长腿保留: {got:?}"
+        );
+        assert!(
+            got.contains(&"报销".to_string()),
+            "二字切片必须进腿: {got:?}"
+        );
         assert!(got.contains(&"流程".to_string()));
         // 去重 + 上限
         assert!(got.len() <= MAX_LIKE_LEGS);
@@ -1199,7 +1419,12 @@ mod tests {
     fn natural_sentence_hits_via_bigram_legs() {
         let _g = crate::memory::clock::pinned("2026-11-20T07:00:00Z");
         let conn = mem();
-        insert_dialogue(&conn, "2026-11-19T01:00:00+00:00", "user", "我在走报销流程，先找主管审批");
+        insert_dialogue(
+            &conn,
+            "2026-11-19T01:00:00+00:00",
+            "user",
+            "我在走报销流程，先找主管审批",
+        );
         let r = recall(&conn, "报销流程怎么走");
         assert_eq!(r.lines.len(), 1, "二字腿应命中: {:?}", r.lines);
         assert!(!r.degraded, "命中就不该标降级");
@@ -1211,7 +1436,12 @@ mod tests {
     fn zero_hit_falls_back_to_the_whole_window() {
         let _g = crate::memory::clock::pinned("2026-11-20T07:00:00Z");
         let conn = mem();
-        insert_dialogue(&conn, "2026-11-19T01:00:00+00:00", "user", "今天换了水培的营养液");
+        insert_dialogue(
+            &conn,
+            "2026-11-19T01:00:00+00:00",
+            "user",
+            "今天换了水培的营养液",
+        );
         conn.execute(
             "INSERT INTO facts (ts, content, confidence) VALUES ('2026-11-19T03:00:00+00:00', '用户在养水培', 0.7)",
             [],
@@ -1220,9 +1450,18 @@ mod tests {
         // 腿（报销/销流/流程…）一条都不在库里 → 必须降级而不是空结果
         let r = recall(&conn, "报销流程怎么走");
         assert!(r.degraded, "腿全落空必须标 degraded");
-        assert_eq!(r.lines.len(), 1, "整窗兜底应把窗口里的对话带回来: {:?}", r.lines);
+        assert_eq!(
+            r.lines.len(),
+            1,
+            "整窗兜底应把窗口里的对话带回来: {:?}",
+            r.lines
+        );
         assert_eq!(r.facts.len(), 1, "整窗兜底的事实也要带回来");
-        assert!(r.summary().contains("退回整窗"), "模型侧要看见降级说明: {}", r.summary());
+        assert!(
+            r.summary().contains("退回整窗"),
+            "模型侧要看见降级说明: {}",
+            r.summary()
+        );
         let full: serde_json::Value = serde_json::from_str(&r.full()).unwrap();
         assert_eq!(full["degraded"], true, "/trace 侧要有结构化标记");
 
@@ -1249,7 +1488,11 @@ mod tests {
         let r = recall(&conn, "还记得吗");
         assert_eq!(r.facts.len(), MAX_FACT_ROWS);
         let newest = format!("事实{}", MAX_FACT_ROWS + 1);
-        assert!(r.facts.iter().any(|f| f == &newest), "最新的一条必须在: {:?}", r.facts);
+        assert!(
+            r.facts.iter().any(|f| f == &newest),
+            "最新的一条必须在: {:?}",
+            r.facts
+        );
         assert!(!r.facts.iter().any(|f| f == "事实0"), "最旧的一条应被挤出");
         // 反排回时间正序：最后一条是最新
         assert_eq!(r.facts.last(), Some(&newest));
@@ -1258,7 +1501,12 @@ mod tests {
     /// 元指代词进闸门：这类问法必须上工具（多一轮 << 装不记得）。
     #[test]
     fn gate_opens_on_meta_references() {
-        for t in ["之前说过的那个事", "以前聊的那个", "那次说的方案", "当时你怎么说的"] {
+        for t in [
+            "之前说过的那个事",
+            "以前聊的那个",
+            "那次说的方案",
+            "当时你怎么说的",
+        ] {
             assert!(might_recall(t), "gate must fire on: {t}");
         }
     }
@@ -1328,7 +1576,9 @@ mod tests {
             r.beyond
         );
         assert!(
-            !r.facts.iter().any(|f| f.contains("React") && !f.contains("Vue")),
+            !r.facts
+                .iter()
+                .any(|f| f.contains("React") && !f.contains("Vue")),
             "窗口内也不该把失效 React 当当前事实: {:?}",
             r.facts
         );

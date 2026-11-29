@@ -57,7 +57,10 @@ impl Default for RestartGate {
 
 impl RestartGate {
     pub fn new() -> Self {
-        RestartGate { consecutive_downs: 0, last_restart_ms: None }
+        RestartGate {
+            consecutive_downs: 0,
+            last_restart_ms: None,
+        }
     }
 
     /// 喂一次模型请求的结果。
@@ -111,7 +114,10 @@ static RUNTIME: OnceLock<WatchdogRuntime> = OnceLock::new();
 /// 启动时挂上 AppHandle（lib.rs setup 调一次）。没 init 的进程（如单测）
 /// `record_request` 是零开销 no-op。
 pub fn init(app: tauri::AppHandle) {
-    let _ = RUNTIME.set(WatchdogRuntime { app, gate: Mutex::new(RestartGate::new()) });
+    let _ = RUNTIME.set(WatchdogRuntime {
+        app,
+        gate: Mutex::new(RestartGate::new()),
+    });
 }
 
 /// ollama 传输的每次 chat / chat_stream（成功或失败）都从这里过一眼（§5.6）。
@@ -173,8 +179,14 @@ mod tests {
     fn needs_two_consecutive_down_probes_before_restarting() {
         // §5.6：连续 2 次 down 才动，第一次只是观察。
         let mut g = RestartGate::new();
-        assert_eq!(g.on_request(false, false, EXITED, 1_000), Verdict::Watching(1));
-        assert_eq!(g.on_request(false, false, EXITED, 2_000), Verdict::RestartNow);
+        assert_eq!(
+            g.on_request(false, false, EXITED, 1_000),
+            Verdict::Watching(1)
+        );
+        assert_eq!(
+            g.on_request(false, false, EXITED, 2_000),
+            Verdict::RestartNow
+        );
     }
 
     #[test]
@@ -195,11 +207,20 @@ mod tests {
         // D6：进程没退出就不重启（避免与「端口被别的服务占着」混淆）。
         let mut g = RestartGate::new();
         assert_eq!(g.on_request(false, false, RUNNING, 0), Verdict::Watching(1));
-        assert_eq!(g.on_request(false, false, RUNNING, 1_000), Verdict::ProcessAlive);
+        assert_eq!(
+            g.on_request(false, false, RUNNING, 1_000),
+            Verdict::ProcessAlive
+        );
         // 复用的孤儿服务没有我们的子进程可 try_wait，同样不确认不重启。
-        assert_eq!(g.on_request(false, false, NO_CHILD, 2_000), Verdict::ProcessAlive);
+        assert_eq!(
+            g.on_request(false, false, NO_CHILD, 2_000),
+            Verdict::ProcessAlive
+        );
         // 之后进程真的退出（或被确认了），下一次失败才放行。
-        assert_eq!(g.on_request(false, false, EXITED, 3_000), Verdict::RestartNow);
+        assert_eq!(
+            g.on_request(false, false, EXITED, 3_000),
+            Verdict::RestartNow
+        );
     }
 
     #[test]
@@ -208,13 +229,25 @@ mod tests {
         // 注意重启后「连续 down」清零，限流判定发生在再次攒满 2 次 down 时。
         let mut g = RestartGate::new();
         assert_eq!(g.on_request(false, false, EXITED, 0), Verdict::Watching(1));
-        assert_eq!(g.on_request(false, false, EXITED, 1_000), Verdict::RestartNow);
-        assert_eq!(g.on_request(false, false, EXITED, 60_000), Verdict::Watching(1));
-        assert_eq!(g.on_request(false, false, EXITED, 61_000), Verdict::RateLimited);
+        assert_eq!(
+            g.on_request(false, false, EXITED, 1_000),
+            Verdict::RestartNow
+        );
+        assert_eq!(
+            g.on_request(false, false, EXITED, 60_000),
+            Verdict::Watching(1)
+        );
+        assert_eq!(
+            g.on_request(false, false, EXITED, 61_000),
+            Verdict::RateLimited
+        );
         assert_eq!(
             g.on_request(false, false, EXITED, 1_000 + RESTART_INTERVAL_MS - 1),
             Verdict::RateLimited
         );
-        assert_eq!(g.on_request(false, false, EXITED, 1_000 + RESTART_INTERVAL_MS), Verdict::RestartNow);
+        assert_eq!(
+            g.on_request(false, false, EXITED, 1_000 + RESTART_INTERVAL_MS),
+            Verdict::RestartNow
+        );
     }
 }

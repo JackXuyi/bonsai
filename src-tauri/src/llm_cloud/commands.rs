@@ -4,7 +4,10 @@
 
 use tauri::Emitter;
 
-use super::{build_entry, humanize, load, probe_entry, save_entry, remove_entry, CloudEntryInput, CloudEntryView, TestReport};
+use super::{
+    build_entry, humanize, load, probe_entry, remove_entry, save_entry, CloudEntryInput,
+    CloudEntryView, TestReport,
+};
 use crate::memory::MemoryStore;
 
 #[tauri::command]
@@ -53,5 +56,7 @@ pub fn llm_cloud_test(
     let built = build_entry(&entry, &load(&conn)).map_err(humanize)?;
     let started = std::time::Instant::now();
     probe_entry(&built)?;
-    Ok(TestReport { latency_ms: started.elapsed().as_millis() as u64 })
+    Ok(TestReport {
+        latency_ms: started.elapsed().as_millis() as u64,
+    })
 }

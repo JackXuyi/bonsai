@@ -45,10 +45,17 @@ pub(crate) fn system_prompt(
     // profile::label 一处，渲染层零依赖 memory。
     let profile: Vec<(String, String)> = crate::memory::profile::get_all(conn)?
         .into_iter()
-        .map(|row| (crate::memory::profile::label(&row.key).to_string(), row.value))
+        .map(|row| {
+            (
+                crate::memory::profile::label(&row.key).to_string(),
+                row.value,
+            )
+        })
         .collect();
-    let profile_pairs: Vec<(&str, &str)> =
-        profile.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let profile_pairs: Vec<(&str, &str)> = profile
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
     Ok(render(
         card,
         &PromptContext {
@@ -85,7 +92,9 @@ pub(crate) fn turn_budget(conn: &Connection) -> (crate::context::Budget, bool) {
                 .active_id
                 .strip_prefix(crate::llm_cloud::CLOUD_PREFIX)
                 .unwrap_or(cfg.active_id.as_str());
-            let model = crate::llm_cloud::find(id).map(|e| e.model).unwrap_or_default();
+            let model = crate::llm_cloud::find(id)
+                .map(|e| e.model)
+                .unwrap_or_default();
             (crate::context::Budget::from_model(&model, None), true)
         }
         Provider::Ollama => (
@@ -110,4 +119,3 @@ pub(crate) fn turns_to_history(rows: &[db::TurnMeta]) -> Vec<crate::persona::eva
         })
         .collect()
 }
-

@@ -14,24 +14,23 @@ use std::sync::MutexGuard;
 
 use rusqlite::Connection;
 
-mod state;
-pub mod servers;
 pub mod approval;
-pub mod runtime;
-pub mod skill_cmds;
 pub mod gate_cmds;
+pub mod runtime;
+pub mod servers;
+pub mod skill_cmds;
+mod state;
 
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use state::{AgentState, SessionToolAllow};
 pub use approval::{ApprovalBroker, AskFirstGate};
 pub use runtime::{
-    build_agent_kit, dialogue_cancel, execute_audited, register_cancel, unregister_cancel,
-    AgentKit,
+    build_agent_kit, dialogue_cancel, execute_audited, register_cancel, unregister_cancel, AgentKit,
 };
+pub(crate) use servers::{insert_server, list_raw, row_signature, uuid_v4, RawRow};
 pub use servers::{new_task_id, reconnect_enabled_servers, McpServerRow};
-pub(crate) use servers::{insert_server, list_raw, row_signature, uuid_v4, RawRow}; // RawRow: mcp_discover tests
+pub use state::{AgentState, SessionToolAllow}; // RawRow: mcp_discover tests
 
 /// How long cached MCP tool lists are considered fresh (calendar_cache 惯例).
 pub const TOOL_CACHE_TTL_SECS: i64 = 300;

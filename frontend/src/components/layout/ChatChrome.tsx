@@ -1,29 +1,36 @@
 "use client";
 
-// Companion 顶栏：左 ≡ 会话；右仅 ⚙ 设置（plan-presence-im v2/v4）。
+// Companion 顶栏：左 ≡ 会话 + 当前会话标题；右仅 ⚙ 设置（plan-presence-im v2/v4）。
 import Link from "next/link";
 import { useUiStore } from "@/lib/stores/uiStore";
+import { sessionTitle, useCurrentSession } from "@/lib/stores/sessionStore";
 
 export function ChatChrome() {
   const open = useUiStore((s) => s.sessionDrawerOpen);
   const setOpen = useUiStore((s) => s.setSessionDrawerOpen);
+  const current = useCurrentSession();
+  const title = sessionTitle(current);
 
   return (
     <header className="chat-chrome">
-      <button
-        type="button"
-        className="chrome-icon-btn"
-        aria-label="会话"
-        aria-expanded={open}
-        title="会话（⌘⇧O）"
-        onClick={() => setOpen(!open)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <line x1="4" y1="7" x2="20" y2="7" />
-          <line x1="4" y1="12" x2="13" y2="12" />
-          <line x1="4" y1="17" x2="16" y2="17" />
-        </svg>
-      </button>
+      <div className="chat-chrome-start">
+        <button
+          type="button"
+          className="chrome-icon-btn"
+          aria-label="会话"
+          aria-expanded={open}
+          title={open ? "收起会话（⌘⇧O）" : "会话（⌘⇧O）"}
+          onClick={() => setOpen(!open)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <line x1="9" y1="4" x2="9" y2="20" />
+          </svg>
+        </button>
+        <span className="chat-chrome-title" title={title}>
+          {title}
+        </span>
+      </div>
 
       <div className="chat-chrome-end">
         <Link

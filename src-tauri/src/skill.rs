@@ -11,7 +11,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::agent_tools::{ToolAccess, ToolDescriptor, ToolKind, ToolProvider, ToolCall, ToolOutput};
+use crate::agent_tools::{
+    ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
+};
 
 // 16KB (2026-11-23 放宽，原 8KB)：真实生态的技能包普遍 10–15KB（obra/superpowers
 // 实测），8KB 会把大多数远端技能直接拒掉。代价是注入预算翻倍——2 个同时注入的
@@ -157,10 +159,16 @@ impl std::fmt::Display for SkillError {
 /// YAML-ish frontmatter delimited by `---` lines. Deliberately not a YAML
 /// parser — the pack format only ever needs these flat keys.
 fn parse_frontmatter(text: &str) -> Result<(String, String, Option<String>, &str), SkillError> {
-    let rest = text.strip_prefix("---\n").ok_or(SkillError::Invalid("missing frontmatter"))?;
-    let end = rest.find("\n---").ok_or(SkillError::Invalid("unterminated frontmatter"))?;
+    let rest = text
+        .strip_prefix("---\n")
+        .ok_or(SkillError::Invalid("missing frontmatter"))?;
+    let end = rest
+        .find("\n---")
+        .ok_or(SkillError::Invalid("unterminated frontmatter"))?;
     let fm = &rest[..end];
-    let body = rest[end + 4..].strip_prefix('\n').unwrap_or(&rest[end + 4..]);
+    let body = rest[end + 4..]
+        .strip_prefix('\n')
+        .unwrap_or(&rest[end + 4..]);
     let mut name = None;
     let mut description = None;
     let mut version = None;
@@ -173,7 +181,9 @@ fn parse_frontmatter(text: &str) -> Result<(String, String, Option<String>, &str
             version = Some(v.trim().trim_matches(['"', '\'']).to_string());
         }
     }
-    let name = name.filter(|s| !s.is_empty()).ok_or(SkillError::Invalid("missing name"))?;
+    let name = name
+        .filter(|s| !s.is_empty())
+        .ok_or(SkillError::Invalid("missing name"))?;
     let description = description
         .filter(|s| !s.is_empty())
         .ok_or(SkillError::Invalid("missing description"))?;
@@ -198,7 +208,7 @@ fn collect_refs(dir: &Path, body: &str) -> Result<Vec<(String, String)>, SkillEr
         return Ok(out);
     }
     let mut mentioned: Vec<String> = Vec::new();
-    for part in body.split("[[ref:") .skip(1) {
+    for part in body.split("[[ref:").skip(1) {
         if let Some(end) = part.find("]]") {
             mentioned.push(part[..end].trim().to_string());
         }
@@ -228,7 +238,11 @@ pub fn load_skill(dir: &Path) -> Result<SkillPack, SkillError> {
         .and_then(|n| n.to_str())
         .ok_or(SkillError::Invalid("bad dir name"))?
         .to_string();
-    if id.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+    if id.is_empty()
+        || !id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    {
         return Err(SkillError::Invalid("bad skill id"));
     }
     let md_path = dir.join("SKILL.md");
@@ -267,7 +281,11 @@ pub fn scan_skills(root: &Path) -> Vec<Result<SkillPack, (String, SkillError)>> 
         match load_skill(&dir) {
             Ok(pack) => out.push(Ok(pack)),
             Err(e) => {
-                let id = dir.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+                let id = dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("?")
+                    .to_string();
                 out.push(Err((id, e)));
             }
         }
@@ -547,7 +565,8 @@ mod tests {
     use std::fs;
 
     fn tmp_root(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("bonsai-skill-test-{tag}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("bonsai-skill-test-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -591,7 +610,10 @@ mod tests {
     #[test]
     fn oversized_pack_is_rejected() {
         let root = tmp_root("size");
-        let big = format!("---\nname: 大包\ndescription: x\n---\n{}", "字".repeat(SKILL_MD_MAX + 10));
+        let big = format!(
+            "---\nname: 大包\ndescription: x\n---\n{}",
+            "字".repeat(SKILL_MD_MAX + 10)
+        );
         write_pack(&root, "big", &big);
         match scan_skills(&root).pop().unwrap() {
             Err((id, e)) => {
@@ -609,7 +631,9 @@ mod tests {
         write_pack(&root, "b", "---\nname: 只有名字\n---\n正文");
         let results = scan_skills(&root);
         assert_eq!(results.len(), 2);
-        assert!(results.iter().all(|r| matches!(r, Err((_, SkillError::Invalid(_))))));
+        assert!(results
+            .iter()
+            .all(|r| matches!(r, Err((_, SkillError::Invalid(_))))));
     }
 
     #[test]
@@ -637,15 +661,17 @@ mod tests {
     fn provider_descriptors_and_unsupported_execute() {
         let root = tmp_root("provider");
         write_pack(&root, "demo", GOOD);
-        let packs: Vec<SkillPack> =
-            scan_skills(&root).into_iter().map(|r| r.unwrap()).collect();
+        let packs: Vec<SkillPack> = scan_skills(&root).into_iter().map(|r| r.unwrap()).collect();
         let provider = SkillProvider { packs };
         let d = provider.descriptors();
         assert_eq!(d.len(), 1);
         assert_eq!(d[0].kind, ToolKind::Skill);
         assert!(d[0].detail.contains("资深 QA"));
         let err = provider
-            .execute(&ToolCall { name: "GMP 助手".into(), args: serde_json::json!({}) })
+            .execute(&ToolCall {
+                name: "GMP 助手".into(),
+                args: serde_json::json!({}),
+            })
             .unwrap_err();
         assert_eq!(err, "unsupported");
     }
@@ -681,10 +707,7 @@ mod tests {
     fn enabled_ids_parses_settings_value() {
         assert!(enabled_ids(None).is_empty());
         assert!(enabled_ids(Some("not-json".into())).is_empty());
-        assert_eq!(
-            enabled_ids(Some(r#"["a","b"]"#.into())),
-            vec!["a", "b"]
-        );
+        assert_eq!(enabled_ids(Some(r#"["a","b"]"#.into())), vec!["a", "b"]);
     }
 
     #[test]
@@ -722,7 +745,9 @@ mod tests {
         // A deliberately deleted pack is not resurrected by seed order —
         // callers gate the whole seed behind a one-shot settings flag.
         fs::remove_dir_all(root.join("weekly-summary")).unwrap();
-        assert!(load_engine_packs(&root).iter().all(|p| p.id != "weekly-summary"));
+        assert!(load_engine_packs(&root)
+            .iter()
+            .all(|p| p.id != "weekly-summary"));
     }
 
     #[test]
@@ -730,7 +755,10 @@ mod tests {
         let root = tmp_root("engine-missing");
         assert!(load_engine_packs(&root).is_empty());
         write_pack(&root, "daily-summary", "没有 frontmatter");
-        assert!(load_engine_packs(&root).is_empty(), "broken pack is skipped");
+        assert!(
+            load_engine_packs(&root).is_empty(),
+            "broken pack is skipped"
+        );
         write_pack(&root, "daily-summary", GOOD);
         assert_eq!(load_engine_packs(&root).len(), 1);
     }
@@ -739,7 +767,11 @@ mod tests {
     fn remove_deletes_only_direct_children() {
         let root = tmp_root("remove");
         write_pack(&root, "keep", "---\nname: 留\ndescription: d\n---\n正文\n");
-        let doomed = write_pack(&root, "doomed", "---\nname: 删\ndescription: d\n---\n正文\n");
+        let doomed = write_pack(
+            &root,
+            "doomed",
+            "---\nname: 删\ndescription: d\n---\n正文\n",
+        );
 
         assert!(remove_skill_dir(&root, "doomed").unwrap());
         assert!(!doomed.exists());
@@ -862,14 +894,27 @@ mod tests {
         install_pack_files(&root, "fetched", &files).unwrap();
         let pack = load_skill(&root.join("fetched")).unwrap();
         assert_eq!(pack.name, "GMP 助手");
-        assert_eq!(pack.refs.len(), 0, "body never mentions the ref → not loaded");
+        assert_eq!(
+            pack.refs.len(),
+            0,
+            "body never mentions the ref → not loaded"
+        );
         assert!(root.join("fetched/references/条款.md").is_file());
 
         // Layout is a whitelist: only SKILL.md + flat references/*.md.
         let bad_layouts = [
-            vec![("SKILL.md".to_string(), GOOD.to_string()), ("../evil.md".to_string(), "x".into())],
-            vec![("SKILL.md".to_string(), GOOD.to_string()), ("references/a/b.md".to_string(), "x".into())],
-            vec![("SKILL.md".to_string(), GOOD.to_string()), ("notes.txt".to_string(), "x".into())],
+            vec![
+                ("SKILL.md".to_string(), GOOD.to_string()),
+                ("../evil.md".to_string(), "x".into()),
+            ],
+            vec![
+                ("SKILL.md".to_string(), GOOD.to_string()),
+                ("references/a/b.md".to_string(), "x".into()),
+            ],
+            vec![
+                ("SKILL.md".to_string(), GOOD.to_string()),
+                ("notes.txt".to_string(), "x".into()),
+            ],
         ];
         for (i, files) in bad_layouts.iter().enumerate() {
             match install_pack_files(&root, &format!("bad-{i}"), files) {

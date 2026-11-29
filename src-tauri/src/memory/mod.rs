@@ -14,17 +14,17 @@
 pub mod clock;
 pub mod consolidate;
 pub mod db;
-pub mod evidence;
-pub mod forget;
-pub mod implicit;
-pub mod job;
+pub mod eval;
 /// S0 检索基线（2026-11-23）：只读量尺，进 release 包没有任何意义，
 /// 因此只在测试构建里编译。
 #[cfg(test)]
 pub mod eval_recall;
-pub mod eval;
+pub mod evidence;
 pub mod extract;
+pub mod forget;
+pub mod implicit;
 pub mod index;
+pub mod job;
 pub mod overview;
 pub mod profile;
 pub mod scheduler;
@@ -47,9 +47,7 @@ fn poison_err() -> rusqlite::Error {
     // plan-retry §5.6 / plan-store-lock：中毒不做 unsafe 恢复；前缀让前端可辨。
     rusqlite::Error::SqliteFailure(
         rusqlite::ffi::Error::new(1),
-        Some(
-            "internal_poisoned: memory store mutex poisoned — 内部状态已损坏，请重启应用".into(),
-        ),
+        Some("internal_poisoned: memory store mutex poisoned — 内部状态已损坏，请重启应用".into()),
     )
 }
 
@@ -172,7 +170,9 @@ impl MemoryStore {
         self.locks
             .write_hold_ms_total
             .fetch_add(hold_ms, Ordering::Relaxed);
-        self.locks.write_hold_samples.fetch_add(1, Ordering::Relaxed);
+        self.locks
+            .write_hold_samples
+            .fetch_add(1, Ordering::Relaxed);
     }
 
     /// plan-store-lock T4：读当前采样（不重置）。
@@ -282,7 +282,13 @@ pub fn add_event(
     state
         .inner()
         .with_write(|conn| {
-            db::add_event_meta(&conn, &kind, &content, role.as_deref(), session_id.as_deref())
+            db::add_event_meta(
+                &conn,
+                &kind,
+                &content,
+                role.as_deref(),
+                session_id.as_deref(),
+            )
         })
         .map_err(|e| e.to_string())
 }
@@ -384,10 +390,8 @@ mod store_lock_tests {
 
     #[test]
     fn open_sets_busy_timeout_and_readers() {
-        let dir = std::env::temp_dir().join(format!(
-            "bonsai-store-lock-{}.sqlite3",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("bonsai-store-lock-{}.sqlite3", std::process::id()));
         let _ = std::fs::remove_file(&dir);
         let store = MemoryStore::open(&dir).expect("open");
         assert_eq!(store.read.conns.len(), READER_COUNT);
@@ -426,18 +430,13 @@ mod store_lock_tests {
 
     #[test]
     fn reader_rejects_writes() {
-        let dir = std::env::temp_dir().join(format!(
-            "bonsai-store-ro-{}.sqlite3",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("bonsai-store-ro-{}.sqlite3", std::process::id()));
         let _ = std::fs::remove_file(&dir);
         let store = MemoryStore::open(&dir).expect("open");
         let err = store
             .with_read(|conn| {
-                conn.execute(
-                    "INSERT INTO settings(key, value) VALUES('x', 'y')",
-                    [],
-                )?;
+                conn.execute("INSERT INTO settings(key, value) VALUES('x', 'y')", [])?;
                 Ok(())
             })
             .expect_err("query_only must reject writes");

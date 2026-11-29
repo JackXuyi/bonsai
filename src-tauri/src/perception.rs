@@ -198,8 +198,7 @@ pub struct OsInputs {
 impl OsInputs {
     /// Sample the actual OS (macOS collectors; clipboard via arboard).
     pub fn real(cfg: &PerceptionConfig) -> Self {
-        let need_front =
-            cfg.source_on(Source::ActiveApp) || cfg.source_on(Source::WindowTitle);
+        let need_front = cfg.source_on(Source::ActiveApp) || cfg.source_on(Source::WindowTitle);
         let (app, title) = if need_front {
             match os::front_window() {
                 Some((a, t)) => (Some(a), Some(t)),
@@ -259,7 +258,13 @@ pub fn clipboard_text() -> Option<String> {
 pub fn clip_clipboard(text: &str, max: usize) -> String {
     let one_line: String = text
         .chars()
-        .map(|c| if c == '\n' || c == '\r' || c == '\t' { ' ' } else { c })
+        .map(|c| {
+            if c == '\n' || c == '\r' || c == '\t' {
+                ' '
+            } else {
+                c
+            }
+        })
         .collect();
     let truncated: String = one_line.chars().take(max).collect();
     if one_line.chars().count() > max {
@@ -344,7 +349,10 @@ impl Collector {
                 if self.last_clip_hash != Some(hash) {
                     self.last_clip_hash = Some(hash);
                     out.push(Sample {
-                        content: format!("clipboard: {}", clip_clipboard(text, MAX_CLIPBOARD_CHARS)),
+                        content: format!(
+                            "clipboard: {}",
+                            clip_clipboard(text, MAX_CLIPBOARD_CHARS)
+                        ),
                         source: Source::Clipboard,
                     });
                 }
@@ -459,12 +467,12 @@ pub fn spawn(app: tauri::AppHandle, cfg_path: PathBuf) {
                 if let Some(state) = app.try_state::<PerceptionState>() {
                     let mut latest = state.latest.lock().unwrap_or_else(|e| e.into_inner());
                     latest.idle_secs = idle;
-                    latest.front_app = if cfg.source_on(Source::ActiveApp) || cfg.source_on(Source::WindowTitle)
-                    {
-                        inputs.app.clone()
-                    } else {
-                        None
-                    };
+                    latest.front_app =
+                        if cfg.source_on(Source::ActiveApp) || cfg.source_on(Source::WindowTitle) {
+                            inputs.app.clone()
+                        } else {
+                            None
+                        };
                     latest.front_title = match (&inputs.app, &inputs.title) {
                         (Some(app), Some(_))
                             if cfg.source_on(Source::WindowTitle) && cfg.app_allowlisted(app) =>
@@ -512,11 +520,7 @@ pub fn perception_set_config(
 pub fn perception_status(
     state: tauri::State<'_, PerceptionState>,
 ) -> Result<serde_json::Value, String> {
-    let latest = state
-        .inner()
-        .latest
-        .lock()
-        .map_err(|e| e.to_string())?;
+    let latest = state.inner().latest.lock().map_err(|e| e.to_string())?;
     let cfg = load_config(&state.inner().cfg_path);
     Ok(serde_json::json!({
         "idle_secs": latest.idle_secs,

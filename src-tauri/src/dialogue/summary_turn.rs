@@ -105,9 +105,14 @@ pub(crate) fn summary_turn(
         )),
         None,
     );
-    let user_id =
-        db::add_event_meta(&conn, "dialogue", user_text, Some("user"), Some(session_id))?;
-    let asst_id = db::add_event_meta(&conn, "dialogue", &text, Some("assistant"), Some(session_id))?;
+    let user_id = db::add_event_meta(&conn, "dialogue", user_text, Some("user"), Some(session_id))?;
+    let asst_id = db::add_event_meta(
+        &conn,
+        "dialogue",
+        &text,
+        Some("assistant"),
+        Some(session_id),
+    )?;
     let turn_id = rec.persist(
         &conn,
         session_id,
@@ -133,4 +138,3 @@ pub(crate) fn summary_turn(
         failure: None,
     })
 }
-

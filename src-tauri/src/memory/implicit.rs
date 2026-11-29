@@ -74,7 +74,11 @@ pub fn format_block(hits: &[ImplicitHit]) -> Option<String> {
     body.push('\n');
     for h in hits {
         let day = clock::day_mmdd(&h.ts);
-        let day = if day.is_empty() { "??-??".to_string() } else { day };
+        let day = if day.is_empty() {
+            "??-??".to_string()
+        } else {
+            day
+        };
         let line = format!("- [{} · {}] {}\n", h.kind, day, h.content.trim());
         if body.chars().count() + line.chars().count() > RETRIEVED_MAX_CHARS {
             break;
@@ -119,10 +123,7 @@ mod tests {
         db::invalidate_fact(&conn, dead).unwrap();
 
         let hits = retrieve(&conn, "最近开发用什么语言");
-        assert!(
-            hits.iter().any(|h| h.content.contains("Rust")),
-            "{hits:?}"
-        );
+        assert!(hits.iter().any(|h| h.content.contains("Rust")), "{hits:?}");
         assert!(
             !hits.iter().any(|h| h.content.contains("React")),
             "失效不得进隐式: {hits:?}"
@@ -146,7 +147,8 @@ mod tests {
     #[test]
     fn prefers_fact_and_preference_not_boundary() {
         let conn = mem();
-        let e = add_event_meta(&conn, "dialogue", "书面沟通更好", Some("user"), Some("s1")).unwrap();
+        let e =
+            add_event_meta(&conn, "dialogue", "书面沟通更好", Some("user"), Some("s1")).unwrap();
         add_fact(&conn, "用户更愿意写文档", Some(e)).unwrap();
         promote_fact(&conn, "habit", "用户更愿意写文档", 0.9, &[e]).unwrap();
         db::add_boundary(&conn, "不准弹窗打扰", Some(1)).unwrap();

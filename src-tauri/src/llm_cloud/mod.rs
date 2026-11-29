@@ -21,10 +21,10 @@ mod commands;
 mod store;
 
 pub use commands::*;
-pub use store::{entries, find, load, refresh_cache};
+use store::save_all;
 #[cfg(test)]
 pub use store::set_cache_for_test;
-use store::save_all;
+pub use store::{entries, find, load, refresh_cache};
 
 pub const CLOUD_PREFIX: &str = "cloud:";
 
@@ -137,10 +137,7 @@ fn new_id() -> String {
 }
 
 /// 表单 → 条目（不落库，纯函数）。错误码给前端 humanize。
-pub fn build_entry(
-    input: &CloudEntryInput,
-    existing: &[CloudEntry],
-) -> Result<CloudEntry, String> {
+pub fn build_entry(input: &CloudEntryInput, existing: &[CloudEntry]) -> Result<CloudEntry, String> {
     let name = input.name.trim();
     if name.is_empty() {
         return Err("name_required".into());
@@ -234,8 +231,12 @@ pub fn probe_entry(entry: &CloudEntry) -> Result<(), String> {
             entry.key.clone(),
         )
         .ping(CLOUD_TEST_TIMEOUT_SECS),
-        _ => CloudClient::new(entry.base_url.clone(), entry.model.clone(), entry.key.clone())
-            .ping(CLOUD_TEST_TIMEOUT_SECS),
+        _ => CloudClient::new(
+            entry.base_url.clone(),
+            entry.model.clone(),
+            entry.key.clone(),
+        )
+        .ping(CLOUD_TEST_TIMEOUT_SECS),
     };
     result.map_err(|e| format!("test_failed: {e}"))
 }
@@ -302,14 +303,24 @@ mod tests {
     fn save_assigns_id_and_persists_masked_view() {
         let _g = crate::llm_admin::test_lock(); // 进程级缓存是全局的
         let conn = mem_conn();
-        let view = save_entry(&conn, input("DeepSeek", "https://api.deepseek.com/v1", "sk-abcdefgh")).unwrap();
+        let view = save_entry(
+            &conn,
+            input("DeepSeek", "https://api.deepseek.com/v1", "sk-abcdefgh"),
+        )
+        .unwrap();
         assert!(!view.id.is_empty());
         assert_eq!(view.masked_key, "••••efgh", "对外只给脱敏值");
         let stored = load(&conn);
         assert_eq!(stored.len(), 1);
-        assert_eq!(stored[0].key, "sk-abcdefgh", "落库保留明文（用于构造 client）");
+        assert_eq!(
+            stored[0].key, "sk-abcdefgh",
+            "落库保留明文（用于构造 client）"
+        );
         assert_eq!(entries().len(), 1, "写操作必须刷新进程缓存");
-        assert!(get_setting(&conn, "llm_cloud_entries").unwrap().unwrap().contains("sk-abcdefgh"));
+        assert!(get_setting(&conn, "llm_cloud_entries")
+            .unwrap()
+            .unwrap()
+            .contains("sk-abcdefgh"));
     }
 
     #[test]
@@ -381,7 +392,10 @@ mod tests {
         assert_eq!(bad(input("n", "https://a b/v1", "k")), "bad_url");
         assert_eq!(bad(input("  ", "https://a/v1", "k")), "name_required");
         assert_eq!(
-            bad(CloudEntryInput { model: " ".into(), ..input("n", "https://a/v1", "k") }),
+            bad(CloudEntryInput {
+                model: " ".into(),
+                ..input("n", "https://a/v1", "k")
+            }),
             "model_required"
         );
         assert_eq!(bad(input("n", "https://a/v1", " ")), "key_required");
@@ -394,7 +408,10 @@ mod tests {
         let conn = mem_conn();
         let err = save_entry(
             &conn,
-            CloudEntryInput { id: Some("nope".into()), ..input("n", "https://a/v1", "k") },
+            CloudEntryInput {
+                id: Some("nope".into()),
+                ..input("n", "https://a/v1", "k")
+            },
         )
         .unwrap_err();
         assert_eq!(err, "entry_not_found");
@@ -455,10 +472,17 @@ mod tests {
     fn every_read_path_masks_the_key() {
         let _g = crate::llm_admin::test_lock();
         let conn = mem_conn();
-        save_entry(&conn, input("DeepSeek", "https://a/v1", "sk-super-secret-9999")).unwrap();
+        save_entry(
+            &conn,
+            input("DeepSeek", "https://a/v1", "sk-super-secret-9999"),
+        )
+        .unwrap();
         let views: Vec<CloudEntryView> = load(&conn).iter().map(CloudEntry::view).collect();
         let json = serde_json::to_string(&views).unwrap();
-        assert!(!json.contains("sk-super-secret"), "视图 JSON 不得含明文 key");
+        assert!(
+            !json.contains("sk-super-secret"),
+            "视图 JSON 不得含明文 key"
+        );
         assert!(json.contains("••••9999"));
         assert!(!json.contains("\"key\""), "视图结构里没有 key 字段");
     }

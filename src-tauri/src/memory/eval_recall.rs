@@ -238,9 +238,17 @@ const ANAPHORA: [(&str, usize); 4] = [
 /// 上线前它是 0%，上线后应当基本全中，这就是 S2 的收益量尺。
 /// (问法, 事实原文, 期望证据词)
 const LONG_AGO: [(&str, &str, &str); 4] = [
-    ("我对花生过敏吗", "用户对花生过敏，外出点餐要避开", "花生过敏"),
+    (
+        "我对花生过敏吗",
+        "用户对花生过敏，外出点餐要避开",
+        "花生过敏",
+    ),
     ("我的车牌号后四位是什么", "用户车牌尾号是 8823", "8823"),
-    ("我用的什么显示器", "用户用 27 寸 4K 显示器，外接一台", "显示器"),
+    (
+        "我用的什么显示器",
+        "用户用 27 寸 4K 显示器，外接一台",
+        "显示器",
+    ),
     ("我家猫叫什么名字", "用户养的猫叫团子，三岁", "团子"),
 ];
 
@@ -364,7 +372,9 @@ impl Report {
     /// 人读的表格 + 失败明细（`--nocapture` 看）。
     pub fn render(&self) -> String {
         let mut out = String::new();
-        out.push_str("S0/S1/S2 检索基线 · memory_search 端到端（pinned 2026-12-01，语料见 seed）\n");
+        out.push_str(
+            "S0/S1/S2 检索基线 · memory_search 端到端（pinned 2026-12-01，语料见 seed）\n",
+        );
         out.push_str(&format!(
             "{}{}{}{}{}\n",
             pad("问法", 14),
@@ -488,7 +498,13 @@ pub fn run(conn: &Connection) -> Report {
         outcomes.push(measure(conn, Class::Anaphora, question, topic));
     }
     for (question, fact, expect) in LONG_AGO {
-        outcomes.push(measure_against(conn, Class::LongAgo, question, expect, fact));
+        outcomes.push(measure_against(
+            conn,
+            Class::LongAgo,
+            question,
+            expect,
+            fact,
+        ));
     }
 
     let scores = Class::ALL

@@ -19,8 +19,8 @@ use chrono::Timelike;
 use rusqlite::Connection;
 use serde::Serialize;
 
-use crate::memory::db;
 use crate::memory::clock;
+use crate::memory::db;
 
 /// Stage thresholds by day index (0-based days since born_at):
 /// S0 破土 days 0–1 · S1 抽枝 unlocks day 2 · S2 成形 day 4 · S3 成景 day 6.
@@ -35,7 +35,12 @@ pub const DORMANT_AFTER_DAYS: i64 = 7;
 /// Deliberately excludes machine-generated bookkeeping (`face_state` flips
 /// with the clock even when nobody touches the machine; growth events are
 /// our own writes).
-pub const ACTIVITY_KINDS: &[&str] = &["dialogue", "perception", "prediction_asked", "prediction_feedback"];
+pub const ACTIVITY_KINDS: &[&str] = &[
+    "dialogue",
+    "perception",
+    "prediction_asked",
+    "prediction_feedback",
+];
 
 // ---------------------------------------------------------------- derivation
 
@@ -80,8 +85,7 @@ fn announcement(stage: i64, day_index: i64) -> String {
 /// Deterministic micro-variation seed for the frontend: same day → same
 /// look, no RNG (growth must be honest, plan invariant 4).
 pub fn micro_seed(day_index: i64) -> u64 {
-    (day_index.max(0) as u64).wrapping_mul(6364136223846793005)
-        ^ 0x9E3779B97F4A7C15
+    (day_index.max(0) as u64).wrapping_mul(6364136223846793005) ^ 0x9E3779B97F4A7C15
 }
 
 // ---------------------------------------------------------------- tick
@@ -135,8 +139,7 @@ pub fn tick(
     // Dormancy: checked EVERY tick (a 60s poll, cheap). Rust-side date math
     // only — SQLite datetime comparisons with RFC3339 strings are a trap we
     // already fell into once (see plan-predict G4 notes).
-    let cutoff = (now_local
-        .with_timezone(&chrono::Utc)
+    let cutoff = (now_local.with_timezone(&chrono::Utc)
         - chrono::Duration::days(DORMANT_AFTER_DAYS))
     .to_rfc3339();
     let kinds = ACTIVITY_KINDS
@@ -165,17 +168,15 @@ pub fn tick(
     };
     if changed {
         out.dormant_changed = Some(dormant);
-        db::add_event(
-            conn,
-            "growth_dormant",
-            if dormant { "on" } else { "off" },
-        )?;
+        db::add_event(conn, "growth_dormant", if dormant { "on" } else { "off" })?;
     }
 
     out.dormant = if dormant {
         true
     } else {
-        db::growth_state(conn)?.map(|s| s.dormant_since.is_some()).unwrap_or(false)
+        db::growth_state(conn)?
+            .map(|s| s.dormant_since.is_some())
+            .unwrap_or(false)
     };
     Ok(out)
 }
@@ -260,10 +261,18 @@ pub fn status_payload(conn: &Connection) -> GrowthStatus {
         stage_name: state
             .as_ref()
             .map(|s| s.stage)
-            .map(|stage| STAGE_NAMES.get(stage as usize).unwrap_or(&"破土").to_string())
+            .map(|stage| {
+                STAGE_NAMES
+                    .get(stage as usize)
+                    .unwrap_or(&"破土")
+                    .to_string()
+            })
             .unwrap_or_else(|| "破土".to_string()),
         day_index: di,
-        dormant: state.as_ref().map(|s| s.dormant_since.is_some()).unwrap_or(false),
+        dormant: state
+            .as_ref()
+            .map(|s| s.dormant_since.is_some())
+            .unwrap_or(false),
         born_at: state.map(|s| s.born_at).unwrap_or_default(),
         pending,
         micro_seed: micro_seed(di),
@@ -298,7 +307,10 @@ pub fn growth_ack(
 /// S3 perk: a poke has a decent chance to flash the `proud` transient face
 /// (deterministic on the wall-clock minute, plan invariant 4). S0–S2 pokes
 /// keep the plain `greeted` behaviour.
-pub fn poke_face(conn: &Connection, now: chrono::DateTime<chrono::Local>) -> crate::face::FaceState {
+pub fn poke_face(
+    conn: &Connection,
+    now: chrono::DateTime<chrono::Local>,
+) -> crate::face::FaceState {
     let state = db::growth_state(conn).ok().flatten();
     let stage = state.map(|s| s.stage).unwrap_or(0);
     if stage >= 3 && (now.minute() % 2 == 0) {
@@ -419,7 +431,10 @@ mod tests {
         let id = payload.pending[0].id;
         assert!(db::mark_growth_notified(&conn, id).unwrap());
         let payload2 = status_payload(&conn);
-        assert!(payload2.pending.is_empty(), "double open must not re-announce");
+        assert!(
+            payload2.pending.is_empty(),
+            "double open must not re-announce"
+        );
     }
 
     /// Release gate ③ (plan §4): dormancy correctness across the boundary —
@@ -451,8 +466,14 @@ mod tests {
         let _clock = clock::pinned("2026-11-19T01:00:00Z");
         let conn = mem();
         // S0: always greeted.
-        assert_eq!(poke_face(&conn, local(2026, 11, 19, 10)), crate::face::FaceState::Greeted);
-        assert_eq!(poke_face(&conn, local(2026, 11, 19, 11)), crate::face::FaceState::Greeted);
+        assert_eq!(
+            poke_face(&conn, local(2026, 11, 19, 10)),
+            crate::face::FaceState::Greeted
+        );
+        assert_eq!(
+            poke_face(&conn, local(2026, 11, 19, 11)),
+            crate::face::FaceState::Greeted
+        );
 
         // S3: minute parity decides, deterministically.
         db::ensure_growth(&conn).unwrap();

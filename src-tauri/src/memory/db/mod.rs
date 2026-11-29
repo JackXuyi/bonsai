@@ -16,21 +16,21 @@
 //! `schema` / `events` / `sessions` / `settings` / `progress` / `audit` / `chat`.
 //! 对外路径仍是 `memory::db::*`（本文件 `pub use`）。
 
-mod schema;
-mod events;
-mod sessions;
-mod settings;
-mod progress;
 mod audit;
 mod chat;
+mod events;
+mod progress;
+mod schema;
+mod sessions;
+mod settings;
 
 #[cfg(test)]
 mod tests;
 
-pub use schema::*;
-pub use events::*;
-pub use sessions::*;
-pub use settings::*;
-pub use progress::*;
 pub use audit::*;
 pub use chat::*;
+pub use events::*;
+pub use progress::*;
+pub use schema::*;
+pub use sessions::*;
+pub use settings::*;

@@ -189,8 +189,7 @@ impl Failure {
     pub fn from_tool(err: &str) -> Self {
         let raw = err.trim();
         let lower = raw.to_ascii_lowercase();
-        let kind = if raw.starts_with("bad_args") || raw == "unknown_tool" || raw == "unsupported"
-        {
+        let kind = if raw.starts_with("bad_args") || raw == "unknown_tool" || raw == "unsupported" {
             FailureKind::BadRequest
         } else if raw == "denied" || raw == "forbidden" {
             FailureKind::Denied
@@ -268,11 +267,21 @@ pub struct Backoff {
 
 impl Backoff {
     pub const fn new(base_ms: u64, cap_ms: u64, jitter_pct: u64) -> Self {
-        Backoff { base_ms, cap_ms, jitter_pct, seed: 0x9E37_79B9_7F4A_7C15 }
+        Backoff {
+            base_ms,
+            cap_ms,
+            jitter_pct,
+            seed: 0x9E37_79B9_7F4A_7C15,
+        }
     }
 
     pub const fn seeded(base_ms: u64, cap_ms: u64, jitter_pct: u64, seed: u64) -> Self {
-        Backoff { base_ms, cap_ms, jitter_pct, seed }
+        Backoff {
+            base_ms,
+            cap_ms,
+            jitter_pct,
+            seed,
+        }
     }
 
     pub fn delay(&self, attempt: u32) -> Duration {
@@ -336,7 +345,10 @@ impl JobState {
             now + chrono::Duration::from_std(JOB.delay(fails))
                 .unwrap_or_else(|_| chrono::Duration::minutes(30))
         };
-        JobState { fails, next_at: next.to_rfc3339() }
+        JobState {
+            fails,
+            next_at: next.to_rfc3339(),
+        }
     }
 
     pub fn encode(&self) -> String {
@@ -384,7 +396,11 @@ mod tests {
         let auth = Failure::from_llm(&LlmError::Status(401, "invalid api key".into()));
         assert_eq!(auth.kind, FailureKind::Auth);
         assert!(!auth.retryable);
-        assert!(auth.hint.contains("Key") || auth.hint.contains("额度"), "{}", auth.hint);
+        assert!(
+            auth.hint.contains("Key") || auth.hint.contains("额度"),
+            "{}",
+            auth.hint
+        );
 
         // A2 / A3：429 与 502 都可以重试，但用户看到的话必须不同。
         let limited = Failure::from_llm(&LlmError::Status(429, "rate limited".into()));
@@ -403,12 +419,18 @@ mod tests {
 
     #[test]
     fn llm_transport_timeout_is_not_confused_with_refused() {
-        let refused = Failure::from_llm(&LlmError::Transport("Connection refused (os error 61)".into()));
+        let refused = Failure::from_llm(&LlmError::Transport(
+            "Connection refused (os error 61)".into(),
+        ));
         assert_eq!(refused.kind, FailureKind::Transport);
         assert!(refused.retryable);
 
         let slow = Failure::from_llm(&LlmError::Transport("timed out reading response".into()));
-        assert_eq!(slow.kind, FailureKind::Timeout, "超时与连不上对用户是两件事");
+        assert_eq!(
+            slow.kind,
+            FailureKind::Timeout,
+            "超时与连不上对用户是两件事"
+        );
 
         let garbled = Failure::from_llm(&LlmError::Decode("expected value at line 1".into()));
         assert_eq!(garbled.kind, FailureKind::Decode);
@@ -417,7 +439,10 @@ mod tests {
 
     #[test]
     fn tool_errors_are_translated_here_and_nowhere_else() {
-        assert_eq!(Failure::from_tool("bad_args:missing:path").kind, FailureKind::BadRequest);
+        assert_eq!(
+            Failure::from_tool("bad_args:missing:path").kind,
+            FailureKind::BadRequest
+        );
         assert_eq!(Failure::from_tool("denied").kind, FailureKind::Denied);
         assert!(!Failure::from_tool("denied").retryable);
 
@@ -510,15 +535,29 @@ mod tests {
         let now = local("2026-11-23T22:50:00+08:00");
         let first = JobState::after_fail(0, now);
         assert_eq!(first.fails, 1);
-        assert!(!first.allows(now), "刚失败完不许立刻再跑（现状是每 60s 重跑）");
+        assert!(
+            !first.allows(now),
+            "刚失败完不许立刻再跑（现状是每 60s 重跑）"
+        );
         assert!(first.allows(now + chrono::Duration::seconds(61)));
 
         let fifth = JobState::after_fail(4, now);
         assert_eq!(fifth.fails, JOB_DAILY_FAIL_CAP);
-        assert!(!fifth.allows(now + chrono::Duration::hours(1)), "第 5 次之后当天不再跑");
+        assert!(
+            !fifth.allows(now + chrono::Duration::hours(1)),
+            "第 5 次之后当天不再跑"
+        );
         let next = chrono::DateTime::parse_from_rfc3339(&fifth.next_at).unwrap();
-        assert_eq!(next.with_timezone(&chrono::Local).date_naive(), now.date_naive() + chrono::Duration::days(1));
-        assert_eq!(next.with_timezone(&chrono::Local).format("%H:%M").to_string(), "03:00");
+        assert_eq!(
+            next.with_timezone(&chrono::Local).date_naive(),
+            now.date_naive() + chrono::Duration::days(1)
+        );
+        assert_eq!(
+            next.with_timezone(&chrono::Local)
+                .format("%H:%M")
+                .to_string(),
+            "03:00"
+        );
     }
 
     #[test]
@@ -528,7 +567,10 @@ mod tests {
         assert_eq!(JobState::parse("not json"), None);
 
         // 脏数据当「没退避」：宁可多跑一次，也别把作业永久卡死。
-        let broken = JobState { fails: 3, next_at: "昨天下午".into() };
+        let broken = JobState {
+            fails: 3,
+            next_at: "昨天下午".into(),
+        };
         assert!(broken.allows(local("2026-11-23T22:50:00+08:00")));
     }
 
@@ -536,7 +578,10 @@ mod tests {
 
     fn sqlite_failure(code: rusqlite::ErrorCode) -> rusqlite::Error {
         rusqlite::Error::SqliteFailure(
-            rusqlite::ffi::Error { code, extended_code: 0 },
+            rusqlite::ffi::Error {
+                code,
+                extended_code: 0,
+            },
             Some("test".into()),
         )
     }
@@ -578,7 +623,11 @@ impl JobGuard {
     }
 
     /// 现在能不能跑。没有退避记录 / 脏数据 → 能跑（宁可多跑一次）。
-    pub fn should_run(&self, conn: &rusqlite::Connection, now: chrono::DateTime<chrono::Local>) -> bool {
+    pub fn should_run(
+        &self,
+        conn: &rusqlite::Connection,
+        now: chrono::DateTime<chrono::Local>,
+    ) -> bool {
         self.read(conn).map(|s| s.allows(now)).unwrap_or(true)
     }
 
@@ -619,7 +668,10 @@ impl PanicGuard {
     pub const CAP: u32 = 5;
 
     pub fn new(name: &'static str) -> Self {
-        PanicGuard { name, consecutive: 0 }
+        PanicGuard {
+            name,
+            consecutive: 0,
+        }
     }
 
     pub fn stopped(&self) -> bool {
@@ -847,11 +899,8 @@ pub fn record_loop_stop(app: &AppHandle, name: &str, detail: &str) {
     });
     if let Some(store) = app.try_state::<MemoryStore>() {
         if let Ok(conn) = store.write_guard() {
-            let _ = crate::memory::db::set_setting(
-                &conn,
-                &loop_status_key(name),
-                &payload.to_string(),
-            );
+            let _ =
+                crate::memory::db::set_setting(&conn, &loop_status_key(name), &payload.to_string());
             let content = serde_json::json!({
                 "loop": name,
                 "event": "stopped",
@@ -896,10 +945,7 @@ pub fn maybe_autorestart(app: &AppHandle, name: &'static str) -> bool {
     if !reg.try_consume_restart(name) {
         return false;
     }
-    let _ = app.emit(
-        "loop:restarted",
-        serde_json::json!({ "name": name }),
-    );
+    let _ = app.emit("loop:restarted", serde_json::json!({ "name": name }));
     true
 }
 
@@ -924,7 +970,10 @@ pub struct FailureRecentDto {
 
 /// 合并 `turn_trace.error_kind`（仅未落 assistant 的失败轮）与
 /// `consolidate_runs.error`，取最近 `limit` 条（默认 10，上限 50）。
-pub fn list_recent_failures(conn: &rusqlite::Connection, limit: u32) -> rusqlite::Result<Vec<FailureRecentDto>> {
+pub fn list_recent_failures(
+    conn: &rusqlite::Connection,
+    limit: u32,
+) -> rusqlite::Result<Vec<FailureRecentDto>> {
     let cap = limit.clamp(1, 50) as usize;
     let fetch = (cap * 2).max(20) as i64; // 每源多取一点再归并截断
 
@@ -1060,7 +1109,9 @@ mod guard_tests {
     fn job_guard_backoff_and_recovery() {
         let conn = rusqlite::Connection::open_in_memory().unwrap();
         conn.execute_batch(crate::memory::db::SCHEMA).unwrap();
-        let g = JobGuard { name: "consolidate" };
+        let g = JobGuard {
+            name: "consolidate",
+        };
         let now = chrono::Local::now();
 
         // 没记录 → 能跑。
@@ -1091,7 +1142,9 @@ mod guard_tests {
         use chrono::Timelike;
         let conn = rusqlite::Connection::open_in_memory().unwrap();
         conn.execute_batch(crate::memory::db::SCHEMA).unwrap();
-        let g = JobGuard { name: "consolidate" };
+        let g = JobGuard {
+            name: "consolidate",
+        };
         let now = chrono::Local::now();
         for _ in 0..5 {
             g.record_fail(&conn, now);
@@ -1102,7 +1155,10 @@ mod guard_tests {
             .unwrap()
             .with_timezone(&chrono::Local);
         assert_eq!(next.hour(), 3, "第 5 次失败推到明天 03:00");
-        assert_eq!(next.date_naive(), now.date_naive() + chrono::Duration::days(1));
+        assert_eq!(
+            next.date_naive(),
+            now.date_naive() + chrono::Duration::days(1)
+        );
         assert!(!g.should_run(&conn, now + chrono::Duration::hours(1)));
     }
 
@@ -1119,7 +1175,11 @@ mod guard_tests {
 
         let r = reg.mark_stopped("face", "consecutive panic cap");
         assert_eq!(r, 0);
-        let face = reg.snapshot().into_iter().find(|x| x.name == "face").unwrap();
+        let face = reg
+            .snapshot()
+            .into_iter()
+            .find(|x| x.name == "face")
+            .unwrap();
         assert_eq!(face.state, "stopped");
         assert_eq!(face.detail.as_deref(), Some("consecutive panic cap"));
         assert!(face.stopped_at.is_some());
@@ -1134,7 +1194,11 @@ mod guard_tests {
         assert!(!reg.try_consume_restart("calendar"), "硬顶：第二次拒绝");
         // 复活后再登记不应清零 restarts。
         reg.register("calendar");
-        let cal = reg.snapshot().into_iter().find(|x| x.name == "calendar").unwrap();
+        let cal = reg
+            .snapshot()
+            .into_iter()
+            .find(|x| x.name == "calendar")
+            .unwrap();
         assert_eq!(cal.state, "running");
         assert_eq!(cal.restarts, 1);
         assert!(!reg.try_consume_restart("calendar"));

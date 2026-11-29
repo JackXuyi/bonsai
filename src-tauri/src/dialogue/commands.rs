@@ -200,9 +200,11 @@ pub async fn dialogue_proactive_now(
             crate::onboarding::ensure_not_minor(&conn)?;
         }
         // proactive_text locks per phase itself — no guard held here.
-        Ok(proactive_text(store.inner(), backend.as_mut(), &card, hour, false)
-            .map_err(|e| e.to_string())?
-            .map(|(text, turn_id)| ProactiveReply { text, turn_id }))
+        Ok(
+            proactive_text(store.inner(), backend.as_mut(), &card, hour, false)
+                .map_err(|e| e.to_string())?
+                .map(|(text, turn_id)| ProactiveReply { text, turn_id }),
+        )
     })
     .await
     .map_err(|e| e.to_string())?
@@ -259,4 +261,3 @@ pub fn turn_trace_find_by_event(
         .with_read(|conn| db::turn_trace_find_by_event(conn, event_id))
         .map_err(|e| e.to_string())
 }
-

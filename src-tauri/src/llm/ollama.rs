@@ -76,7 +76,10 @@ impl OllamaClient {
     }
 
     pub fn new(base_url: impl Into<String>, model: impl Into<String>) -> Self {
-        OllamaClient { base_url: base_url.into(), model: model.into() }
+        OllamaClient {
+            base_url: base_url.into(),
+            model: model.into(),
+        }
     }
 
     pub fn model(&self) -> &str {
@@ -96,7 +99,12 @@ impl OllamaClient {
 
     /// One chat completion. `messages` must already carry the system prompt
     /// (persona card for dialogue, extraction instructions for memory).
-    pub fn chat(&self, messages: &[Msg], temperature: f64, timeout: u64) -> Result<String, LlmError> {
+    pub fn chat(
+        &self,
+        messages: &[Msg],
+        temperature: f64,
+        timeout: u64,
+    ) -> Result<String, LlmError> {
         self.post_chat(self.request(messages, temperature, false, None), timeout)
     }
 
@@ -215,7 +223,8 @@ impl ChatClient for OllamaClient {
         timeout: u64,
         on_delta: &mut dyn FnMut(&str),
     ) -> Result<String, LlmError> {
-        let r = OllamaClient::chat_stream(self, messages, temperature, timeout, |d: &str| on_delta(d));
+        let r =
+            OllamaClient::chat_stream(self, messages, temperature, timeout, |d: &str| on_delta(d));
         super::watchdog::record_request(r.is_ok());
         r
     }
@@ -294,7 +303,10 @@ mod tests {
         };
         let json = serde_json::to_value(&req).unwrap();
         assert_eq!(json["think"], serde_json::json!(false));
-        assert!(json.get("format").is_none(), "无 schema 时不得出现 format 键");
+        assert!(
+            json.get("format").is_none(),
+            "无 schema 时不得出现 format 键"
+        );
     }
 
     #[test]
@@ -313,8 +325,7 @@ mod tests {
         let client = OllamaClient::from_env();
         let msgs = vec![Msg::user("hi")];
         let schema = serde_json::json!({"type": "array"});
-        let json =
-            serde_json::to_value(client.request(&msgs, 0.2, false, Some(&schema))).unwrap();
+        let json = serde_json::to_value(client.request(&msgs, 0.2, false, Some(&schema))).unwrap();
         assert_eq!(json["format"], schema);
     }
 
@@ -326,8 +337,13 @@ mod tests {
 
     #[test]
     fn stream_line_ignores_empty_and_final_lines() {
-        assert_eq!(parse_stream_line(r#"{"message":{"role":"assistant","content":""},"done":false}"#).unwrap(), None);
-        let final_line = r#"{"message":{"role":"assistant","content":""},"done":true,"done_reason":"stop"}"#;
+        assert_eq!(
+            parse_stream_line(r#"{"message":{"role":"assistant","content":""},"done":false}"#)
+                .unwrap(),
+            None
+        );
+        let final_line =
+            r#"{"message":{"role":"assistant","content":""},"done":true,"done_reason":"stop"}"#;
         assert_eq!(parse_stream_line(final_line).unwrap(), None);
         assert_eq!(parse_stream_line("").unwrap(), None); // keepalive
     }

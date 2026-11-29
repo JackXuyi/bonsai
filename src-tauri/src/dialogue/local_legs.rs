@@ -31,7 +31,14 @@ pub(crate) fn local_recall_answer(
     let t_tool = std::time::Instant::now();
     match crate::mcp_admin::execute_audited(store, kit, "memory_search", args) {
         Err(e) => {
-            rec.tool_call("memory_search", &args_text, "", "error", Some(&e), t_tool.elapsed());
+            rec.tool_call(
+                "memory_search",
+                &args_text,
+                "",
+                "error",
+                Some(&e),
+                t_tool.elapsed(),
+            );
             Ok(None) // 回落直答
         }
         Ok(out) => Ok(Some(summarize_tool_result(
@@ -80,7 +87,14 @@ pub(crate) fn local_perception_answer(
     let t_tool = std::time::Instant::now();
     match crate::mcp_admin::execute_audited(store, kit, "perception_search", args) {
         Err(e) => {
-            rec.tool_call("perception_search", &args_text, "", "error", Some(&e), t_tool.elapsed());
+            rec.tool_call(
+                "perception_search",
+                &args_text,
+                "",
+                "error",
+                Some(&e),
+                t_tool.elapsed(),
+            );
             Ok(None) // 回落直答
         }
         Ok(out) => Ok(Some(summarize_tool_result(
@@ -173,8 +187,10 @@ pub(crate) fn summarize_tool_result(
                 }
                 cb(d);
             };
-            let raw3 = backend.reply_streaming(&sys2, history, user_text, CHAT_TEMPERATURE, &mut sink);
-            let json_out = matches!(*verdict.borrow(), Some(true)) || raw3.trim_start().starts_with('{');
+            let raw3 =
+                backend.reply_streaming(&sys2, history, user_text, CHAT_TEMPERATURE, &mut sink);
+            let json_out =
+                matches!(*verdict.borrow(), Some(true)) || raw3.trim_start().starts_with('{');
             (raw3, json_out)
         }
         None => {
@@ -192,7 +208,10 @@ pub(crate) fn summarize_tool_result(
     );
     if raw3.trim().is_empty() {
         Ok((
-            format!("（{name} 跑完了，但盆栽没组织好语言——结果：{}）", out.summary),
+            format!(
+                "（{name} 跑完了，但盆栽没组织好语言——结果：{}）",
+                out.summary
+            ),
             label,
             true,
         ))
@@ -207,20 +226,11 @@ pub(crate) fn summarize_tool_result(
             }
         );
         let retry = backend.reply(&sys3, history, user_text, CHAT_TEMPERATURE);
-        rec.simple(
-            "json_retry",
-            "JSON 泄漏 · 重问直答",
-            "ok",
-            Some(&retry),
-        );
+        rec.simple("json_retry", "JSON 泄漏 · 重问直答", "ok", Some(&retry));
         if !retry.trim().is_empty() && !retry.trim_start().starts_with('{') {
             Ok((retry, label, false))
         } else {
-            Ok((
-                format!("（{name} 的结果：{}）", out.summary),
-                label,
-                false,
-            ))
+            Ok((format!("（{name} 的结果：{}）", out.summary), label, false))
         }
     } else {
         Ok((raw3, label, true))
@@ -244,4 +254,3 @@ pub(crate) fn memory_search_args(user_text: &str) -> serde_json::Value {
         None => serde_json::json!({ "query": user_text }),
     }
 }
-

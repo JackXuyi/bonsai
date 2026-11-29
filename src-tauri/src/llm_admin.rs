@@ -14,7 +14,7 @@ use std::sync::{OnceLock, RwLock};
 use rusqlite::Connection;
 use serde::Serialize;
 
-use crate::llm::{DEFAULT_MODEL};
+use crate::llm::DEFAULT_MODEL;
 use crate::llm_cloud::{self, CloudEntry, CLOUD_PREFIX};
 use crate::llm_models::{self, local_tag, probe_model, OllamaModelRow, LOCAL_PREFIX};
 use crate::memory::db::{get_setting, set_setting};
@@ -335,13 +335,10 @@ pub fn llm_config_set_active(
         let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
         let entries = llm_cloud::load(&conn);
         let local_model = effective(&conn).local_model;
-        let cfg = set_active_cloud_with(
-            &id,
-            &entries,
-            &local_model,
-            llm_cloud::probe_entry,
-            |cfg| persist(&conn, cfg).map_err(|e| e.to_string()),
-        )?;
+        let cfg =
+            set_active_cloud_with(&id, &entries, &local_model, llm_cloud::probe_entry, |cfg| {
+                persist(&conn, cfg).map_err(|e| e.to_string())
+            })?;
         return Ok(view_of(cfg, true));
     }
 
@@ -374,7 +371,11 @@ mod tests {
     fn installed(names: &[&str]) -> Vec<OllamaModelRow> {
         names
             .iter()
-            .map(|n| OllamaModelRow { name: (*n).into(), size_bytes: 1, modified: String::new() })
+            .map(|n| OllamaModelRow {
+                name: (*n).into(),
+                size_bytes: 1,
+                modified: String::new(),
+            })
             .collect()
     }
 
@@ -459,9 +460,18 @@ mod tests {
             routing: RouteMode::FollowConfig,
         };
         persist(&conn, &cfg).unwrap();
-        assert_eq!(get_setting(&conn, KEY_PROVIDER).unwrap().as_deref(), Some("ollama"));
-        assert_eq!(get_setting(&conn, KEY_LOCAL_MODEL).unwrap().as_deref(), Some("qwen3.5:4b"));
-        assert_eq!(get_setting(&conn, KEY_ACTIVE_ID).unwrap().as_deref(), Some("ollama:qwen3.5:4b"));
+        assert_eq!(
+            get_setting(&conn, KEY_PROVIDER).unwrap().as_deref(),
+            Some("ollama")
+        );
+        assert_eq!(
+            get_setting(&conn, KEY_LOCAL_MODEL).unwrap().as_deref(),
+            Some("qwen3.5:4b")
+        );
+        assert_eq!(
+            get_setting(&conn, KEY_ACTIVE_ID).unwrap().as_deref(),
+            Some("ollama:qwen3.5:4b")
+        );
         assert_eq!(read_settings(&conn), cfg);
     }
 
@@ -485,7 +495,10 @@ mod tests {
         };
         persist(&conn, &cfg).unwrap();
         assert_eq!(read_settings(&conn), cfg);
-        assert_eq!(get_setting(&conn, KEY_PROVIDER).unwrap().as_deref(), Some("cloud"));
+        assert_eq!(
+            get_setting(&conn, KEY_PROVIDER).unwrap().as_deref(),
+            Some("cloud")
+        );
     }
 
     // ---------- 本地切换（3）
@@ -543,7 +556,10 @@ mod tests {
             |c| persist(&conn, c).map_err(|e| e.to_string()),
         );
         assert_eq!(r.unwrap_err(), "probe_failed: timeout");
-        assert!(get_setting(&conn, KEY_PROVIDER).unwrap().is_none(), "探测失败不得落库");
+        assert!(
+            get_setting(&conn, KEY_PROVIDER).unwrap().is_none(),
+            "探测失败不得落库"
+        );
     }
 
     // ---------- 云端切换（3）
@@ -597,7 +613,10 @@ mod tests {
             |c| persist(&conn, c).map_err(|e| e.to_string()),
         );
         assert_eq!(failed.unwrap_err(), "test_failed: 401");
-        assert!(get_setting(&conn, KEY_PROVIDER).unwrap().is_none(), "测试失败不得落库");
+        assert!(
+            get_setting(&conn, KEY_PROVIDER).unwrap().is_none(),
+            "测试失败不得落库"
+        );
         assert_eq!(current(), None);
     }
 

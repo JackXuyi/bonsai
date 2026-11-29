@@ -620,7 +620,12 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     add_column_if_missing(conn, "events", "consumed", "INTEGER NOT NULL DEFAULT 0")?;
     add_column_if_missing(conn, "facts", "confidence", "REAL NOT NULL DEFAULT 0.6")?;
     add_column_if_missing(conn, "facts", "importance", "INTEGER NOT NULL DEFAULT 3")?;
-    add_column_if_missing(conn, "boundaries", "source_fact_id", "INTEGER REFERENCES facts(id)")?;
+    add_column_if_missing(
+        conn,
+        "boundaries",
+        "source_fact_id",
+        "INTEGER REFERENCES facts(id)",
+    )?;
 
     // IF NOT EXISTS 的 SCHEMA：补出所有缺失的表、索引（含 v13 的画像表），
     // 也顺手修好「版本号够但缺表」的死局。位置必须在下面的补列之前——
@@ -645,7 +650,12 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     add_column_if_missing(conn, "tasks", "plan_json", "TEXT")?;
     add_column_if_missing(conn, "tasks", "plan_mode", "TEXT NOT NULL DEFAULT 'none'")?;
     add_column_if_missing(conn, "tasks", "cancel_reason", "TEXT")?;
-    add_column_if_missing(conn, "tasks", "confirm_mode", "TEXT NOT NULL DEFAULT 'auto'")?;
+    add_column_if_missing(
+        conn,
+        "tasks",
+        "confirm_mode",
+        "TEXT NOT NULL DEFAULT 'auto'",
+    )?;
     // v15: 上下文管理（docs/zh/plan-context.md §5）。sessions 表由 SCHEMA 的
     // IF NOT EXISTS 建出；这里只补列 + 回填 default 行。
     add_column_if_missing(conn, "tasks", "session_id", "TEXT")?;
@@ -767,4 +777,3 @@ fn set_user_version_if_behind(conn: &Connection) -> rusqlite::Result<()> {
     }
     Ok(())
 }
-

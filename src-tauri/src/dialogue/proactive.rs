@@ -2,8 +2,6 @@
 
 use std::time::Duration;
 
-use chrono::Timelike;
-use rusqlite::Connection;
 use crate::decision::Decision;
 use crate::face::{self, FaceState};
 use crate::memory::db;
@@ -12,6 +10,8 @@ use crate::perception::PerceptionState;
 use crate::persona::{eval::DialogueBackend, Persona, PersonaState};
 use crate::report;
 use crate::AppState;
+use chrono::Timelike;
+use rusqlite::Connection;
 
 use super::persist::persist_model_turn;
 use super::prompt::system_prompt;
@@ -79,8 +79,13 @@ pub fn proactive_text(
     }
     rec.llm_round("主动搭话 · 今日观察", &system, reply, "answered", dur);
     let conn = store.write_guard()?;
-    let asst_id =
-        db::add_event_meta(&conn, "dialogue", reply, Some("assistant"), Some(PROACTIVE_SESSION))?;
+    let asst_id = db::add_event_meta(
+        &conn,
+        "dialogue",
+        reply,
+        Some("assistant"),
+        Some(PROACTIVE_SESSION),
+    )?;
     let turn_id = rec.persist(
         &conn,
         PROACTIVE_SESSION,
@@ -151,22 +156,25 @@ pub fn spawn_proactive(app: tauri::AppHandle) {
                 // Phase 3 A4：CandidateGen + Rank（与 Decision 分立）。
                 // 日配额已由 should_speak 预留；此处无合格候选 → 释放配额沉默。
                 // D6：本 tick 不因 Silent 降级到第二名（此处仅 Ambient 一种）。
-                let day = chrono::Local::now().date_naive().format("%Y-%m-%d").to_string();
+                let day = chrono::Local::now()
+                    .date_naive()
+                    .format("%Y-%m-%d")
+                    .to_string();
                 let has_candidate = store.inner().write_guard().ok().is_some_and(|c| {
                     let obs = today_observations(&c);
                     let cands = crate::action_rank::generate_ambient(&obs, &day);
                     crate::action_rank::pick_top(cands, &[]).is_some()
                 });
                 if !has_candidate {
-                    let _ = store.inner().with_write(|conn| {
-                        crate::decision::release_reserve(conn)
-                    });
+                    let _ = store
+                        .inner()
+                        .with_write(|conn| crate::decision::release_reserve(conn));
                     return;
                 }
                 let Ok(mut backend) = crate::persona::backend() else {
-                    let _ = store.inner().with_write(|conn| {
-                        crate::decision::release_reserve(conn)
-                    });
+                    let _ = store
+                        .inner()
+                        .with_write(|conn| crate::decision::release_reserve(conn));
                     return;
                 };
                 let hour = chrono::Local::now().hour() as u32;
@@ -180,18 +188,18 @@ pub fn spawn_proactive(app: tauri::AppHandle) {
                 })();
 
                 if let Some((text, turn_id)) = message {
-                    let _ = store.inner().with_write(|conn| {
-                        crate::decision::commit_speak(conn)
-                    });
+                    let _ = store
+                        .inner()
+                        .with_write(|conn| crate::decision::commit_speak(conn));
                     use tauri::Emitter;
                     let _ = app.emit(
                         "proactive:message",
                         serde_json::json!({ "text": text, "turn_id": turn_id }),
                     );
                 } else {
-                    let _ = store.inner().with_write(|conn| {
-                        crate::decision::release_reserve(conn)
-                    });
+                    let _ = store
+                        .inner()
+                        .with_write(|conn| crate::decision::release_reserve(conn));
                 }
             });
             if guard.stopped() {
@@ -203,5 +211,3 @@ pub fn spawn_proactive(app: tauri::AppHandle) {
         }
     });
 }
-
-
