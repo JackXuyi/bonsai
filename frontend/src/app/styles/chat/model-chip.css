@@ -1,0 +1,100 @@
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.send svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--accent-ink);
+}
+
+.send:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.send:disabled {
+  background: var(--bg-sunk);
+  color: var(--faint);
+  cursor: default;
+}
+
+.send.stop {
+  background: var(--muted);
+}
+
+.send.stop:hover:not(:disabled) {
+  background: var(--danger);
+}
+
+.send.stop svg rect {
+  fill: #fff;
+  stroke: none;
+}
+
+/* ── ModelChip（Composer 内）──────────────────────────────── */
+
+.model-chip-wrap {
+  position: relative;
+  flex: none;
+}
+
+.model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 140px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s, background 0.16s;
+}
+
+.model-chip:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--accent-wash);
+}
+
+.model-chip:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.model-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-chip svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.model-chip-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;

@@ -26,6 +26,7 @@
 | Jobs / skill auto | `plan-jobs/v1` · `plan-skill-auto-extract/v3` |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |
 | Cloud forced recall | [`plan-cloud-forced-recall/v2`](plan-cloud-forced-recall/v2/index.md)（已实施 M1；[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
+| 行数预算合规拆分 | [`plan-line-budget-split/v1`](plan-line-budget-split/v1/index.md)（已实施；AGENTS §12） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案）等 |
 
 ## 扁平 `plan-*.md`（历史实施记录）

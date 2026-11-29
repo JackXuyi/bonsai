@@ -93,7 +93,7 @@ pub fn add_fact_confident(
 
 /// Quantize confidence to two decimals — `0.7 + 0.1` must land exactly on
 /// the 0.8 promotion gate, not on f64's 0.7999999999999999.
-pub(super) fn quantize_conf(x: f64) -> f64 {
+pub(crate) fn quantize_conf(x: f64) -> f64 {
     (x * 100.0).round() / 100.0
 }
 

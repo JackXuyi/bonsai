@@ -21,6 +21,7 @@ mod chat;
 mod events;
 mod progress;
 mod schema;
+mod schema_sql;
 mod sessions;
 mod settings;
 

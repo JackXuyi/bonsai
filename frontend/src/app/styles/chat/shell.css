@@ -1,0 +1,76 @@
+/* 主对话页：自适应桌面侧栏 + 居中阅读栏 + 全主题变量适配 */
+
+/* ── 主工作区壳层 ──────────────────────────────────────────── */
+
+.chat-workspace {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: -8px -12px -10px;
+  background:
+    radial-gradient(
+      ellipse 72% 46% at 50% 0%,
+      color-mix(in srgb, var(--accent) 5%, transparent),
+      transparent 72%
+    ),
+    var(--bg);
+}
+
+.chat-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── 消息滚动区 + 居中阅读列 ────────────────────────────────── */
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.messages::-webkit-scrollbar {
+  width: 6px;
+}
+.messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+.messages::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.messages:hover::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+.messages-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  flex: 1;
+}
+
+.messages-col.is-empty {
+  justify-content: center;
+}
+

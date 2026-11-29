@@ -1,0 +1,225 @@
+use super::*;
+use super::access::AllowAllGate;
+
+// ---- 轮内工具缓存（plan-tool-cache v2）
+
+#[test]
+fn execute_audited_memoizes_read_tools_within_one_kit() {
+    let s = mem_store();
+    let mut p = crate::mcp::MockMcpProvider::with_tool("weather", "查天气", "{}");
+    p.replies.insert("weather".into(), "杭州多云 18 度".into());
+    let kit = AgentKit {
+        providers: vec![Box::new(p)],
+        gate: Box::new(crate::agent_tools::AutoAllowGate),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
+        ..AgentKit::empty()
+    };
+    let args = serde_json::json!({"city": "杭州", "unit": "c"});
+    let out1 = execute_audited(&s, &kit, "weather", args.clone()).unwrap();
+    // 键序不同的同参数对象 → 同一缓存键 → 命中，provider 不再执行。
+    let out2 = execute_audited(
+        &s,
+        &kit,
+        "weather",
+        serde_json::json!({"unit": "c", "city": "杭州"}),
+    )
+    .unwrap();
+    assert_eq!(out1.summary, out2.summary);
+
+    // 审计诚实：一次真执行 + 一次 cache_hit（新行在前）。
+    let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
+    assert_eq!(records[0].result_status.as_deref(), Some("cache_hit"));
+    assert_eq!(records[0].outcome, "ok");
+    assert_eq!(records[1].result_status.as_deref(), Some("auto_allowed"));
+}
+
+#[test]
+fn write_tool_success_clears_the_turn_cache() {
+    let s = mem_store();
+    let mut read_p = crate::mcp::MockMcpProvider::with_tool("weather", "查天气", "{}");
+    read_p.replies.insert("weather".into(), "执行结果".into());
+    let mut write_p = crate::mcp::MockMcpProvider::with_tool("send_mail", "发邮件", "{}");
+    write_p.replies.insert("send_mail".into(), "已执行".into());
+    let mut d = write_p.tools[0].clone();
+    d.access = crate::agent_tools::ToolAccess::Ask;
+    write_p.tools[0] = d;
+    let kit = AgentKit {
+        providers: vec![Box::new(read_p), Box::new(write_p)],
+        gate: Box::new(crate::agent_tools::AutoAllowGate),
+        // ask 门放行（模拟用户点了允许）→ 写成功 → 必须清缓存。
+        ask_gate: Box::new(AllowAllGate),
+        task_id: Mutex::new(None),
+        prompt_trace: Mutex::new(Vec::new()),
+        tool_cache: Default::default(),
+        ..AgentKit::empty()
+    };
+    let args = serde_json::json!({"city": "杭州"});
+    execute_audited(&s, &kit, "weather", args.clone()).unwrap();
+    // 命中一次，证明缓存确实在工作。
+    let hit = execute_audited(&s, &kit, "weather", args.clone()).unwrap();
+    assert_eq!(hit.summary, "执行结果");
+    // 写成功 → 清空 → 第三次 weather 重新真执行（非 cache_hit）。
+    execute_audited(&s, &kit, "send_mail", serde_json::json!({})).unwrap();
+    let out3 = execute_audited(&s, &kit, "weather", args.clone()).unwrap();
+    assert_eq!(out3.summary, "执行结果");
+    let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
+    assert_eq!(records[0].result_status.as_deref(), Some("auto_allowed"));
+    assert_eq!(records[0].action, "weather");
+    assert_eq!(records[1].result_status.as_deref(), Some("asked_allowed"));
+    assert_eq!(records[2].result_status.as_deref(), Some("cache_hit"));
+}
+
+#[test]
+fn mail_provider_mounts_only_when_enabled() {
+    let s = mem_store();
+    let state = AgentState {
+        manager: crate::mcp::McpManager::default(),
+        skills_dir: std::env::temp_dir(),
+        approvals: Arc::new(ApprovalBroker::default()),
+        session_allow: Arc::new(SessionToolAllow::default()),
+        app: None,
+    };
+    let off = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "今天有什么邮件",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &[],
+        )
+    });
+    assert!(
+        !off.catalog_all()
+            .iter()
+            .any(|d| d.name.starts_with("mail_")),
+        "默认关时 kit 不得出现 mail_*"
+    );
+    with_conn(&s, |conn| {
+        crate::mail::set_enabled(conn, true).unwrap();
+    });
+    let on = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "今天有什么邮件",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &[],
+        )
+    });
+    let names: Vec<_> = on
+        .catalog_all()
+        .into_iter()
+        .map(|d| d.name)
+        .filter(|n| n.starts_with("mail_"))
+        .collect();
+    assert!(names.contains(&"mail_unread".to_string()));
+    assert!(names.contains(&"mail_draft".to_string()));
+
+    // 本地（cloud=false）即使开关开也不挂 mail / calendar。
+    with_conn(&s, |conn| {
+        db::set_setting(conn, crate::calendar::SETTING_ENABLED, "1").unwrap();
+    });
+    let local = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "今天有什么邮件",
+            crate::calendar::CalendarAccess::Denied,
+            false,
+            &[],
+        )
+    });
+    assert!(
+        !local
+            .catalog_all()
+            .iter()
+            .any(|d| d.name.starts_with("mail_") || d.name.starts_with("calendar_")),
+        "本地不得挂 mail/calendar"
+    );
+}
+
+#[test]
+fn pinned_skills_override_enabled_on_cloud() {
+    // plan-skill-slash：有 pin 时 kit 只装 pin，不混 enabled。
+    let root = std::env::temp_dir().join(format!(
+        "bonsai-pin-kit-{}-{}",
+        std::process::id(),
+        crate::mcp_admin::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    for (id, name) in [("alpha", "技能A"), ("bravo", "技能B"), ("charlie", "技能C")] {
+        let dir = root.join(id);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("SKILL.md"),
+            format!("---\nname: {name}\ndescription: d\n---\n{name} 正文\n"),
+        )
+        .unwrap();
+    }
+    let s = mem_store();
+    with_conn(&s, |conn| {
+        db::set_setting(conn, "skill_enabled", r#"["alpha","charlie"]"#).unwrap();
+    });
+    let state = AgentState {
+        manager: crate::mcp::McpManager::default(),
+        skills_dir: root,
+        approvals: Arc::new(ApprovalBroker::default()),
+        session_allow: Arc::new(SessionToolAllow::default()),
+        app: None,
+    };
+    let pinned = vec!["bravo".into(), "charlie".into()];
+    let kit = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "随便说一句",
+            crate::calendar::CalendarAccess::Denied,
+            true,
+            &pinned,
+        )
+    });
+    let skill_names: Vec<_> = kit
+        .skill_descriptors()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(skill_names, vec!["技能B".to_string(), "技能C".to_string()]);
+    assert!(
+        kit.trace_ref().contains("pinned:bravo,charlie"),
+        "trace must record pin ids"
+    );
+
+    // 本地丢弃 pin：不得因 pin 单独长出 skill 能力。
+    let local = with_conn(&s, |conn| {
+        build_agent_kit(
+            conn,
+            &state,
+            "随便说一句",
+            crate::calendar::CalendarAccess::Denied,
+            false,
+            &pinned,
+        )
+    });
+    // enabled 在本地仍会装（现状）；但 pin 不额外加 bravo——且本地不走 skill_section。
+    // 这里断言：本地路径下 pin 被清空后回落 enabled，不含 bravo（未启用）。
+    let local_skills: Vec<_> = local
+        .catalog_all()
+        .into_iter()
+        .filter(|d| d.kind == ToolKind::Skill)
+        .map(|d| d.name)
+        .collect();
+    assert!(
+        !local_skills.iter().any(|n| n == "技能B"),
+        "local must ignore pin of disabled pack"
+    );
+}
