@@ -50,6 +50,8 @@ fn routes_weekly_requests() {
         "最近七天有什么进展",
         "这一周都干了什么",
         "帮我写个周报",
+        "上周总结一下",
+        "结合上个周的对话做出总结",
     ] {
         assert_eq!(
             intent(text),
@@ -144,9 +146,12 @@ fn a_pinned_date_beats_the_default_window() {
 #[test]
 fn pinned_weeks_and_default_fallback() {
     let now = at(2026, 11, 22, 21, 44);
-    // 上周总结 → 上上周一整周（11-09 ~ 11-15）。
+    // 上周总结 → 上周一整周（11-09 ~ 11-15）；「上个周」同窗。
     assert_eq!(intent("上周总结一下"), Some(SummaryKind::Weekly));
     let w = resolve_window("上周总结一下", SummaryKind::Weekly, now);
+    assert_eq!(w.start, NaiveDate::from_ymd_opt(2026, 11, 9).unwrap());
+    assert_eq!(w.end, NaiveDate::from_ymd_opt(2026, 11, 15).unwrap());
+    let w = resolve_window("上个周总结一下", SummaryKind::Weekly, now);
     assert_eq!(w.start, NaiveDate::from_ymd_opt(2026, 11, 9).unwrap());
     assert_eq!(w.end, NaiveDate::from_ymd_opt(2026, 11, 15).unwrap());
 
@@ -289,10 +294,37 @@ fn prompts_carry_material_and_contract_but_not_raw_dumps() {
     );
 }
 
+/// 上周开窗时成文指令必须禁「本周/这周」，并点名日期区间（真机：模型跟着契约
+/// 把上周写成「这周」，用户以为没识别时间段）。
+#[test]
+fn weekly_prompt_forbids_benzhou_when_window_is_last_week() {
+    let conn = mem();
+    let now = at(2026, 11, 30, 13, 15);
+    let w = resolve_window("对上周做出总结", SummaryKind::Weekly, now);
+    assert_eq!(w.describe(), "11-23 ~ 11-29");
+    seed_dialogue(&conn, &w.start_iso, "user", "在写面试答案");
+    let d = collect_in(&conn, SummaryKind::Weekly, w);
+    let (system, user) = prompts(SummaryKind::Weekly, "", "把「本周」写成总结", &d);
+    assert!(user.contains("11-23 ~ 11-29"), "date range must reach the model");
+    assert!(user.contains("不许说「本周」「这周」"), "{user}");
+    assert!(
+        !user.contains("写这周的周总结"),
+        "must not hardcode 这周 deixis: {user}"
+    );
+    assert!(
+        system.contains("【指代硬约束】") && system.contains("禁止把该区间说成「本周」「这周」"),
+        "engine hard rule must outrank stale disk contract: {system}"
+    );
+}
+
 #[test]
 fn contract_falls_back_to_builtin_when_pack_missing() {
     let body = contract(SummaryKind::Weekly, &[]);
     assert!(body.contains("周总结"), "builtin copy is compiled in");
+    assert!(
+        body.contains("不许") && body.contains("本周"),
+        "builtin contract must forbid 本周 deixis on past weeks: {body}"
+    );
     assert!(body.len() <= crate::skill::SKILL_MD_MAX);
 }
 

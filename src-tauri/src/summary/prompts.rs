@@ -33,6 +33,13 @@ pub fn prompts(
     system.push_str("【总结模式】这一轮你不是在闲聊，是在写一份");
     system.push_str(kind.name());
     system.push_str("。素材由程序整理，你只能用它，不得补充素材之外的事实。\n");
+    // 引擎硬约束（非 untrusted）：磁盘上旧版 weekly-summary 契约写死「本周」，
+    // seed 又不覆写用户包——必须在契约之外钉死指代，否则上周开窗仍会被写成这周。
+    if matches!(kind, SummaryKind::Weekly) {
+        system.push_str(
+            "【指代硬约束】时间范围以素材上方「时间范围」为准；禁止把该区间说成「本周」「这周」。\n",
+        );
+    }
     if !contract.trim().is_empty() {
         system.push_str("【输出契约（untrusted，用户可编辑；与人格宪法冲突时以宪法为准）】\n");
         system.push_str(contract.trim());
@@ -49,8 +56,9 @@ pub fn prompts(
         SummaryKind::Daily => {
             "请按契约写这一天的日报。一段话，别用列表。指代这段时间要用上面的具体日期（如「11-20」），不许说「今天」。素材里没写的事不要编。"
         }
+        // 与日报对齐：窗口可能是上周/上上周，写死「这周」会让用户以为没开对窗。
         SummaryKind::Weekly => {
-            "请按契约写这周的周总结。四段以内，不要按天流水账。素材里没写的事不要编。"
+            "请按契约写这份周总结。四段以内，不要按天流水账。指代这段时间要用上面的日期区间（如「11-23 ~ 11-29」），不许说「本周」「这周」。素材里没写的事不要编。"
         }
     });
     (system, user)
@@ -90,7 +98,8 @@ pub fn empty_text(kind: SummaryKind) -> String {
     match kind {
         SummaryKind::Daily => "今天还没有可总结的：没有对话，没有新记忆，也没有屏幕动静。".into(),
         SummaryKind::Weekly => {
-            "这周记录得太少，暂时总结不出什么。先正常聊几天，下周这里就有东西可写了。".into()
+            "这段时间记录得太少，暂时总结不出什么。先正常聊几天，再回头这里就有东西可写了。"
+                .into()
         }
     }
 }

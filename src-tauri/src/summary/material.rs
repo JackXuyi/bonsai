@@ -97,7 +97,7 @@ impl Digest {
         }
         if self.stats.relationship_days > 0 {
             out.push_str(&format!(
-                "- 关系线：{} 天有记录，本周得分 {}（在场/猜中 +1，猜错 −1）\n",
+                "- 关系线：{} 天有记录，区间得分 {}（在场/猜中 +1，猜错 −1）\n",
                 self.stats.relationship_days, self.stats.relationship_score
             ));
         }

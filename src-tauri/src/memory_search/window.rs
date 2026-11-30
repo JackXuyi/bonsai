@@ -142,12 +142,15 @@ pub fn parse_window(text: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDat
             span_text(&t, s, e),
         ));
     }
-    if let Some((s, e)) = at("上周") {
-        return Some((
-            monday_this_week - chrono::Duration::days(7),
-            monday_this_week,
-            span_text(&t, s, e),
-        ));
+    // 「上个周/上个礼拜/上个星期」与「上周」同窗；口语里很常见，漏了会落到本周默认窗。
+    for phrase in ["上个星期", "上个礼拜", "上个周", "上周"] {
+        if let Some((s, e)) = at(phrase) {
+            return Some((
+                monday_this_week - chrono::Duration::days(7),
+                monday_this_week,
+                span_text(&t, s, e),
+            ));
+        }
     }
     for phrase in ["本周", "这周", "这一周", "这礼拜"] {
         if let Some((s, e)) = at(phrase) {
