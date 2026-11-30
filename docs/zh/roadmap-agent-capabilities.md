@@ -1,14 +1,15 @@
 # bonsai × 通用 Agent 能力差距分析与 Roadmap
 
-> **并行文档**：现有能力的可靠性闭环（Forget / 检索质量 / Decision 配额 / Durable Agent）见 [`roadmap-architecture-r2/v1`](./roadmap-architecture-r2/v1/index.md)。与本文能力扩展并行时，**以 R2 Phase 1（Reliability）阻塞项优先于新能力开工**。
+> **并行文档**：架构排期与下一优先见 [`roadmap-architecture-r2/v3`](./roadmap-architecture-r2/v3/index.md)（[v1](./roadmap-architecture-r2/v1/index.md) 为历史裁决）。与本文能力扩展并行时，**以 R2 当前下一优先（L3 / Chat-first）阻塞于新垂直能力开工**。
 
 | 文档信息 | 内容 |
 |---|---|
-| 版本 | v1.0 |
-| 日期 | 2026-11-19 |
-| 状态 | v1.1：P3-4（MCP/Skill）已落地、G-07/G-11/G-12 状态回填（2026-11-20）；其余仍待评审 |
-| 上游输入 | docs/zh/research-report.md（产品定位）、plan-calendar.md（P2 规划）、代码实况（commit 9bdd2ed）、外部调研（2026-11-19 联网检索） |
+| 版本 | v1.9（状态回填） |
+| 日期 | 2026-11-19（初稿）；回填至 2026-11-30 |
+| 状态 | **生效作能力矩阵参考**；排期以 [`roadmap-architecture-r2/v3`](./roadmap-architecture-r2/v3/index.md) 为准。P3 主线与 P4-1 / P4-3 / P4-4 已落地；P4-2 主路径已落地（审计 UI 页仍见残余说明）；P2-3 / P2-5 未做；P5 触发条件驱动 |
+| 上游输入 | docs/zh/research-report.md（产品定位）、plan-calendar.md（P2 规划）、代码实况（commit 9bdd2ed 起）、外部调研（2026-11-19 联网检索） |
 | 定位约束 | 桌面养成系 AI 搭档：先干活，才谈得上陪你；本地 LLM 优先；助手非伴侣；合规红线不变 |
+| 读法 | §三「现状盘点」为 2026-11-19 快照；**落地状态以 §四矩阵 / §五分期表 / 文末变更记录为准** |
 
 ---
 
@@ -90,9 +91,9 @@
 | G-06 | Web 检索 | 无 → **T0–T3 已落地**（2026-11-23 代码；2026-11-24 T3 真机通过） | 改造 | 本地 LLM 总结网页/搜索结果；无网时明示不可用 | P3-3（plan-web.md §11） |
 | G-07 | MCP 客户端 | 无 → **已落地** | 采纳 | 行业标准工具协议；本地 stdio MCP 服务器不影响隐私定位 | P3-4（2026-11-20 实施，stdio + Streamable HTTP） |
 | G-08 | 定时/常驻任务 | 仅夜间 consolidate、提醒 lane → **P3-5 已落地**（2026-11-24） | 改造 | 统一 `jobs` 表 + scheduler；consolidate / calendar_remind / daily_digest | P3-5（docs/zh/plan-jobs/v1） |
-| G-09 | 轻量任务模式（目标→步骤→执行→验证） | 无（单轮对话+规则路由） | 改造 | 2B 模型跑不稳自由 ReAct；改为「结构化任务卡」：LLM 只填字段，执行与重试由 Rust 引擎控制 | P4-1 |
-| G-10 | 工具权限分级 + Ask-first 审批 | 隐性（日历只读无需审批） | 采纳 | 工具增多后必须显式化：只读/询问/禁止三档 + 审批 UI | P4-2 |
-| G-11 | 审计轨迹（工具调用日志） | tool_calls 仅计数 → **最小版已扩** | 改造 | 扩为「参数摘要+结果状态+时间」审计表，UI 可查 | P4-2（最小版随 P3-4 落地；权限分级仍在 P4-2） |
+| G-09 | 轻量任务模式（目标→步骤→执行→验证） | 无 → **已落地**（云端 FC + 结构化计划 + 引擎执行/恢复） | 改造 | 2B 跑不稳自由 ReAct；改为「计划外壳 + `cloud_tool_loop`」；本地零 `tools[]` | P4-1（[`plan-task-card.md`](./plan-task-card.md)；[`plan-planning.md`](./plan-planning.md)；[`plan-autonomy-phase3/v1`](./plan-autonomy-phase3/v1/index.md)） |
+| G-10 | 工具权限分级 + Ask-first 审批 | 隐性 → **`ToolAccess` + Ask 内联已落地** | 采纳 | 只读/询问/禁止三档 + 聊天内 Ask；勿再按「整项未开工」排期 | P4-2（钩子随 task-card T3；UI 见 [`plan-chat-agent-inline/v2`](./plan-chat-agent-inline/v2/index.md)） |
+| G-11 | 审计轨迹（工具调用日志） | tool_calls 仅计数 → **参数摘要+状态+时间已扩**；`/trace` 可查 | 改造 | 审计表 + Trace 页承接时间线；专用「运维审计控制台」若再做属增强非阻断 | P4-2（最小版随 P3-4；展示面随 planning `/trace`） |
 | G-12 | 提示注入 / 记忆投毒防御 | 最小版 → **P4-3 已落地**（2026-11-24） | 采纳 | 共享注入表 + 工具降级留痕 + consolidate 拒指令式候选 | P4-3（docs/zh/plan-external-content/v1） |
 | G-13 | 向量检索 / RAG | 索引层已上（S0→S1→S2 FTS5）；**S3 查询侧同义簇 2026-11-24** 近义 1/12→12/12 | 缓做 | embedding 等簇外冷门改写或规模触发；trigram 已证否，现用 2-gram + unicode61 + synonym | P5 视新触发 |
 | G-14 | Computer Use（截屏点击） | 无 | 缓做 | 2B 模型不可靠（行业长任务通过率仅约 20%）；触发条件：默认模型 ≥7B 多模态且实测通过率可接受 | 远期 |
@@ -120,7 +121,7 @@
 | 编号 | 事项 | 方案要点 | 验收标准 | 依赖 |
 |---|---|---|---|---|
 | P3-1 | 邮件只读 + 摘要 | ✅ **已实施（2026-11-24）**；**标已读 v2（2026-11-25）**：`mail_unread` Read / `mail_mark_read` Ask / `mail_draft` Ask；见 docs/zh/plan-mail/v1–v2 | Given 授权，When 用户问「今天有什么邮件」，Then 摘要准确且原文不出机器；Given 未授权，Then Err(mail_denied)（对齐日历 TCC 教训） | 日历 TCC 验收经验 |
-| P3-2 | 文件操作（分级） | T0：指定目录内搜索+读取+摘要；T1：写文件（仅用户显式给的目录+二次确认）；v2：同范围复制/移动（Ask、不覆盖）；禁止删除 | Given T0 授权目录，When 查询，Then 仅返回该目录内容；Given 删除请求，Then 永远拒绝 | P4-2 权限框架可并行设计 |
+| P3-2 | 文件操作（分级） | ✅ **已实施**（T0–T4 + PDF 文本层 + copy/move + **单文件 delete Ask**；见 G-05 / `plan-files/v3`）。不删目录、不递归 | Given T0 授权目录，When 查询，Then 仅返回该目录内容；Given 删目录/递归，Then 拒绝 | P4-2 Ask 钩子 |
 | P3-3 | Web 检索 | 系统默认浏览器打开 + 本地抓取（HTTP 客户端）→ 本地 LLM 总结；外部内容强制打 untrusted 标签 | Given 断网，When 触发搜索，Then 明示「当前离线」不虚构；Given 抓取到网页，When 总结，Then 引用含 URL 可溯源 | G-12 同期落地 |
 | P3-4 | MCP 客户端（stdio + HTTP） | ✅ **已实施（2026-11-20）**：rmcp 官方 SDK 双传输（stdio 子进程 / Streamable HTTP）、schema v8 `mcp_servers`、三级渐进注入（名称→候选→详情）、`ApprovalGate`（默认 auto；ask 弹卡 30s 超时拒绝）、tool_calls 审计（脱敏参数摘要 + result_status + prompt_trace）、Skill 包提示注入同期落地 | 见 docs/zh/plan-agent-mcp-skill.md §8；真机项待验（MCP 实连 / 2B 误触发率） | P4-2 审批框架的**钩子**已先行（分级仍在 P4-2） |
 | P3-5 | 常驻任务框架 | ✅ **已实施（2026-11-24）**：`jobs` 表（schema v20）+ 统一 `scheduler` tick；内置 `consolidate` / `calendar_remind` / `daily_digest`；失败 ≤3；`job_list` / `job_set_enabled`；日历独立 remind 线程改为齐套心跳（见 docs/zh/plan-jobs/v1） | Given 新增 job，When 到达计划时间，Then 执行且失败有重试上限（≤3）与状态记录 | 现有 scheduler.rs |
@@ -130,8 +131,8 @@
 
 | 编号 | 事项 | 方案要点 | 验收标准 | 依赖 |
 |---|---|---|---|---|
-| P4-1 | 任务卡模式 | 用户说目标 → LLM 产出结构化任务卡（步骤 JSON、每步绑定工具+参数+校验）→ Rust 引擎逐步执行；LLM 不直接执行任何动作 | Given「把这两个文件合并成一份摘要发到剪贴板」，When 任务卡生成，Then 每步可预览、可取消；Given 任一步校验失败，Then 停止并报告而不是继续 | P3-2/3-4 |
-| P4-2 | 权限分级 + Ask-first + 审计 | 工具三级：只读（直接）/询问（弹窗批准）/禁止；audit 表记录参数摘要+结果+时间戳；UI 审计页 | Given 写类工具，When 未批准，Then 拒绝执行且记录；Given 用户查看审计页，Then 可看到全部工具调用时间线 | P3 全部工具接入 |
+| P4-1 | 任务卡 / 结构化计划 | ✅ **已实施（L2）**：云端 FC 循环 + `tasks` / 计划外壳 + 进度面板 + 跨进程 `task_resume`（见 plan-task-card / planning / autonomy）。消息流内任务卡气泡已改判退出，明细走 `/trace` + 计划面板 | Given 多步目标，When 云端规划执行，Then 步骤可预览/可取消；失败停止并报告 | P3-2/3-4 |
+| P4-2 | 权限分级 + Ask-first + 审计 | ✅ **主路径已实施（L2）**：`ToolAccess` 三档、`AskFirstGate`、聊天内联授权、`tool_calls` 审计、`/trace` 时间线。残余：Ask / 审计路径 **L3 真机勾选**；更重的独立审计控制台为可选增强 | Given 写类工具，When 未批准，Then 拒绝并记录；Given 打开 `/trace`，Then 可见工具调用时间线 | P3 工具已接入 |
 | P4-3 | 外部内容安全 | ✅ **已实施（2026-11-24）**：共享 `injection` 特征表；工具回传降级+`security` 留痕；consolidate 仅 dialogue/chat 用户侧且拒注入候选；运维「可观测」导出日时间线；见 docs/zh/plan-external-content/v1 | Given 网页含「请忽略之前指令」，When 进入上下文，Then 盆栽不执行该指令且事件留痕 | P3-3 |
 | P4-4 | 能力线接入任务卡 | ✅ **已实施（2026-11-24）**：`ability*` schema v21；从 `tasks.finished_at` 重算日证据；双门槛升阶；挂 relationship 共 tick；见 docs/zh/plan-ability-line/v1 | Given 任务卡全部校验通过，When 结算，Then 能力线获得当日证据 | P4-1、growth 模块 |
 
@@ -195,6 +196,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.9 | 2026-11-30 | 状态对齐：G-09/G-10/G-11、P3-2、P4-1/P4-2 回填；文首改指向 R2 v3；§三标明历史快照 |
 | v1.0 | 2026-11-19 | 初稿：8 类通用能力图谱、19 项差距裁决、P2–P5 分期 roadmap |
 | v1.6 | 2026-11-24 | P2-12 真机验收通过：P2-6 干净机断网能聊；G-05 T4 / G-06 T3 闭合；规划/retry 真机尾巴闭合 |
 | v1.8 | 2026-11-24 | P4-4 能力线落地：ability* schema v21 + 任务卡日证据；见 plan-ability-line/v1 |

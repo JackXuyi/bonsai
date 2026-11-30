@@ -1,6 +1,8 @@
 # plan-task-card — 工具调用分流：云端原生 function calling + 本地规则路由
 
-> **状态**：**待评审**（v0.2，2026-11-22）。v0.1 为「任务卡 + 三级管线扩展」；v0.2 按用户裁决重构：**本地模型不做工具调用，工具调用能力全部由云端 API 原生 function calling 承担**（DeepSeek Chat Completion 协议，参考 https://api-docs.deepseek.com/zh-cn/api/create-chat-completion 与 /zh-cn/guides/tool_calls）。原「任务卡」降级为云端循环的审计与 UI 外壳。
+> **状态**：**已实施**（v0.2 主路径；2026-11-22 T1–T5；文首原「待评审」作废）。v0.1 为「任务卡 + 三级管线扩展」；v0.2 按用户裁决重构：**本地模型不做工具调用，工具调用能力全部由云端 API 原生 function calling 承担**（DeepSeek Chat Completion 协议）。原「任务卡」降级为云端循环的审计与 UI 外壳（气泡后退出消息流，明细见 `/trace`）。
+> **权威后继**（排期勿再以本文为未做项）：结构化计划 / 进度面板 → [`plan-planning.md`](./plan-planning.md)；跨进程恢复 → [`plan-autonomy-phase3/v1`](./plan-autonomy-phase3/v1/index.md)；云端强制召回 → [`plan-cloud-forced-recall/v2`](./plan-cloud-forced-recall/v2/index.md)；内联 Ask → [`plan-chat-agent-inline/v2`](./plan-chat-agent-inline/v2/index.md)。能力矩阵 **P4-1** 由本文 + planning / autonomy 共同闭合。
+> **口径纠偏（2026-11-30）**：正文仍保留设计时「本地日历规则路由」叙述；现网以 `AGENTS.md`「模型调用约束」为准——**本地零 `tools[]`，日历/邮件无对话规则腿**；本地仅保留 `memory_search` / `perception_search` 代码层强制召回。
 > **上游裁决**：2026-11-22 用户指令（本地/云端工具调用分流）；roadmap G-09/G-10（任务模式 + 权限分级，形态随 v0.2 调整）。
 > **宪法自检**：云端仅做显式开启的可选增强（2026-11-18 决策不变）；工具参数出设备必须显式披露；人格/记忆上下文不出设备。
 
@@ -204,3 +206,12 @@ pub trait ChatClient: Send + Sync {
 **遗留裁决兑现说明**：D7 未做 Claude tool_use——AnthropicClient 的 `chat_with_tools` 走默认 Err，工具请求自动回落本地路径。
 
 **改判（2026-11-22 晚，真机验收反馈）**：任务卡气泡退出消息流——`MessageBubble` 删 task 渲染分支、`useChat` 忽略 `task_step` 事件与 `outcome.task`、chatStore/types/chat.css 清理任务卡结构与样式；调用明细改由「查看详情」`/trace` 页唯一承载（后端零改动）。前端 tsc + vitest 91 过。
+
+## 变更记录
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v0.2 状态回填 | 2026-11-30 | 文首改为**已实施**；链到 planning / autonomy / forced-recall / agent-inline；注明本地日历规则腿已退役 |
+| v0.2 实施 | 2026-11-22 | T1–T5 落地；任务卡气泡改判退出消息流 |
+| v0.2 | 2026-11-22 | 按本地/云端分流重构 |
+| v0.1 | — | 任务卡 + 三级管线扩展（已退役） |

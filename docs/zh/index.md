@@ -11,9 +11,10 @@
 
 | 文档 | 说明 |
 |---|---|
-| [`roadmap-architecture-r2/v2`](roadmap-architecture-r2/v2/index.md) | **当前** R2 状态回填与下一优先 |
+| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先 |
+| [`roadmap-architecture-r2/v2`](roadmap-architecture-r2/v2/index.md) | 历史（2026-11-25 回填） |
 | [`roadmap-architecture-r2/v1`](roadmap-architecture-r2/v1/index.md) | 历史裁决 |
-| [`roadmap-agent-capabilities.md`](roadmap-agent-capabilities.md) | 能力扩展主线（P2–P5） |
+| [`roadmap-agent-capabilities.md`](roadmap-agent-capabilities.md) | 能力扩展主线（P2–P5；状态以文首 / 变更记录为准） |
 | [`research-report.md`](research-report.md) | 立项调研 |
 
 ## 已版本化方案（优先读最新 vN）
@@ -23,7 +24,7 @@
 | Reliability / Intelligence / Autonomy | `plan-reliability-phase1/v1` · `plan-intelligence-phase2/v1` · `plan-autonomy-phase3/v1` |
 | Chat-first / presence / agent inline | `plan-chat-first-ui/v3` · `plan-presence-im/v4` · `plan-chat-agent-inline/v2` |
 | Files / mail / calendar FC | `plan-files/v3` · `plan-mail/v2` · `plan-calendar-cloud-fc/v1` · `plan-mail-cloud-fc/v1` |
-| Jobs / skill auto | `plan-jobs/v1` · `plan-skill-auto-extract/v3` |
+| Jobs / skill auto | `plan-jobs/v1` · [`plan-skill-auto-extract/v3`](plan-skill-auto-extract/v3/index.md)（**已实施**含 M3） |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |
 | Cloud forced recall | [`plan-cloud-forced-recall/v2`](plan-cloud-forced-recall/v2/index.md)（已实施 M1；[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | Capability domain forced edges | [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0 已实施；P1 Router 待裁决；[v2](plan-perception-forced-edge/v2/index.md) / [v1](plan-perception-forced-edge/v1/index.md) 历史） |
@@ -34,8 +35,8 @@
 
 下列文件多为早期落盘；**已实施**者以文首状态为准，细节以代码与上表版本化为准。新增量请建 `docs/<domain>/vN/`，勿继续加长 flat 正文。
 
-`plan-memory` · `plan-persona` · `plan-predict` · `plan-morph` · `plan-relationship` · `plan-onboarding` · `plan-calendar` · `plan-agent-mcp-skill` · `plan-dialogue-split` · `plan-db-split` · `plan-store-lock` · `plan-structured-routing` · `plan-skill-auto-extract`（M0–M2；M3 见 v3）· 及其余 `docs/zh/plan-*.md`
+`plan-memory` · `plan-persona` · `plan-predict` · `plan-morph` · `plan-relationship` · `plan-onboarding` · `plan-calendar` · `plan-agent-mcp-skill` · `plan-dialogue-split` · `plan-db-split` · `plan-store-lock` · `plan-structured-routing` · `plan-skill-auto-extract`（M0–M2；M3 见 v3）· `plan-task-card`（**已实施**；后继见 planning / autonomy）· `plan-planning`（**已实施** T1–T7）· 及其余 `docs/zh/plan-*.md`
 
 ## 下一产品优先（非新垂直能力）
 
-Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ L3 清单勾选 → 触及巨模块再拆。
+Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)。

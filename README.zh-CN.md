@@ -54,5 +54,5 @@ PR / `main` 推送跑 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。�
 
 - [中文文档索引](./docs/zh/index.md) — **推荐入口**
 - [L3 真机验收短清单](./docs/zh/runbook-l3-acceptance/v1/index.md)
-- [架构 R2 状态（v2）](./docs/zh/roadmap-architecture-r2/v2/index.md)
+- [架构 R2 状态（v3）](./docs/zh/roadmap-architecture-r2/v3/index.md)
 - [调研报告](./docs/zh/research-report.md)

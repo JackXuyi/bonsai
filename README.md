@@ -53,5 +53,5 @@ Shipped: tray, face/skins, three-layer memory + nightly jobs, persona + anti-syc
 ## Docs
 
 - [Chinese doc index](./docs/zh/index.md) — preferred entry
-- [Architecture R2 status (v2)](./docs/zh/roadmap-architecture-r2/v2/index.md)
+- [Architecture R2 status (v3)](./docs/zh/roadmap-architecture-r2/v3/index.md)
 - [Research report (EN)](./docs/en/research-report.md)
