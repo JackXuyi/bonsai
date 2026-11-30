@@ -5,14 +5,21 @@ use crate::memory::db;
 use super::now_conn;
 use super::state::AgentState;
 
-/// Audit read for the tool-page records card (spec-s6 §3).
+/// Audit read for the tool-page / P4-2 timeline (spec-s6 §3).
+/// `before_id`：加载更早一页（`id < before_id`）；缺省则从最新起。
 #[tauri::command]
 pub fn tool_call_records(
     store: tauri::State<'_, crate::memory::MemoryStore>,
     limit: Option<i64>,
+    before_id: Option<i64>,
 ) -> Result<Vec<db::ToolCallRecord>, String> {
     let conn = now_conn(&store)?;
-    db::tool_call_records(&conn, limit.unwrap_or(20).clamp(1, 200)).map_err(|e| e.to_string())
+    db::tool_call_records_page(
+        &conn,
+        before_id,
+        limit.unwrap_or(20).clamp(1, 200),
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// 计划历史（T6 / plan-planning §5.6）：工具页进度面板首屏基线。

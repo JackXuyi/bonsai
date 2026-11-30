@@ -11,7 +11,14 @@ function SettingsBody() {
   const params = useSearchParams();
   const raw = params.get("section");
   const section = sectionById(raw);
-  if (section) return <SettingsSectionView sectionId={section.id} />;
+  const highlightRaw = params.get("highlight");
+  const highlightId =
+    highlightRaw && /^\d+$/.test(highlightRaw) ? Number(highlightRaw) : null;
+  if (section) {
+    return (
+      <SettingsSectionView sectionId={section.id} highlightId={highlightId} />
+    );
+  }
   return <SettingsIndex />;
 }
 

@@ -1,23 +1,43 @@
 "use client";
 
-// 权限分级卡（roadmap P4-2 / G-10）：三档说明 + 全局只读确认 + 内置工具档位一览。
-// 档位权威在 Rust ToolDescriptor.access，本卡只展示。
-import { useEffect, useState } from "react";
+// 权限分级卡（roadmap P4-2 / G-10）：三档说明 + 全局 Ask 策略 + 内置/MCP 档位一览。
+// 档位权威在 Rust ToolDescriptor.access，本卡只展示，不可改写。
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { ApprovalModeRow } from "@/components/agent/ApprovalModeRow";
 import { BudgetCapsRow } from "@/components/agent/BudgetCapsRow";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
-import { builtinToolsList, humanizeAgentError } from "@/lib/commands";
+import {
+  builtinToolsList,
+  humanizeAgentError,
+  mcpServerList,
+  mcpServerTools,
+} from "@/lib/commands";
+import { settingsHref } from "@/lib/settingsSections";
 import {
   TOOL_ACCESS_HINT,
   TOOL_ACCESS_LABEL,
   TOOL_ACCESS_ORDER,
   normalizeToolAccess,
 } from "@/lib/toolAccess";
-import type { ToolDescriptor } from "@/lib/types";
+import type { McpServerRow, ToolDescriptor } from "@/lib/types";
 
 export function PermissionTiersCard() {
   const [builtins, setBuiltins] = useState<ToolDescriptor[]>([]);
+  const [mcpRows, setMcpRows] = useState<McpServerRow[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [mcpTools, setMcpTools] = useState<Record<string, ToolDescriptor[]>>({});
+  const [toolsLoading, setToolsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const refreshMcp = useCallback(async () => {
+    try {
+      setMcpRows(await mcpServerList());
+    } catch (e) {
+      setMcpRows([]);
+      setError(humanizeAgentError(e));
+    }
+  }, []);
 
   useEffect(() => {
     void builtinToolsList()
@@ -26,7 +46,22 @@ export function PermissionTiersCard() {
         setBuiltins([]);
         setError(humanizeAgentError(e));
       });
-  }, []);
+    void refreshMcp();
+  }, [refreshMcp]);
+
+  useEffect(() => {
+    if (!expanded || mcpTools[expanded] || toolsLoading) return;
+    setToolsLoading(true);
+    mcpServerTools(expanded)
+      .then((list) => {
+        const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name));
+        setMcpTools((prev) => ({ ...prev, [expanded]: sorted }));
+      })
+      .catch(() => setMcpTools((prev) => ({ ...prev, [expanded]: [] })))
+      .finally(() => setToolsLoading(false));
+  }, [expanded, mcpTools, toolsLoading]);
+
+  const enabledMcp = mcpRows.filter((r) => r.enabled);
 
   return (
     <div className="card agent-card" data-testid="permission-tiers-card">
@@ -50,30 +85,21 @@ export function PermissionTiersCard() {
       <ApprovalModeRow onError={setError} />
       <BudgetCapsRow onError={setError} />
 
-      <div className="agent-card-head" style={{ marginTop: 10 }}>
-        <p className="card-title" style={{ marginBottom: 0, fontSize: 14 }}>
-          内置工具档位
-        </p>
+      <div className="agent-card-head agent-card-head-spaced">
+        <p className="card-title agent-subtitle">内置工具档位</p>
         <span className="hint-line">{builtins.length} 个 · 随版本内置</span>
       </div>
       {builtins.length === 0 ? (
-        <p className="hint-line" style={{ marginTop: 8 }}>
-          没有内置工具。
-        </p>
+        <p className="hint-line agent-block-gap">没有内置工具。</p>
       ) : (
-        <div className="agent-list" style={{ marginTop: 8 }}>
+        <div className="agent-list agent-block-gap">
           {builtins.map((t) => {
             const access = normalizeToolAccess(t.access);
             return (
               <div key={t.name} className="agent-row" data-testid="builtin-access-row">
                 <div className="agent-row-main">
                   <ToolAccessBadge access={access} />
-                  <span
-                    className="agent-name"
-                    style={{ fontFamily: "var(--font-mono, monospace)" }}
-                  >
-                    {t.name}
-                  </span>
+                  <span className="agent-name agent-mono">{t.name}</span>
                   <span className="hint-line">{t.summary}</span>
                 </div>
               </div>
@@ -81,8 +107,74 @@ export function PermissionTiersCard() {
           })}
         </div>
       )}
-      <p className="hint-line" style={{ marginTop: 8 }}>
-        MCP 工具默认「只读」；写类 MCP 若未声明更高档，仍受上方「只读工具确认」约束。能力启停在「设置 · 能力」。
+
+      <div className="agent-card-head agent-card-head-spaced">
+        <p className="card-title agent-subtitle">已启用 MCP 工具档位</p>
+        <span className="hint-line">{enabledMcp.length} 个服务</span>
+      </div>
+      {enabledMcp.length === 0 ? (
+        <p className="hint-line agent-block-gap" data-testid="mcp-access-empty">
+          当前没有启用的 MCP。接入与启停在{" "}
+          <Link href={settingsHref("agent")} className="agent-audit-link">
+            设置 · 能力
+          </Link>
+          。
+        </p>
+      ) : (
+        <div className="agent-list agent-block-gap" data-testid="mcp-access-list">
+          {enabledMcp.map((s) => {
+            const open = expanded === s.id;
+            const tools = mcpTools[s.id];
+            return (
+              <div key={s.id}>
+                <button
+                  type="button"
+                  className="agent-row agent-row-btn"
+                  data-testid="mcp-access-server"
+                  aria-expanded={open}
+                  onClick={() => setExpanded(open ? null : s.id)}
+                >
+                  <div className="agent-row-main">
+                    <span className="agent-name">{s.name}</span>
+                    <span className="hint-line">
+                      {s.toolCount} 个工具 · 默认只读
+                    </span>
+                  </div>
+                </button>
+                {open && (
+                  <div
+                    className="agent-record-detail"
+                    data-testid={`mcp-access-tools-${s.id}`}
+                  >
+                    {toolsLoading && !tools ? (
+                      <p className="hint-line">加载工具清单…</p>
+                    ) : !tools || tools.length === 0 ? (
+                      <p className="hint-line">暂无缓存工具；可在「能力」里测试连接刷新。</p>
+                    ) : (
+                      tools.map((t) => (
+                        <div key={t.name} className="agent-row" data-testid="mcp-access-tool">
+                          <div className="agent-row-main">
+                            <ToolAccessBadge access={normalizeToolAccess(t.access)} />
+                            <span className="agent-name agent-mono">{t.name}</span>
+                            <span className="hint-line">{t.summary}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="hint-line agent-block-gap">
+        MCP 工具默认「只读」；写类若未声明更高档，仍受上方「只读工具确认」约束。完整调用留痕见{" "}
+        <Link href={settingsHref("audit")} className="agent-audit-link">
+          设置 · 工具审计
+        </Link>
+        。
       </p>
     </div>
   );

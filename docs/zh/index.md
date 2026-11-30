@@ -29,6 +29,7 @@
 | Cloud forced recall | [`plan-cloud-forced-recall/v2`](plan-cloud-forced-recall/v2/index.md)（已实施 M1；[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | Capability domain forced edges | [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0 已实施；P1 Router 待裁决；[v2](plan-perception-forced-edge/v2/index.md) / [v1](plan-perception-forced-edge/v1/index.md) 历史） |
 | 行数预算合规拆分 | [`plan-line-budget-split/v1`](plan-line-budget-split/v1/index.md)（已实施；AGENTS §12） |
+| 权限分级 + 审计 UI | 设置分区 `access` / `audit`（P4-2 成品化；权威见 [`roadmap-agent-capabilities`](roadmap-agent-capabilities.md) P4-2） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案）等 |
 
 ## 扁平 `plan-*.md`（历史实施记录）

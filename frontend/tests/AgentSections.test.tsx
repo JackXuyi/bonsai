@@ -253,8 +253,9 @@ describe("SkillSection + ToolCallRecords (light checks)", () => {
 });
 
 describe("PermissionTiersCard + AuditTimeline", () => {
-  it("shows tier legend, approval switch, and builtin access rows", async () => {
+  it("shows tier legend, approval switch, builtin and MCP access rows", async () => {
     const { PermissionTiersCard } = await import("@/components/agent/PermissionTiersCard");
+    listMock.mockResolvedValue([{ ...row, enabled: true }]);
     render(<PermissionTiersCard />);
     await waitFor(() => expect(screen.getByTestId("permission-tiers-card")).toBeTruthy());
     expect(screen.getByTestId("access-tier-legend")).toBeTruthy();
@@ -262,6 +263,12 @@ describe("PermissionTiersCard + AuditTimeline", () => {
     await waitFor(() => expect(screen.getByText("fs_write")).toBeTruthy());
     const askRow = screen.getByText("fs_write").closest("[data-testid=builtin-access-row]");
     expect(askRow?.querySelector('[data-access="ask"]')).toBeTruthy();
+
+    await waitFor(() => expect(screen.getByTestId("mcp-access-list")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("mcp-access-server"));
+    await waitFor(() => expect(screen.getByTestId("mcp-access-tools-srv1")).toBeTruthy());
+    expect(toolsMock).toHaveBeenCalledWith("srv1");
+    expect(screen.getByText("list_dir")).toBeTruthy();
 
     await waitFor(() => expect(approvalGetMock).toHaveBeenCalled());
     fireEvent.click(screen.getByText("每次询问"));
@@ -271,7 +278,7 @@ describe("PermissionTiersCard + AuditTimeline", () => {
     );
   });
 
-  it("full audit timeline filters by outcome and search", async () => {
+  it("full audit timeline filters by outcome and search, shows task id", async () => {
     const { AuditTimeline } = await import("@/components/agent/AuditTimeline");
     const rows: ToolCallRecord[] = [
       {
@@ -284,6 +291,7 @@ describe("PermissionTiersCard + AuditTimeline", () => {
         paramsSummary: '{"city":"杭州"}',
         remote: false,
         durationMs: 42,
+        taskId: "task-1",
       },
       {
         id: 2,
@@ -309,10 +317,12 @@ describe("PermissionTiersCard + AuditTimeline", () => {
       },
     ];
     recordsMock.mockResolvedValue(rows);
-    render(<AuditTimeline variant="full" />);
+    render(<AuditTimeline variant="full" highlightId={1} />);
     await waitFor(() => expect(screen.getByTestId("audit-timeline")).toBeTruthy());
     expect(recordsMock).toHaveBeenCalledWith(200);
     expect(screen.getByTestId("audit-count").textContent).toContain("3 / 3");
+    await waitFor(() => expect(screen.getByTestId("audit-task-id")).toBeTruthy());
+    expect(screen.getByTestId("audit-task-id").textContent).toContain("task-1");
 
     fireEvent.change(screen.getByLabelText("按结果筛选"), { target: { value: "denied" } });
     expect(screen.getByTestId("audit-count").textContent).toContain("1 / 3");
@@ -323,5 +333,35 @@ describe("PermissionTiersCard + AuditTimeline", () => {
     fireEvent.change(screen.getByLabelText("搜索审计记录"), { target: { value: "remote_fetch" } });
     expect(screen.getByTestId("audit-count").textContent).toContain("1 / 3");
     expect(screen.getByText("remote_fetch")).toBeTruthy();
+  });
+
+  it("load more appends older audit pages", async () => {
+    const { AuditTimeline } = await import("@/components/agent/AuditTimeline");
+    const page1: ToolCallRecord[] = Array.from({ length: 200 }, (_, i) => ({
+      id: 300 - i,
+      ts: "2026-11-20T10:00:00Z",
+      tool: "builtin",
+      action: `a${300 - i}`,
+      outcome: "ok",
+      remote: false,
+      durationMs: 1,
+    }));
+    const page2: ToolCallRecord[] = [
+      {
+        id: 100,
+        ts: "2026-11-19T10:00:00Z",
+        tool: "mcp",
+        action: "older",
+        outcome: "ok",
+        remote: false,
+        durationMs: 2,
+      },
+    ];
+    recordsMock.mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
+    render(<AuditTimeline variant="full" />);
+    await waitFor(() => expect(screen.getByTestId("audit-load-more")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("audit-load-more"));
+    await waitFor(() => expect(recordsMock).toHaveBeenCalledWith(200, 101));
+    await waitFor(() => expect(screen.getByText("older")).toBeTruthy());
   });
 });

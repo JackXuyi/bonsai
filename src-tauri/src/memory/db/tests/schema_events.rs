@@ -286,6 +286,34 @@ fn tool_call_records_newest_first_with_limit() {
 }
 
 #[test]
+fn tool_call_records_page_before_id_and_task_id() {
+    let conn = mem();
+    for n in 1..=3 {
+        log_agent_tool_call(
+            &conn,
+            "builtin",
+            &format!("step{n}"),
+            "ok",
+            "auto_allowed",
+            None,
+            None,
+            false,
+            Some(n),
+            Some("task-abc"),
+        )
+        .unwrap();
+    }
+    let newest = tool_call_records(&conn, 1).unwrap();
+    assert_eq!(newest[0].action, "step3");
+    assert_eq!(newest[0].task_id.as_deref(), Some("task-abc"));
+
+    let older = tool_call_records_page(&conn, Some(newest[0].id), 10).unwrap();
+    assert_eq!(older.len(), 2);
+    assert_eq!(older[0].action, "step2");
+    assert_eq!(older[1].action, "step1");
+}
+
+#[test]
 fn dialogue_bubbles_flat_ordered_and_session_scoped() {
     let conn = mem();
     add_event_meta(&conn, "dialogue", "早上好", Some("user"), Some("default")).unwrap();

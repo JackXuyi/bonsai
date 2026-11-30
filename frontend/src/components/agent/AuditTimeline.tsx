@@ -1,13 +1,16 @@
 "use client";
 
-// 完整审计时间线（roadmap P4-2 / G-11）：参数摘要 + 结果状态 + 时间戳可筛选。
+// 完整审计时间线（roadmap P4-2 / G-11）：参数摘要 + 结果状态 + 任务关联 + 分页。
 // 数据源复用 tool_call_records（limit ≤200）；前端筛选，不平行造查询。
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toolCallRecords } from "@/lib/commands";
+import { settingsHref } from "@/lib/settingsSections";
 import type { ToolCallRecord } from "@/lib/types";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 
-const FETCH_LIMIT = 200;
+const PAGE_LIMIT = 200;
+const COMPACT_LIMIT = 20;
 
 type OutcomeFilter = "all" | "ok" | "denied" | "error";
 type KindFilter = "all" | "mcp" | "skill" | "builtin" | "other";
@@ -24,17 +27,21 @@ function kindOf(tool: string): KindFilter {
 }
 
 function formatTs(ts: string): string {
-  // 兼容 ISO：显示月-日 时:分（与旧卡一致）
   if (ts.length >= 16) return ts.slice(5, 16).replace("T", " ");
   return ts;
 }
 
 export interface AuditTimelineProps {
-  /** compact = 运维速览（20 条、无筛选）；full = 权限分区完整页。 */
+  /** compact = 运维速览；full = 审计分区完整页。 */
   variant?: "compact" | "full";
+  /** URL `?highlight=` 高亮并展开该行。 */
+  highlightId?: number | null;
 }
 
-export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
+export function AuditTimeline({
+  variant = "full",
+  highlightId = null,
+}: AuditTimelineProps) {
   const full = variant === "full";
   const [rows, setRows] = useState<ToolCallRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,10 +50,16 @@ export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
   const [kind, setKind] = useState<KindFilter>("all");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [query, setQuery] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const highlightRef = useRef<HTMLDivElement | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setRows(await toolCallRecords(full ? FETCH_LIMIT : 20));
+      const limit = full ? PAGE_LIMIT : COMPACT_LIMIT;
+      const next = await toolCallRecords(limit);
+      setRows(next);
+      setHasMore(full && next.length >= PAGE_LIMIT);
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -57,6 +70,40 @@ export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (highlightId == null) return;
+    setOpen(highlightId);
+  }, [highlightId]);
+
+  useEffect(() => {
+    const el = highlightRef.current;
+    if (highlightId == null || !el) return;
+    // jsdom 无 scrollIntoView；真机才滚动。
+    if (typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [highlightId, rows]);
+
+  const loadMore = useCallback(async () => {
+    if (!full || rows.length === 0 || loadingMore) return;
+    const oldest = rows[rows.length - 1]?.id;
+    if (oldest == null) return;
+    setLoadingMore(true);
+    try {
+      const more = await toolCallRecords(PAGE_LIMIT, oldest);
+      setRows((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...more.filter((r) => !seen.has(r.id))];
+      });
+      setHasMore(more.length >= PAGE_LIMIT);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [full, rows, loadingMore]);
+
   const filtered = useMemo(() => {
     if (!full) return rows;
     const q = query.trim().toLowerCase();
@@ -65,7 +112,8 @@ export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
       if (kind !== "all" && kindOf(r.tool) !== kind) return false;
       if (remoteOnly && !r.remote) return false;
       if (q) {
-        const hay = `${r.tool}:${r.action} ${r.paramsSummary ?? ""} ${r.resultStatus ?? ""}`.toLowerCase();
+        const hay =
+          `${r.tool}:${r.action} ${r.paramsSummary ?? ""} ${r.resultStatus ?? ""} ${r.taskId ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -81,8 +129,8 @@ export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
         <div>
           <p className="card-title">{full ? "工具调用审计" : "调用记录"}</p>
           {full && (
-            <p className="hint-line" style={{ margin: 0 }}>
-              全部工具调用时间线（最近 {FETCH_LIMIT} 条）· 参数已脱敏
+            <p className="hint-line m-0">
+              全部工具调用时间线 · 参数已脱敏 · 可按页加载更早记录
             </p>
           )}
         </div>
@@ -134,7 +182,7 @@ export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="工具名 / 参数 / 状态"
+              placeholder="工具名 / 参数 / 状态 / 任务"
               aria-label="搜索审计记录"
             />
           </label>
@@ -153,45 +201,83 @@ export function AuditTimeline({ variant = "full" }: AuditTimelineProps) {
           {full && (
             <p className="hint-line" data-testid="audit-count">
               显示 {filtered.length} / {rows.length} 条
+              {hasMore ? " · 还有更早记录" : ""}
             </p>
           )}
           <div className="agent-list">
-            {filtered.map((r) => (
-              <div key={r.id}>
-                <button
-                  type="button"
-                  className="agent-record"
-                  onClick={() => setOpen(open === r.id ? null : r.id)}
+            {filtered.map((r) => {
+              const highlighted = highlightId === r.id;
+              return (
+                <div
+                  key={r.id}
+                  ref={highlighted ? highlightRef : undefined}
+                  data-highlighted={highlighted ? "true" : undefined}
+                  className={highlighted ? "agent-record-wrap is-highlight" : "agent-record-wrap"}
                 >
-                  <span className={outcomeClass(r.outcome)} aria-hidden />
-                  <span className="agent-record-ts">{formatTs(r.ts)}</span>
-                  <span
-                    className="agent-transport"
-                    data-transport={r.tool === "builtin" ? "builtin" : r.tool === "http" ? "http" : undefined}
+                  <button
+                    type="button"
+                    className="agent-record"
+                    onClick={() => setOpen(open === r.id ? null : r.id)}
+                    aria-expanded={open === r.id}
                   >
-                    {r.tool}
-                  </span>
-                  <span className="agent-record-tool">{r.action}</span>
-                  {r.remote && <span className="agent-remote">remote</span>}
-                  <span className="hint-line">
-                    {r.durationMs != null ? `${r.durationMs}ms` : r.outcome}
-                  </span>
-                </button>
-                {open === r.id && (
-                  <div className="agent-record-detail">
-                    {r.paramsSummary && (
-                      <div className="audit-args">
-                        <p className="hint-line">参数</p>
-                        <ToolArgsView raw={r.paramsSummary} />
-                      </div>
-                    )}
-                    <p>状态：{r.resultStatus ?? r.outcome}</p>
-                    {r.promptTrace && <p className="hint-line">trace：{r.promptTrace}</p>}
-                  </div>
-                )}
-              </div>
-            ))}
+                    <span className={outcomeClass(r.outcome)} aria-hidden />
+                    <span className="agent-record-ts">{formatTs(r.ts)}</span>
+                    <span
+                      className="agent-transport"
+                      data-transport={
+                        r.tool === "builtin" ? "builtin" : r.tool === "http" ? "http" : undefined
+                      }
+                    >
+                      {r.tool}
+                    </span>
+                    <span className="agent-record-tool">{r.action}</span>
+                    {r.remote && <span className="agent-remote">remote</span>}
+                    <span className="hint-line">
+                      {r.durationMs != null ? `${r.durationMs}ms` : r.outcome}
+                    </span>
+                  </button>
+                  {open === r.id && (
+                    <div className="agent-record-detail" data-testid="audit-row-detail">
+                      {r.paramsSummary && (
+                        <div className="audit-args">
+                          <p className="hint-line">参数</p>
+                          <ToolArgsView raw={r.paramsSummary} />
+                        </div>
+                      )}
+                      <p>状态：{r.resultStatus ?? r.outcome}</p>
+                      {r.taskId && (
+                        <p className="hint-line" data-testid="audit-task-id">
+                          任务：
+                          <Link
+                            href={settingsHref("access")}
+                            className="agent-audit-link"
+                            title="在权限与工具分区查看计划进度"
+                          >
+                            {r.taskId}
+                          </Link>
+                        </p>
+                      )}
+                      {r.promptTrace && (
+                        <p className="hint-line">trace：{r.promptTrace}</p>
+                      )}
+                      <p className="hint-line">审计 #{r.id}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
+          {full && hasMore && (
+            <button
+              type="button"
+              className="btn-ghost mt-2"
+              data-testid="audit-load-more"
+              disabled={loadingMore}
+              onClick={() => void loadMore()}
+            >
+              {loadingMore ? "加载中…" : "加载更早记录"}
+            </button>
+          )}
         </>
       )}
     </div>

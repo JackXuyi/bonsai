@@ -8,6 +8,7 @@ export type SettingsSectionId =
   | "model"
   | "agent"
   | "access"
+  | "audit"
   | "ops";
 
 export interface SettingsSectionDef {
@@ -55,13 +56,19 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "access",
     label: "权限与工具",
     group: "系统",
-    blurb: "授权策略、日历、邮件、文件与感知范围。",
+    blurb: "三档权限说明、Ask 策略、日历 / 邮件 / 文件与感知范围。",
+  },
+  {
+    id: "audit",
+    label: "工具审计",
+    group: "系统",
+    blurb: "全部工具调用时间线：参数摘要、结果状态与任务关联。",
   },
   {
     id: "ops",
     label: "运维",
     group: "系统",
-    blurb: "循环、诊断、日志与调用记录。",
+    blurb: "循环、诊断、日志与日观测导出。",
   },
 ];
 
@@ -81,6 +88,12 @@ export function sectionById(id: string | null | undefined): SettingsSectionDef |
 
 export function settingsHref(section?: SettingsSectionId): string {
   return section ? `/settings?section=${section}` : "/settings";
+}
+
+/** 审计完整页；可选高亮某一行 id。 */
+export function settingsAuditHref(highlightId?: number): string {
+  const base = settingsHref("audit");
+  return highlightId != null ? `${base}&highlight=${highlightId}` : base;
 }
 
 /** 按 group 聚合，保 SETTINGS_SECTIONS 顺序。 */

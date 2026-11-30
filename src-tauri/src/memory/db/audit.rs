@@ -434,7 +434,7 @@ pub fn task_list(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<TaskRow>
     rows.collect()
 }
 
-/// One audit row as the UI reads it (spec-s6 tool-call records card).
+/// One audit row as the UI reads it (spec-s6 tool-call records card / P4-2).
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolCallRecord {
@@ -448,30 +448,54 @@ pub struct ToolCallRecord {
     pub prompt_trace: Option<String>,
     pub remote: bool,
     pub duration_ms: Option<i64>,
+    /// 关联任务卡（云端循环）；旁路 `log_tool_call` 行常为 None。
+    pub task_id: Option<String>,
 }
+
+fn map_tool_call_record(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallRecord> {
+    Ok(ToolCallRecord {
+        id: r.get(0)?,
+        ts: r.get(1)?,
+        tool: r.get(2)?,
+        action: r.get(3)?,
+        outcome: r.get(4)?,
+        result_status: r.get(5)?,
+        params_summary: r.get(6)?,
+        prompt_trace: r.get(7)?,
+        remote: r.get::<_, i64>(8)? != 0,
+        duration_ms: r.get(9)?,
+        task_id: r.get(10)?,
+    })
+}
+
+const TOOL_CALL_SELECT: &str = "SELECT id, ts, tool, action, outcome, result_status, params_summary,
+                prompt_trace, COALESCE(remote, 0), duration_ms, task_id
+         FROM tool_calls";
 
 /// Recent audit rows, newest first.
 pub fn tool_call_records(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<ToolCallRecord>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, ts, tool, action, outcome, result_status, params_summary,
-                prompt_trace, COALESCE(remote, 0), duration_ms
-         FROM tool_calls ORDER BY id DESC LIMIT ?1",
-    )?;
-    let rows = stmt.query_map(params![limit], |r| {
-        Ok(ToolCallRecord {
-            id: r.get(0)?,
-            ts: r.get(1)?,
-            tool: r.get(2)?,
-            action: r.get(3)?,
-            outcome: r.get(4)?,
-            result_status: r.get(5)?,
-            params_summary: r.get(6)?,
-            prompt_trace: r.get(7)?,
-            remote: r.get::<_, i64>(8)? != 0,
-            duration_ms: r.get(9)?,
-        })
-    })?;
-    rows.collect()
+    tool_call_records_page(conn, None, limit)
+}
+
+/// Cursor page: rows with `id < before_id` (or newest if None), newest first.
+pub fn tool_call_records_page(
+    conn: &Connection,
+    before_id: Option<i64>,
+    limit: i64,
+) -> rusqlite::Result<Vec<ToolCallRecord>> {
+    let limit = limit.clamp(1, 200);
+    if let Some(before) = before_id {
+        let mut stmt = conn.prepare(&format!(
+            "{TOOL_CALL_SELECT} WHERE id < ?1 ORDER BY id DESC LIMIT ?2"
+        ))?;
+        let rows = stmt.query_map(params![before, limit], map_tool_call_record)?;
+        rows.collect()
+    } else {
+        let mut stmt =
+            conn.prepare(&format!("{TOOL_CALL_SELECT} ORDER BY id DESC LIMIT ?1"))?;
+        let rows = stmt.query_map(params![limit], map_tool_call_record)?;
+        rows.collect()
+    }
 }
 
 /// `(ok_count, total_count)` for one tool on a local day window.

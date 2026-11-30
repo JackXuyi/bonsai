@@ -26,9 +26,9 @@ import { WebCard } from "@/components/tools/WebCard";
 import { PerceptionCard } from "@/components/tools/PerceptionCard";
 import { BoundaryCard } from "@/components/tools/BoundaryCard";
 import { PlanProgressCard } from "@/components/tools/PlanProgressCard";
+import { AuditNavCard } from "@/components/agent/AuditNavCard";
 import { AuditTimeline } from "@/components/agent/AuditTimeline";
 import { PermissionTiersCard } from "@/components/agent/PermissionTiersCard";
-import { ToolCallRecords } from "@/components/agent/ToolCallRecords";
 import { ToolResult } from "@/components/tools/ToolResult";
 import { ReportDialog } from "@/components/tools/ReportDialog";
 import { PreviewPane } from "@/components/preview/PreviewPane";
@@ -40,7 +40,13 @@ import {
   type SettingsSectionId,
 } from "@/lib/settingsSections";
 
-export function SettingsSectionView({ sectionId }: { sectionId: string }) {
+export function SettingsSectionView({
+  sectionId,
+  highlightId = null,
+}: {
+  sectionId: string;
+  highlightId?: number | null;
+}) {
   const def = sectionById(sectionId);
   const title = def?.label ?? "设置";
   const id = (def?.id ?? "ops") as SettingsSectionId;
@@ -54,13 +60,19 @@ export function SettingsSectionView({ sectionId }: { sectionId: string }) {
         backLabel="返回设置"
       />
       <div className="tab-body settings-section-body">
-        <SectionBody id={id} />
+        <SectionBody id={id} highlightId={highlightId} />
       </div>
     </>
   );
 }
 
-function SectionBody({ id }: { id: SettingsSectionId }) {
+function SectionBody({
+  id,
+  highlightId,
+}: {
+  id: SettingsSectionId;
+  highlightId: number | null;
+}) {
   switch (id) {
     case "presence":
       return <PresenceSection />;
@@ -88,7 +100,7 @@ function SectionBody({ id }: { id: SettingsSectionId }) {
       return (
         <>
           <PermissionTiersCard />
-          <AuditTimeline variant="full" />
+          <AuditNavCard />
           <CalendarCard active />
           <MailCard active />
           <FileCard active />
@@ -98,6 +110,8 @@ function SectionBody({ id }: { id: SettingsSectionId }) {
           <PlanProgressCard active />
         </>
       );
+    case "audit":
+      return <AuditTimeline variant="full" highlightId={highlightId} />;
     case "ops":
       return (
         <>
@@ -105,7 +119,7 @@ function SectionBody({ id }: { id: SettingsSectionId }) {
           <ObservabilityCard />
           <DiagnosticsCard />
           <LogsCard />
-          <ToolCallRecords />
+          <AuditNavCard />
           <ToolResult />
         </>
       );

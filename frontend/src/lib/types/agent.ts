@@ -88,6 +88,8 @@ export interface ToolCallRecord {
   promptTrace?: string | null;
   remote: boolean;
   durationMs?: number | null;
+  /** 关联任务卡 id；旁路审计行常为空。 */
+  taskId?: string | null;
 }
 
 export interface McpSaveInput {

@@ -345,8 +345,12 @@ export const skillAutoSetEnabled = (enabled: boolean) =>
 /** M3：清理超时未启用的自动草稿，返回被删 id。 */
 export const skillAutoPruneDrafts = () =>
   call<string[]>("skill_auto_prune_drafts");
-export const toolCallRecords = (limit?: number) =>
-  call<ToolCallRecord[]>("tool_call_records", { limit });
+/** 审计时间线：limit 默认后端 20、上限 200；`beforeId` 加载更早一页。 */
+export const toolCallRecords = (limit?: number, beforeId?: number) =>
+  call<ToolCallRecord[]>("tool_call_records", {
+    limit,
+    beforeId: beforeId ?? null,
+  });
 /** 计划历史（plan-planning §5.6）：进度面板首屏基线，含解析后的 plan_json。 */
 export const planList = (limit?: number) =>
   call<PlanTaskRow[]>("plan_list", { limit });
