@@ -89,7 +89,7 @@
 ## 组件策略
 - 优先复用现有业务组件
 - 新增基础层走 `frontend/src/components/ui/`
-- 基础层 API 参考 `shadcn/ui`：`Button`、`Card`、`Badge`、`StatePanel`
+- 基础层 API 参考 `shadcn/ui`：`Button`、`Card`、`Badge`、`StatePanel`、`Select`
 - 不在业务组件内散写十六进制，统一吃语义 token
 
 ## 明确避免

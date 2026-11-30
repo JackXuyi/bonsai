@@ -4,10 +4,26 @@
 // 数据源复用 tool_call_records（limit ≤200）；前端筛选，不平行造查询。
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ToolArgsView } from "@/components/agent/ToolArgsView";
+import { Select } from "@/components/ui/Select";
 import { toolCallRecords } from "@/lib/commands";
 import { settingsHref } from "@/lib/settingsSections";
 import type { ToolCallRecord } from "@/lib/types";
-import { ToolArgsView } from "@/components/agent/ToolArgsView";
+
+const OUTCOME_OPTIONS = [
+  { value: "all", label: "全部" },
+  { value: "ok", label: "成功" },
+  { value: "denied", label: "拒绝" },
+  { value: "error", label: "错误" },
+] as const;
+
+const KIND_OPTIONS = [
+  { value: "all", label: "全部" },
+  { value: "builtin", label: "内置" },
+  { value: "mcp", label: "MCP" },
+  { value: "skill", label: "技能" },
+  { value: "other", label: "其他" },
+] as const;
 
 const PAGE_LIMIT = 200;
 const COMPACT_LIMIT = 20;
@@ -143,30 +159,23 @@ export function AuditTimeline({
         <div className="agent-audit-filters" data-testid="audit-filters">
           <label className="agent-audit-filter">
             <span className="hint-line">结果</span>
-            <select
+            <Select
+              size="sm"
+              options={[...OUTCOME_OPTIONS]}
               value={outcome}
               onChange={(e) => setOutcome(e.target.value as OutcomeFilter)}
               aria-label="按结果筛选"
-            >
-              <option value="all">全部</option>
-              <option value="ok">成功</option>
-              <option value="denied">拒绝</option>
-              <option value="error">错误</option>
-            </select>
+            />
           </label>
           <label className="agent-audit-filter">
             <span className="hint-line">来源</span>
-            <select
+            <Select
+              size="sm"
+              options={[...KIND_OPTIONS]}
               value={kind}
               onChange={(e) => setKind(e.target.value as KindFilter)}
               aria-label="按来源筛选"
-            >
-              <option value="all">全部</option>
-              <option value="builtin">内置</option>
-              <option value="mcp">MCP</option>
-              <option value="skill">技能</option>
-              <option value="other">其他</option>
-            </select>
+            />
           </label>
           <label className="agent-audit-filter agent-audit-check">
             <input

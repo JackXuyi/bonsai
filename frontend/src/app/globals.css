@@ -43,10 +43,12 @@
 .agent-audit-filter {
   display: flex; flex-direction: column; gap: 2px; font-size: 12px;
 }
-.agent-audit-filter select,
+.agent-audit-filter .ui-select-wrap {
+  min-width: 108px;
+}
 .agent-audit-filter input[type="search"] {
   padding: 4px 8px; border: 1px solid var(--line, rgba(0,0,0,.12));
-  border-radius: 8px; font: inherit; min-width: 0; background: var(--bg, #fff);
+  border-radius: 10px; font: inherit; min-width: 0; background: var(--card, #fff);
 }
 .agent-audit-check {
   flex-direction: row; align-items: center; gap: 6px; padding-bottom: 4px;
