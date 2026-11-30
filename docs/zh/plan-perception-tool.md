@@ -1,8 +1,9 @@
 # 方案：perception_search —— 感知事件的 AI 查询工具（内置工具第二枚）
 
-> **状态**：M1–M2 已实施（2026-11-23，cargo 385 单测全绿，clippy 回基线）；M3 真机验收待做（`pnpm app`）
+> **状态**：M1–M2 已实施（2026-11-23）；M3 真机验收待做（`pnpm app`）
 > **日期**：2026-11-23
 > **依赖**：内置工具机制（memory_search，已落地）；云端 DeepSeek function calling（T1–T6，已落地）；感知采集（perception.rs，已落地）
+> **后续**：挂载边漏词（「昨日事件」/ 字面工具名）见 [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0 已实施）
 > **背景**：2026-11-23 真机发现：最近事件页能看到 perception 事件（app / clipboard / download），但模型没有任何工具能查它们——「我今天在用什么应用」「我刚才复制了啥」答不上，与 2026-11-20 memory_search 立项前的「18 号说了啥」是同一类盲区。
 
 ---
@@ -190,7 +191,7 @@ if crate::perception_search::might_perceive(user_text) {
 | 感知事件量极大（一天 1282 条） | 聚合全在 SQL（GROUP BY + LIMIT），Rust 只拿聚合行；无全量捞回路径 |
 | 剪贴板预览仍可能泄敏感（24 字符已含密码前缀） | 接受残余风险：预览可辨认「是哪个链接/哪段话」，24 字符内完整密码概率低；后续可加「纯数字/高熵串打码」规则（P1 再议，不在 P0） |
 | 与 memory_search 双双挂载时 tools[] 膨胀 | 工具 ≤8 护栏现值 1(memory)+4(fs)+MCP，加 1 个余量充足；护栏触发走既有强制收尾 |
-| might_perceive 词表漏词（「刚才在忙什么」不命中） | 与 might_recall 同哲学：漏词是迭代教训驱动（memory_search 的「原文/逐字」先例）；真机验收后按实际漏答补词 |
+| might_perceive 词表漏词（「刚才在忙什么」不命中） | 与 might_recall 同哲学：漏词是迭代教训驱动；2026-11-29 真机「昨日事件 / 字面 perception_search」见 [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md) E2/E3 |
 | 「现在在用什么」实时性 | P0 以最近窗口近似；采样间隔 15s，误差 ≤ 数分钟，可接受；实时信号进上下文归 P3 屏幕感知 |
 
 **开放问题（评审时定）**：

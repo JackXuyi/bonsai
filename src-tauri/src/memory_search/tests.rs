@@ -76,6 +76,9 @@ fn intent_gate_hits_recall_and_bare_dates_only() {
         "周四聊天原文",
         "周五聊天原文",
         "把那天的逐字记录给我",
+        // plan-perception-forced-edge v3 R2：字面工具名旁路。
+        "调用 memory_search 查上周",
+        "memory_search",
     ] {
         assert!(might_recall(t), "gate must fire on: {t}");
     }

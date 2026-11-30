@@ -94,6 +94,19 @@ const PERCEIVE_VERBS: &[&str] = &[
     "看过",
 ];
 
+/// Environment / event nouns that only mean perception when COMBINED with a
+/// date window (plan-perception-forced-edge v3 E3). Bare「事件」must NOT fire
+/// ("这件事怎么办" / "事件驱动架构").
+const PERCEIVE_EVENT_NOUNS: &[&str] = &[
+    "事件",
+    "感知",
+    "轨迹",
+    "环境",
+    "活动记录",
+    "使用记录",
+    "应用记录",
+];
+
 /// Domain scaffolding stripped before keyword extraction (perception flavor
 /// of memory_search's SCAFFOLDING — consumed via the shared keywords_with).
 const PERCEPTION_SCAFFOLDING: &[&str] = &[
@@ -118,6 +131,15 @@ const PERCEPTION_SCAFFOLDING: &[&str] = &[
     "浏览过",
     "在忙什么",
     "电脑",
+    // E3 nouns + literal tool name — strip so keyword legs stay clean.
+    "活动记录",
+    "使用记录",
+    "应用记录",
+    "perception_search",
+    "事件",
+    "感知",
+    "轨迹",
+    "环境",
     // normalise 去空格会把「在用 Cursor」黏成「在用cursor」——动词本身
     // 也要剥，否则关键词腿匹配不到任何行（整个 digest 变空）。
     "在用",
@@ -128,14 +150,31 @@ const PERCEPTION_SCAFFOLDING: &[&str] = &[
 ];
 
 /// Should the kit offer `perception_search` for this user text?
+///
+/// Edges (OR), plan-perception-forced-edge v3 §4.1:
+/// - E0: standalone `PERCEIVE_MARKERS`
+/// - E1: `parse_window` ∧ `PERCEIVE_VERBS`
+/// - E2: literal tool name `perception_search`
+/// - E3: `parse_window` ∧ `PERCEIVE_EVENT_NOUNS`
 pub fn might_perceive(text: &str) -> bool {
     let t = crate::memory_search::normalise(text);
     if t.is_empty() {
         return false;
     }
-    PERCEIVE_MARKERS.iter().any(|w| t.contains(w))
-        || (crate::memory_search::parse_window(&t, clock::now_local().date_naive()).is_some()
-            && PERCEIVE_VERBS.iter().any(|w| t.contains(w)))
+    // E2: user named the tool — mount regardless of Chinese lexicon.
+    if t.contains("perception_search") {
+        return true;
+    }
+    if PERCEIVE_MARKERS.iter().any(|w| t.contains(w)) {
+        return true;
+    }
+    let has_window =
+        crate::memory_search::parse_window(&t, clock::now_local().date_naive()).is_some();
+    if !has_window {
+        return false;
+    }
+    PERCEIVE_VERBS.iter().any(|w| t.contains(w))
+        || PERCEIVE_EVENT_NOUNS.iter().any(|w| t.contains(w))
 }
 
 // ---------------------------------------------------------------- window

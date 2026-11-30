@@ -46,6 +46,29 @@
         }
     }
 
+    /// plan-perception-forced-edge v3：E2 字面工具名 + E3 日期∧环境名词。
+    #[test]
+    fn gate_hits_literal_tool_name_and_date_event_nouns() {
+        for t in [
+            "调用 perception_search 工具获取昨日事件",
+            "列出昨日事件",
+            "昨天的感知事件",
+            "列出昨天的事件",
+            "perception_search",
+        ] {
+            assert!(might_perceive(t), "gate must fire on: {t}");
+        }
+        for t in [
+            "这件事怎么办",
+            "事件驱动架构",
+            // 有日期无环境名词 / 感知动词 → 仍归 recall，不抢感知门。
+            "昨天我做了啥",
+            "天气怎么样",
+        ] {
+            assert!(!might_perceive(t), "gate must stay quiet on: {t}");
+        }
+    }
+
     #[test]
     fn execute_without_conn_is_unsupported_like_memory_search() {
         let p = PerceptionSearchProvider;

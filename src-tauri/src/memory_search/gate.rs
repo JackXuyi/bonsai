@@ -130,10 +130,15 @@ pub fn has_date_signal(text: &str) -> bool {
 }
 
 /// Should the kit offer `memory_search` for this user text?
+///
+/// R2 (plan-perception-forced-edge v3): literal `memory_search` bypasses the
+/// Chinese lexicon — same shape as perception E2.
 pub fn might_recall(text: &str) -> bool {
     let t = normalise(text);
     if t.is_empty() {
         return false;
     }
-    RECALL_MARKERS.iter().any(|w| t.contains(w)) || has_date_signal(&t)
+    t.contains("memory_search")
+        || RECALL_MARKERS.iter().any(|w| t.contains(w))
+        || has_date_signal(&t)
 }
