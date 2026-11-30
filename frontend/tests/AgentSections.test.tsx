@@ -31,6 +31,8 @@ const budgetGetMock = vi.fn().mockResolvedValue({
   requestCap: 32,
 });
 const budgetSetMock = vi.fn().mockResolvedValue(undefined);
+const routerGetMock = vi.fn().mockResolvedValue(false);
+const routerSetMock = vi.fn().mockResolvedValue(undefined);
 const scanMock = vi.fn().mockResolvedValue<DiscoveredServer[]>([]);
 const importMock = vi.fn().mockResolvedValue({ inserted: 0, skipped: 0 });
 const toolsMock = vi.fn().mockResolvedValue<
@@ -64,6 +66,8 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     agentApprovalSet: (...args: unknown[]) => approvalSetMock(...args),
     agentBudgetGet: (...args: unknown[]) => budgetGetMock(...args),
     agentBudgetSet: (...args: unknown[]) => budgetSetMock(...args),
+    agentRouterGet: (...args: unknown[]) => routerGetMock(...args),
+    agentRouterSet: (...args: unknown[]) => routerSetMock(...args),
     mcpDiscoverScan: (...args: unknown[]) => scanMock(...args),
     mcpDiscoverImport: (...args: unknown[]) => importMock(...args),
   };
@@ -82,6 +86,8 @@ beforeEach(() => {
     requestCap: 32,
   });
   budgetSetMock.mockClear();
+  routerGetMock.mockClear().mockResolvedValue(false);
+  routerSetMock.mockClear();
   scanMock.mockClear().mockResolvedValue<DiscoveredServer[]>([]);
   importMock.mockClear().mockResolvedValue({ inserted: 0, skipped: 0 });
   toolsMock.mockClear().mockResolvedValue([

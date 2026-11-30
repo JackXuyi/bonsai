@@ -108,6 +108,27 @@ impl TraceRecorder {
         });
     }
 
+    /// 域路由轮（plan-perception-forced-edge P1）：`route_domains` 特判。
+    pub(crate) fn router_round(
+        &mut self,
+        prompt: &str,
+        output: &str,
+        outcome: &str,
+        dur: Duration,
+    ) {
+        self.steps.push(db::TraceStepDraft {
+            step_kind: "router_domains".into(),
+            title: "域路由轮".into(),
+            prompt: Some(prompt.into()),
+            output: Some(output.into()),
+            args_json: None,
+            summary: None,
+            outcome: Some(outcome.into()),
+            duration_ms: Some(dur.as_millis() as i64),
+            user_text: self.user_text.clone(),
+        });
+    }
+
     /// T5 计划步骤状态：状态桥每次回写 plan_json 后记一条，output 是结构化
     /// JSON（seq/status/attempts/tool_call_id），前端 /trace 计划卡据此展示
     /// 步骤状态并关联真实 tool_calls 审计行（A10：无凭空步骤）。

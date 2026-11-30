@@ -11,6 +11,7 @@ use super::cloud_forced::inject_recall_legs;
 use super::cloud_plan::{
     bridge_plan_step, parse_submitted_plan, plan_confirm_gate, plan_intent, submit_plan_spec,
 };
+use super::cloud_router;
 use super::cloud_util;
 use super::trace::TraceRecorder;
 use super::types::{TaskCard, TaskStep, CHAT_TEMPERATURE};
@@ -69,34 +70,6 @@ pub(crate) fn cloud_tool_loop(
         }
     }
 
-    // T3 轮内压缩之一：目录有界化。先截单条 description，再按顺序砍尾部；
-    // 被砍掉的工具名进 trace——否则用户只会觉得「它突然不会用那个工具了」。
-    let (tools, dropped_tools) = crate::context::trim_tool_catalog(
-        cloud_util::tool_specs(kit),
-        crate::context::CAP_TOOL_CATALOG,
-    );
-    if !dropped_tools.is_empty() {
-        rec.simple(
-            "tools_truncated",
-            "工具目录已裁剪",
-            "trimmed",
-            Some(&format!(
-                "kept={} dropped={} names={}",
-                tools.len(),
-                dropped_tools.len(),
-                dropped_tools.join(",")
-            )),
-        );
-    }
-    kit.trace(format!(
-        "cloud:tools:{}",
-        tools
-            .iter()
-            .map(|t| t.name.as_str())
-            .collect::<Vec<_>>()
-            .join(",")
-    ));
-
     // 任务卡外壳（v12 §8）：**惰性开卡**——产生第 1 次工具调用才建行
     // （模型直答不产生任务卡噪音）；id 写回 kit 让审计行关联。
     let task = std::cell::RefCell::new(TaskCard {
@@ -132,6 +105,46 @@ pub(crate) fn cloud_tool_loop(
     let tool_cap_on = cloud_util::setting_flag_true(store, cloud_util::SETTING_TOOL_CAP);
     let request_cap_on = cloud_util::setting_flag_true(store, cloud_util::SETTING_REQUEST_CAP);
     let product_cap_on = tool_cap_on || request_cap_on;
+
+    // ---- P1 域路由（plan-perception-forced-edge）：词表未命中时可选补挂 Force 域 ----
+    // 必须在 trim / inject 之前：Router 可能改 kit.providers。
+    cloud_router::maybe_run_router(
+        store,
+        client.as_ref(),
+        kit,
+        &mut msgs,
+        user_text,
+        rec,
+        &mut requests,
+    );
+
+    // T3 轮内压缩之一：目录有界化。先截单条 description，再按顺序砍尾部；
+    // 被砍掉的工具名进 trace——否则用户只会觉得「它突然不会用那个工具了」。
+    let (tools, dropped_tools) = crate::context::trim_tool_catalog(
+        cloud_util::tool_specs(kit),
+        crate::context::CAP_TOOL_CATALOG,
+    );
+    if !dropped_tools.is_empty() {
+        rec.simple(
+            "tools_truncated",
+            "工具目录已裁剪",
+            "trimmed",
+            Some(&format!(
+                "kept={} dropped={} names={}",
+                tools.len(),
+                dropped_tools.len(),
+                dropped_tools.join(",")
+            )),
+        );
+    }
+    kit.trace(format!(
+        "cloud:tools:{}",
+        tools
+            .iter()
+            .map(|t| t.name.as_str())
+            .collect::<Vec<_>>()
+            .join(",")
+    ));
 
     // ---- 云端强制召回（plan-cloud-forced-recall v2）：FC 前引擎代调 ----
     inject_recall_legs(

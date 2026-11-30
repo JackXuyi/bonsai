@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v3 |
 | 日期 | 2026-11-30 |
-| 状态 | **P0 已实施**（2026-11-30：perceive E2/E3 + recall R2；P1 Router 仍待裁决）；相对 [v2](../v2/index.md) |
+| 状态 | **P0 + P1 Router 已实施**（2026-11-30：E2/E3/R2；Router 默认关、`route_domains` F1）；相对 [v2](../v2/index.md) |
 | 上游 | v2；[`plan-cloud-forced-recall/v2`](../../plan-cloud-forced-recall/v2/index.md)；[`plan-perception-tool`](../../plan-perception-tool.md)；[`plan-planning`](../../plan-planning.md)；真机 turn 188/189 |
 | 对标 | LangGraph：按域分节点；**检索域无绕过强制边**；**行动域保留 auto 环** |
 | 定位约束 | 本地零 `tools[]`；能力单份权威；DeepSeek 恒 `auto`；人格一份；不引入 LangGraph/Crew 依赖；multi-agent router 仅云端、可关 |
@@ -200,7 +200,8 @@ Auto 域（act）：
 | **M1** | perceive E2/E3 + 单测 | **已做**（`might_perceive` + `gate_hits_literal_tool_name_and_date_event_nouns`） |
 | **M2** | recall R2 + 门控冒烟 | **已做**（`might_recall` 字面旁路；集成 forced 路径沿用既有测） |
 | **M3** | 文档回填；真机 turn 189（`pnpm app`） | 文档已回填；**真机 SHOULD 待验** |
-| **M4–M5** | 可选 Router（同 v2） | 未做 |
+| **M4** | P1：`cloud_router` + `route_domains` + settings 开关（默认关）+ 单测 | **已做**（2026-11-30） |
+| **M5** | P1：真机模糊问句 + 审计 | **真机 SHOULD 待验** |
 
 ---
 
@@ -224,7 +225,7 @@ Auto 域（act）：
 | Q3 | E3 日期∧环境名词？ | **是** |
 | Q4 | 「昨天我做了啥」挂感知？ | **否** |
 | Q5 | system 散文调度主路径？ | **否** |
-| Q6 | P1 Router multi-agent？ | **可选；默认关** |
+| Q6 | P1 Router multi-agent？ | **已采纳；默认关**（M4） |
 | Q7 | Router 默认关？ | **是** |
 | Q8 | Force 词表命中跳过 Router？ | **是** |
 | Q9 | Router 协议 F1？ | **是** |

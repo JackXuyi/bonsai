@@ -401,6 +401,8 @@ pub fn run() {
             mcp_admin::gate_cmds::agent_approval_set,
             mcp_admin::gate_cmds::agent_budget_get,
             mcp_admin::gate_cmds::agent_budget_set,
+            mcp_admin::gate_cmds::agent_router_get,
+            mcp_admin::gate_cmds::agent_router_set,
             filetools::provider::fs_status,
             filetools::provider::fs_set_config,
             filetools::provider::fs_root_add,

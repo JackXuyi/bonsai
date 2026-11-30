@@ -394,6 +394,11 @@ export const agentBudgetGet = () => call<AgentBudgetCaps>("agent_budget_get");
 export const agentBudgetSet = (toolCapEnabled: boolean, requestCapEnabled: boolean) =>
   call<void>("agent_budget_set", { toolCapEnabled, requestCapEnabled });
 
+/** 云端域路由开关（plan-perception-forced-edge P1；默认关）。 */
+export const agentRouterGet = () => call<boolean>("agent_router_get");
+export const agentRouterSet = (enabled: boolean) =>
+  call<void>("agent_router_set", { enabled });
+
 /** agent 错误码 → 用户能懂的一句话（humanizeLlmError 同风格）。 */
 export function humanizeAgentError(err: unknown): string {
   const s = String(err);

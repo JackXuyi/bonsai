@@ -174,3 +174,30 @@ pub fn agent_budget_set(
     .map_err(|e| e.to_string())?;
     Ok(())
 }
+
+/// 云端域路由开关（plan-perception-forced-edge P1）；默认关。
+#[tauri::command]
+pub fn agent_router_get(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+) -> Result<bool, String> {
+    let conn = now_conn(&store)?;
+    Ok(db::get_setting(&conn, crate::dialogue::SETTING_CLOUD_MULTI_AGENT_ROUTER)
+        .ok()
+        .flatten()
+        .as_deref()
+        == Some("true"))
+}
+
+#[tauri::command]
+pub fn agent_router_set(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    enabled: bool,
+) -> Result<(), String> {
+    let conn = now_conn(&store)?;
+    db::set_setting(
+        &conn,
+        crate::dialogue::SETTING_CLOUD_MULTI_AGENT_ROUTER,
+        if enabled { "true" } else { "false" },
+    )
+    .map_err(|e| e.to_string())
+}

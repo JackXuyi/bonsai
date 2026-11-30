@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalModeRow } from "@/components/agent/ApprovalModeRow";
 import { BudgetCapsRow } from "@/components/agent/BudgetCapsRow";
+import { RouterModeRow } from "@/components/agent/RouterModeRow";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
 import {
   builtinToolsList,
@@ -84,6 +85,7 @@ export function PermissionTiersCard() {
       {error && <p className="model-error">{error}</p>}
       <ApprovalModeRow onError={setError} />
       <BudgetCapsRow onError={setError} />
+      <RouterModeRow onError={setError} />
 
       <div className="agent-card-head agent-card-head-spaced">
         <p className="card-title agent-subtitle">内置工具档位</p>

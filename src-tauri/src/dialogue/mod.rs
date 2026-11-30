@@ -6,6 +6,7 @@
 mod cloud_forced;
 mod cloud_loop;
 mod cloud_plan;
+mod cloud_router;
 mod cloud_util;
 /// Tauri commands live in a **public** submodule so `generate_handler!`
 /// can see the inventory macros (`__cmd__*`) next to the fn items.
@@ -33,6 +34,9 @@ pub use types::{
 // ---- crate-visible re-exports so `tests` can `use super::*` ----
 pub(crate) use cloud_loop::cloud_tool_loop;
 pub(crate) use cloud_plan::*;
+pub(crate) use cloud_router::{
+    mount_force_domains, RouteDomain, SETTING_CLOUD_MULTI_AGENT_ROUTER,
+};
 pub(crate) use cloud_util::*;
 pub(crate) use local_legs::*;
 pub(crate) use persist::{clip, filter_json, persist_model_turn};

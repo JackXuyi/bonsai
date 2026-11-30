@@ -16,6 +16,7 @@ mod prompt_summary;
 mod pipeline_plan;
 mod cloud_loop;
 mod cloud_recover;
+mod cloud_router;
 mod local_builtin;
 mod trace_lock;
 
