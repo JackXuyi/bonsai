@@ -300,20 +300,20 @@
         // The row must exist first — an UPDATE against no row is a silent
         // no-op (the same trap the form-line poke test hit).
         db::ensure_relationship(&conn).unwrap();
-        db::set_relationship_stage(&conn, 2).unwrap(); // stage_since = 11-01 03:00
+        db::set_relationship_stage(&conn, 1).unwrap(); // W1 D3：≥R1；stage_since = 11-01 03:00
 
         let now = local(2026, 11, 3, 10);
-        // Stage 2, inside the window, no shut_up → fires.
+        // Stage ≥1, inside the window, no shut_up → fires.
         assert!(maybe_first_refusal(&conn, now).unwrap());
         // Second time → already fired.
         assert!(!maybe_first_refusal(&conn, now).unwrap());
 
-        // Stage 1 never qualifies.
+        // Stage 0 (拘谨) never qualifies.
         let conn3 = mem();
         born_on(&conn3, "2026-10-01T02:00:00+00:00");
         db::add_event(&conn3, "dialogue", "hi").unwrap();
         db::ensure_relationship(&conn3).unwrap();
-        db::set_relationship_stage(&conn3, 1).unwrap();
+        db::set_relationship_stage(&conn3, 0).unwrap();
         assert!(!maybe_first_refusal(&conn3, local(2026, 11, 2, 10)).unwrap());
 
         // Outside the 7-day window it can never fire (fresh state, no log).

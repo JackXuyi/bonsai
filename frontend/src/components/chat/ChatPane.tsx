@@ -84,7 +84,7 @@ function bubblesFromHistory(
 
 export function ChatPane() {
   const messages = useChatStore((s) => s.messages);
-  const { send, chatting, cancel, retry } = useChat();
+  const { send, chatting, cancel, retry, regenerate } = useChat();
   const currentId = useSessionStore((s) => s.currentId);
   const drawerOpen = useUiStore((s) => s.sessionDrawerOpen);
   const setDrawerOpen = useUiStore((s) => s.setSessionDrawerOpen);
@@ -332,6 +332,7 @@ export function ChatPane() {
                     message={m}
                     onStick={stick}
                     onRetry={m.kind === "bot" && m.failure?.retryable ? retry : undefined}
+                    onRegenerate={m.kind === "bot" ? regenerate : undefined}
                   />
                 ))}
             </div>

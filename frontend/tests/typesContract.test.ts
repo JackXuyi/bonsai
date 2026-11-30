@@ -46,11 +46,16 @@ describe("types contract (AGENTS §12 barrel)", () => {
   it("对话结果与 MCP 行保持既有命名", () => {
     const out: DialogueOutcome = {
       reply: "hi",
-      filter: { hedged_disagreement: false },
+      filter: {
+        hedged_disagreement: false,
+        explicit_disagreement: true,
+        unconditional_affirmation: false,
+      },
       model_used: false,
       crisis: false,
     };
     expect("model_used" in out).toBe(true);
+    expect(out.filter?.explicit_disagreement).toBe(true);
 
     const row: McpServerRow = {
       id: "1",

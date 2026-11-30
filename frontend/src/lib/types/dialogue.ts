@@ -7,6 +7,8 @@
 export interface DialogueFilter {
   unconditional_affirmation?: boolean;
   hedged_disagreement?: boolean;
+  /** W1：实质反对（气泡「它不同意」） */
+  explicit_disagreement?: boolean;
 }
 
 /** 轮层失败（plan-retry T7）：kind 决定文案，不再靠字符串 includes。 */

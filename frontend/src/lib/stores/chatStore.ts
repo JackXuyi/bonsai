@@ -1,7 +1,11 @@
 "use client";
 
 import { create } from "zustand";
-import type { CalendarRemindPayload, TurnFailure } from "@/lib/types";
+import type {
+  CalendarRemindPayload,
+  DialogueFilter,
+  TurnFailure,
+} from "@/lib/types";
 
 // 消息流（旧 main.js 直接操作 #messages 的 DOM，这里改为可跨组件推送的
 // store——proactive / prediction / 提醒事件到达时，ChatPane 不一定可见）。
@@ -20,8 +24,12 @@ export interface ChatMessage {
   id: number;
   kind: MessageKind;
   text: string;
-  /** 徽标注（badge），如过滤说明 / 主动搭话来源 */
+  /** 徽标注（badge），如工具来源；立场走 filter / StanceMark */
   note?: string;
+  /** W1：反谄媚 FilterReport（流式 turn_done 写入；历史回放暂无） */
+  filter?: DialogueFilter;
+  /** 本轮用户气泡已用过「换个说法」（每轮最多一次） */
+  regenUsed?: boolean;
   /** bot 气泡的样式变体 */
   proactive?: boolean;
   /** 流式接收中（渲染 caret） */

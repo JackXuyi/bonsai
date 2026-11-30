@@ -355,11 +355,10 @@ pub fn tick(
 
 // ---------------------------------------------------------------- first refusal
 
-/// Called when the anti-sycophancy filter sees a HEDGED disagreement — the
-/// model wanted to push back but softened it. If this happens inside the
-/// 7-day window after R2 and the user did not wave it off that day, it is
-/// the moment the relationship becomes real: "I wanted to agree, then
-/// thought better of it." Fires at most once, ever.
+/// Called when the anti-sycophancy filter sees an EXPLICIT disagreement
+/// (W1 D3). If this happens inside the 7-day window after reaching ≥R1
+/// and the user did not wave it off that day, it is the moment the
+/// relationship becomes real: first clear push-back. Fires at most once.
 pub fn maybe_first_refusal(
     conn: &Connection,
     now_local: DateTime<chrono::Local>,
@@ -367,7 +366,8 @@ pub fn maybe_first_refusal(
     let Some(state) = db::relationship_state(conn)? else {
         return Ok(false);
     };
-    if state.stage < 2 {
+    // R1 熟络起才算「第一次拒绝你」；R0 拘谨阶段不触发彩蛋。
+    if state.stage < 1 {
         return Ok(false);
     }
     let Some(since) = state.stage_since.as_deref() else {
@@ -398,7 +398,7 @@ pub fn maybe_first_refusal(
     db::add_relationship_log_kind(
         conn,
         "first_refusal",
-        2,
+        state.stage,
         "我今天本来想顺着你说，想了想——不。",
     )?;
     Ok(true)

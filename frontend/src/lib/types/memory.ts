@@ -86,6 +86,13 @@ export interface PersonaCardView {
 
 export type RelationshipMode = "reserved" | "familiar" | "direct" | "rusty";
 
+/** W1-T4：反对预算只读（persona_snapshot.disagreementBudget） */
+export interface DisagreementBudgetStatus {
+  turnsWithout: number;
+  perTurns: number;
+  overdue: boolean;
+}
+
 export interface PersonaSnapshot {
   card: PersonaCardView;
   relationshipMode: RelationshipMode;
@@ -93,6 +100,7 @@ export interface PersonaSnapshot {
   faceState: string;
   growthStage: number;
   dormant: boolean;
+  disagreementBudget?: DisagreementBudgetStatus;
 }
 
 // ── debug 日志（debug.rs，spec-m4 §4B）──────────────────────────

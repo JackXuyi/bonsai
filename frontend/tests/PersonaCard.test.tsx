@@ -38,6 +38,11 @@ function fixture(mode: PersonaSnapshot["relationshipMode"]): PersonaSnapshot {
     faceState: "calm",
     growthStage: 0,
     dormant: false,
+    disagreementBudget: {
+      turnsWithout: 2,
+      perTurns: 5,
+      overdue: false,
+    },
   };
 }
 
@@ -62,5 +67,12 @@ describe("PersonaCard", () => {
     expect(MODE_LABEL.familiar).toBe("熟络");
     expect(MODE_LABEL.direct).toBe("会顶嘴");
     expect(MODE_LABEL.rusty).toBe("生疏");
+  });
+
+  it("展示反对预算只读行", async () => {
+    render(<PersonaCard />);
+    const row = await screen.findByTestId("disagreement-budget");
+    expect(row.textContent).toContain("2 / 5");
+    expect(row.textContent).toContain("无实质反对");
   });
 });

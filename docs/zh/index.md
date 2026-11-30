@@ -11,7 +11,8 @@
 
 | 文档 | 说明 |
 |---|---|
-| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先 |
+| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先（工程稳态轨） |
+| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | **有温度 personal agent** 体验轨（W0–W4 + 详细 task；闸门挂靠 R2 L3） |
 | [`roadmap-architecture-r2/v2`](roadmap-architecture-r2/v2/index.md) | 历史（2026-11-25 回填） |
 | [`roadmap-architecture-r2/v1`](roadmap-architecture-r2/v1/index.md) | 历史裁决 |
 | [`roadmap-agent-capabilities.md`](roadmap-agent-capabilities.md) | 能力扩展主线（P2–P5；状态以文首 / 变更记录为准） |
@@ -40,4 +41,6 @@
 
 ## 下一产品优先（非新垂直能力）
 
-Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)。
+Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)。
+
+温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（**W0/W1 L2 已完成**；下一 **W2** 在场养成 → W3 可携带/调温 → W4 语音 backlog；W1-T5/T7 真机尾巴另排）。

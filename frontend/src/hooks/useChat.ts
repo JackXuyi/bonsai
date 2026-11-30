@@ -247,13 +247,21 @@ export function useChat() {
         store.setText(bubbleId, body);
         // 失败行已经说清原因，徽注不再叠「本地模型未就绪」。
         store.setNote(bubbleId, outcome.failure ? "" : noteFor(outcome));
-        const patch: { turnId?: number; failure?: TurnFailure } = {};
+        const patch: {
+          turnId?: number;
+          failure?: TurnFailure;
+          filter?: typeof outcome.filter;
+        } = {};
         if (outcome.turn_id) {
           patch.turnId = outcome.turn_id;
           store.patch(userId, { turnId: outcome.turn_id });
         }
         if (outcome.failure) {
           patch.failure = outcome.failure;
+        }
+        // W1-T2：FilterReport 随 turn_done 落到气泡，供 StanceMark。
+        if (outcome.filter) {
+          patch.filter = outcome.filter;
         }
         if (Object.keys(patch).length) store.patch(bubbleId, patch);
         // 失败轮不装成功脸（plan-retry §7.2）。
@@ -336,5 +344,41 @@ export function useChat() {
     [beginTurn, chat]
   );
 
-  return { send, chatting, cancel, retry };
+  /** W1-T9：立场命中后「换个说法」——同轮最多一次，不静默改写。 */
+  const regenerate = useCallback(
+    (botMessageId: number) => {
+      if (chattingRef.current) return;
+      const msgs = chat.getState().messages;
+      const idx = msgs.findIndex((m) => m.id === botMessageId);
+      if (idx < 0) return;
+      const bot = msgs[idx];
+      const f = bot.filter;
+      if (
+        !f?.unconditional_affirmation &&
+        !f?.hedged_disagreement
+      ) {
+        return;
+      }
+      let userId: number | null = null;
+      let userText = "";
+      let pins: { id: string; name: string }[] | undefined;
+      for (let i = idx - 1; i >= 0; i--) {
+        if (msgs[i].kind === "user") {
+          userId = msgs[i].id;
+          userText = msgs[i].text;
+          pins = msgs[i].pinnedSkills;
+          if (msgs[i].regenUsed) return;
+          break;
+        }
+      }
+      if (userId === null) return;
+      if (!userText.trim() && !(pins && pins.length)) return;
+      chat.getState().patch(userId, { regenUsed: true });
+      chat.getState().remove(botMessageId);
+      beginTurn(userText.trim(), userId, pins);
+    },
+    [beginTurn, chat]
+  );
+
+  return { send, chatting, cancel, retry, regenerate };
 }

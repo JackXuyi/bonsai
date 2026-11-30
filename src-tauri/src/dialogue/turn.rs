@@ -433,6 +433,7 @@ pub(crate) fn chat_turn_inner(
             model_used,
             tool_label.clone(),
             Some(&filter),
+            card.disagreement_policy.per_turns,
         )?;
         return Ok(DialogueOutcome {
             reply,
@@ -467,6 +468,7 @@ pub(crate) fn chat_turn_inner(
         model_used,
         None,
         Some(&filter),
+        card.disagreement_policy.per_turns,
     )?;
     Ok(DialogueOutcome {
         reply,

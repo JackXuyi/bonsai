@@ -32,6 +32,8 @@ pub struct PersonaSnapshot {
     pub face_state: String,
     pub growth_stage: i64,
     pub dormant: bool,
+    /// W1-T4：反对预算只读计数（不晒关系分）。
+    pub disagreement_budget: crate::generation::DisagreementBudgetStatus,
 }
 
 /// Itemize the L1 constitution: values → trait texts → boundary rules.
@@ -68,6 +70,15 @@ pub fn payload(p: &super::Persona, conn: &Connection, face_state: &str) -> Perso
         .map(|s| s.stage)
         .unwrap_or(0);
     let growth = crate::morph::status_payload(conn);
+    let disagreement_budget = crate::generation::disagreement_budget_status(
+        conn,
+        p.disagreement_policy.per_turns,
+    )
+    .unwrap_or(crate::generation::DisagreementBudgetStatus {
+        turns_without: 0,
+        per_turns: p.disagreement_policy.per_turns.max(1),
+        overdue: false,
+    });
     PersonaSnapshot {
         card: card_view(p),
         relationship_mode: mode,
@@ -75,6 +86,7 @@ pub fn payload(p: &super::Persona, conn: &Connection, face_state: &str) -> Perso
         face_state: face_state.to_string(),
         growth_stage: growth.stage,
         dormant: growth.dormant,
+        disagreement_budget,
     }
 }
 

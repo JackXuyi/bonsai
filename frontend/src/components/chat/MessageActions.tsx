@@ -11,7 +11,14 @@ import { formatWhen } from "@/lib/format";
 import { toast } from "@/lib/stores/uiStore";
 import type { ChatMessage } from "@/lib/stores/chatStore";
 
-export function MessageActions({ message }: { message: ChatMessage }) {
+export function MessageActions({
+  message,
+  onRegenerate,
+}: {
+  message: ChatMessage;
+  /** W1-T9：换个说法（每轮一次） */
+  onRegenerate?: (botMessageId: number) => void;
+}) {
   const router = useRouter();
   const canTrace = Boolean(message.turnId || message.eventId);
 
@@ -46,6 +53,15 @@ export function MessageActions({ message }: { message: ChatMessage }) {
       <button type="button" className="msg-act" onClick={copy}>
         复制
       </button>
+      {onRegenerate ? (
+        <button
+          type="button"
+          className="msg-act"
+          onClick={() => onRegenerate(message.id)}
+        >
+          换个说法
+        </button>
+      ) : null}
       {canTrace && (
         <button type="button" className="msg-act trace" onClick={openTrace}>
           查看详情 →

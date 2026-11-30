@@ -115,6 +115,22 @@ export function PersonaCard() {
         </span>
       </div>
 
+      {snap.disagreementBudget ? (
+        <p
+          className="hint-line"
+          data-testid="disagreement-budget"
+          title="连续多少轮模型回复没有明确反对；达到预算窗口即 overdue"
+        >
+          反对预算：近{" "}
+          <strong>
+            {snap.disagreementBudget.turnsWithout} /{" "}
+            {snap.disagreementBudget.perTurns}
+          </strong>{" "}
+          轮无实质反对
+          {snap.disagreementBudget.overdue ? " · 已超窗" : ""}
+        </p>
+      ) : null}
+
       <p className="hint-line">换模型只换表达，不换本体。</p>
     </div>
   );

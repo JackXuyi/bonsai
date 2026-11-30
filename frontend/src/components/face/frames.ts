@@ -177,12 +177,11 @@ export function growthCaptionText(growth: GrowthStatus | null): string | null {
   return pool[((growth.day_index ?? 0) + bucket) % pool.length];
 }
 
-/** dialogue outcome → 气泡徽注（旧 noteFor 原样平移）。 */
+/** dialogue outcome → 气泡徽注。立场标记已拆到 StanceMark（W1），此处只留工具/危机/模型。 */
 export function noteFor(outcome: {
   crisis?: boolean;
   tool?: string | null;
   model_used?: boolean;
-  filter?: { unconditional_affirmation?: boolean; hedged_disagreement?: boolean };
 }): string {
   if (outcome.crisis) return "危机资源 · 常规回复已拦截";
   // Tool answers: calendar answers come from the cache, mcp:/skill: labels
@@ -194,10 +193,6 @@ export function noteFor(outcome: {
     if (t.startsWith("builtin:")) return "🔧 翻了翻记忆";
     return "日程 · 直接查的日历";
   }
-  const notes: string[] = [];
-  if (!outcome.model_used) notes.push("本地模型未就绪");
-  if (outcome.filter?.unconditional_affirmation)
-    notes.push("反谄媚过滤：拦截了无条件肯定");
-  if (outcome.filter?.hedged_disagreement) notes.push("反谄媚过滤：命中了缓冲式反对");
-  return notes.join(" · ");
+  if (!outcome.model_used) return "本地模型未就绪";
+  return "";
 }

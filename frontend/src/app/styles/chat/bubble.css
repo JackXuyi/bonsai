@@ -121,6 +121,42 @@
   padding: 1px 7px;
 }
 
+/* W1：立场标记（键盘可达 button + 展开说明） */
+.stance-mark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  max-width: 100%;
+}
+.stance-mark-btn {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: transparent;
+  cursor: pointer;
+}
+.stance-mark-btn:hover,
+.stance-mark-btn:focus-visible {
+  color: var(--fg);
+  border-color: var(--fg);
+  outline: none;
+}
+.stance-explicit .stance-mark-btn {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--fg) 35%, var(--line));
+}
+.stance-mark-detail {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 28rem;
+}
+
 /* 失败细行（plan-retry T7）：不占正文，hint + 可选重试 */
 .turn-failure {
   align-self: flex-start;

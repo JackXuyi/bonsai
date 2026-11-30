@@ -12,7 +12,8 @@
     "llm:sidecar": "bash scripts/fetch_sidecar.sh",
     "llm:pull": "bash scripts/pull_model.sh",
     "check": "cargo check --manifest-path src-tauri/Cargo.toml",
-    "test": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:persona-eval": "cargo test --manifest-path src-tauri/Cargo.toml --lib persona::eval::tests"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

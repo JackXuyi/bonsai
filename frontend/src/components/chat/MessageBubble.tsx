@@ -1,22 +1,26 @@
 "use client";
 
 // 单条消息气泡：按回合包裹，对齐气泡与操作条间距。
-import type { ChatMessage } from "@/lib/stores/chatStore";
+import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { PredictionCard } from "./PredictionCard";
 import { ReminderBubble } from "./ReminderBubble";
 import { PlanInlineBubble } from "./PlanInlineBubble";
 import { MessageActions } from "./MessageActions";
 import { MarkdownText } from "./MarkdownText";
+import { StanceMark, stanceKindFromFilter } from "./StanceMark";
 
 export function MessageBubble({
   message,
   onStick,
   onRetry,
+  onRegenerate,
 }: {
   message: ChatMessage;
   onStick?: () => void;
   /** 失败行「重试」（plan-retry T7）：仅 retryable 时出现 */
   onRetry?: (botMessageId: number) => void;
+  /** W1-T9：立场命中后换个说法 */
+  onRegenerate?: (botMessageId: number) => void;
 }) {
   if (message.kind === "typing") {
     return (
@@ -80,6 +84,12 @@ export function MessageBubble({
           </span>
         ) : null}
         {message.streaming && <span className="caret" />}
+        {!isUser && !message.streaming && message.filter ? (
+          <>
+            <br />
+            <StanceMark filter={message.filter} />
+          </>
+        ) : null}
         {message.note ? (
           <>
             <br />
@@ -103,7 +113,27 @@ export function MessageBubble({
           ) : null}
         </div>
       ) : null}
-      {!message.streaming && <MessageActions message={message} />}
+      {!message.streaming && (
+        <MessageActions
+          message={message}
+          onRegenerate={canOfferRegenerate(message) ? onRegenerate : undefined}
+        />
+      )}
     </div>
   );
+}
+
+/** 缓冲/顺着说标记 + 本轮用户尚未用过换个说法。 */
+function canOfferRegenerate(message: ChatMessage): boolean {
+  if (message.kind !== "bot") return false;
+  const f = message.filter;
+  if (!f?.unconditional_affirmation && !f?.hedged_disagreement) return false;
+  if (!stanceKindFromFilter(f)) return false;
+  const msgs = useChatStore.getState().messages;
+  const idx = msgs.findIndex((m) => m.id === message.id);
+  if (idx < 0) return false;
+  for (let i = idx - 1; i >= 0; i--) {
+    if (msgs[i].kind === "user") return !msgs[i].regenUsed;
+  }
+  return false;
 }

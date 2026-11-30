@@ -35,7 +35,7 @@ export async function drainRelationshipAnnouncements() {
   for (const p of pending) {
     const label =
       p.kind === "first_refusal"
-        ? "第一次没顺着你"
+        ? "第一次拒绝你"
         : `关系 · ${RELATIONSHIP_LABELS[p.stage] ?? ""}`;
     addAnnouncement(p.note, label);
     await relationshipAck(p.id).catch(() => {});
