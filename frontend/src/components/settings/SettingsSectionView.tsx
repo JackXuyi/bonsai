@@ -13,6 +13,9 @@ import { LogsCard } from "@/components/settings/LogsCard";
 import { LoopsCard } from "@/components/settings/LoopsCard";
 import { DiagnosticsCard } from "@/components/settings/DiagnosticsCard";
 import { ObservabilityCard } from "@/components/settings/ObservabilityCard";
+import { PortabilityCard } from "@/components/settings/PortabilityCard";
+import { ProactiveFrequencyCard } from "@/components/settings/ProactiveFrequencyCard";
+import { JobsBusyCard } from "@/components/settings/JobsBusyCard";
 import { MemoryOverview } from "@/components/memory/MemoryOverview";
 import { ActionRow } from "@/components/tools/ActionRow";
 import { PersonaCard } from "@/components/tools/PersonaCard";
@@ -75,7 +78,12 @@ function SectionBody({
 }) {
   switch (id) {
     case "presence":
-      return <PresenceSection />;
+      return (
+        <>
+          <PresenceSection />
+          <ProactiveFrequencyCard />
+        </>
+      );
     case "persona":
       return (
         <>
@@ -115,6 +123,8 @@ function SectionBody({
     case "ops":
       return (
         <>
+          <PortabilityCard />
+          <JobsBusyCard />
           <LoopsCard />
           <ObservabilityCard />
           <DiagnosticsCard />

@@ -26,6 +26,7 @@
 | Chat-first / presence / agent inline | `plan-chat-first-ui/v3` · `plan-presence-im/v4` · `plan-chat-agent-inline/v2` |
 | Files / mail / calendar FC | `plan-files/v3` · `plan-mail/v2` · `plan-calendar-cloud-fc/v1` · `plan-mail-cloud-fc/v1` |
 | Jobs / skill auto | `plan-jobs/v1` · [`plan-skill-auto-extract/v3`](plan-skill-auto-extract/v3/index.md)（**已实施**含 M3） |
+| 数据可携带 | [`plan-data-portability/v1`](plan-data-portability/v1/index.md)（W3；密钥零导出；replace=暂存+重启） |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |
 | Cloud forced recall | [`plan-cloud-forced-recall/v2`](plan-cloud-forced-recall/v2/index.md)（已实施 M1；[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | Capability domain forced edges | [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0+P1 Router 已实施，默认关；[v2](plan-perception-forced-edge/v2/index.md) / [v1](plan-perception-forced-edge/v1/index.md) 历史） |
@@ -43,4 +44,4 @@
 
 Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)。
 
-温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（**W0–W2 L2 已完成**；下一 **W3** 可携带/调温 → W4 语音；W1-T5/T7、W2-T7 真机尾巴另排）。
+温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（**W0–W3 L2 已完成**；下一 **W4** 语音等触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。

@@ -43,6 +43,7 @@ pub mod onboarding;
 pub mod perception;
 pub mod perception_search;
 pub mod persona;
+pub mod portability;
 pub mod predict;
 pub mod relationship;
 pub mod report;
@@ -104,6 +105,12 @@ pub fn run() {
             let db_path = app.path().app_data_dir()?.join("bonsai.sqlite3");
             if let Some(parent) = db_path.parent() {
                 std::fs::create_dir_all(parent)?;
+                // W3：replace 导入暂存在打开库之前应用。
+                match portability::apply_pending_import_if_any(parent) {
+                    Ok(true) => log::info!("portability: pending import applied before open"),
+                    Ok(false) => {}
+                    Err(e) => log::warn!("portability: pending import failed: {e}"),
+                }
             }
             let store = open_memory_store(&db_path)?;
             app.manage(store);
@@ -323,6 +330,12 @@ pub fn run() {
             perception::perception_set_config,
             perception::perception_status,
             decision::evaluate,
+            decision::proactive_frequency_get,
+            decision::proactive_frequency_set,
+            decision::proactive_shut_up,
+            portability::export::portability_export,
+            portability::import::portability_import,
+            portability::import::portability_pending_status,
             predict::prediction_feedback,
             predict::prediction_stats,
             morph::growth_status,

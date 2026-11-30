@@ -18,6 +18,7 @@ use rusqlite::Connection;
 use serde::Serialize;
 
 use crate::memory::clock;
+use crate::memory::db;
 
 /// 进程内单飞锁占位（配额权威在 SQLite；此结构避免双线程同时过 Gate）。
 #[derive(Debug, Default)]
@@ -57,6 +58,11 @@ pub enum SilentReason {
 const MIN_IDLE_MINUTES: u32 = 5;
 /// Default daily proactivity cap (report §6.4: 1 proactive message per day).
 pub const DEFAULT_DAILY_LIMIT: u32 = 1;
+/// W3-T5：主动频率 settings 键（low=0 / default=1 / high=2）。
+pub const SETTING_PROACTIVE_FREQUENCY: &str = "proactive_frequency";
+/// W3-T6：别烦我降频截止日（YYYY-MM-DD，含当日）。
+pub const SETTING_DISTURBANCE_BACKOFF_UNTIL: &str = "disturbance_backoff_until";
+pub const DISTURBANCE_BACKOFF_DAYS: i64 = 3;
 
 fn local_date_key() -> String {
     clock::now_local()
@@ -79,10 +85,55 @@ pub fn gate_interruptibility(input: &DecisionInput) -> Option<SilentReason> {
     None
 }
 
+/// W3-T5：读主动频率档 → 日配额（low=0 表示本日不主动开口）。
+pub fn daily_proactive_limit(conn: &Connection) -> u32 {
+    match db::get_setting(conn, SETTING_PROACTIVE_FREQUENCY) {
+        Ok(Some(v)) => match v.trim() {
+            "low" | "少" => 0,
+            "high" | "多" => 2,
+            _ => DEFAULT_DAILY_LIMIT,
+        },
+        _ => DEFAULT_DAILY_LIMIT,
+    }
+}
+
+/// W3-T6：是否仍在「别烦我」降频窗内。
+pub fn disturbance_backoff_active(conn: &Connection) -> bool {
+    let Ok(Some(until)) = db::get_setting(conn, SETTING_DISTURBANCE_BACKOFF_UNTIL) else {
+        return false;
+    };
+    let Ok(until_d) = chrono::NaiveDate::parse_from_str(until.trim(), "%Y-%m-%d") else {
+        return false;
+    };
+    clock::now_local().date_naive() <= until_d
+}
+
+/// 记下「别烦我」：写偏好 + 设降频截止日（含今日共 BACKOFF 天）。
+pub fn record_disturbance_backoff(conn: &Connection) -> rusqlite::Result<()> {
+    let until = clock::now_local().date_naive() + chrono::Duration::days(DISTURBANCE_BACKOFF_DAYS);
+    db::set_setting(
+        conn,
+        SETTING_DISTURBANCE_BACKOFF_UNTIL,
+        &until.format("%Y-%m-%d").to_string(),
+    )?;
+    let _ = db::add_preference(
+        conn,
+        "habit",
+        "用户表示减少打扰（别烦我）",
+        0.85,
+    );
+    let _ = db::add_event(conn, "proactive_feedback", "shut_up");
+    Ok(())
+}
+
 /// 原子预留一日配额。成功返回 true（已 reserved+1）。
+/// `daily_limit == 0` → 永不预留（W3 low 档）。
 pub fn try_reserve(conn: &Connection, daily_limit: u32) -> rusqlite::Result<bool> {
+    if daily_limit == 0 {
+        return Ok(false);
+    }
     let day = local_date_key();
-    let limit = daily_limit.max(1) as i64;
+    let limit = daily_limit as i64;
     conn.execute(
         "INSERT INTO proactive_daily_usage (local_date, used_count, reserved)
          VALUES (?1, 0, 1)
@@ -136,6 +187,9 @@ pub fn should_speak(
     if let Some(reason) = gate_interruptibility(input) {
         return Ok(Decision::Silent(reason));
     }
+    if disturbance_backoff_active(conn) {
+        return Ok(Decision::Silent(SilentReason::QuotaExhausted));
+    }
     if !try_reserve(conn, daily_limit)? {
         return Ok(Decision::Silent(SilentReason::QuotaExhausted));
     }
@@ -159,7 +213,53 @@ pub fn evaluate_live(
         signals_today,
         crate::calendar::in_meeting_now(conn, clock::now_local()),
     );
-    should_speak(&input, conn, DEFAULT_DAILY_LIMIT).unwrap_or(Decision::Silent(SilentReason::Busy))
+    let limit = daily_proactive_limit(conn);
+    should_speak(&input, conn, limit).unwrap_or(Decision::Silent(SilentReason::Busy))
+}
+
+#[tauri::command]
+pub fn proactive_frequency_get(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+) -> Result<String, String> {
+    store
+        .inner()
+        .with_read(|conn| {
+            Ok(db::get_setting(conn, SETTING_PROACTIVE_FREQUENCY)?
+                .unwrap_or_else(|| "default".into()))
+        })
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn proactive_frequency_set(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    value: String,
+) -> Result<String, String> {
+    let v = match value.trim() {
+        "low" | "default" | "high" => value.trim().to_string(),
+        _ => return Err("proactive_frequency must be low|default|high".into()),
+    };
+    store
+        .inner()
+        .with_write(|conn| {
+            db::set_setting(conn, SETTING_PROACTIVE_FREQUENCY, &v)?;
+            Ok(v.clone())
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// 主动气泡「别烦我」（W3-T6）。
+#[tauri::command]
+pub fn proactive_shut_up(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+) -> Result<bool, String> {
+    store
+        .inner()
+        .with_write(|conn| {
+            record_disturbance_backoff(conn)?;
+            Ok(true)
+        })
+        .map_err(|e| e.to_string())
 }
 
 /// L4 entry: run `should_speak` on the latest L1 signals.
@@ -301,5 +401,31 @@ mod tests {
         assert_eq!(should_speak(&i, &conn, 1).unwrap(), Decision::Speak);
         release_reserve(&conn).unwrap();
         assert_eq!(should_speak(&i, &conn, 1).unwrap(), Decision::Speak);
+    }
+
+    /// W3-T5：low 档日配额 0 → 永不 Speak。
+    #[test]
+    fn w3_low_frequency_never_reserves() {
+        let conn = mem();
+        db::set_setting(&conn, SETTING_PROACTIVE_FREQUENCY, "low").unwrap();
+        let limit = daily_proactive_limit(&conn);
+        assert_eq!(limit, 0);
+        assert_eq!(
+            should_speak(&input(30, 0.9, 0.0), &conn, limit).unwrap(),
+            Decision::Silent(SilentReason::QuotaExhausted)
+        );
+    }
+
+    /// W3-T6：别烦我后降频窗内静默。
+    #[test]
+    fn w3_disturbance_backoff_silences() {
+        let _g = clock::pinned("2026-11-30T04:00:00Z");
+        let conn = mem();
+        record_disturbance_backoff(&conn).unwrap();
+        assert!(disturbance_backoff_active(&conn));
+        assert_eq!(
+            should_speak(&input(30, 0.9, 0.0), &conn, 2).unwrap(),
+            Decision::Silent(SilentReason::QuotaExhausted)
+        );
     }
 }

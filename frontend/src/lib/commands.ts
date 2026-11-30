@@ -133,6 +133,25 @@ export const turnTraceFindByEvent = (eventId: number) =>
 export const predictionFeedback = (id: number, verdict: string) =>
   call<boolean>("prediction_feedback", { id, verdict });
 
+// ---------- W3 portability / proactive frequency ----------
+export const portabilityExport = (options: { relationshipScores?: boolean }) =>
+  call<{ path: string; byteSize: number; relationshipScores: boolean }>(
+    "portability_export",
+    { options }
+  );
+export const portabilityImport = (mode: "replace" | "merge") =>
+  call<{ mode: string; needsRestart: boolean; message: string }>(
+    "portability_import",
+    { mode }
+  );
+export const portabilityPendingStatus = () =>
+  call<{ pending: boolean }>("portability_pending_status");
+export const proactiveFrequencyGet = () =>
+  call<string>("proactive_frequency_get");
+export const proactiveFrequencySet = (value: string) =>
+  call<string>("proactive_frequency_set", { value });
+export const proactiveShutUp = () => call<boolean>("proactive_shut_up");
+
 // ---------- perception ----------
 export const perceptionGetConfig = () =>
   call<PerceptionConfig>("perception_get_config");

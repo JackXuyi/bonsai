@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-11-30 |
-| 状态 | **生效** — W0/W1 ✅；**W2 L2 已完成**（2026-11-30；T7 真机烟测待）；下一开 **W3**；**不替代** [`roadmap-architecture-r2/v3`](../../roadmap-architecture-r2/v3/index.md) 的工程下一优先 |
+| 状态 | **生效** — W0–W2 ✅；**W3 L2 已完成**（2026-11-30；换机 L3/T7 尾巴待）；下一开 **W4**（触发驱动）；**不替代** [`roadmap-architecture-r2/v3`](../../roadmap-architecture-r2/v3/index.md) 的工程下一优先 |
 | 上游 | 产品 review（2026-11-30）；[`research-report.md`](../../research-report.md)；[`plan-relationship.md`](../../plan-relationship.md)；[`plan-persona.md`](../../plan-persona.md)；[`plan-presence-im/v1`](../../plan-presence-im/v1/index.md)；[`runbook-l3-acceptance/v1`](../../runbook-l3-acceptance/v1/index.md) |
 | 一句话 | **先让「有脾气、记得你、对面有人」在真机主路径可感知；再谈语音与可携带；不堆恋爱向垂直功能** |
 
@@ -39,7 +39,7 @@ bonsai 要成为「有温度的 personal agent」= **可靠搭档** × **关系�
 ### 0.3 阶段总览
 
 ```text
-W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 ✅ 在场与养成 ──► W3 托付与调温 ──► W4 通道扩展
+W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 ✅ 在场与养成 ──► W3 ✅ 托付与调温 ──► W4 通道扩展
       (L3/Chat)         (反谄媚/关系)         (IM行/形态/预测)         (导出/烦度)       (语音…)
 ```
 
@@ -48,7 +48,7 @@ W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 ✅ 在场与养�
 | **W0** | Chat-first + L3 扩展债闭合 | **✅ 已完成**（2026-11-30） | — | — |
 | **W1** | 立场可见 + 关系/人格真机闭环 | **✅ L2 完成**（T5/T7 真机待） | — | — |
 | **W2** | 消息流 presence + 成长叙事对齐 | **✅ L2 完成**（T7 真机待） | — | — |
-| **W3** | 数据可携带 + 主动调温 | 未开始 | 1–2 周 | **W2 L2 已过，可开** |
+| **W3** | 数据可携带 + 主动调温 | **✅ L2 完成**（换机 L3 待） | — | — |
 | **W4** | 语音等 backlog | backlog | 触发驱动 | 内测反馈「纯打字不够」或能力矩阵触发条件 |
 
 完成口径：**L2** = 测试绿 + 代码合入；**L3** = 真机清单勾选（可附本页 §验收）。
@@ -153,30 +153,33 @@ W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 ✅ 在场与养�
 
 ## 4. W3 — 托付与调温（P1–P2）
 
+| 阶段状态 | **✅ L2 已完成**（2026-11-30）；换机真机（T3 L3）仍为尾巴 |
+|---|---|
+
 ### 目标
 
 换机可带走「这个人」；主动打扰可被用户拧温度。
 
-### 4.1 裁决
+### 4.1 裁决（已落定）
 
-| # | 裁决 | 默认建议 |
+| # | 裁决 | 落定 |
 |---|---|---|
-| D8 | 导出是否含关系分/cold_since | **默认含成长阶段与边界；关系原始分需二次 opt-in**（对齐 plan-relationship） |
-| D9 | 烦度调节 UI | 设置里一档「主动频率」枚举（少/默认/多）映射配额；气泡「别烦我」已有则打通降频 |
+| D8 | 导出是否含关系分/cold_since | **默认含成长阶段与边界；`relationship_progress` 需二次 opt-in**；见 [`plan-data-portability/v1`](../../plan-data-portability/v1/index.md) |
+| D9 | 烦度调节 UI | 设置「主动频率」少/默认/多 → 配额 0/1/2；主动与预测气泡「别烦我」→ 3 天降频 |
 
 ### Tasks
 
-| ID | Task | 类型 | 依赖 | 验收 | 落点（预期） |
-|---|---|---|---|---|---|
-| **W3-T1** | 方案细化：`plan-data-portability/v1`（schema 版本、zip 布局、合并/替换、密钥不进包） | 文档 | W2 Done | 方案评审通过 | 新目录 `docs/zh/plan-data-portability/v1` |
-| **W3-T2** | 实现导出：SQLite + persona.json + 非密钥设置 → zip；校验 schema | 后端 | T1 | Given 导出 When 校验 Then 清单完整；无 API key | 能力矩阵 P2-5 |
-| **W3-T3** | 实现导入：替换/合并二选一；失败可区分错误、不写半包 | 后端+前端 | T2 | 换库路径真机：对话/记忆/边界/人格恢复 | settings ops |
-| **W3-T4** | 关系数据二次确认开关（导出向导一步） | 前端 | T2, D8 | 默认关原始分；阶段标签可带 | 导出向导 |
-| **W3-T5** | 主动频率设置项 ↔ 日配额 / decision 参数；文案非「亲密度」 | 全栈 | D9 | 改档次日生效或即时；单测配额 | `decision.rs`、settings presence |
-| **W3-T6** | 主动/预测气泡「别烦我」→ 写 preferences + 降频（已有 shut_up 则接线补齐） | 全栈 | T5 | shut_up 后 3 天同类减少（对齐现文案） | `predict/`、proactive、preferences |
-| **W3-T7** | （可选）Jobs 只读「它在忙什么」一行：consolidate / remind / digest 上次成功时间 | 前端 | job IPC 已有 | 设置运维区可见；不做第二调度器 | `job_list`、settings ops |
+| ID | 状态 | Task | 落点 |
+|---|---|---|---|
+| **W3-T1** | ✅ | `plan-data-portability/v1` | `docs/zh/plan-data-portability/v1` |
+| **W3-T2** | ✅ | 导出脱敏 zip | `portability/export.rs` |
+| **W3-T3** | ✅ L2 / ⏳ L3 | 导入 replace（暂存+重启）/ merge；换机真机待 | `portability/import.rs`、`PortabilityCard` |
+| **W3-T4** | ✅ | 关系逐日分二次勾选 | `PortabilityCard` scores 开关 |
+| **W3-T5** | ✅ | 主动频率 ↔ 日配额 | `decision.rs`、`ProactiveFrequencyCard` |
+| **W3-T6** | ✅ | 「别烦我」降频接线 | `proactive_shut_up`、`predict` shut_up、`ProactiveShutUp` |
+| **W3-T7** | ✅ | Jobs 只读一行 | `JobsBusyCard` |
 
-**W3 Done when**：T2–T3 L2+L3 换机一次；T5–T6 L2。
+**W3 Done when**：T2–T3 L2+L3 换机一次；T5–T6 L2。 → **L2 已满足**；T3 换机 L3 不阻断 W4。
 
 ---
 
@@ -202,7 +205,7 @@ W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 ✅ 在场与养�
 | **S1** | W1-T1…T4, T6, T8, T9 | 聊天可见立场 + 预算可见 + 拒绝彩蛋 | **✅ L2 已完成** |
 | **S2** | W1-T5, T7 | 关系/Skill 真机 | ⏳ L3 尾巴 |
 | **S3–S4** | W2-T1…T6 | IM presence + 形态/预测 | **✅ L2 已完成** |
-| **S5** | W3-T1…T6, (T7) | 可携带 + 调温 | 下一迭代 |
+| **S5** | W3-T1…T7 | 可携带 + 调温 | **✅ L2 已完成** |
 | **S6+** | W4-* | 按触发 | backlog |
 
 ### 6.2 依赖图（简）
@@ -284,4 +287,4 @@ W2 Done ► W3-T1 ► W3-T2 ► W3-T3
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v1 | 2026-11-30 | 初稿；W0/W1 L2 ✅；同日 **W2 L2 实施**（消息行 presence / 回合表情 / 大肥鱼叙事 / stage_caption / LocalLmPredictor / 预测卡人称）；T7 真机待；下一开 W3 |
+| v1 | 2026-11-30 | 初稿；W0–W2 L2 ✅；同日 **W3 L2 实施**（portability zip / 主动频率 / 别烦我降频 / Jobs 只读行）；换机 L3 待；下一开 W4（触发） |

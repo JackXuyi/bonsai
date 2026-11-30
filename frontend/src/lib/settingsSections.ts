@@ -26,7 +26,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "presence",
     label: "形象",
     group: "我与它",
-    blurb: "称呼、皮肤与主题，决定它在桌面上的样子。",
+    blurb: "称呼、皮肤、主题与主动频率，决定它在桌面上的样子与打扰度。",
   },
   {
     id: "persona",
@@ -68,7 +68,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "ops",
     label: "运维",
     group: "系统",
-    blurb: "循环、诊断、日志与日观测导出。",
+    blurb: "数据可携带、后台作业、循环、诊断与日志。",
   },
 ];
 

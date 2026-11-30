@@ -9,6 +9,7 @@ import { MessageActions } from "./MessageActions";
 import { MarkdownText } from "./MarkdownText";
 import { StanceMark, stanceKindFromFilter } from "./StanceMark";
 import { AssistantPresence } from "./AssistantPresence";
+import { ProactiveShutUp } from "./ProactiveShutUp";
 import { faceForMessage } from "@/lib/turnFace";
 
 export function MessageBubble({
@@ -105,6 +106,12 @@ export function MessageBubble({
             <br />
             <span className="badge">{message.note}</span>
           </>
+        ) : null}
+        {!isUser &&
+        message.proactive &&
+        !message.streaming &&
+        message.kind === "bot" ? (
+          <ProactiveShutUp onStick={onStick} />
         ) : null}
       </div>
       {message.failure && !message.streaming ? (

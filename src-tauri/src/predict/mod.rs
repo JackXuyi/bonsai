@@ -458,6 +458,10 @@ pub fn apply_feedback(conn: &Connection, id: i64, verdict: &str) -> rusqlite::Re
                 "prediction_feedback",
                 &format!("{{\"prediction_id\":{id},\"verdict\":\"{verdict}\"}}"),
             );
+            // W3-T6：预测「别烦我」同时降主动频率窗。
+            if verdict == "shut_up" {
+                let _ = crate::decision::record_disturbance_backoff(conn);
+            }
         }
     }
     Ok(applied)
