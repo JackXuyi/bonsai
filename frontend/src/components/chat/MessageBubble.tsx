@@ -1,6 +1,6 @@
 "use client";
 
-// 单条消息气泡：按回合包裹，对齐气泡与操作条间距。
+// 单条消息气泡：按回合包裹；助手行挂 AssistantPresence（W2）。
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { PredictionCard } from "./PredictionCard";
 import { ReminderBubble } from "./ReminderBubble";
@@ -8,6 +8,8 @@ import { PlanInlineBubble } from "./PlanInlineBubble";
 import { MessageActions } from "./MessageActions";
 import { MarkdownText } from "./MarkdownText";
 import { StanceMark, stanceKindFromFilter } from "./StanceMark";
+import { AssistantPresence } from "./AssistantPresence";
+import { faceForMessage } from "@/lib/turnFace";
 
 export function MessageBubble({
   message,
@@ -25,11 +27,13 @@ export function MessageBubble({
   if (message.kind === "typing") {
     return (
       <div className="msg-turn bot">
-        <div className="bubble bot typing" aria-label="正在输入">
-          <i />
-          <i />
-          <i />
-        </div>
+        <AssistantPresence faceState="thinking">
+          <div className="bubble bot typing" aria-label="正在输入">
+            <i />
+            <i />
+            <i />
+          </div>
+        </AssistantPresence>
       </div>
     );
   }
@@ -37,11 +41,13 @@ export function MessageBubble({
   if (message.kind === "prediction") {
     return (
       <div className="msg-turn bot">
-        <div className="bubble bot prediction">
-          <span className="body">{message.prediction?.guess ?? message.text}</span>
-          <br />
-          <PredictionCard id={message.prediction!.id} onStick={onStick} />
-        </div>
+        <AssistantPresence faceState={faceForMessage(message)}>
+          <div className="bubble bot prediction">
+            <span className="body">{message.prediction?.guess ?? message.text}</span>
+            <br />
+            <PredictionCard id={message.prediction!.id} onStick={onStick} />
+          </div>
+        </AssistantPresence>
       </div>
     );
   }
@@ -49,7 +55,9 @@ export function MessageBubble({
   if (message.kind === "reminder") {
     return (
       <div className="msg-turn bot">
-        <ReminderBubble message={message} onStick={onStick} />
+        <AssistantPresence faceState={message.faceState ?? "greeted"}>
+          <ReminderBubble message={message} onStick={onStick} />
+        </AssistantPresence>
       </div>
     );
   }
@@ -57,7 +65,9 @@ export function MessageBubble({
   if (message.kind === "plan" && message.planTaskId) {
     return (
       <div className="msg-turn bot">
-        <PlanInlineBubble planTaskId={message.planTaskId} />
+        <AssistantPresence faceState={message.faceState ?? "focused"}>
+          <PlanInlineBubble planTaskId={message.planTaskId} />
+        </AssistantPresence>
       </div>
     );
   }
@@ -70,8 +80,8 @@ export function MessageBubble({
         ? "proactive"
         : "";
 
-  return (
-    <div className={`msg-turn ${isUser ? "user" : "bot"}`}>
+  const bubble = (
+    <>
       <div className={`bubble ${isUser ? "user" : "bot"}${variant ? " " + variant : ""}`}>
         {isUser ? <span className="body">{message.text}</span> : <MarkdownText text={message.text} />}
         {isUser && message.pinnedSkills && message.pinnedSkills.length > 0 ? (
@@ -119,6 +129,16 @@ export function MessageBubble({
           onRegenerate={canOfferRegenerate(message) ? onRegenerate : undefined}
         />
       )}
+    </>
+  );
+
+  if (isUser) {
+    return <div className="msg-turn user">{bubble}</div>;
+  }
+
+  return (
+    <div className="msg-turn bot">
+      <AssistantPresence faceState={faceForMessage(message)}>{bubble}</AssistantPresence>
     </div>
   );
 }

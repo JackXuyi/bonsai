@@ -65,20 +65,20 @@ pub fn day_index(born_at: &str, now_local: chrono::DateTime<chrono::Local>) -> i
         .max(0)
 }
 
-/// Announcement wording per stage, 3 tone templates cycled by the unlock day
-/// (same trick as the predictor's `tone()`). 阿盆's pride sharpens as it grows.
+/// Announcement wording per stage（W2-T3：大肥鱼陪伴叙事，去盆栽隐喻）。
+/// 3 tone templates cycled by the unlock day (same trick as predictor `tone()`).
 fn announcement(stage: i64, day_index: i64) -> String {
     let variant = (day_index.max(0) as usize) % 3;
     match (stage, variant) {
-        (1, 0) => "抽了根新枝。别乱碰，我自己都觉得好看。".into(),
-        (1, 1) => "侧枝冒出来了。长个儿了，记一笔。".into(),
-        (1, 2) => "新枝。你今天看了我几眼？我数着呢。".into(),
-        (2, 0) => "成形了。树是慢慢长出来的，你那点耐心也是。".into(),
-        (2, 1) => "树形齐了。看着我干什么，去干活。".into(),
-        (2, 2) => "算是有模有样了。盆是我的，功劳是时间的。".into(),
-        (3, 0) => "开花了。……别大惊小怪，正常发挥。".into(),
-        (3, 1) => "成景了。可以晒，就晒一下下。".into(),
-        _ => "开花了。七天，别人家盆景七年。行吧。".into(),
+        (1, 0) => "又活泼了点。别乱戳，我自己都觉得顺眼。".into(),
+        (1, 1) => "有点自己的脾气了。长了一截，记一笔。".into(),
+        (1, 2) => "熟络了点。你今天看了我几眼？我数着呢。".into(),
+        (2, 0) => "越来越像个伴了。关系是慢慢养出来的，你那点耐心也是。".into(),
+        (2, 1) => "成形了。看着我干什么，去干活。".into(),
+        (2, 2) => "算是有模有样了。脾气是我的，功劳是时间的。".into(),
+        (3, 0) => "偶尔得意一下。……别大惊小怪，正常发挥。".into(),
+        (3, 1) => "成气候了。可以晒，就晒一下下。".into(),
+        _ => "成气候了。七天，别人家搭子七年。行吧。".into(),
     }
 }
 
@@ -86,6 +86,67 @@ fn announcement(stage: i64, day_index: i64) -> String {
 /// look, no RNG (growth must be honest, plan invariant 4).
 pub fn micro_seed(day_index: i64) -> u64 {
     (day_index.max(0) as u64).wrapping_mul(6364136223846793005) ^ 0x9E3779B97F4A7C15
+}
+
+/// W2-T4：本地时段模板（与前端 STAGE_CAPTIONS 同叙事，去盆栽）。
+fn caption_template(stage: i64, day_index: i64, hour: u32) -> String {
+    let pool: &[&str] = match stage {
+        1 => &["又活泼了点", "有点自己的想法了", "长得还行，谢谢关心"],
+        2 => &["越来越像个伴了", "成形了，看你的了", "安静待着，有事叫我"],
+        3 => &["偶尔得意一下", "算是成气候了", "搭子也要上班的"],
+        _ => &["刚熟络，别催我", "今天也还是小小一只", "认识你的事，急不来"],
+    };
+    let bucket: usize = if hour < 6 {
+        2
+    } else if hour < 12 {
+        0
+    } else if hour < 18 {
+        1
+    } else {
+        2
+    };
+    pool[((day_index.max(0) as usize) + bucket) % pool.len()].to_string()
+}
+
+/// 今日感知 `app:` 粗标签（去重，最多 3 个）；无则空。禁止窗口原文。
+fn today_app_labels(conn: &Connection) -> Vec<String> {
+    let day = chrono::Local::now().date_naive();
+    let Some((ws, we)) = crate::report::local_day_window(day) else {
+        return Vec::new();
+    };
+    let Ok(mut stmt) = conn.prepare(
+        "SELECT content FROM events
+         WHERE kind = 'perception' AND content LIKE 'app: %' AND ts >= ?1 AND ts < ?2
+         ORDER BY ts ASC",
+    ) else {
+        return Vec::new();
+    };
+    let Ok(rows) = stmt.query_map(rusqlite::params![ws, we], |row| row.get::<_, String>(0)) else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = Vec::new();
+    for row in rows.flatten() {
+        let app = row.trim_start_matches("app: ").trim().to_string();
+        if app.is_empty() || out.iter().any(|a| a == &app) {
+            continue;
+        }
+        out.push(app);
+        if out.len() >= 3 {
+            break;
+        }
+    }
+    out
+}
+
+/// 阶段自述：模板 ± 今日 app 粗标签。
+pub fn stage_caption(conn: &Connection, stage: i64, day_index: i64, hour: u32) -> String {
+    let base = caption_template(stage, day_index, hour);
+    let apps = today_app_labels(conn);
+    if apps.is_empty() {
+        base
+    } else {
+        format!("{base}（今天多见 {}）", apps.join("、"))
+    }
 }
 
 // ---------------------------------------------------------------- tick
@@ -235,6 +296,8 @@ pub struct GrowthStatus {
     pub pending: Vec<PendingAnnouncement>,
     /// Deterministic seed for the day's micro-variations (leaf tint etc.).
     pub micro_seed: u64,
+    /// W2-T4：阶段自述；有今日 `app:` 粗标签则拼接，禁止窗口原文。
+    pub stage_caption: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -256,18 +319,14 @@ pub fn status_payload(conn: &Connection) -> GrowthStatus {
         .into_iter()
         .map(|(id, stage, note)| PendingAnnouncement { id, stage, note })
         .collect();
+    let stage = state.as_ref().map(|s| s.stage).unwrap_or(0);
+    let hour = now.hour();
     GrowthStatus {
-        stage: state.as_ref().map(|s| s.stage).unwrap_or(0),
-        stage_name: state
-            .as_ref()
-            .map(|s| s.stage)
-            .map(|stage| {
-                STAGE_NAMES
-                    .get(stage as usize)
-                    .unwrap_or(&"破土")
-                    .to_string()
-            })
-            .unwrap_or_else(|| "破土".to_string()),
+        stage,
+        stage_name: STAGE_NAMES
+            .get(stage as usize)
+            .unwrap_or(&"破土")
+            .to_string(),
         day_index: di,
         dormant: state
             .as_ref()
@@ -276,6 +335,7 @@ pub fn status_payload(conn: &Connection) -> GrowthStatus {
         born_at: state.map(|s| s.born_at).unwrap_or_default(),
         pending,
         micro_seed: micro_seed(di),
+        stage_caption: stage_caption(conn, stage, di, hour),
     }
 }
 
@@ -501,5 +561,25 @@ mod tests {
         assert_eq!(micro_seed(4), micro_seed(4));
         assert_ne!(micro_seed(4), micro_seed(5));
         assert_eq!(micro_seed(-3), micro_seed(0), "negative day clamps to 0");
+    }
+
+    #[test]
+    fn stage_caption_template_without_apps_and_with_app_labels() {
+        let conn = mem();
+        let plain = stage_caption(&conn, 0, 0, 10);
+        assert!(!plain.contains("今天多见"), "no apps → template only: {plain}");
+        assert!(!plain.contains("破土"), "W2 copy drops pot metaphor: {plain}");
+
+        let day = chrono::Local::now().date_naive();
+        let (ws, _) = crate::report::local_day_window(day).unwrap();
+        // Stamp an app perception event inside today's window.
+        conn.execute(
+            "INSERT INTO events (kind, content, ts) VALUES ('perception', 'app: Code', ?1)",
+            rusqlite::params![ws],
+        )
+        .unwrap();
+        let with = stage_caption(&conn, 1, 2, 10);
+        assert!(with.contains("今天多见 Code"), "{with}");
+        assert!(!with.contains("window:"), "must not leak window titles");
     }
 }

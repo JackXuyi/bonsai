@@ -272,7 +272,9 @@ export function ChatPane() {
 
         <div className="chat-body">
           <div className="messages" ref={scrollRef} onScroll={onMessagesScroll}>
-            <div className={`messages-col${empty ? " is-empty" : ""}`}>
+            <div
+              className={`messages-col${empty ? " is-empty" : ""}${empty ? "" : " has-presence"}`}
+            >
               {showHistoryLoading && (
                 <StatePanel
                   className="chat-state"

@@ -1,30 +1,46 @@
 "use client";
 
 // 预测-验证卡（旧 addPrediction 的三个 verdict 按钮；反馈直达记忆层）。
-import { useState } from "react";
+// W2-T6：文案对齐 persona 短称呼；hit/miss/shut_up 键不变。
+import { useEffect, useState } from "react";
 import { predictionFeedback } from "@/lib/commands";
+import { usePersonaStore } from "@/lib/stores/personaStore";
 
 const VERDICTS = [
   { key: "hit", label: "猜对了" },
   { key: "miss", label: "猜错了" },
   { key: "shut_up", label: "别烦我" },
 ];
-const VERDICT_NOTES: Record<string, string> = {
-  hit: "已记下：猜对了。它会把这条学得更牢。",
-  miss: "已记下：猜错了。它会降低这类猜测。",
-  shut_up: "已记下。这类猜测先停 3 天。",
-};
+
+function verdictNotes(name: string): Record<string, string> {
+  return {
+    hit: `已记下：猜对了。${name}会把这条学得更牢。`,
+    miss: `已记下：猜错了。${name}会降低这类猜测。`,
+    shut_up: "已记下。这类猜测先停 3 天。",
+  };
+}
 
 export function PredictionCard({ id, onStick }: { id: number; onStick?: () => void }) {
-  const [badge, setBadge] = useState("它猜的 · 预测验证");
+  const name = usePersonaStore((s) => s.name);
+  const ensure = usePersonaStore((s) => s.ensureLoaded);
+  const [badge, setBadge] = useState(`${name}猜的 · 预测验证`);
   const [disabled, setDisabled] = useState(false);
+
+  useEffect(() => {
+    ensure();
+  }, [ensure]);
+
+  useEffect(() => {
+    if (!disabled) setBadge(`${name}猜的 · 预测验证`);
+  }, [name, disabled]);
 
   async function vote(key: string) {
     setDisabled(true);
+    const notes = verdictNotes(name);
     try {
       const applied = await predictionFeedback(id, key);
       setBadge(
-        applied ? VERDICT_NOTES[key] : "这条已经过了反馈窗口（48 小时），没有记。"
+        applied ? notes[key] : "这条已经过了反馈窗口（48 小时），没有记。"
       );
     } catch (err) {
       setBadge(`反馈失败：${err}`);

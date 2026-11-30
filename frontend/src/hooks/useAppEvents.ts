@@ -61,6 +61,7 @@ export function useAppEvents() {
       turnId: p.turn_id,
       ts: new Date().toISOString(),
       note: "它自己开口的",
+      faceState: "greeted",
     });
     router.push("/");
     toast("它说了句什么");
@@ -75,6 +76,7 @@ export function useAppEvents() {
         kind: "prediction",
         text: p.guess,
         prediction: { id: p.id, guess: p.guess },
+        faceState: "focused",
       });
     router.push("/");
     toast("它猜了一件事");
@@ -83,7 +85,12 @@ export function useAppEvents() {
   // 提醒已由 Rust 去重限频；隐藏窗口保持沉默（不是通知中心）
   useTauriEvent<CalendarRemindPayload>("calendar:remind", (p) => {
     if (document.visibilityState === "hidden") return;
-    useChatStore.getState().add({ kind: "reminder", text: p.title, reminder: p });
+    useChatStore.getState().add({
+      kind: "reminder",
+      text: p.title,
+      reminder: p,
+      faceState: "greeted",
+    });
     router.push("/");
   });
 

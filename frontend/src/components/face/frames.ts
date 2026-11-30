@@ -33,13 +33,13 @@ export const MOOD_COLORS: Record<string, string> = {
   proud: "#e0a53c",
 };
 
-// Stage captions (plan-morph.md §3.3): the self-narration sharpens as the
-// tree grows. Pool picked by (day + hour-bucket) so it changes across days.
+// Stage captions（W2-T3：对齐大肥鱼陪伴叙事，去盆栽隐喻）。
+// Pool picked by (day + hour-bucket) so it changes across days.
 export const STAGE_CAPTIONS: Record<number, string[]> = {
-  0: ["刚破土，别催我", "今天也还是小小的", "芽的事，急不来"],
-  1: ["抽枝了，正在长", "枝头有点想法了", "长得还行，谢谢关心"],
-  2: ["树形齐了，待着呢", "成形了，看你的了", "安静待着，有事叫我"],
-  3: ["开花了，偶尔得意", "成景了，随便看", "盆景也要上班的"],
+  0: ["刚熟络，别催我", "今天也还是小小一只", "认识你的事，急不来"],
+  1: ["又活泼了点", "有点自己的想法了", "长得还行，谢谢关心"],
+  2: ["越来越像个伴了", "成形了，看你的了", "安静待着，有事叫我"],
+  3: ["偶尔得意一下", "算是成气候了", "搭子也要上班的"],
 };
 
 // Face-feature vertical placement per stage (the canopy moves up as the
@@ -166,10 +166,13 @@ export function microLeafPositions(
   return out;
 }
 
-/** 舞台 caption：基础态用成长旁白，瞬态用自己的台词（旧 growthCaptionText）。 */
+/** 舞台 caption：优先 Rust 下发的 stageCaption（可含脱敏感知）；否则本地模板。 */
 export function growthCaptionText(growth: GrowthStatus | null): string | null {
   if (!growth || typeof growth.stage !== "number") return null;
   if (growth.dormant) return "好久没人理我了……";
+  if (growth.stage_caption && growth.stage_caption.trim()) {
+    return growth.stage_caption.trim();
+  }
   const pool = STAGE_CAPTIONS[growth.stage];
   if (!pool) return null;
   const hour = new Date().getHours();

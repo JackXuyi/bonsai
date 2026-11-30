@@ -22,10 +22,10 @@ export async function drainGrowthAnnouncements() {
   useUiStore.getState().setGrowth(st);
   const pending = st.pending || [];
   for (const p of pending) {
-    addAnnouncement(p.note, `它长大了 · ${STAGE_NAMES[p.stage] ?? "成长"}`);
+    addAnnouncement(p.note, `又熟络了点 · ${STAGE_NAMES[p.stage] ?? "成长"}`);
     await growthAck(p.id).catch(() => {});
   }
-  if (pending.length) toast("它长大了点");
+  if (pending.length) toast("它又熟络了点");
 }
 
 export async function drainRelationshipAnnouncements() {
@@ -65,5 +65,10 @@ export function applyAbility(st: AbilityStatus | null) {
 }
 
 function addAnnouncement(text: string, label: string) {
-  useChatStore.getState().add({ kind: "announcement", text, note: label });
+  useChatStore.getState().add({
+    kind: "announcement",
+    text,
+    note: label,
+    faceState: "proud",
+  });
 }

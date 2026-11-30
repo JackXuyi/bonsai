@@ -64,6 +64,8 @@ export interface GrowthStatus {
   day_index?: number;
   micro_seed?: number;
   pending?: GrowthAnnouncement[];
+  /** W2-T4：阶段自述（可含今日 app 粗标签）；缺省则前端模板 */
+  stage_caption?: string;
 }
 
 // ── relationship（relationship.rs）────────────────────────────

@@ -16,8 +16,8 @@ import { useUiStore } from "@/lib/stores/uiStore";
 import type { FaceState } from "@/lib/types";
 
 interface PokeFaceProps {
-  /** 尺寸类：xs=顶栏 28px / sm=52px / md=ChatPet / lg=预览 150px */
-  size: "xs" | "sm" | "md" | "lg";
+  /** 尺寸类：xs=顶栏 28px / msg=消息行 44px / sm=52px / md=ChatPet / lg=预览 150px */
+  size: "xs" | "msg" | "sm" | "md" | "lg";
   frame: number;
   /** 覆盖全局 faceState（如 ChatPet 流式中强制 thinking） */
   stateOverride?: FaceState;

@@ -46,7 +46,7 @@ Phase 完成口径仍区分 L1/L2/L3；测试绿 ≠ 真机验收。
 
 **能力 backlog（非本迭代阻断）**：P2-5 数据可携带。P4-2 设置「工具审计」完整页与权限档位一览已成品化（L2）；勿再按「整项未做」排期，残余为 L3 真机勾选。
 
-**产品体验并行轨（不改本页工程优先）**：[`roadmap-warm-personal-agent/v1`](../../roadmap-warm-personal-agent/v1/index.md)：**W0/W1 L2 已完成**（立场角标 / 反对预算 / 第一次拒绝）；下一开 W2（消息行 presence）；W1-T5/T7 真机剧本为 L3 尾巴。
+**产品体验并行轨（不改本页工程优先）**：[`roadmap-warm-personal-agent/v1`](../../roadmap-warm-personal-agent/v1/index.md)：**W0–W2 L2 已完成**（立场 / 消息行 presence / LocalLmPredictor）；下一开 W3（可携带/调温）；真机尾巴 W1-T5/T7、W2-T7。
 
 ---
 

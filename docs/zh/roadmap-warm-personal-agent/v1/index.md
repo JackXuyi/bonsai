@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-11-30 |
-| 状态 | **生效** — W0 ✅；**W1 L2 已完成**（2026-11-30；T5/T7 真机剧本仍待）；下一开 **W2**；**不替代** [`roadmap-architecture-r2/v3`](../../roadmap-architecture-r2/v3/index.md) 的工程下一优先 |
+| 状态 | **生效** — W0/W1 ✅；**W2 L2 已完成**（2026-11-30；T7 真机烟测待）；下一开 **W3**；**不替代** [`roadmap-architecture-r2/v3`](../../roadmap-architecture-r2/v3/index.md) 的工程下一优先 |
 | 上游 | 产品 review（2026-11-30）；[`research-report.md`](../../research-report.md)；[`plan-relationship.md`](../../plan-relationship.md)；[`plan-persona.md`](../../plan-persona.md)；[`plan-presence-im/v1`](../../plan-presence-im/v1/index.md)；[`runbook-l3-acceptance/v1`](../../runbook-l3-acceptance/v1/index.md) |
 | 一句话 | **先让「有脾气、记得你、对面有人」在真机主路径可感知；再谈语音与可携带；不堆恋爱向垂直功能** |
 
@@ -39,16 +39,16 @@ bonsai 要成为「有温度的 personal agent」= **可靠搭档** × **关系�
 ### 0.3 阶段总览
 
 ```text
-W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 在场与养成 ──► W3 托付与调温 ──► W4 通道扩展
-      (L3/Chat)         (反谄媚/关系)        (IM行/形态/预测)    (导出/烦度)       (语音…)
+W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 ✅ 在场与养成 ──► W3 托付与调温 ──► W4 通道扩展
+      (L3/Chat)         (反谄媚/关系)         (IM行/形态/预测)         (导出/烦度)       (语音…)
 ```
 
 | 阶段 | 主题 | 状态 | 建议工期 | 开工闸 |
 |---|---|---|---|---|
 | **W0** | Chat-first + L3 扩展债闭合 | **✅ 已完成**（2026-11-30） | — | — |
 | **W1** | 立场可见 + 关系/人格真机闭环 | **✅ L2 完成**（T5/T7 真机待） | — | — |
-| **W2** | 消息流 presence + 成长叙事对齐 | 未开始 | 2–3 周 | **W1-T3 已合入，可开** |
-| **W3** | 数据可携带 + 主动调温 | 未开始 | 1–2 周 | W2 主路径烟测通过 |
+| **W2** | 消息流 presence + 成长叙事对齐 | **✅ L2 完成**（T7 真机待） | — | — |
+| **W3** | 数据可携带 + 主动调温 | 未开始 | 1–2 周 | **W2 L2 已过，可开** |
 | **W4** | 语音等 backlog | backlog | 触发驱动 | 内测反馈「纯打字不够」或能力矩阵触发条件 |
 
 完成口径：**L2** = 测试绿 + 代码合入；**L3** = 真机清单勾选（可附本页 §验收）。
@@ -120,31 +120,34 @@ W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 在场与养成 �
 
 ## 3. W2 — 在场与养成（P1 温暖感）
 
+| 阶段状态 | **✅ L2 已完成**（2026-11-30）；T7 真机烟测仍为 L3 尾巴 |
+|---|---|
+
 ### 目标
 
 有消息时仍像 IM 对面有人；7 天养成与默认大肥鱼叙事对齐；每日一猜更像搭子。
 
-### 3.1 裁决
+### 3.1 裁决（已落定）
 
-| # | 裁决 | 默认建议 |
+| # | 裁决 | 落定 |
 |---|---|---|
-| D5 | 消息行 presence 范围 | 实施 [`plan-presence-im/v1`](../../plan-presence-im/v1/index.md) **消息行头像 + 回合表情**子集；不引入鲸鱼娘 IP |
-| D6 | 形态线视觉 | **不恢复盆栽皮为默认**；为大肥鱼皮增加 stage 微表情/边框叙事，或 stage 文案卡对齐 fatfish |
-| D7 | Predict 自然度 | G5：`LocalLmPredictor` 可开关；失败回落 RulePredictor；默认先内测开 |
+| D5 | 消息行 presence | `AssistantPresence`：头像 + 配置名；规则结算表情；无鲸鱼娘 IP |
+| D6 | 形态叙事 | 公告/自述去盆栽隐喻；默认皮仍 fatfish |
+| D7 | Predict LM | `LocalLmPredictor` 默认开；`predict_lm_enabled=0` 可关；失败回落 Rule |
 
 ### Tasks
 
-| ID | Task | 类型 | 依赖 | 验收 | 落点（预期） |
-|---|---|---|---|---|---|
-| **W2-T1** | 助手消息行：外侧/行内头像 + 显示名（配置名）；宽屏不挤压正文 | 前端 | W1-T3 | 对照 presence-im v1 线框；空态大脸行为不变 | `MessageBubble.tsx`、`ChatPane`、faceskins |
-| **W2-T2** | 回合表情：流式锁 `thinking`；结束按 `FaceState` 规则映射结算一张（可选 LLM 后置） | 前端+轻后端 | T1 | 连续两轮表情可不同；取消/失败有稳定态 | `face.rs`、ChatPet / bubble avatar |
-| **W2-T3** | 形态 stage 与默认皮叙事对齐：公告文案、设置 Relationship/Morph 说明去掉「仅盆栽」隐喻 | 文案+前端 | D6 | 新用户 7 天内能理解「阶段变了」 | `morph.rs`、announcements、settings |
-| **W2-T4** | Morph S2 增强：阶段自述优先引用**脱敏感知摘要**（无感知则时段模板）；禁止原文出机 | 后端 | 感知开关 | 有感知时自述含粗标签；无则降级 | `morph.rs`、`perception` |
-| **W2-T5** | `LocalLmPredictor`（plan-predict G5）：结构化输出猜一句；超时/失败回落规则模板 | 后端 | Ollama 可用 | 单测 mock；真机抽 3 天不崩 | `predict/` |
-| **W2-T6** | 预测卡文案人设化：对齐 persona 短称呼；hit/miss/shut_up 反馈句保持稳定错误码 | 前端 | T5 | 与 `PredictionCard` 现有三键兼容 | `chat/PredictionCard.tsx` |
-| **W2-T7** | W2 真机烟测：空态 → 10 轮对话 presence；换肤后消息行头像同步；预测卡可点 | 真机 | T1–T6 | 勾选表附本页 §5 | — |
+| ID | 状态 | Task | 落点 |
+|---|---|---|---|
+| **W2-T1** | ✅ | 消息行头像 + 显示名 | `AssistantPresence.tsx`、`presence.css`、`face-msg` |
+| **W2-T2** | ✅ | 流式 thinking → 规则结算 | `turnFace.ts`、`useChat.ts`、`ChatMessage.faceState` |
+| **W2-T3** | ✅ | 形态文案对齐大肥鱼 | `morph::announcement`、`STAGE_CAPTIONS`、`announcements.ts` |
+| **W2-T4** | ✅ | 自述 ± 今日 app 粗标签 | `morph::stage_caption` → `GrowthStatus.stage_caption` |
+| **W2-T5** | ✅ | LocalLmPredictor + 回落 | `predict/lm.rs`；settings `predict_lm_enabled` |
+| **W2-T6** | ✅ | 预测卡人称 | `chat/PredictionCard.tsx` |
+| **W2-T7** | ⏳ L3 | 真机烟测（空态→10 轮 / 换肤 / 预测卡） | 附页 §7 L |
 
-**W2 Done when**：T1–T3、T5–T6 L2；T7 勾选；T4 有感知/无感知两条路径证明。
+**W2 Done when**：T1–T3、T5–T6 L2；T7 勾选；T4 有感知/无感知两条路径证明。 → **L2 已满足**（T4 单测覆盖有/无 app）；T7 不阻断 W3。
 
 ---
 
@@ -198,9 +201,8 @@ W0 ✅ 稳态闸门 ──► W1 ✅ 脾气可见 ──► W2 在场与养成 �
 | **S0** | W0-T1…T6 | L3 清单可引用；发版门禁可用 | **✅ 已完成** |
 | **S1** | W1-T1…T4, T6, T8, T9 | 聊天可见立场 + 预算可见 + 拒绝彩蛋 | **✅ L2 已完成** |
 | **S2** | W1-T5, T7 | 关系/Skill 真机 | ⏳ L3 尾巴 |
-| **S3** | W2-T1…T3, T7 | IM 消息行 presence | 下一迭代 |
-| **S4** | W2-T4…T6 | 形态/预测温度 | 未开始 |
-| **S5** | W3-T1…T6, (T7) | 可携带 + 调温 | 未开始 |
+| **S3–S4** | W2-T1…T6 | IM presence + 形态/预测 | **✅ L2 已完成** |
+| **S5** | W3-T1…T6, (T7) | 可携带 + 调温 | 下一迭代 |
 | **S6+** | W4-* | 按触发 | backlog |
 
 ### 6.2 依赖图（简）
@@ -223,7 +225,7 @@ W2 Done ► W3-T1 ► W3-T2 ► W3-T3
 |---|---|---|
 | W0 | 3–5 | **已完成**；多为真机与修洞，非新功能 |
 | W1 | 8–12 | **L2 已完成**；T5/T7 真机尾巴另排 |
-| W2 | 8–12 | 前端 presence 为主 |
+| W2 | 8–12 | **L2 已完成**；T7 真机另排 |
 | W3 | 6–10 | 导出导入测试矩阵 |
 | W4-T1/T2 | 10–15 | 另立项 |
 
@@ -282,4 +284,4 @@ W2 Done ► W3-T1 ► W3-T2 ► W3-T3
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v1 | 2026-11-30 | 初稿：W0–W4；同日 W0 ✅；同日 **W1 L2 实施**（StanceMark / 预算 / 第一次拒绝 D3 / 换个说法 / `test:persona-eval`）；T5/T7 真机待；下一开 W2 |
+| v1 | 2026-11-30 | 初稿；W0/W1 L2 ✅；同日 **W2 L2 实施**（消息行 presence / 回合表情 / 大肥鱼叙事 / stage_caption / LocalLmPredictor / 预测卡人称）；T7 真机待；下一开 W3 |

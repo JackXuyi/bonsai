@@ -3,6 +3,7 @@
 @import "./chat/shell.css";
 @import "./chat/empty.css";
 @import "./chat/bubble.css";
+@import "./chat/presence.css";
 @import "./chat/composer.css";
 @import "./chat/model-chip.css";
 @import "./chat/session-drawer.css";

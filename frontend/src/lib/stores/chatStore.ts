@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type {
   CalendarRemindPayload,
   DialogueFilter,
+  FaceState,
   TurnFailure,
 } from "@/lib/types";
 
@@ -28,6 +29,8 @@ export interface ChatMessage {
   note?: string;
   /** W1：反谄媚 FilterReport（流式 turn_done 写入；历史回放暂无） */
   filter?: DialogueFilter;
+  /** W2：本轮结算表情；流式中由 UI 强制 thinking */
+  faceState?: FaceState;
   /** 本轮用户气泡已用过「换个说法」（每轮最多一次） */
   regenUsed?: boolean;
   /** bot 气泡的样式变体 */

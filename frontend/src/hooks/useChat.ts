@@ -16,8 +16,9 @@ import { useLlmStore } from "@/lib/stores/llmStore";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import { toast } from "@/lib/stores/uiStore";
-import type { DialogueOutcome, TurnFailure } from "@/lib/types";
+import type { DialogueFilter, DialogueOutcome, FaceState, TurnFailure } from "@/lib/types";
 import type { ComposerSendMeta } from "@/components/chat/Composer";
+import { settleTurnFace } from "@/lib/turnFace";
 
 /** 事件静默上限：模型层重试（plan-retry §4.2）把最长静默拉到
  *  3 次 × 120s ≈ 360s；240s 是折中——覆盖「一次超时 + 一次重试」的常见
@@ -151,6 +152,7 @@ export function useChat() {
         store.patch(bubbleId, {
           streaming: false,
           failure: f,
+          faceState: settleTurnFace({ failure: f }),
           // 无本地正文时用 hint 填；有正文只挂 failure，不覆盖。
           ...(local.trim() ? {} : { text: msg }),
         });
@@ -159,6 +161,7 @@ export function useChat() {
           kind: "bot",
           text: msg,
           failure: f,
+          faceState: settleTurnFace({ failure: f }),
         });
       }
     };
@@ -250,7 +253,8 @@ export function useChat() {
         const patch: {
           turnId?: number;
           failure?: TurnFailure;
-          filter?: typeof outcome.filter;
+          filter?: DialogueFilter;
+          faceState?: FaceState;
         } = {};
         if (outcome.turn_id) {
           patch.turnId = outcome.turn_id;
@@ -263,10 +267,16 @@ export function useChat() {
         if (outcome.filter) {
           patch.filter = outcome.filter;
         }
-        if (Object.keys(patch).length) store.patch(bubbleId, patch);
-        // 失败轮不装成功脸（plan-retry §7.2）。
+        // W2-T2：本轮表情结算（规则映射；同步顶栏/ChatPet）。
+        const faceSettled = settleTurnFace({
+          proactive: false,
+          failure: outcome.failure,
+          filter: outcome.filter,
+        });
+        patch.faceState = faceSettled;
+        store.patch(bubbleId, patch);
         if (!outcome.failure) {
-          facePreview("greeted").catch(() => {});
+          facePreview(faceSettled).catch(() => {});
         }
         endTurn();
         return;

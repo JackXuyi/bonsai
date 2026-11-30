@@ -22,6 +22,9 @@ use serde::Serialize;
 
 use crate::memory::db;
 
+mod lm;
+pub use lm::{lm_enabled, predict_with_fallback, LocalLmPredictor, SETTING_PREDICT_LM};
+
 /// Longest back-off after a "别烦我" (fixed for P1, plan open question 1).
 pub const BACKOFF_DAYS: i64 = 3;
 /// Delivery window tolerance around `ask_after_hour` (local time).
@@ -301,8 +304,8 @@ fn schedule_iteration(
         }
     }
 
-    // Evidence or silence.
-    let Some(candidate) = (RulePredictor).predict(digest) else {
+    // Evidence or silence（W2-T5：LM 优先，失败/关闭回落规则）。
+    let Some(candidate) = predict_with_fallback(conn, digest) else {
         db::record_skip(conn, &date, "no_candidate")?;
         return Ok(ScheduleOutcome::Skipped(Some("no_candidate")));
     };
