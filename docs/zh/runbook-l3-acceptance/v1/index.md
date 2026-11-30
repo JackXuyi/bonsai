@@ -7,6 +7,7 @@
 | 状态 | 生效 — 发版 / 重大合入前人工勾选 |
 | 上游 | [`AGENTS.md`](../../../../AGENTS.md) §5 / §10；[`roadmap-architecture-r2/v1`](../../roadmap-architecture-r2/v1/index.md) §1（L1≠L2≠L3） |
 | 一句话 | **测试绿只证明 L2；发版前用本清单证明桌面真机路径仍活着** |
+| 执行勾选 | [`checklist.md`](./checklist.md) — 可勾选执行序（含扩展真机债） |
 
 ---
 

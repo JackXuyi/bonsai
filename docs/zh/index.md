@@ -5,7 +5,7 @@
 ## 工程约束
 
 - [`AGENTS.md`](../../AGENTS.md) — 全项目 MUST/SHOULD
-- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单
+- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)）
 
 ## 架构路线
 
