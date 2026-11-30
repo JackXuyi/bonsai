@@ -36,6 +36,8 @@ pub(crate) fn cloud_tool_loop(
     session_id: &str,
     rec: &mut TraceRecorder,
     mut on_task: Option<&mut dyn FnMut(serde_json::Value)>,
+    mut on_stats: Option<&mut dyn FnMut(serde_json::Value)>,
+    stats_baseline: &crate::memory::db::SessionStats,
 ) -> rusqlite::Result<(
     String,
     Option<String>,
@@ -314,6 +316,14 @@ pub(crate) fn cloud_tool_loop(
             )
         };
         requests += 1;
+        if let Ok(ref reply) = out {
+            if let Some(ref u) = reply.usage {
+                rec.add_usage(u);
+            }
+            if let Some(cb) = on_stats.as_mut() {
+                cb(rec.stats_tick_value(stats_baseline));
+            }
+        }
         // T3 §5.2 三段式恢复：失败不是整轮放弃——已跑过的工具成果不许丢。
         let mut recovered_by_closing = false;
         if let Err(first) = &out {
@@ -334,6 +344,15 @@ pub(crate) fn cloud_tool_loop(
                     crate::llm::CHAT_TIMEOUT_SECS,
                 );
                 requests += 1;
+                if let Ok(ref reply) = out {
+                    if let Some(ref u) = reply.usage {
+                        rec.add_usage(u);
+                    }
+                    if let Some(cb) = on_stats.as_mut() {
+                        cb(rec.stats_tick_value(stats_baseline));
+                    }
+                }
+
                 rec.simple(
                     "retry",
                     "轮层重发",
@@ -358,6 +377,15 @@ pub(crate) fn cloud_tool_loop(
                     crate::llm::CHAT_TIMEOUT_SECS,
                 );
                 requests += 1;
+                if let Ok(ref reply) = out {
+                    if let Some(ref u) = reply.usage {
+                        rec.add_usage(u);
+                    }
+                    if let Some(cb) = on_stats.as_mut() {
+                        cb(rec.stats_tick_value(stats_baseline));
+                    }
+                }
+
                 recovered_by_closing = true;
             }
             if out.is_err() {

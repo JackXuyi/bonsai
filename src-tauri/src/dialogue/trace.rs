@@ -1,9 +1,10 @@
-//! In-memory turn trace collector (spec-s8).
+//! In-memory turn trace collector (spec-s8 + plan-session-stats P1).
 
 use std::time::Duration;
 
 use rusqlite::Connection;
 
+use crate::llm::{LlmUsage, DECODE_MIN_MS};
 use crate::memory::db;
 
 /// In-memory collector for one turn's trace steps (spec-s8 §3.1). Steps
@@ -21,6 +22,20 @@ pub(crate) struct TraceRecorder {
     /// 两列——诊断页「最近一周失败分布」的数据源，plan-retry §6）。
     error_kind: Option<String>,
     attempts: Option<i64>,
+    /// plan-session-stats / plan-context T7
+    prompt_tokens_est: Option<i64>,
+    prompt_tokens_actual: Option<i64>,
+    dropped_turns: Option<i64>,
+    completion_tokens: Option<i64>,
+    cache_read_tokens: Option<i64>,
+    cache_write_tokens: Option<i64>,
+    /// Σ TTFT over streamed LLM legs that saw a first token.
+    ttft_ms: i64,
+    ttft_steps: i64,
+    /// Σ decode windows that pass the ≥200ms guard (+ matching tokens).
+    decode_ms: i64,
+    decode_tokens: i64,
+    context_pct: Option<f64>,
 }
 
 impl TraceRecorder {
@@ -32,7 +47,117 @@ impl TraceRecorder {
             user_text: Some(user.into()),
             error_kind: None,
             attempts: None,
+            prompt_tokens_est: None,
+            prompt_tokens_actual: None,
+            dropped_turns: None,
+            completion_tokens: None,
+            cache_read_tokens: None,
+            cache_write_tokens: None,
+            ttft_ms: 0,
+            ttft_steps: 0,
+            decode_ms: 0,
+            decode_tokens: 0,
+            context_pct: None,
         }
+    }
+
+    /// Context budget observation (est / dropped / pct for stats_tick).
+    pub(crate) fn set_context_budget(&mut self, est: i64, dropped: i64, context_pct: Option<f64>) {
+        self.prompt_tokens_est = Some(est);
+        self.dropped_turns = Some(dropped);
+        self.context_pct = context_pct;
+    }
+
+    /// Merge provider usage (Σ across tool-loop HTTP requests).
+    pub(crate) fn add_usage(&mut self, usage: &LlmUsage) {
+        if let Some(p) = usage.prompt_tokens {
+            self.prompt_tokens_actual = Some(self.prompt_tokens_actual.unwrap_or(0) + p);
+        }
+        if let Some(c) = usage.completion_tokens {
+            self.completion_tokens = Some(self.completion_tokens.unwrap_or(0) + c);
+        }
+        if let Some(r) = usage.cache_read_tokens {
+            self.cache_read_tokens = Some(self.cache_read_tokens.unwrap_or(0) + r);
+        }
+        if let Some(w) = usage.cache_write_tokens {
+            self.cache_write_tokens = Some(self.cache_write_tokens.unwrap_or(0) + w);
+        }
+    }
+
+    /// Record streamed first-token / decode window. Decode only accrues when
+    /// `decode_ms >= DECODE_MIN_MS` and `completion_tokens` is known (>0).
+    pub(crate) fn add_stream_timing(
+        &mut self,
+        ttft_ms: Option<i64>,
+        decode_ms: Option<i64>,
+        completion_tokens: Option<i64>,
+    ) {
+        if let Some(ttft) = ttft_ms.filter(|v| *v >= 0) {
+            self.ttft_ms = self.ttft_ms.saturating_add(ttft);
+            self.ttft_steps += 1;
+        }
+        if let (Some(dec), Some(tok)) = (decode_ms, completion_tokens) {
+            if dec >= DECODE_MIN_MS && tok > 0 {
+                self.decode_ms = self.decode_ms.saturating_add(dec);
+                self.decode_tokens = self.decode_tokens.saturating_add(tok);
+            }
+        }
+    }
+
+    /// In-flight + baseline → Channel `stats_tick` payload (hint only).
+    pub(crate) fn stats_tick_value(&self, baseline: &db::SessionStats) -> serde_json::Value {
+        let llm_ms = baseline.llm_ms
+            + self
+                .steps
+                .iter()
+                .filter(|s| s.step_kind == "llm_round")
+                .filter_map(|s| s.duration_ms)
+                .sum::<i64>();
+        let tool_ms = baseline.tool_ms
+            + self
+                .steps
+                .iter()
+                .filter(|s| s.step_kind == "tool_call")
+                .filter_map(|s| s.duration_ms)
+                .sum::<i64>();
+        let steps = baseline.steps + self.steps.len() as i64;
+        // Current turn not yet persisted → turns = baseline (+1 if we already
+        // have steps, so the strip shows progress mid-turn).
+        let turns = if self.steps.is_empty() {
+            baseline.turns
+        } else {
+            baseline.turns + 1
+        };
+        let decode_ms = baseline.decode_ms + self.decode_ms;
+        let decode_tokens = baseline.decode_tokens + self.decode_tokens;
+        let tps = if decode_ms >= DECODE_MIN_MS && decode_tokens > 0 {
+            Some((decode_tokens as f64) / (decode_ms as f64) * 1000.0)
+        } else {
+            baseline.tps
+        };
+        let prompt = sum_opt(baseline.prompt_tokens, self.prompt_tokens_actual);
+        let completion = sum_opt(baseline.completion_tokens, self.completion_tokens);
+        let cache_read = sum_opt(baseline.cache_read, self.cache_read_tokens);
+        let cache_write = sum_opt(baseline.cache_write, self.cache_write_tokens);
+        let cache_hit_rate = cache_hit_rate(prompt, cache_read, cache_write);
+        let context_pct = self.context_pct.or(baseline.context_pct);
+        serde_json::json!({
+            "turns": turns,
+            "steps": steps,
+            "llmMs": llm_ms,
+            "toolMs": tool_ms,
+            "ttftMs": baseline.ttft_ms + self.ttft_ms,
+            "ttftSteps": baseline.ttft_steps + self.ttft_steps,
+            "decodeMs": decode_ms,
+            "decodeTokens": decode_tokens,
+            "promptTokens": prompt,
+            "completionTokens": completion,
+            "cacheRead": cache_read,
+            "cacheWrite": cache_write,
+            "cacheHitRate": cache_hit_rate,
+            "contextPct": context_pct,
+            "tps": tps,
+        })
     }
 
     /// One model round: title, full prompt, raw output, outcome label.
@@ -209,10 +334,61 @@ impl TraceRecorder {
                 reply_text: reply.map(Into::into),
                 error_kind: self.error_kind.clone(),
                 attempts: self.attempts,
+                prompt_tokens_est: self.prompt_tokens_est,
+                prompt_tokens_actual: self.prompt_tokens_actual,
+                dropped_turns: self.dropped_turns,
+                completion_tokens: self.completion_tokens,
+                cache_read_tokens: self.cache_read_tokens,
+                cache_write_tokens: self.cache_write_tokens,
+                ttft_ms: if self.ttft_steps > 0 {
+                    Some(self.ttft_ms)
+                } else {
+                    None
+                },
+                decode_ms: if self.decode_ms > 0 {
+                    Some(self.decode_ms)
+                } else {
+                    None
+                },
+                decode_tokens: if self.decode_tokens > 0 {
+                    Some(self.decode_tokens)
+                } else {
+                    None
+                },
                 steps: self.steps.clone(),
             },
             user_event_id,
             assistant_event_id,
         )
     }
+}
+
+fn sum_opt(a: Option<i64>, b: Option<i64>) -> Option<i64> {
+    match (a, b) {
+        (None, None) => None,
+        (Some(x), None) | (None, Some(x)) => Some(x),
+        (Some(x), Some(y)) => Some(x.saturating_add(y)),
+    }
+}
+
+fn cache_hit_rate(
+    prompt: Option<i64>,
+    cache_read: Option<i64>,
+    cache_write: Option<i64>,
+) -> Option<f64> {
+    let read = cache_read.unwrap_or(0);
+    let write = cache_write.unwrap_or(0);
+    if cache_read.is_none() && cache_write.is_none() {
+        return None;
+    }
+    // Uncached input ≈ prompt − cache_read when prompt includes cache (DeepSeek /
+    // OpenAI style). Floor at 0 if provider reports disjoint buckets oddly.
+    let uncached = prompt
+        .map(|p| (p - read).max(0))
+        .unwrap_or(0);
+    let denom = uncached + read + write;
+    if denom <= 0 {
+        return None;
+    }
+    Some((read as f64) / (denom as f64))
 }

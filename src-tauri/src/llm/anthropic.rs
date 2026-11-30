@@ -157,7 +157,7 @@ impl ChatClient for AnthropicClient {
         temperature: f64,
         timeout: u64,
         on_delta: &mut dyn FnMut(&str),
-    ) -> Result<String, LlmError> {
+    ) -> Result<crate::llm::StreamOutcome, LlmError> {
         let body = anthropic_body(&self.model, messages, temperature, true, CLOUD_MAX_TOKENS);
         let resp = self.post(&body, timeout, true)?;
         let reader = std::io::BufReader::new(resp.into_reader());
@@ -174,7 +174,7 @@ impl ChatClient for AnthropicClient {
                 Err(reason) => return Err(LlmError::Decode(reason)),
             }
         }
-        Ok(full)
+        Ok(crate::llm::StreamOutcome::from(full))
     }
 
     /// 与 `CloudClient` 同策略：付费端点没有免费探活，不额外烧一次调用。

@@ -15,6 +15,7 @@ import {
   loopsStatus,
   onboardingSubmit,
   perceptionSetConfig,
+  sessionStatsGet,
 } from "@/lib/commands";
 
 beforeEach(() => {
@@ -85,6 +86,11 @@ describe("commands", () => {
     await loopAutorestartSet(true);
     expect(invokeMock).toHaveBeenCalledWith("loop_autorestart_set", {
       enabled: true,
+    });
+
+    await sessionStatsGet("default");
+    expect(invokeMock).toHaveBeenCalledWith("session_stats_get", {
+      sessionId: "default",
     });
   });
 });

@@ -15,8 +15,15 @@ import { useChatStore } from "@/lib/stores/chatStore";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
+import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { toast } from "@/lib/stores/uiStore";
-import type { DialogueFilter, DialogueOutcome, FaceState, TurnFailure } from "@/lib/types";
+import type {
+  DialogueFilter,
+  DialogueOutcome,
+  FaceState,
+  SessionStats,
+  TurnFailure,
+} from "@/lib/types";
 import type { ComposerSendMeta } from "@/components/chat/Composer";
 import { settleTurnFace } from "@/lib/turnFace";
 
@@ -31,6 +38,8 @@ const FALLBACK_MARK = "脑子转不动";
 type StreamMsg = {
   delta?: string;
   task_step?: unknown;
+  /** plan-session-stats P1：进行中提示；权威仍 turn_done hydrate */
+  stats_tick?: SessionStats;
   turn_done?: DialogueOutcome;
   /** T7：对象优先；旧字符串仍兼容。 */
   turn_error?: string | TurnFailure;
@@ -223,6 +232,11 @@ export function useChat() {
         return;
       }
 
+      if (msg?.stats_tick) {
+        useSessionStatsStore.getState().applyTick(sessionId, msg.stats_tick);
+        return;
+      }
+
       if (useSessionStore.getState().currentId !== sessionId) {
         if (msg?.turn_done || msg?.turn_error) {
           settled = true;
@@ -278,6 +292,7 @@ export function useChat() {
         if (!outcome.failure) {
           facePreview(faceSettled).catch(() => {});
         }
+        void useSessionStatsStore.getState().hydrate(sessionId);
         endTurn();
         return;
       }

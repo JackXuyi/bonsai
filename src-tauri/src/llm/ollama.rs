@@ -222,11 +222,11 @@ impl ChatClient for OllamaClient {
         temperature: f64,
         timeout: u64,
         on_delta: &mut dyn FnMut(&str),
-    ) -> Result<String, LlmError> {
+    ) -> Result<crate::llm::StreamOutcome, LlmError> {
         let r =
             OllamaClient::chat_stream(self, messages, temperature, timeout, |d: &str| on_delta(d));
         super::watchdog::record_request(r.is_ok());
-        r
+        r.map(crate::llm::StreamOutcome::from)
     }
 
     fn is_up(&self) -> bool {

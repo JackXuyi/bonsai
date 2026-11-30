@@ -353,6 +353,12 @@ CREATE TABLE IF NOT EXISTS turn_trace (
     dropped_turns        INTEGER,      -- v15：L0 丢掉的历史轮数（0/未记为 NULL）
     error_kind           TEXT,         -- v17：本轮失败类别（plan-retry §6；正常轮 NULL）
     attempts             INTEGER,      -- v17：重试次数（含成功前的失败；正常轮 NULL）
+    completion_tokens    INTEGER,      -- v22：Σ 本轮 provider 输出 tokens
+    cache_read_tokens    INTEGER,      -- v22：prompt cache read
+    cache_write_tokens   INTEGER,      -- v22：prompt cache write
+    ttft_ms              INTEGER,      -- v22：Σ 有首 token 的 LLM 步 TTFT
+    decode_ms            INTEGER,      -- v22：Σ 合格解码窗（≥200ms）
+    decode_tokens        INTEGER,      -- v22：Σ 计入 TPS 的输出 tokens
     ts                 TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_turn_trace_user ON turn_trace(user_event_id);

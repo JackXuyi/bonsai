@@ -203,8 +203,8 @@ impl crate::llm::ChatClient for MockToolClient {
         _t: f64,
         _to: u64,
         _d: &mut dyn FnMut(&str),
-    ) -> Result<String, crate::llm::LlmError> {
-        Ok(String::new())
+    ) -> Result<crate::llm::StreamOutcome, crate::llm::LlmError> {
+        Ok(crate::llm::StreamOutcome::default())
     }
     fn is_up(&self) -> bool {
         true
@@ -273,8 +273,8 @@ impl crate::llm::ChatClient for MockFlakyToolClient {
         _t: f64,
         _to: u64,
         _d: &mut dyn FnMut(&str),
-    ) -> Result<String, crate::llm::LlmError> {
-        Ok(String::new())
+    ) -> Result<crate::llm::StreamOutcome, crate::llm::LlmError> {
+        Ok(crate::llm::StreamOutcome::default())
     }
     fn is_up(&self) -> bool {
         true
@@ -330,6 +330,7 @@ pub(super) fn tool_calls_reply(calls: &[(&str, serde_json::Value)]) -> crate::ll
                 arguments: args.clone(),
             })
             .collect(),
+        usage: None,
     }
 }
 
@@ -339,6 +340,7 @@ pub(super) fn content_reply(text: &str) -> crate::llm::ToolReply {
         content: Some(text.into()),
         finish_reason: "stop".into(),
         tool_calls: vec![],
+        usage: None,
     }
 }
 

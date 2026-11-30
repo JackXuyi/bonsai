@@ -93,6 +93,28 @@ export interface DialogueBubble {
   content: string;
 }
 
+/** 会话级统计（plan-session-stats v1；Rust SessionStats camelCase）。 */
+export interface SessionStats {
+  turns: number;
+  steps: number;
+  llmMs: number;
+  toolMs: number;
+  ttftMs: number;
+  ttftSteps: number;
+  decodeMs: number;
+  decodeTokens: number;
+  promptTokens?: number | null;
+  completionTokens?: number | null;
+  cacheRead?: number | null;
+  cacheWrite?: number | null;
+  /** 0–1；无法计算则 null → UI 隐藏 */
+  cacheHitRate?: number | null;
+  /** 0–100；无 context_budget 则 null */
+  contextPct?: number | null;
+  /** decode 合格时有值 */
+  tps?: number | null;
+}
+
 /** 会话索引行（session.rs / sessions 表，plan-context.md §6.7）。
  *  `title` 空串 = 未命名（显示层兜「新对话」，后端不造中文占位串）。 */
 export interface SessionRow {

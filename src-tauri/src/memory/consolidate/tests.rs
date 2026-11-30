@@ -65,8 +65,9 @@
             temperature: f64,
             timeout: u64,
             _on_delta: &mut dyn FnMut(&str),
-        ) -> Result<String, crate::llm::LlmError> {
+        ) -> Result<crate::llm::StreamOutcome, crate::llm::LlmError> {
             self.chat(messages, temperature, timeout)
+                .map(crate::llm::StreamOutcome::from)
         }
         fn is_up(&self) -> bool {
             true

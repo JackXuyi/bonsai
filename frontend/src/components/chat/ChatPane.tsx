@@ -13,6 +13,7 @@ import { useFaceFrame } from "@/hooks/useFaceFrame";
 import { useChat } from "@/hooks/useChat";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
+import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { useUiStore } from "@/lib/stores/uiStore";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { dialogueHistory } from "@/lib/commands";
@@ -209,6 +210,7 @@ export function ChatPane() {
     const switching =
       loadedSessionRef.current !== null && loadedSessionRef.current !== currentId;
     loadedSessionRef.current = currentId;
+    void useSessionStatsStore.getState().hydrate(currentId);
 
     const store = useChatStore.getState();
     if (switching) {

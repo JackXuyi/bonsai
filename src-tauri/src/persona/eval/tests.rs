@@ -230,13 +230,13 @@
             _t: f64,
             _to: u64,
             on_delta: &mut dyn FnMut(&str),
-        ) -> Result<String, crate::llm::LlmError> {
+        ) -> Result<crate::llm::StreamOutcome, crate::llm::LlmError> {
             let i = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let item = self.script.get(i).cloned();
             match item {
                 Some(Ok(text)) => {
                     on_delta(&text);
-                    Ok(text)
+                    Ok(crate::llm::StreamOutcome::from(text))
                 }
                 Some(Err(e)) => {
                     // 模拟「流到一半断了」：先吐一段再报错。
@@ -245,7 +245,7 @@
                     }
                     Err(e)
                 }
-                None => Ok("兜底脚本".into()),
+                None => Ok(crate::llm::StreamOutcome::from(String::from("兜底脚本"))),
             }
         }
         fn is_up(&self) -> bool {

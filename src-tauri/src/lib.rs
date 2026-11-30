@@ -367,6 +367,7 @@ pub fn run() {
             dialogue::commands::dialogue_history,
             dialogue::commands::turn_trace_get,
             dialogue::commands::turn_trace_find_by_event,
+            dialogue::commands::session_stats_get,
             report::daily_report,
             summary::command::weekly_report,
             llm_admin::llm_config_get,

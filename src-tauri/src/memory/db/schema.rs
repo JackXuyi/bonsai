@@ -6,6 +6,8 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 22（2026-11-30）：会话统计 P1（docs/zh/plan-session-stats/v1）——
+/// `turn_trace` 补 completion / cache / ttft / decode 列；接通 v15 `prompt_tokens_*` 写入。
 /// SCHEMA_VERSION = 21（2026-11-24）：P4-4 能力线（docs/zh/plan-ability-line/v1）——
 /// `ability` / `ability_progress` / `ability_log`；`tasks.finished_at` 供日证据重算。
 /// SCHEMA_VERSION = 20（2026-11-24）：Autonomy Phase 3
@@ -58,7 +60,7 @@ use crate::memory::clock;
 /// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
 /// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
 /// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 21;
+pub(crate) const SCHEMA_VERSION: i64 = 22;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -241,6 +243,13 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // jobs 种子在 open 后由 `memory::job::seed_builtin_jobs` 调用（避免 schema↔job 循环依赖）。
     // v21：P4-4 能力线 — ability* 表由 SCHEMA IF NOT EXISTS 建出；补 finished_at。
     add_column_if_missing(conn, "tasks", "finished_at", "TEXT")?;
+    // v22：会话统计 P1 — 回合级 usage / TTFT / decode（plan-session-stats）。
+    add_column_if_missing(conn, "turn_trace", "completion_tokens", "INTEGER")?;
+    add_column_if_missing(conn, "turn_trace", "cache_read_tokens", "INTEGER")?;
+    add_column_if_missing(conn, "turn_trace", "cache_write_tokens", "INTEGER")?;
+    add_column_if_missing(conn, "turn_trace", "ttft_ms", "INTEGER")?;
+    add_column_if_missing(conn, "turn_trace", "decode_ms", "INTEGER")?;
+    add_column_if_missing(conn, "turn_trace", "decode_tokens", "INTEGER")?;
 
     set_user_version_if_behind(conn)?;
     Ok(())

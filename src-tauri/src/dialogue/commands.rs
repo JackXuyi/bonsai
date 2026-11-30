@@ -138,6 +138,10 @@ pub async fn dialogue_chat_stream(
             let mut emit_task = |v: serde_json::Value| {
                 let _ = on_delta.send(serde_json::json!({ "task_step": v }));
             };
+            // 会话统计增量（plan-session-stats P1）：提示用，权威仍 turn_done hydrate。
+            let mut emit_stats = |v: serde_json::Value| {
+                let _ = on_delta.send(serde_json::json!({ "stats_tick": v }));
+            };
             chat_turn_streaming_with_kit(
                 store.inner(),
                 backend.as_mut(),
@@ -150,6 +154,7 @@ pub async fn dialogue_chat_stream(
                 &mut kit,
                 &mut emit,
                 &mut emit_task,
+                &mut emit_stats,
             )
             .map_err(|e| e.to_string())
         })
@@ -259,5 +264,18 @@ pub fn turn_trace_find_by_event(
     store
         .inner()
         .with_read(|conn| db::turn_trace_find_by_event(conn, event_id))
+        .map_err(|e| e.to_string())
+}
+
+/// Whole-session stats strip fold (plan-session-stats v1 P0). Read-only.
+#[tauri::command]
+pub fn session_stats_get(
+    store: tauri::State<'_, MemoryStore>,
+    session_id: String,
+) -> Result<db::SessionStats, String> {
+    db::validate_session_id(&session_id)?;
+    store
+        .inner()
+        .with_read(|conn| db::session_stats_get(conn, session_id.trim()))
         .map_err(|e| e.to_string())
 }

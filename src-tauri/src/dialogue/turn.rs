@@ -34,7 +34,7 @@ pub fn chat_turn(
     access: crate::calendar::CalendarAccess,
 ) -> rusqlite::Result<DialogueOutcome> {
     chat_turn_inner(
-        store, backend, card, session_id, user_text, hour, raining, access, None, None, None,
+        store, backend, card, session_id, user_text, hour, raining, access, None, None, None, None,
     )
 }
 
@@ -61,6 +61,7 @@ pub fn chat_turn_with_kit(
         raining,
         access,
         Some(kit),
+        None,
         None,
         None,
     )
@@ -91,6 +92,7 @@ pub fn chat_turn_streaming(
         None,
         Some(on_delta),
         None,
+        None,
     )
 }
 
@@ -108,6 +110,7 @@ pub fn chat_turn_streaming_with_kit(
     kit: &mut crate::mcp_admin::AgentKit,
     on_delta: &mut dyn FnMut(&str),
     on_task: &mut dyn FnMut(serde_json::Value),
+    on_stats: &mut dyn FnMut(serde_json::Value),
 ) -> rusqlite::Result<DialogueOutcome> {
     chat_turn_inner(
         store,
@@ -121,6 +124,7 @@ pub fn chat_turn_streaming_with_kit(
         Some(kit),
         Some(on_delta),
         Some(on_task),
+        Some(on_stats),
     )
 }
 
@@ -139,11 +143,40 @@ pub(crate) fn call_backend_with_trace(
 ) -> (String, Option<crate::failure::Failure>) {
     // 防御：规则路由 / 总结路径留下的失败不许串到这一轮（§11 风险矩阵）。
     let _ = backend.take_failure();
+    let _ = backend.take_usage();
     let t = std::time::Instant::now();
+    let mut first_token_at: Option<std::time::Duration> = None;
+    let mut last_token_at: Option<std::time::Duration> = None;
     let raw = match on_delta.as_deref_mut() {
-        Some(cb) => backend.reply_streaming(system, history, user_text, temperature, cb),
+        Some(cb) => {
+            let mut wrap = |d: &str| {
+                if !d.is_empty() {
+                    let elapsed = t.elapsed();
+                    if first_token_at.is_none() {
+                        first_token_at = Some(elapsed);
+                    }
+                    last_token_at = Some(elapsed);
+                }
+                cb(d);
+            };
+            backend.reply_streaming(system, history, user_text, temperature, &mut wrap)
+        }
         None => backend.reply(system, history, user_text, temperature),
     };
+    let usage = backend.take_usage();
+    if let Some(ref u) = usage {
+        rec.add_usage(u);
+    }
+    let ttft = first_token_at.map(|d| d.as_millis() as i64);
+    let decode = match (first_token_at, last_token_at) {
+        (Some(f), Some(l)) if l > f => Some((l - f).as_millis() as i64),
+        _ => None,
+    };
+    rec.add_stream_timing(
+        ttft,
+        decode,
+        usage.as_ref().and_then(|u| u.completion_tokens),
+    );
     let f = backend.take_failure();
     let outcome = match &f {
         Some(_) if !raw.trim().is_empty() => "interrupted",
@@ -175,12 +208,16 @@ pub(crate) fn chat_turn_inner(
     mut kit: Option<&mut crate::mcp_admin::AgentKit>,
     mut on_delta: Option<&mut dyn FnMut(&str)>,
     mut on_task: Option<&mut dyn FnMut(serde_json::Value)>,
+    mut on_stats: Option<&mut dyn FnMut(serde_json::Value)>,
 ) -> rusqlite::Result<DialogueOutcome> {
     // Trace collector (spec-s8): lives for the whole turn; every path below
     // records its steps and persists the draft together with the dialogue
     // events (same lock scope, one transaction). 当前输入进每个 step
     // （2026-11-21：user message 不在 system prompt 里，trace 必须自带）。
     let mut rec = TraceRecorder::with_user(user_text);
+    let stats_baseline = store
+        .with_read(|conn| db::session_stats_get(conn, session_id))
+        .unwrap_or_else(|_| db::SessionStats::empty());
 
     // 链路第 0 步（用户裁决 2026-11-22）：追踪必须从输入的对话开始。全文
     // 进 output（trace 是本地调试面），展开即见；每步的 user_text 字段
@@ -313,19 +350,31 @@ pub(crate) fn chat_turn_inner(
         }
 
         // 观测（A10 的数据来源）：估算值 / 丢弃轮数 / 两个预算数字。
+        let budget_out = format!(
+            "est={} usable={} window={} dropped={} digest={}",
+            built.est_tokens,
+            budget.usable,
+            budget.window,
+            built.dropped,
+            built.system.contains(crate::context::DIGEST_HEADER)
+        );
         rec.simple(
             "context_budget",
             "上下文预算",
             if built.dropped > 0 { "trimmed" } else { "ok" },
-            Some(&format!(
-                "est={} usable={} window={} dropped={} digest={}",
-                built.est_tokens,
-                budget.usable,
-                budget.window,
-                built.dropped,
-                built.system.contains(crate::context::DIGEST_HEADER)
-            )),
+            Some(&budget_out),
         );
+        let pct = if budget.usable > 0 {
+            Some(
+                ((built.est_tokens as f64) / (budget.usable as f64) * 100.0).clamp(0.0, 100.0),
+            )
+        } else {
+            None
+        };
+        rec.set_context_budget(built.est_tokens as i64, built.dropped as i64, pct);
+        if let Some(cb) = on_stats.as_mut() {
+            cb(rec.stats_tick_value(&stats_baseline));
+        }
         (built.system, built.turns)
     };
 
@@ -363,6 +412,8 @@ pub(crate) fn chat_turn_inner(
                     session_id,
                     &mut rec,
                     on_task.take(),
+                    on_stats.as_mut().map(|f| &mut **f as &mut dyn FnMut(serde_json::Value)),
+                    &stats_baseline,
                 )?
             }
             None => {

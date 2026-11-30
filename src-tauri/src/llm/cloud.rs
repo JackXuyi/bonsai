@@ -212,6 +212,7 @@ pub fn parse_tool_response(body: &serde_json::Value) -> Result<crate::llm::ToolR
         content,
         tool_calls,
         finish_reason,
+        usage: crate::llm::LlmUsage::from_value(body),
     })
 }
 
@@ -262,7 +263,7 @@ impl ChatClient for CloudClient {
         temperature: f64,
         timeout: u64,
         on_delta: &mut dyn FnMut(&str),
-    ) -> Result<String, LlmError> {
+    ) -> Result<crate::llm::StreamOutcome, LlmError> {
         let body = chat_body(
             &self.model,
             messages,
@@ -275,18 +276,24 @@ impl ChatClient for CloudClient {
         let reader = std::io::BufReader::new(resp.into_reader());
         use std::io::BufRead;
         let mut full = String::new();
+        let mut usage = None;
         for line in reader.lines() {
             let line = line.map_err(|e| LlmError::Transport(e.to_string()))?;
-            match parse_sse_line(&line) {
-                Ok(Some(delta)) => {
-                    full.push_str(&delta);
-                    on_delta(&delta);
+            match parse_sse_frame(&line) {
+                Ok(Some(frame)) => {
+                    if let Some(u) = frame.usage {
+                        usage = Some(u);
+                    }
+                    if let Some(delta) = frame.content {
+                        full.push_str(&delta);
+                        on_delta(&delta);
+                    }
                 }
                 Ok(None) => {}
                 Err(reason) => return Err(LlmError::Decode(reason)),
             }
         }
-        Ok(full)
+        Ok(crate::llm::StreamOutcome { text: full, usage })
     }
 
     /// No free liveness probe exists for a paid endpoint, and a probe per
@@ -349,12 +356,19 @@ impl ChatClient for CloudClient {
     }
 }
 
+/// One SSE data frame: optional text delta and/or trailing `usage`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SseFrame {
+    pub content: Option<String>,
+    pub usage: Option<crate::llm::LlmUsage>,
+}
+
 /// Parse one SSE line of `/chat/completions` streaming.
-/// `Ok(None)` = keepalive / comment / `[DONE]` / delta without content.
+/// `Ok(None)` = keepalive / comment / `[DONE]` / empty non-usage frame.
 /// Mirrors `parse_stream_line` (same protocol-handling test style); the error
 /// arm exists because providers report failures mid-stream as an `error`
 /// object rather than an HTTP status.
-pub fn parse_sse_line(line: &str) -> Result<Option<String>, String> {
+pub fn parse_sse_frame(line: &str) -> Result<Option<SseFrame>, String> {
     let line = line.trim();
     if line.is_empty() || line.starts_with(':') {
         return Ok(None); // keepalive comment (`: ping`)
@@ -366,43 +380,38 @@ pub fn parse_sse_line(line: &str) -> Result<Option<String>, String> {
     if payload == "[DONE]" {
         return Ok(None);
     }
-    #[derive(Deserialize)]
-    struct Chunk {
-        #[serde(default)]
-        choices: Vec<Choice>,
-        #[serde(default)]
-        error: Option<ErrObj>,
-    }
-    #[derive(Deserialize)]
-    struct Choice {
-        #[serde(default)]
-        delta: Option<Delta>,
-    }
-    #[derive(Deserialize)]
-    struct Delta {
-        #[serde(default)]
-        content: Option<String>,
-    }
-    #[derive(Deserialize)]
-    struct ErrObj {
-        #[serde(default)]
-        message: String,
-    }
-    let chunk: Chunk = serde_json::from_str(payload).map_err(|e| format!("bad sse line: {e}"))?;
-    if let Some(err) = chunk.error {
-        return Err(if err.message.is_empty() {
+    let value: serde_json::Value =
+        serde_json::from_str(payload).map_err(|e| format!("bad sse line: {e}"))?;
+    if let Some(err) = value.get("error") {
+        let message = err
+            .get("message")
+            .and_then(|m| m.as_str())
+            .unwrap_or("")
+            .to_string();
+        return Err(if message.is_empty() {
             "cloud error".into()
         } else {
-            err.message
+            message
         });
     }
-    Ok(chunk
-        .choices
-        .into_iter()
-        .next()
-        .and_then(|c| c.delta)
-        .and_then(|d| d.content)
-        .filter(|c| !c.is_empty()))
+    let content = value
+        .get("choices")
+        .and_then(|c| c.get(0))
+        .and_then(|c| c.get("delta"))
+        .and_then(|d| d.get("content"))
+        .and_then(|c| c.as_str())
+        .filter(|c| !c.is_empty())
+        .map(str::to_string);
+    let usage = crate::llm::LlmUsage::from_value(&value);
+    if content.is_none() && usage.is_none() {
+        return Ok(None);
+    }
+    Ok(Some(SseFrame { content, usage }))
+}
+
+/// Content-only view（兼容旧测试 / 调用方）。
+pub fn parse_sse_line(line: &str) -> Result<Option<String>, String> {
+    Ok(parse_sse_frame(line)?.and_then(|f| f.content))
 }
 
 #[cfg(test)]
@@ -442,6 +451,39 @@ mod tests {
             parse_sse_line(r#"data: {"choices":[{"delta":{"content":""}}]}"#).unwrap(),
             None
         );
+    }
+
+    #[test]
+    fn sse_frame_captures_usage_only_trailer() {
+        let frame = parse_sse_frame(
+            r#"data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":3}}"#,
+        )
+        .unwrap()
+        .expect("usage frame");
+        assert!(frame.content.is_none());
+        let u = frame.usage.expect("usage");
+        assert_eq!(u.prompt_tokens, Some(12));
+        assert_eq!(u.completion_tokens, Some(3));
+    }
+
+    #[test]
+    fn parse_tool_response_keeps_usage() {
+        let body = serde_json::json!({
+            "choices": [{
+                "finish_reason": "stop",
+                "message": { "content": "hi" }
+            }],
+            "usage": {
+                "prompt_tokens": 9,
+                "completion_tokens": 1,
+                "prompt_tokens_details": { "cached_tokens": 4 }
+            }
+        });
+        let reply = parse_tool_response(&body).unwrap();
+        let u = reply.usage.expect("usage");
+        assert_eq!(u.prompt_tokens, Some(9));
+        assert_eq!(u.completion_tokens, Some(1));
+        assert_eq!(u.cache_read_tokens, Some(4));
     }
 
     #[test]

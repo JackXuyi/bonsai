@@ -157,6 +157,20 @@ pub struct TraceTurnDraft {
     pub error_kind: Option<String>,
     /// v17：重试次数（正常轮 None）。
     pub attempts: Option<i64>,
+    /// v15 / plan-context T7：估算输入 tokens。
+    pub prompt_tokens_est: Option<i64>,
+    /// v15：provider usage.prompt_tokens（Σ 本轮请求）。
+    pub prompt_tokens_actual: Option<i64>,
+    /// v15：L0 丢掉的历史轮数。
+    pub dropped_turns: Option<i64>,
+    /// v22：Σ completion / cache / TTFT / decode（plan-session-stats P1）。
+    pub completion_tokens: Option<i64>,
+    pub cache_read_tokens: Option<i64>,
+    pub cache_write_tokens: Option<i64>,
+    /// Σ 有首 token 的步的 TTFT；`ttft_steps` 由 fold 用「非空 ttft_ms 的回合数」近似会话平均。
+    pub ttft_ms: Option<i64>,
+    pub decode_ms: Option<i64>,
+    pub decode_tokens: Option<i64>,
     pub steps: Vec<TraceStepDraft>,
 }
 
@@ -211,8 +225,12 @@ pub fn trace_turn_persist(
         "INSERT INTO turn_trace
            (session_id, user_event_id, assistant_event_id, kind, model_used,
             tool_label, filter_report, duration_ms, user_text, reply_text,
-            error_kind, attempts, ts)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            error_kind, attempts,
+            prompt_tokens_est, prompt_tokens_actual, dropped_turns,
+            completion_tokens, cache_read_tokens, cache_write_tokens,
+            ttft_ms, decode_ms, decode_tokens, ts)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
+                 ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
         params![
             turn.session_id,
             user_event_id,
@@ -226,6 +244,15 @@ pub fn trace_turn_persist(
             turn.reply_text,
             turn.error_kind,
             turn.attempts,
+            turn.prompt_tokens_est,
+            turn.prompt_tokens_actual,
+            turn.dropped_turns,
+            turn.completion_tokens,
+            turn.cache_read_tokens,
+            turn.cache_write_tokens,
+            turn.ttft_ms,
+            turn.decode_ms,
+            turn.decode_tokens,
             clock::now_iso(),
         ],
     )?;

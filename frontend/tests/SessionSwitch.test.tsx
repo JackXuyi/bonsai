@@ -60,6 +60,17 @@ vi.mock("@/lib/commands", () => ({
   sessionRename: (id: string, title: string) => renameMock(id, title),
   sessionArchive: (id: string, archived: boolean) => archiveMock(id, archived),
   sessionDelete: (id: string) => deleteMock(id),
+  sessionStatsGet: vi.fn().mockResolvedValue({
+    turns: 0,
+    steps: 0,
+    llmMs: 0,
+    toolMs: 0,
+    ttftMs: 0,
+    ttftSteps: 0,
+    decodeMs: 0,
+    decodeTokens: 0,
+  }),
+  skillList: vi.fn().mockResolvedValue([]),
 }));
 
 const ts = new Date().toISOString();

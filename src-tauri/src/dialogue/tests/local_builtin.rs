@@ -135,6 +135,7 @@ fn pass3_json_echo_is_muted_and_retried_as_prose() {
     let deltas: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let mut emit = |d: &str| deltas.lock().unwrap().push(d.to_string());
     let mut no_task = |_v: serde_json::Value| {};
+    let mut no_stats = |_v: serde_json::Value| {};
     let out = chat_turn_streaming_with_kit(
         &s,
         &mut backend,
@@ -147,6 +148,7 @@ fn pass3_json_echo_is_muted_and_retried_as_prose() {
         &mut kit,
         &mut emit,
         &mut no_task,
+        &mut no_stats,
     )
     .unwrap();
     assert_eq!(out.reply, "18 号聊了报销流程，找谁审批都记着呢。");

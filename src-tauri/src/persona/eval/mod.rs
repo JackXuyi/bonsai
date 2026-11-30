@@ -96,6 +96,11 @@ pub trait DialogueBackend: Send {
         None
     }
 
+    /// 最近一次流式请求的 provider usage（plan-session-stats P1）；取走即清。
+    fn take_usage(&mut self) -> Option<crate::llm::LlmUsage> {
+        None
+    }
+
     /// 最近一次 `reply*` 实际发起的请求次数（含重试）。成功路径没有
     /// `Failure` 可携带，trace 的 `attempts` 从这里读。
     fn attempts(&self) -> u32 {
@@ -149,6 +154,8 @@ pub struct LocalBackend {
     last_failure: Option<crate::failure::Failure>,
     /// 最近一次请求的真实尝试次数（含重试）。
     last_attempts: u32,
+    /// 最近一次流式成功的 usage（plan-session-stats P1）。
+    last_usage: Option<crate::llm::LlmUsage>,
 }
 
 impl LocalBackend {
@@ -159,6 +166,7 @@ impl LocalBackend {
             kind,
             last_failure: None,
             last_attempts: 1,
+            last_usage: None,
         }
     }
 
@@ -172,6 +180,7 @@ impl LocalBackend {
             kind,
             last_failure: None,
             last_attempts: 1,
+            last_usage: None,
         }
     }
 
@@ -249,12 +258,17 @@ impl DialogueBackend for LocalBackend {
         self.last_failure.take()
     }
 
+    fn take_usage(&mut self) -> Option<crate::llm::LlmUsage> {
+        self.last_usage.take()
+    }
+
     fn attempts(&self) -> u32 {
         self.last_attempts
     }
 
     fn reply(&mut self, system: &str, history: &[Turn], user: &str, temperature: f64) -> String {
         let msgs = build_msgs(system, history, user);
+        self.last_usage = None;
         self.chat_retrying(&msgs, temperature)
     }
 
@@ -268,6 +282,7 @@ impl DialogueBackend for LocalBackend {
     ) -> String {
         let msgs = build_msgs(system, history, user);
         let mut attempts = 0u32;
+        self.last_usage = None;
         loop {
             attempts += 1;
             // acc 是「已经流出去的字」：出错时它们是唯一值得保留的东西
@@ -288,9 +303,10 @@ impl DialogueBackend for LocalBackend {
                 )
             };
             match out {
-                Ok(text) => {
+                Ok(outcome) => {
                     self.last_attempts = attempts;
-                    return text;
+                    self.last_usage = outcome.usage;
+                    return outcome.text;
                 }
                 Err(e) => {
                     let f = crate::failure::Failure::from_llm(&e).with_attempts(attempts);

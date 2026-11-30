@@ -22,6 +22,7 @@ mod events;
 mod progress;
 mod schema;
 mod schema_sql;
+mod session_stats;
 mod sessions;
 mod settings;
 
@@ -33,5 +34,6 @@ pub use chat::*;
 pub use events::*;
 pub use progress::*;
 pub use schema::*;
+pub use session_stats::*;
 pub use sessions::*;
 pub use settings::*;

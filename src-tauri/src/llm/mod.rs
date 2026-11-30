@@ -30,11 +30,13 @@ pub mod cloud;
 pub mod ollama;
 pub mod schema;
 pub mod serve;
+pub mod usage;
 pub mod watchdog;
 
 pub use anthropic::{parse_anthropic_sse_line, AnthropicClient};
 pub use cloud::{parse_sse_line, CloudClient};
 pub use ollama::{parse_stream_line, OllamaClient};
+pub use usage::{LlmUsage, StreamOutcome, DECODE_MIN_MS};
 
 pub const DEFAULT_BASE_URL: &str = "http://127.0.0.1:11435";
 pub const DEFAULT_MODEL: &str = "qwen3.5:2b";
@@ -237,6 +239,8 @@ pub struct ToolReply {
     pub content: Option<String>,
     pub tool_calls: Vec<ToolCallReq>,
     pub finish_reason: String,
+    /// Provider `usage`（plan-session-stats P1）；无则 None。
+    pub usage: Option<LlmUsage>,
 }
 
 /// 可 Clone 是为了测试桩能按脚本重放同一组错误（plan-retry §5.1）。
@@ -263,7 +267,7 @@ pub trait ChatClient: Send + Sync {
         temperature: f64,
         timeout: u64,
         on_delta: &mut dyn FnMut(&str),
-    ) -> Result<String, LlmError>;
+    ) -> Result<StreamOutcome, LlmError>;
     fn is_up(&self) -> bool;
 
     /// 日志用的身份标签（`ollama:qwen3.5:2b` / `cloud:deepseek-chat`）。
@@ -461,8 +465,8 @@ mod tests {
                 _: f64,
                 _: u64,
                 _: &mut dyn FnMut(&str),
-            ) -> Result<String, LlmError> {
-                Ok(String::new())
+            ) -> Result<StreamOutcome, LlmError> {
+                Ok(StreamOutcome::default())
             }
             fn is_up(&self) -> bool {
                 true
@@ -623,8 +627,8 @@ mod tests {
                 _t: f64,
                 _to: u64,
                 _d: &mut dyn FnMut(&str),
-            ) -> Result<String, LlmError> {
-                Ok(String::new())
+            ) -> Result<StreamOutcome, LlmError> {
+                Ok(StreamOutcome::default())
             }
             fn is_up(&self) -> bool {
                 true

@@ -41,6 +41,7 @@ import type {
   ToolCallRecord,
   ToolDescriptor,
   ProactiveReply,
+  SessionStats,
   TurnTrace,
   WebStatus,
   MailStatus,
@@ -128,6 +129,10 @@ export const turnTraceGet = (turnId: number) =>
 /** 按对话事件 id 反查 trace turn id（气泡只带 eventId 时的详情入口）。 */
 export const turnTraceFindByEvent = (eventId: number) =>
   call<number | null>("turn_trace_find_by_event", { eventId });
+
+/** 当前会话 durable 统计（plan-session-stats）；空会话返回全 0。 */
+export const sessionStatsGet = (sessionId: string) =>
+  call<SessionStats>("session_stats_get", { sessionId });
 
 // ---------- prediction ----------
 export const predictionFeedback = (id: number, verdict: string) =>

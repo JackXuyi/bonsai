@@ -10,6 +10,7 @@ import { ModelChip } from "@/components/chat/ModelChip";
 import { ChatPet } from "@/components/chat/ChatPet";
 import { InlineApprovalBar } from "@/components/agent/InlineApprovalBar";
 import { SkillSlashMenu } from "@/components/chat/SkillSlashMenu";
+import { SessionStatsStrip } from "@/components/chat/SessionStatsStrip";
 import { useComposerSkillSlash } from "@/hooks/useComposerSkillSlash";
 import type { PinnedSkill } from "@/hooks/useComposerSkillSlash";
 
@@ -211,6 +212,7 @@ export function Composer({
               />
             ) : null}
           </form>
+          <SessionStatsStrip />
         </div>
       </div>
     </div>

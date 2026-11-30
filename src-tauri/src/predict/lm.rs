@@ -196,7 +196,7 @@ mod tests {
             _: f64,
             _: u64,
             _: &mut dyn FnMut(&str),
-        ) -> Result<String, LlmError> {
+        ) -> Result<crate::llm::StreamOutcome, LlmError> {
             Err(LlmError::Decode("unused".into()))
         }
         fn is_up(&self) -> bool {
