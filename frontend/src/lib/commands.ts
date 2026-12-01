@@ -133,6 +133,10 @@ export const turnTraceFindByEvent = (eventId: number) =>
 /** 当前会话 durable 统计（plan-session-stats）；空会话返回全 0。 */
 export const sessionStatsGet = (sessionId: string) =>
   call<SessionStats>("session_stats_get", { sessionId });
+/** Composer 统计条是否显示（缺省开）。 */
+export const sessionStatsUiGet = () => call<boolean>("session_stats_ui_get");
+export const sessionStatsUiSet = (enabled: boolean) =>
+  call<boolean>("session_stats_ui_set", { enabled });
 
 // ---------- prediction ----------
 export const predictionFeedback = (id: number, verdict: string) =>

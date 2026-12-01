@@ -35,6 +35,9 @@ pub(crate) struct TraceRecorder {
     /// Σ decode windows that pass the ≥200ms guard (+ matching tokens).
     decode_ms: i64,
     decode_tokens: i64,
+    /// Running Σ so `stats_tick` does not rescan steps.
+    llm_ms: i64,
+    tool_ms: i64,
     context_pct: Option<f64>,
 }
 
@@ -57,6 +60,8 @@ impl TraceRecorder {
             ttft_steps: 0,
             decode_ms: 0,
             decode_tokens: 0,
+            llm_ms: 0,
+            tool_ms: 0,
             context_pct: None,
         }
     }
@@ -106,20 +111,8 @@ impl TraceRecorder {
 
     /// In-flight + baseline → Channel `stats_tick` payload (hint only).
     pub(crate) fn stats_tick_value(&self, baseline: &db::SessionStats) -> serde_json::Value {
-        let llm_ms = baseline.llm_ms
-            + self
-                .steps
-                .iter()
-                .filter(|s| s.step_kind == "llm_round")
-                .filter_map(|s| s.duration_ms)
-                .sum::<i64>();
-        let tool_ms = baseline.tool_ms
-            + self
-                .steps
-                .iter()
-                .filter(|s| s.step_kind == "tool_call")
-                .filter_map(|s| s.duration_ms)
-                .sum::<i64>();
+        let llm_ms = baseline.llm_ms + self.llm_ms;
+        let tool_ms = baseline.tool_ms + self.tool_ms;
         let steps = baseline.steps + self.steps.len() as i64;
         // Current turn not yet persisted → turns = baseline (+1 if we already
         // have steps, so the strip shows progress mid-turn).
@@ -160,6 +153,19 @@ impl TraceRecorder {
         })
     }
 
+    fn push_step(&mut self, step: db::TraceStepDraft) {
+        match step.step_kind.as_str() {
+            "llm_round" => {
+                self.llm_ms = self.llm_ms.saturating_add(step.duration_ms.unwrap_or(0));
+            }
+            "tool_call" => {
+                self.tool_ms = self.tool_ms.saturating_add(step.duration_ms.unwrap_or(0));
+            }
+            _ => {}
+        }
+        self.steps.push(step);
+    }
+
     /// One model round: title, full prompt, raw output, outcome label.
     pub(crate) fn llm_round(
         &mut self,
@@ -181,7 +187,7 @@ impl TraceRecorder {
                 }
             }
         }
-        self.steps.push(db::TraceStepDraft {
+        self.push_step(db::TraceStepDraft {
             step_kind: "llm_round".into(),
             title: title.into(),
             prompt: Some(prompt.into()),
@@ -204,7 +210,7 @@ impl TraceRecorder {
         output: Option<&str>,
         dur: std::time::Duration,
     ) {
-        self.steps.push(db::TraceStepDraft {
+        self.push_step(db::TraceStepDraft {
             step_kind: "tool_call".into(),
             title: format!("工具调用 · {name}"),
             prompt: None,
@@ -220,7 +226,7 @@ impl TraceRecorder {
     /// 规划轮（plan-planning T2）：一次独立的计划提交请求。step_kind 固定
     /// `plan_submit`，T5 的 trace 计划卡据此识别；失败也留 step（A8）。
     pub(crate) fn plan_round(&mut self, prompt: &str, output: &str, outcome: &str, dur: Duration) {
-        self.steps.push(db::TraceStepDraft {
+        self.push_step(db::TraceStepDraft {
             step_kind: "plan_submit".into(),
             title: "规划轮".into(),
             prompt: Some(prompt.into()),
@@ -241,7 +247,7 @@ impl TraceRecorder {
         outcome: &str,
         dur: Duration,
     ) {
-        self.steps.push(db::TraceStepDraft {
+        self.push_step(db::TraceStepDraft {
             step_kind: "router_domains".into(),
             title: "域路由轮".into(),
             prompt: Some(prompt.into()),
@@ -271,7 +277,7 @@ impl TraceRecorder {
             "attempts": attempts,
             "tool_call_id": tool_call_id,
         });
-        self.steps.push(db::TraceStepDraft {
+        self.push_step(db::TraceStepDraft {
             step_kind: "step_state".into(),
             title: format!("计划步骤 {} · {}", seq + 1, status),
             prompt: None,
@@ -292,7 +298,7 @@ impl TraceRecorder {
         outcome: &str,
         output: Option<&str>,
     ) {
-        self.steps.push(db::TraceStepDraft {
+        self.push_step(db::TraceStepDraft {
             step_kind: step_kind.into(),
             title: title.into(),
             prompt: None,
@@ -342,6 +348,11 @@ impl TraceRecorder {
                 cache_write_tokens: self.cache_write_tokens,
                 ttft_ms: if self.ttft_steps > 0 {
                     Some(self.ttft_ms)
+                } else {
+                    None
+                },
+                ttft_steps: if self.ttft_steps > 0 {
+                    Some(self.ttft_steps)
                 } else {
                     None
                 },

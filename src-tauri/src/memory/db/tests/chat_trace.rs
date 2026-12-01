@@ -44,6 +44,7 @@ fn trace_turn_persist_get_and_find_by_event_roundtrip() {
         cache_read_tokens: None,
         cache_write_tokens: None,
         ttft_ms: None,
+        ttft_steps: None,
         decode_ms: None,
         decode_tokens: None,
         tool_label: Some("builtin:memory_search".into()),

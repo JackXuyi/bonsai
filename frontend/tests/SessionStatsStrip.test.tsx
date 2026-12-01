@@ -10,6 +10,8 @@ afterEach(() => {
     sessionId: null,
     stats: EMPTY_SESSION_STATS,
     loaded: false,
+    enabled: true,
+    error: null,
   });
 });
 
@@ -44,5 +46,31 @@ describe("SessionStatsStrip", () => {
     expect(screen.getByText("工具调用用时")).toBeTruthy();
     expect(screen.getByText("2 分 29 秒")).toBeTruthy();
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    const arc = document.querySelector(".session-stats-ring-arc");
+    expect(arc?.getAttribute("stroke-dasharray")).toBe("13 100");
+  });
+
+  it("hides the strip when the setting is off", () => {
+    useSessionStatsStore.setState({
+      sessionId: "s1",
+      loaded: true,
+      enabled: false,
+      stats: { ...EMPTY_SESSION_STATS, turns: 2, steps: 4 },
+    });
+    const { container } = render(<SessionStatsStrip />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("shows a stable error when hydrate failed on an empty snapshot", () => {
+    useSessionStatsStore.setState({
+      sessionId: "s1",
+      loaded: true,
+      enabled: true,
+      error: "session_stats_get: locked",
+      stats: EMPTY_SESSION_STATS,
+    });
+    render(<SessionStatsStrip />);
+    expect(screen.getByRole("status").textContent).toBe("统计暂时读不到");
+    expect(screen.queryByText("session_stats_get: locked")).toBeNull();
   });
 });

@@ -56,6 +56,59 @@ impl LlmUsage {
             Some(out)
         }
     }
+
+    /// Anthropic `usage` (`input_tokens` / `output_tokens` / cache buckets).
+    pub fn from_anthropic_usage(usage: &Value) -> Option<Self> {
+        if usage.is_null() {
+            return None;
+        }
+        let out = Self {
+            prompt_tokens: int_field(usage, "input_tokens")
+                .or_else(|| int_field(usage, "prompt_tokens")),
+            completion_tokens: int_field(usage, "output_tokens")
+                .or_else(|| int_field(usage, "completion_tokens")),
+            cache_read_tokens: int_field(usage, "cache_read_input_tokens"),
+            cache_write_tokens: int_field(usage, "cache_creation_input_tokens"),
+        };
+        if out.is_empty() {
+            None
+        } else {
+            Some(out)
+        }
+    }
+
+    /// Streaming absorb. `message_delta.output_tokens` is the cumulative final
+    /// count and overwrites completion. `message_start` fills input/cache and
+    /// only seeds completion when still empty (its output is a placeholder).
+    pub fn absorb_anthropic(&mut self, kind: &str, other: &Self) {
+        if kind == "message_delta" {
+            if other.completion_tokens.is_some() {
+                self.completion_tokens = other.completion_tokens;
+            }
+            if self.prompt_tokens.is_none() {
+                self.prompt_tokens = other.prompt_tokens;
+            }
+            if self.cache_read_tokens.is_none() {
+                self.cache_read_tokens = other.cache_read_tokens;
+            }
+            if self.cache_write_tokens.is_none() {
+                self.cache_write_tokens = other.cache_write_tokens;
+            }
+            return;
+        }
+        if other.prompt_tokens.is_some() {
+            self.prompt_tokens = other.prompt_tokens;
+        }
+        if other.cache_read_tokens.is_some() {
+            self.cache_read_tokens = other.cache_read_tokens;
+        }
+        if other.cache_write_tokens.is_some() {
+            self.cache_write_tokens = other.cache_write_tokens;
+        }
+        if self.completion_tokens.is_none() {
+            self.completion_tokens = other.completion_tokens;
+        }
+    }
 }
 
 fn int_field(v: &Value, key: &str) -> Option<i64> {
@@ -127,5 +180,27 @@ mod tests {
         assert_eq!(a.completion_tokens, Some(2));
         assert_eq!(a.cache_read_tokens, Some(3));
         assert_eq!(a.cache_write_tokens, Some(2));
+    }
+
+    #[test]
+    fn anthropic_stream_output_is_cumulative() {
+        let start = LlmUsage::from_anthropic_usage(&serde_json::json!({
+            "input_tokens": 25,
+            "output_tokens": 1,
+            "cache_read_input_tokens": 10,
+            "cache_creation_input_tokens": 0
+        }))
+        .unwrap();
+        let delta = LlmUsage::from_anthropic_usage(&serde_json::json!({
+            "output_tokens": 15
+        }))
+        .unwrap();
+        let mut acc = LlmUsage::default();
+        acc.absorb_anthropic("message_start", &start);
+        acc.absorb_anthropic("message_delta", &delta);
+        assert_eq!(acc.prompt_tokens, Some(25));
+        assert_eq!(acc.completion_tokens, Some(15));
+        assert_eq!(acc.cache_read_tokens, Some(10));
+        assert_eq!(acc.cache_write_tokens, Some(0));
     }
 }

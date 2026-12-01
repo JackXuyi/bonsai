@@ -1,6 +1,6 @@
 //! Session-scoped fold over `turn_trace` / `trace_steps`
 //! (docs/zh/plan-session-stats/v1). P0: turns / steps / llm_ms / tool_ms /
-//! context_pct. TTFT / TPS / cache stay zero/None until P1 writes them.
+//! context_pct. TTFT 分母是 `ttft_steps`（v23）；旧行空分母按 1 计。
 
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -88,24 +88,23 @@ fn field_i64(haystack: &str, key: &str) -> Option<i64> {
 pub fn session_stats_get(conn: &Connection, session_id: &str) -> rusqlite::Result<SessionStats> {
     let mut stats = SessionStats::empty();
 
-    stats.turns = conn.query_row(
-        "SELECT COUNT(DISTINCT t.id) FROM turn_trace t
+    // 步级合计一次扫完：轮（有闭合步）、步、模型/工具墙钟。
+    let (turns, steps, llm_ms, tool_ms): (i64, i64, i64, i64) = conn.query_row(
+        "SELECT
+            COUNT(DISTINCT t.id),
+            COUNT(s.id),
+            COALESCE(SUM(CASE WHEN s.step_kind = 'llm_round' THEN s.duration_ms END), 0),
+            COALESCE(SUM(CASE WHEN s.step_kind = 'tool_call' THEN s.duration_ms END), 0)
+         FROM turn_trace t
          INNER JOIN trace_steps s ON s.turn_id = t.id
          WHERE t.session_id = ?1",
         params![session_id],
-        |r| r.get(0),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
     )?;
-
-    stats.steps = conn.query_row(
-        "SELECT COUNT(*) FROM trace_steps s
-         INNER JOIN turn_trace t ON t.id = s.turn_id
-         WHERE t.session_id = ?1",
-        params![session_id],
-        |r| r.get(0),
-    )?;
-
-    stats.llm_ms = sum_step_ms(conn, session_id, "llm_round")?;
-    stats.tool_ms = sum_step_ms(conn, session_id, "tool_call")?;
+    stats.turns = turns;
+    stats.steps = steps;
+    stats.llm_ms = llm_ms;
+    stats.tool_ms = tool_ms;
 
     let budget_out: Option<String> = conn
         .query_row(
@@ -139,7 +138,7 @@ pub fn session_stats_get(conn: &Connection, session_id: &str) -> rusqlite::Resul
             SUM(cache_read_tokens),
             SUM(cache_write_tokens),
             SUM(ttft_ms),
-            SUM(CASE WHEN ttft_ms IS NOT NULL THEN 1 ELSE 0 END),
+            SUM(COALESCE(ttft_steps, CASE WHEN ttft_ms IS NOT NULL THEN 1 ELSE 0 END)),
             SUM(decode_ms),
             SUM(decode_tokens)
          FROM turn_trace WHERE session_id = ?1",
@@ -188,13 +187,13 @@ pub fn session_stats_get(conn: &Connection, session_id: &str) -> rusqlite::Resul
     Ok(stats)
 }
 
-fn sum_step_ms(conn: &Connection, session_id: &str, kind: &str) -> rusqlite::Result<i64> {
-    conn.query_row(
-        "SELECT COALESCE(SUM(s.duration_ms), 0) FROM trace_steps s
-         INNER JOIN turn_trace t ON t.id = s.turn_id
-         WHERE t.session_id = ?1 AND s.step_kind = ?2",
-        params![session_id, kind],
-        |r| r.get(0),
+/// `ui:session_stats`：缺省与非关值都显示 Composer 统计条。
+pub const SETTING_SESSION_STATS_UI: &str = "ui:session_stats";
+
+pub fn session_stats_ui_enabled(raw: Option<&str>) -> bool {
+    !matches!(
+        raw.map(str::trim),
+        Some("0" | "off" | "false" | "no")
     )
 }
 
@@ -229,6 +228,7 @@ mod tests {
             cache_read_tokens: None,
             cache_write_tokens: None,
             ttft_ms: None,
+            ttft_steps: None,
             decode_ms: None,
             decode_tokens: None,
             steps,
@@ -371,5 +371,39 @@ mod tests {
         assert_eq!(s.decode_ms, 2000);
         assert_eq!(s.decode_tokens, 40);
         assert!((s.tps.unwrap() - 20.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn ttft_average_uses_leg_count_not_turn_count() {
+        let conn = mem();
+        let mut d = draft("s1", vec![step("llm_round", Some(100), Some("a"))]);
+        d.ttft_ms = Some(3000);
+        d.ttft_steps = Some(2);
+        trace_turn_persist(&conn, &d, None, None).unwrap();
+        let s = session_stats_get(&conn, "s1").unwrap();
+        assert_eq!(s.ttft_ms, 3000);
+        assert_eq!(s.ttft_steps, 2);
+    }
+
+    #[test]
+    fn legacy_ttft_row_without_steps_counts_as_one() {
+        let conn = mem();
+        let mut d = draft("s1", vec![step("llm_round", Some(100), Some("a"))]);
+        d.ttft_ms = Some(800);
+        d.ttft_steps = None;
+        trace_turn_persist(&conn, &d, None, None).unwrap();
+        let s = session_stats_get(&conn, "s1").unwrap();
+        assert_eq!(s.ttft_ms, 800);
+        assert_eq!(s.ttft_steps, 1);
+    }
+
+    #[test]
+    fn session_stats_ui_defaults_on() {
+        assert!(session_stats_ui_enabled(None));
+        assert!(session_stats_ui_enabled(Some("1")));
+        assert!(session_stats_ui_enabled(Some("on")));
+        assert!(!session_stats_ui_enabled(Some("0")));
+        assert!(!session_stats_ui_enabled(Some("off")));
+        assert!(!session_stats_ui_enabled(Some(" false ")));
     }
 }

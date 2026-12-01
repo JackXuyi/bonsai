@@ -14,6 +14,7 @@ fn allowlist_excludes_cloud_entries() {
     assert!(!SETTINGS_ALLOWLIST.contains(&"llm_cloud_entries"));
     assert!(SECRET_SETTING_KEYS.contains(&"llm_cloud_entries"));
     assert!(SETTINGS_ALLOWLIST.contains(&"proactive_frequency"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"ui:session_stats"));
 }
 
 #[test]

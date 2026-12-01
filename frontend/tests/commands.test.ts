@@ -16,6 +16,8 @@ import {
   onboardingSubmit,
   perceptionSetConfig,
   sessionStatsGet,
+  sessionStatsUiGet,
+  sessionStatsUiSet,
 } from "@/lib/commands";
 
 beforeEach(() => {
@@ -91,6 +93,14 @@ describe("commands", () => {
     await sessionStatsGet("default");
     expect(invokeMock).toHaveBeenCalledWith("session_stats_get", {
       sessionId: "default",
+    });
+
+    await sessionStatsUiGet();
+    expect(invokeMock).toHaveBeenCalledWith("session_stats_ui_get", undefined);
+
+    await sessionStatsUiSet(false);
+    expect(invokeMock).toHaveBeenCalledWith("session_stats_ui_set", {
+      enabled: false,
     });
   });
 });

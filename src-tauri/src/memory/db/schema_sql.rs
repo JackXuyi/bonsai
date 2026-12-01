@@ -357,12 +357,14 @@ CREATE TABLE IF NOT EXISTS turn_trace (
     cache_read_tokens    INTEGER,      -- v22：prompt cache read
     cache_write_tokens   INTEGER,      -- v22：prompt cache write
     ttft_ms              INTEGER,      -- v22：Σ 有首 token 的 LLM 步 TTFT
+    ttft_steps           INTEGER,      -- v23：计入 TTFT 的 LLM 腿数（平均分母）
     decode_ms            INTEGER,      -- v22：Σ 合格解码窗（≥200ms）
     decode_tokens        INTEGER,      -- v22：Σ 计入 TPS 的输出 tokens
     ts                 TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_turn_trace_user ON turn_trace(user_event_id);
 CREATE INDEX IF NOT EXISTS idx_turn_trace_asst ON turn_trace(assistant_event_id);
+CREATE INDEX IF NOT EXISTS idx_turn_trace_session ON turn_trace(session_id, id);
 
 -- One row per pipeline step inside a turn (spec-s8 §3.2). seq orders the
 -- timeline; step_kind drives the frontend's node coloring.

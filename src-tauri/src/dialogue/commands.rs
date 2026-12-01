@@ -279,3 +279,30 @@ pub fn session_stats_get(
         .with_read(|conn| db::session_stats_get(conn, session_id.trim()))
         .map_err(|e| e.to_string())
 }
+
+/// Composer 统计条开关（settings `ui:session_stats`）。缺省为开。
+#[tauri::command]
+pub fn session_stats_ui_get(store: tauri::State<'_, MemoryStore>) -> Result<bool, String> {
+    store
+        .inner()
+        .with_read(|conn| {
+            let raw = db::get_setting(conn, db::SETTING_SESSION_STATS_UI)?;
+            Ok(db::session_stats_ui_enabled(raw.as_deref()))
+        })
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn session_stats_ui_set(
+    store: tauri::State<'_, MemoryStore>,
+    enabled: bool,
+) -> Result<bool, String> {
+    let value = if enabled { "1" } else { "0" };
+    store
+        .inner()
+        .with_write(|conn| {
+            db::set_setting(conn, db::SETTING_SESSION_STATS_UI, value)?;
+            Ok(enabled)
+        })
+        .map_err(|e| e.to_string())
+}

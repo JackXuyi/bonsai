@@ -163,18 +163,33 @@ impl ChatClient for AnthropicClient {
         let reader = std::io::BufReader::new(resp.into_reader());
         use std::io::BufRead;
         let mut full = String::new();
+        let mut usage = crate::llm::LlmUsage::default();
+        let mut saw_usage = false;
         for line in reader.lines() {
             let line = line.map_err(|e| LlmError::Transport(e.to_string()))?;
-            match parse_anthropic_sse_line(&line) {
-                Ok(Some(delta)) => {
-                    full.push_str(&delta);
-                    on_delta(&delta);
+            match parse_anthropic_sse_frame(&line) {
+                Ok(Some(frame)) => {
+                    if let Some(u) = frame.usage {
+                        usage.absorb_anthropic(&frame.kind, &u);
+                        saw_usage = true;
+                    }
+                    if let Some(delta) = frame.content {
+                        full.push_str(&delta);
+                        on_delta(&delta);
+                    }
                 }
                 Ok(None) => {}
                 Err(reason) => return Err(LlmError::Decode(reason)),
             }
         }
-        Ok(crate::llm::StreamOutcome::from(full))
+        Ok(crate::llm::StreamOutcome {
+            text: full,
+            usage: if saw_usage && !usage.is_empty() {
+                Some(usage)
+            } else {
+                None
+            },
+        })
     }
 
     /// 与 `CloudClient` 同策略：付费端点没有免费探活，不额外烧一次调用。
@@ -187,55 +202,82 @@ impl ChatClient for AnthropicClient {
     }
 }
 
-/// 解析一行 SSE。
-///
-/// `event:` 行直接忽略——正文的 `type` 字段与它等价，只认 `data:` 省一份状态。
-/// `Ok(None)` = ping / message_start / content_block_* / message_delta /
-/// message_stop（都没有正文）；`Err` = 服务端中途报错（Anthropic 用
-/// `{"type":"error","error":{...}}` 表示，而不是 HTTP 状态码）。
-pub fn parse_anthropic_sse_line(line: &str) -> Result<Option<String>, String> {
+/// One Anthropic SSE data frame: text delta and/or usage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnthropicSseFrame {
+    pub content: Option<String>,
+    pub usage: Option<crate::llm::LlmUsage>,
+    /// `message_start` / `message_delta` / `content_block_delta` / …
+    pub kind: String,
+}
+
+/// Parse one SSE line. `Ok(None)` = keepalive / bookkeeping with no text and
+/// no usage. Errors are mid-stream `{"type":"error"}` objects.
+pub fn parse_anthropic_sse_frame(line: &str) -> Result<Option<AnthropicSseFrame>, String> {
     let line = line.trim();
     if line.is_empty() || line.starts_with(':') {
-        return Ok(None); // 保活注释
+        return Ok(None);
     }
     let Some(payload) = line.strip_prefix("data:") else {
-        return Ok(None); // `event:` / `id:` / `retry:`
+        return Ok(None);
     };
     let payload = payload.trim();
     if payload.is_empty() || payload == "[DONE]" {
         return Ok(None);
     }
 
-    #[derive(Deserialize)]
-    struct Event {
-        #[serde(default, rename = "type")]
-        kind: String,
-        #[serde(default)]
-        delta: Option<Delta>,
-        #[serde(default)]
-        error: Option<ErrObj>,
+    let value: serde_json::Value =
+        serde_json::from_str(payload).map_err(|e| format!("bad sse line: {e}"))?;
+    let kind = value
+        .get("type")
+        .and_then(|t| t.as_str())
+        .unwrap_or("")
+        .to_string();
+    if kind == "error" {
+        let message = value
+            .get("error")
+            .and_then(|e| e.get("message"))
+            .and_then(|m| m.as_str())
+            .unwrap_or("");
+        return Err(if message.is_empty() {
+            "claude error".into()
+        } else {
+            message.to_string()
+        });
     }
-    #[derive(Deserialize)]
-    struct Delta {
-        #[serde(default)]
-        text: String,
+    let content = if kind == "content_block_delta" {
+        value
+            .get("delta")
+            .and_then(|d| d.get("text"))
+            .and_then(|t| t.as_str())
+            .filter(|t| !t.is_empty())
+            .map(str::to_string)
+    } else {
+        None
+    };
+    let usage = match kind.as_str() {
+        "message_start" => value
+            .get("message")
+            .and_then(|m| m.get("usage"))
+            .and_then(crate::llm::LlmUsage::from_anthropic_usage),
+        "message_delta" => value
+            .get("usage")
+            .and_then(crate::llm::LlmUsage::from_anthropic_usage),
+        _ => None,
+    };
+    if content.is_none() && usage.is_none() {
+        return Ok(None);
     }
-    #[derive(Deserialize)]
-    struct ErrObj {
-        #[serde(default)]
-        message: String,
-    }
+    Ok(Some(AnthropicSseFrame {
+        content,
+        usage,
+        kind,
+    }))
+}
 
-    let ev: Event = serde_json::from_str(payload).map_err(|e| format!("bad sse line: {e}"))?;
-    match ev.kind.as_str() {
-        "content_block_delta" => Ok(ev.delta.map(|d| d.text).filter(|t| !t.is_empty())),
-        "error" => Err(ev
-            .error
-            .map(|e| e.message)
-            .filter(|m| !m.is_empty())
-            .unwrap_or_else(|| "claude error".into())),
-        _ => Ok(None),
-    }
+/// Content-only view（兼容旧测试 / 调用方）。
+pub fn parse_anthropic_sse_line(line: &str) -> Result<Option<String>, String> {
+    Ok(parse_anthropic_sse_frame(line)?.and_then(|f| f.content))
 }
 
 #[cfg(test)]
@@ -254,6 +296,23 @@ mod tests {
     }
 
     #[test]
+    fn message_frames_carry_usage_without_text() {
+        let start = parse_anthropic_sse_frame(
+            r#"data: {"type":"message_start","message":{"id":"m1","usage":{"input_tokens":25,"output_tokens":1,"cache_read_input_tokens":4}}}"#,
+        )
+        .unwrap()
+        .expect("start usage");
+        assert!(start.content.is_none());
+        assert_eq!(start.kind, "message_start");
+        assert_eq!(start.usage.unwrap().prompt_tokens, Some(25));
+
+        let line =
+            r#"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":15}}"#;
+        let delta = parse_anthropic_sse_frame(line).unwrap().expect("delta usage");
+        assert_eq!(delta.usage.unwrap().completion_tokens, Some(15));
+        assert_eq!(parse_anthropic_sse_line(line).unwrap(), None);
+    }
+
     fn message_stop_and_bookkeeping_are_silent() {
         assert_eq!(
             parse_anthropic_sse_line(r#"data: {"type":"message_stop"}"#).unwrap(),

@@ -16,6 +16,20 @@ use super::cloud_util;
 use super::trace::TraceRecorder;
 use super::types::{TaskCard, TaskStep, CHAT_TEMPERATURE};
 
+fn note_usage_tick(
+    rec: &mut TraceRecorder,
+    usage: Option<&crate::llm::LlmUsage>,
+    on_stats: &mut Option<&mut dyn FnMut(serde_json::Value)>,
+    baseline: &db::SessionStats,
+) {
+    if let Some(u) = usage {
+        rec.add_usage(u);
+    }
+    if let Some(cb) = on_stats.as_mut() {
+        cb(rec.stats_tick_value(baseline));
+    }
+}
+
 // Re-export helpers historically imported via `cloud_loop` / `dialogue::*`.
 pub(crate) use super::cloud_plan::*;
 pub(crate) use super::cloud_util::*;
@@ -317,12 +331,7 @@ pub(crate) fn cloud_tool_loop(
         };
         requests += 1;
         if let Ok(ref reply) = out {
-            if let Some(ref u) = reply.usage {
-                rec.add_usage(u);
-            }
-            if let Some(cb) = on_stats.as_mut() {
-                cb(rec.stats_tick_value(stats_baseline));
-            }
+            note_usage_tick(rec, reply.usage.as_ref(), &mut on_stats, stats_baseline);
         }
         // T3 §5.2 三段式恢复：失败不是整轮放弃——已跑过的工具成果不许丢。
         let mut recovered_by_closing = false;
@@ -345,12 +354,7 @@ pub(crate) fn cloud_tool_loop(
                 );
                 requests += 1;
                 if let Ok(ref reply) = out {
-                    if let Some(ref u) = reply.usage {
-                        rec.add_usage(u);
-                    }
-                    if let Some(cb) = on_stats.as_mut() {
-                        cb(rec.stats_tick_value(stats_baseline));
-                    }
+                    note_usage_tick(rec, reply.usage.as_ref(), &mut on_stats, stats_baseline);
                 }
 
                 rec.simple(
@@ -378,12 +382,7 @@ pub(crate) fn cloud_tool_loop(
                 );
                 requests += 1;
                 if let Ok(ref reply) = out {
-                    if let Some(ref u) = reply.usage {
-                        rec.add_usage(u);
-                    }
-                    if let Some(cb) = on_stats.as_mut() {
-                        cb(rec.stats_tick_value(stats_baseline));
-                    }
+                    note_usage_tick(rec, reply.usage.as_ref(), &mut on_stats, stats_baseline);
                 }
 
                 recovered_by_closing = true;

@@ -35,6 +35,7 @@ pub const SETTINGS_ALLOWLIST: &[&str] = &[
     "approval_mode",
     "predict_lm_enabled",
     "proactive_frequency",
+    "ui:session_stats",
     "skill_enabled",
     "loop_autorestart",
     "ctx_digest_model",

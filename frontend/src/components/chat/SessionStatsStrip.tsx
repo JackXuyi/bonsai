@@ -21,6 +21,8 @@ export type SessionStatsStripProps = {
 
 export function SessionStatsStrip({ className }: SessionStatsStripProps) {
   const stats = useSessionStatsStore((s) => s.stats);
+  const enabled = useSessionStatsStore((s) => s.enabled);
+  const error = useSessionStatsStore((s) => s.error);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverId = useId();
@@ -41,7 +43,19 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
     };
   }, [open]);
 
-  if (!shouldShowSessionStats(stats)) return null;
+  if (!enabled) return null;
+
+  const stripClass = `session-stats-strip${className ? ` ${className}` : ""}`;
+  if (!shouldShowSessionStats(stats)) {
+    if (!error) return null;
+    return (
+      <div className={stripClass}>
+        <span className="session-stats-pill" role="status">
+          统计暂时读不到
+        </span>
+      </div>
+    );
+  }
 
   const rounds = formatRoundsSteps(stats);
   const totalTok = formatTotalTokens(stats);
@@ -53,10 +67,7 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
       : null;
 
   return (
-    <div
-      ref={rootRef}
-      className={`session-stats-strip${className ? ` ${className}` : ""}`}
-    >
+    <div ref={rootRef} className={stripClass}>
       <button
         type="button"
         className="session-stats-pill session-stats-pill-primary"
@@ -124,7 +135,7 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
                 strokeWidth="1.5"
                 strokeLinecap="round"
                 pathLength={100}
-                strokeDasharray={`${Number(ctx.replace("%", ""))} 100`}
+                strokeDasharray={`${Math.round(Math.max(0, Math.min(100, stats.contextPct ?? 0)))} 100`}
                 transform="rotate(-90 8 8)"
               />
             </svg>

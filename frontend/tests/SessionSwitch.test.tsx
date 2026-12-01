@@ -70,6 +70,7 @@ vi.mock("@/lib/commands", () => ({
     decodeMs: 0,
     decodeTokens: 0,
   }),
+  sessionStatsUiGet: vi.fn().mockResolvedValue(true),
   skillList: vi.fn().mockResolvedValue([]),
 }));
 

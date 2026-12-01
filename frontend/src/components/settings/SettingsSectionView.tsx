@@ -13,6 +13,7 @@ import { LogsCard } from "@/components/settings/LogsCard";
 import { LoopsCard } from "@/components/settings/LoopsCard";
 import { DiagnosticsCard } from "@/components/settings/DiagnosticsCard";
 import { ObservabilityCard } from "@/components/settings/ObservabilityCard";
+import { SessionStatsCard } from "@/components/settings/SessionStatsCard";
 import { PortabilityCard } from "@/components/settings/PortabilityCard";
 import { ProactiveFrequencyCard } from "@/components/settings/ProactiveFrequencyCard";
 import { JobsBusyCard } from "@/components/settings/JobsBusyCard";
@@ -127,6 +128,7 @@ function SectionBody({
           <JobsBusyCard />
           <LoopsCard />
           <ObservabilityCard />
+          <SessionStatsCard />
           <DiagnosticsCard />
           <LogsCard />
           <AuditNavCard />

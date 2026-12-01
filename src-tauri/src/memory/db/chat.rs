@@ -167,8 +167,10 @@ pub struct TraceTurnDraft {
     pub completion_tokens: Option<i64>,
     pub cache_read_tokens: Option<i64>,
     pub cache_write_tokens: Option<i64>,
-    /// Σ 有首 token 的步的 TTFT；`ttft_steps` 由 fold 用「非空 ttft_ms 的回合数」近似会话平均。
+    /// Σ 有首 token 的 LLM 腿 TTFT。平均分母是 `ttft_steps`（v23）。
     pub ttft_ms: Option<i64>,
+    /// 计入 TTFT 的 LLM 腿数。None = v22 旧行，fold 在 `ttft_ms` 非空时按 1 计。
+    pub ttft_steps: Option<i64>,
     pub decode_ms: Option<i64>,
     pub decode_tokens: Option<i64>,
     pub steps: Vec<TraceStepDraft>,
@@ -228,9 +230,9 @@ pub fn trace_turn_persist(
             error_kind, attempts,
             prompt_tokens_est, prompt_tokens_actual, dropped_turns,
             completion_tokens, cache_read_tokens, cache_write_tokens,
-            ttft_ms, decode_ms, decode_tokens, ts)
+            ttft_ms, ttft_steps, decode_ms, decode_tokens, ts)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
-                 ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
+                 ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
         params![
             turn.session_id,
             user_event_id,
@@ -251,6 +253,7 @@ pub fn trace_turn_persist(
             turn.cache_read_tokens,
             turn.cache_write_tokens,
             turn.ttft_ms,
+            turn.ttft_steps,
             turn.decode_ms,
             turn.decode_tokens,
             clock::now_iso(),

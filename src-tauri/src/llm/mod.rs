@@ -27,6 +27,7 @@ use std::sync::Arc;
 
 pub mod anthropic;
 pub mod cloud;
+pub mod cloud_sse;
 pub mod ollama;
 pub mod schema;
 pub mod serve;

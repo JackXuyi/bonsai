@@ -6,6 +6,9 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 23（2026-12-01）：会话统计 TTFT 分母 `turn_trace.ttft_steps`
+/// + `idx_turn_trace_session(session_id, id)`。平均 = Σttft_ms / Σttft_steps；
+/// 旧行 `ttft_steps` 为空且 `ttft_ms` 非空时按 1 计。
 /// SCHEMA_VERSION = 22（2026-11-30）：会话统计 P1（docs/zh/plan-session-stats/v1）——
 /// `turn_trace` 补 completion / cache / ttft / decode 列；接通 v15 `prompt_tokens_*` 写入。
 /// SCHEMA_VERSION = 21（2026-11-24）：P4-4 能力线（docs/zh/plan-ability-line/v1）——
@@ -60,7 +63,7 @@ use crate::memory::clock;
 /// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
 /// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
 /// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 22;
+pub(crate) const SCHEMA_VERSION: i64 = 23;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -250,6 +253,11 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     add_column_if_missing(conn, "turn_trace", "ttft_ms", "INTEGER")?;
     add_column_if_missing(conn, "turn_trace", "decode_ms", "INTEGER")?;
     add_column_if_missing(conn, "turn_trace", "decode_tokens", "INTEGER")?;
+    // v23：TTFT 分母 + 会话聚合索引（fold 按 session_id 扫 turn_trace）。
+    add_column_if_missing(conn, "turn_trace", "ttft_steps", "INTEGER")?;
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_turn_trace_session ON turn_trace(session_id, id);",
+    )?;
 
     set_user_version_if_behind(conn)?;
     Ok(())

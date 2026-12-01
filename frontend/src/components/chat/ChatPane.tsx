@@ -210,6 +210,7 @@ export function ChatPane() {
     const switching =
       loadedSessionRef.current !== null && loadedSessionRef.current !== currentId;
     loadedSessionRef.current = currentId;
+    void useSessionStatsStore.getState().loadEnabled();
     void useSessionStatsStore.getState().hydrate(currentId);
 
     const store = useChatStore.getState();
