@@ -48,6 +48,7 @@ pub(crate) fn route_domains_spec() -> crate::llm::ToolSpec {
             },
             "required": ["domains"]
         })),
+        retain: true,
     }
 }
 

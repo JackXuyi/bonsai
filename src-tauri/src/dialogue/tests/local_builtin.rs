@@ -82,14 +82,15 @@ fn builtin_memory_search_full_chain_is_audited_and_labeled() {
         kit.trace_ref()
     );
     let cap = seen.lock().unwrap();
+    // v3：资料进 user 消息，不再伪造 assistant/tool 协议对。
     assert!(
-        cap[0].0.iter().any(|r| r == "tool"),
-        "首个 HTTP 前已注入 tool 结果: {:?}",
+        !cap[0].0.iter().any(|r| r == "tool"),
+        "强制腿不应再伪造 tool 角色: {:?}",
         cap[0].0
     );
     assert!(
-        cap[0].2.contains("工具结果"),
-        "强制腿辅句应在首轮 msgs: {}",
+        cap[0].2.contains("系统已检索") || cap[0].2.contains("untrusted"),
+        "强制腿资料应在首轮 msgs: {}",
         cap[0].2
     );
     let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
@@ -250,8 +251,7 @@ fn tool_failure_is_fed_back_to_the_model_and_audited() {
     assert_eq!(records[0].result_status.as_deref(), Some("mcp_unreachable"));
 }
 
-/// Offering is signal-gated: plain chat keeps the legacy kit-free path
-/// (no extra model round), recall questions get the tool in the catalog.
+/// 云端常挂 retrieval（plan-context/v1）；本地仍仅词表命中。强制执行仍靠 might_*。
 #[test]
 fn kit_gates_memory_tool_by_recall_signal() {
     let s = mem();
@@ -262,8 +262,8 @@ fn kit_gates_memory_tool_by_recall_signal() {
         session_allow: std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
         app: None,
     };
-    assert!(
-        !with_conn(&s, |conn| crate::mcp_admin::build_agent_kit(
+    let cloud_idle = with_conn(&s, |conn| {
+        crate::mcp_admin::build_agent_kit(
             conn,
             &state,
             "我今天好累",
@@ -272,30 +272,53 @@ fn kit_gates_memory_tool_by_recall_signal() {
             &[],
             "",
         )
-        .has_capabilities()),
-        "plain chat must not grow a catalog"
+    });
+    assert!(
+        cloud_idle
+            .catalog()
+            .iter()
+            .any(|d| d.name == "memory_search"),
+        "云端闲聊也挂 memory_search"
     );
+    assert!(
+        cloud_idle
+            .catalog()
+            .iter()
+            .any(|d| d.name == "perception_search"),
+        "云端闲聊也挂 perception_search"
+    );
+    let local_idle = with_conn(&s, |conn| {
+        crate::mcp_admin::build_agent_kit(
+            conn,
+            &state,
+            "我今天好累",
+            crate::calendar::CalendarAccess::Denied,
+            false,
+            &[],
+            "",
+        )
+    });
+    assert!(!local_idle.has_capabilities(), "本地闲聊仍零 catalog");
     let kit = with_conn(&s, |conn| {
         crate::mcp_admin::build_agent_kit(
             conn,
             &state,
             "总结一下我18号说了啥",
             crate::calendar::CalendarAccess::Denied,
-            true,
+            false,
             &[],
             "",
         )
     });
-    assert!(kit.has_capabilities());
     assert!(kit.catalog().iter().any(|d| d.name == "memory_search"));
-    // plan-perception-tool §4：感知门独立于 recall 门——裸日期不挂感知工具。
+    // 本地：感知门独立于 recall——裸日期不挂感知。
     let kit = with_conn(&s, |conn| {
         crate::mcp_admin::build_agent_kit(
             conn,
             &state,
             "18号说了啥",
             crate::calendar::CalendarAccess::Denied,
-            true,
+            false,
             &[],
             "",
         )
@@ -310,12 +333,11 @@ fn kit_gates_memory_tool_by_recall_signal() {
             &state,
             "我今天在用什么应用",
             crate::calendar::CalendarAccess::Denied,
-            true,
+            false,
             &[],
             "",
         )
     });
-    assert!(kit.has_capabilities());
     assert!(kit.catalog().iter().any(|d| d.name == "perception_search"));
 }
 

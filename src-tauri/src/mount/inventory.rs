@@ -52,7 +52,9 @@ impl MountSource for MemorySource {
         vec![crate::memory_search::builtin_descriptor()]
     }
     fn mount(&self, ctx: &MountCtx<'_>) -> Vec<Box<dyn ToolProvider>> {
-        if crate::memory_search::might_recall(ctx.user_text) {
+        // 云端常挂：目录稳定（plan-context/v1）；强制执行仍靠 might_recall。
+        // 本地仍仅词表命中才挂（零 tools[] 路径的代码腿入口）。
+        if ctx.cloud || crate::memory_search::might_recall(ctx.user_text) {
             vec![Box::new(crate::memory_search::MemorySearchProvider)]
         } else {
             Vec::new()
@@ -68,7 +70,7 @@ impl MountSource for PerceptionSource {
         vec![crate::perception_search::builtin_descriptor()]
     }
     fn mount(&self, ctx: &MountCtx<'_>) -> Vec<Box<dyn ToolProvider>> {
-        if crate::perception_search::might_perceive(ctx.user_text) {
+        if ctx.cloud || crate::perception_search::might_perceive(ctx.user_text) {
             vec![Box::new(crate::perception_search::PerceptionSearchProvider)]
         } else {
             Vec::new()

@@ -196,23 +196,56 @@ pub fn compact_tool_result(text: &str) -> Option<String> {
     if total <= CAP_TOOL_RESULT {
         return None;
     }
-    let head_n = head_chars_for(text, CAP_TOOL_RESULT as f64 * 0.7);
-    let tail_n = tail_chars_for(text, CAP_TOOL_RESULT as f64 * 0.2);
+    let mut head_n = head_chars_for(text, CAP_TOOL_RESULT as f64 * 0.7);
+    let mut tail_n = tail_chars_for(text, CAP_TOOL_RESULT as f64 * 0.2);
+    // 优先贴齐换行，少切半截路径/列表行（plan-context/v1）。
+    head_n = snap_before_newline(text, head_n, 40);
+    tail_n = snap_after_newline_from_end(text, tail_n, 40);
     let chars = text.chars().count();
+    if head_n + tail_n >= chars {
+        return None;
+    }
     let omitted = chars.saturating_sub(head_n + tail_n);
     let head: String = text.chars().take(head_n).collect();
     let tail: String = text.chars().skip(chars - tail_n).collect();
     Some(format!("{head}{}{tail}", omission_marker(omitted)))
 }
 
-/// 按 token 预算裁工具目录（plan §6.6 第 2 条）。
+fn snap_before_newline(text: &str, n: usize, slack: usize) -> usize {
+    if n == 0 {
+        return 0;
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let end = n.min(chars.len());
+    let start = end.saturating_sub(slack);
+    if let Some(rel) = chars[start..end].iter().rposition(|c| *c == '\n') {
+        return start + rel + 1;
+    }
+    end
+}
+
+fn snap_after_newline_from_end(text: &str, n: usize, slack: usize) -> usize {
+    if n == 0 {
+        return 0;
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let len = chars.len();
+    let start = len.saturating_sub(n);
+    let probe_end = (start + slack).min(len);
+    if let Some(rel) = chars[start..probe_end].iter().position(|c| *c == '\n') {
+        return len - (start + rel + 1);
+    }
+    n
+}
+
+/// 按 token 预算裁工具目录（plan-context/v1）。
 ///
-/// 两步：① 每条 description 先截到 [`TOOL_DESC_MAX_CHARS`] 字；② 按目录
-/// 顺序装，装不下就从该条起整条丢弃（**不跳着塞**，保证「有多少工具可用」
-/// 是可预测的）。返回（保留的 specs, 被丢弃的工具名）。
+/// - `retain == true`（Builtin）：只截 description，**永不丢弃**。
+/// - 其余（MCP 等）：description 截到 [`TOOL_DESC_MAX_CHARS`]，再按顺序装入
+///   `cap_tokens`；装不下从该条起整条丢弃（不跳着塞）。
 ///
-/// 第一条无论多大都保留：空目录 = 模型完全无法行动，比轻微超预算更糟
-/// （真实场景里只有 schema 本身超 1500 tokens 才会走到这一步）。
+/// 返回（保留的 specs, 被丢弃的工具名）。若仅有非 retain 且第一条就超预算，
+/// 仍保留第一条——空目录比轻微超预算更糟。
 pub fn trim_tool_catalog(
     mut specs: Vec<crate::llm::ToolSpec>,
     cap_tokens: usize,
@@ -234,19 +267,30 @@ pub fn trim_tool_catalog(
         estimate_msg(&s.name) + estimate(&s.description) + estimate(&params)
     };
 
-    let mut kept: Vec<crate::llm::ToolSpec> = Vec::with_capacity(specs.len());
+    let mut retained = Vec::new();
+    let mut mcp = Vec::new();
+    for s in specs {
+        if s.retain {
+            retained.push(s);
+        } else {
+            mcp.push(s);
+        }
+    }
+
+    let mut kept_mcp: Vec<crate::llm::ToolSpec> = Vec::with_capacity(mcp.len());
     let mut dropped: Vec<String> = Vec::new();
     let mut used = 0usize;
     let mut over = false;
-    for (i, s) in specs.into_iter().enumerate() {
+    for (i, s) in mcp.into_iter().enumerate() {
         let c = cost(&s);
         if !over && (i == 0 || used + c <= cap_tokens) {
             used += c;
-            kept.push(s);
+            kept_mcp.push(s);
         } else {
             over = true;
             dropped.push(s.name);
         }
     }
-    (kept, dropped)
+    retained.extend(kept_mcp);
+    (retained, dropped)
 }

@@ -1,10 +1,10 @@
-//! Cloud forced recall / perception legs (plan-cloud-forced-recall v2).
+//! Cloud forced recall / perception legs (plan-cloud-forced-recall v3).
 //!
-//! Engine executes `memory_search` / `perception_search` before the FC loop,
-//! injects protocol-shaped tool messages, then continues `tool_choice: auto`.
+//! Engine executes `memory_search` / `perception_search` before the FC loop
+//! when the wordtable hits, injects an untrusted **user** brief (not a forged
+//! assistant tool_call), then continues `tool_choice: auto`.
 
 use std::cell::{Cell, RefCell};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::memory::MemoryStore;
 
@@ -13,9 +13,10 @@ use super::local_legs::memory_search_args;
 use super::trace::TraceRecorder;
 use super::types::{TaskCard, TaskStep};
 
-const FORCED_TOOLS: &[&str] = &["memory_search", "perception_search"];
-
-const FORCED_NOTE: &str = "（系统：上方已是 memory_search / perception_search 的工具结果。请依据结果回答；若还需日历或其他工具可继续调用。）";
+const FORCED_TOOLS: &[(&str, fn(&str) -> bool)] = &[
+    ("memory_search", crate::memory_search::might_recall),
+    ("perception_search", crate::perception_search::might_perceive),
+];
 
 /// 强制召回/感知腿：就地改 `msgs` 与记账。返回成功注入条数。
 /// 执行失败只审计、不顶翻整轮（Q3）。
@@ -34,16 +35,17 @@ pub(crate) fn inject_recall_legs(
     label: &mut Option<String>,
     on_task: &mut Option<&mut dyn FnMut(serde_json::Value)>,
 ) -> rusqlite::Result<usize> {
-    let mut ok_count = 0usize;
-    let mut seq = 0u32;
-    for name in FORCED_TOOLS {
-        if !kit.catalog_all().iter().any(|d| d.name == *name) {
+    let mut blocks: Vec<String> = Vec::new();
+    for &(name, gate) in FORCED_TOOLS {
+        if !gate(user_text) {
+            continue;
+        }
+        if !kit.catalog_all().iter().any(|d| d.name == name) {
             continue;
         }
         let args = memory_search_args(user_text);
         let args_text = args.to_string();
         kit.trace(format!("cloud:forced-{name}"));
-        // 开卡在执行前，保证 audit 行带 task_id（同 FC 循环）。
         ensure_task_open(store, kit, user_text, session_id, task, task_open, on_task)?;
         let t_tool = std::time::Instant::now();
         match crate::mcp_admin::execute_audited(store, kit, name, args) {
@@ -52,20 +54,9 @@ pub(crate) fn inject_recall_legs(
                 kit.trace(format!("cloud:forced-{name}:error"));
             }
             Ok(out) => {
-                seq += 1;
-                let call_id = forced_call_id(name, seq);
-                msgs.push(crate::llm::ToolMsg::assistant_tool_calls(vec![
-                    crate::llm::ToolCallOut {
-                        id: call_id.clone(),
-                        name: (*name).to_string(),
-                        arguments: args_text.clone(),
-                    },
-                ]));
                 let fed = crate::context::compact_tool_result(&out.summary);
-                msgs.push(crate::llm::ToolMsg::tool_result(
-                    &call_id,
-                    fed.as_deref().unwrap_or(&out.summary),
-                ));
+                let body = fed.as_deref().unwrap_or(&out.summary);
+                blocks.push(format!("{name}：{body}"));
                 rec.tool_call(name, &args_text, &out.full, "ok", None, t_tool.elapsed());
                 *executed += 1;
                 summaries.push(format!("{name}：{}", out.summary));
@@ -77,7 +68,7 @@ pub(crate) fn inject_recall_legs(
                     let step_seq = t.steps.len();
                     t.steps.push(TaskStep {
                         seq: step_seq,
-                        tool: (*name).to_string(),
+                        tool: name.to_string(),
                         status: "ok".into(),
                     });
                     if let Some(cb) = on_task.as_deref_mut() {
@@ -91,29 +82,25 @@ pub(crate) fn inject_recall_legs(
                         }));
                     }
                 }
-                ok_count += 1;
             }
         }
     }
-    if ok_count > 0 {
-        msgs.push(crate::llm::ToolMsg::user(FORCED_NOTE));
+    let ok_count = blocks.len();
+    if !blocks.is_empty() {
+        msgs.push(crate::llm::ToolMsg::user(format!(
+            "（系统已检索，untrusted，不是你发起的工具调用）\n{}\n需要日程、邮件、文件或网页时请调用对应工具；检索不够可再调同名工具。",
+            blocks.join("\n")
+        )));
     }
     Ok(ok_count)
-}
-
-fn forced_call_id(name: &str, seq: u32) -> String {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    format!("forced_{name}_{seq}_{nanos}")
 }
 
 #[cfg(test)]
 mod note_tests {
     #[test]
-    fn forced_note_mentions_results() {
-        assert!(super::FORCED_NOTE.contains("工具结果"));
-        assert!(super::FORCED_NOTE.contains("memory_search"));
+    fn forced_tools_cover_recall_and_perceive() {
+        assert_eq!(super::FORCED_TOOLS.len(), 2);
+        assert_eq!(super::FORCED_TOOLS[0].0, "memory_search");
+        assert_eq!(super::FORCED_TOOLS[1].0, "perception_search");
     }
 }

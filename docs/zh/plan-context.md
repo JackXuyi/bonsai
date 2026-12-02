@@ -1,10 +1,12 @@
 # plan-context — 上下文管理：token 预算 / 窗口压缩 / 多会话
 
+> **压缩阶梯权威**：会话摘要触发与 C0/C1/C2（本文历史名 L0/L1/L2）以 [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md) 为准；本文保留已实施行为与预算分段。窗口洞（超 `HISTORY_MAX_TURNS` 不进 digest）的修复见该文 D4 / M1。
+
 | 文档信息 | 内容 |
 |---|---|
 | 版本 | v0.8（真机验收） |
 | 日期 | 2026-11-24 |
-| 状态 | **已实施**（T1–T7）；「现状」锚点保留作历史 |
+| 状态 | **已实施**（T1–T7）；「现状」锚点保留作历史；压缩触发后继见 plan-memory-layers |
 | 上游输入 | `docs/zh/plan-dialogue-timeout.md`（2026-11-23 流式协议与 IPC 兜底）、`docs/zh/plan-planning.md`（多步任务把单轮拉长到分钟级）、`docs/zh/plan-agent-mcp-skill.md`（工具目录与会话维度） |
 | 定位约束 | 本地 LLM 优先、本地零工具调用；记忆真值不删；能力不重复实现；助手非伴侣 |
 | 一句话 | 上下文不是数据，是每轮按预算现算的**投影** |

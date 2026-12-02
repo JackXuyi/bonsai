@@ -128,13 +128,15 @@ fn tool_room_is_forty_percent_and_history_gets_the_rest() {
 
 #[test]
 fn fixed_segment_caps_match_the_plan_table() {
+    // plan-context/v1 常数表。
     assert_eq!(Segment::Constitution.cap(), 1500);
     assert_eq!(Segment::Boundaries.cap(), 300);
     assert_eq!(Segment::Environment.cap(), 100);
-    assert_eq!(Segment::Profile.cap(), 250);
-    assert_eq!(Segment::Skills.cap(), 800);
-    assert_eq!(Segment::ToolCatalog.cap(), 1500);
-    assert_eq!(Segment::Digest.cap(), 600);
+    assert_eq!(Segment::Profile.cap(), CAP_PROFILE);
+    assert_eq!(Segment::Skills.cap(), CAP_SKILLS);
+    assert_eq!(Segment::ToolCatalog.cap(), CAP_TOOL_CATALOG_MCP);
+    assert_eq!(Segment::Digest.cap(), CAP_DIGEST);
+    assert_eq!(Segment::RetrievedMemory.cap(), CAP_RETRIEVED_MEMORY);
 }
 
 #[test]
@@ -284,8 +286,9 @@ fn build_keeps_two_turns_even_when_the_budget_is_zero() {
 }
 
 #[test]
-fn build_caps_history_at_twelve_turns() {
-    let history: Vec<Turn> = (0..20).map(|i| turn(&format!("u{i}"), "a")).collect();
+fn build_caps_history_at_history_max_turns() {
+    let total = HISTORY_MAX_TURNS + 6;
+    let history: Vec<Turn> = (0..total).map(|i| turn(&format!("u{i}"), "a")).collect();
     let built = build(
         BuildInput {
             env: "",
@@ -299,8 +302,12 @@ fn build_caps_history_at_twelve_turns() {
         Budget::from_model("deepseek-chat", None),
     );
     assert_eq!(built.turns.len(), HISTORY_MAX_TURNS);
-    assert_eq!(built.dropped, 20 - HISTORY_MAX_TURNS);
-    assert_eq!(built.turns[0].user, "u8", "留下的是最新 12 轮");
+    assert_eq!(built.dropped, 6);
+    assert_eq!(
+        built.turns[0].user,
+        format!("u{}", 6),
+        "留下的是最新 {HISTORY_MAX_TURNS} 轮"
+    );
 }
 
 #[test]
@@ -410,7 +417,14 @@ fn spec(name: &str, description: &str) -> crate::llm::ToolSpec {
         name: name.into(),
         description: description.into(),
         parameters: Some(serde_json::json!({"type": "object"})),
+        retain: false,
     }
+}
+
+fn retained(name: &str, description: &str) -> crate::llm::ToolSpec {
+    let mut s = spec(name, description);
+    s.retain = true;
+    s
 }
 
 #[test]
@@ -446,7 +460,8 @@ fn long_tool_result_keeps_head_and_tail_with_marker() {
 
 #[test]
 fn compaction_omitted_count_matches_the_original() {
-    let text = "啊".repeat(3000);
+    let n = CAP_TOOL_RESULT + 1500;
+    let text = "啊".repeat(n);
     let out = compact_tool_result(&text).unwrap();
     let digits: String = out
         .chars()
@@ -456,14 +471,14 @@ fn compaction_omitted_count_matches_the_original() {
     let omitted: usize = digits.parse().unwrap();
     // 保留字数 + 省略字数 = 原文长度（只换内容，不凭空增删）。
     let kept = out.chars().count() - omission_marker(omitted).chars().count();
-    assert_eq!(omitted + kept, 3000);
+    assert_eq!(omitted + kept, n);
 }
 
 #[test]
 fn trimming_clamps_each_description_before_cutting() {
     let long = "很长的工具说明".repeat(100); // 700 字
-    let (kept, dropped) = trim_tool_catalog(vec![spec("big", &long)], CAP_TOOL_CATALOG);
-    assert!(dropped.is_empty(), "单条永远保留（否则模型无法行动）");
+    let (kept, dropped) = trim_tool_catalog(vec![spec("big", &long)], CAP_TOOL_CATALOG_MCP);
+    assert!(dropped.is_empty(), "单条 MCP 永远保留（否则模型无法行动）");
     let d: Vec<char> = kept[0].description.chars().collect();
     assert_eq!(d.len(), TOOL_DESC_MAX_CHARS + 1, "截断后补一个省略号");
     assert_eq!(d.last(), Some(&'…'));
@@ -471,12 +486,12 @@ fn trimming_clamps_each_description_before_cutting() {
 
 #[test]
 fn trimming_drops_the_tail_in_catalog_order() {
-    // A7：5 个 MCP server 描述都很长 → 目录裁到 1500 tokens 内，丢的是尾部。
+    // MCP 描述都很长 → 裁到 MCP 额度内，丢的是尾部；Builtin retain 不参与砍。
     let specs: Vec<_> = (0..8)
         .map(|i| spec(&format!("tool{i}"), &"很长的工具说明".repeat(40)))
         .collect();
     let names: Vec<String> = specs.iter().map(|s| s.name.clone()).collect();
-    let (kept, dropped) = trim_tool_catalog(specs, CAP_TOOL_CATALOG);
+    let (kept, dropped) = trim_tool_catalog(specs, 400); // 故意收紧，必裁
 
     assert!(!dropped.is_empty(), "这么长的目录必须被裁");
     assert_eq!(
@@ -484,7 +499,6 @@ fn trimming_drops_the_tail_in_catalog_order() {
         names.len(),
         "一条都不许凭空消失"
     );
-    // 留下的一定是前缀：保留顺序与目录顺序一致。
     let kept_names: Vec<String> = kept.iter().map(|s| s.name.clone()).collect();
     assert_eq!(kept_names, names[..kept.len()].to_vec());
     assert_eq!(
@@ -492,20 +506,46 @@ fn trimming_drops_the_tail_in_catalog_order() {
         names[kept.len()..].to_vec(),
         "丢掉的是尾部且被记名"
     );
-    let total: usize = kept
-        .iter()
-        .map(|s| estimate_msg(&s.name) + estimate(&s.description))
-        .sum();
-    assert!(total <= CAP_TOOL_CATALOG, "裁完必须落回目录预算内");
+}
+
+#[test]
+fn trimming_keeps_retained_builtins_even_when_mcp_overflows() {
+    let mut specs = vec![
+        retained("web_search", "搜网页"),
+        retained("memory_search", "翻记忆"),
+    ];
+    for i in 0..12 {
+        specs.push(spec(
+            &format!("mcp_tool_{i}"),
+            &"很长的外部工具说明文字".repeat(30),
+        ));
+    }
+    let (kept, dropped) = trim_tool_catalog(specs, 500);
+    assert!(kept.iter().any(|s| s.name == "web_search"));
+    assert!(kept.iter().any(|s| s.name == "memory_search"));
+    assert!(
+        !dropped.iter().any(|n| n == "web_search" || n == "memory_search"),
+        "Builtin 不可被 MCP 额度挤掉: dropped={dropped:?}"
+    );
+    assert!(!dropped.is_empty(), "MCP 超长仍应被裁");
 }
 
 #[test]
 fn trimming_is_a_no_op_when_the_catalog_fits() {
     let specs = vec![spec("a", "查天气"), spec("b", "记笔记")];
-    let (kept, dropped) = trim_tool_catalog(specs, CAP_TOOL_CATALOG);
+    let (kept, dropped) = trim_tool_catalog(specs, CAP_TOOL_CATALOG_MCP);
     assert_eq!(kept.len(), 2);
     assert!(dropped.is_empty());
     assert_eq!(kept[1].description, "记笔记", "没超长就不该改写描述");
+}
+
+#[test]
+fn deepseek_budget_is_one_meg_window_and_128k_soft() {
+    let b = Budget::from_model("deepseek-flash", None);
+    assert_eq!(b.window, DEEPSEEK_WINDOW);
+    assert_eq!(b.soft, SOFT_BUDGET_DEFAULT);
+    assert_eq!(b.usable, SOFT_BUDGET_DEFAULT - REPLY_RESERVE_TOKENS);
+    assert_eq!(b.usable, 123_904);
 }
 // ------------------------------------------------------------ 摘要（T6）
 

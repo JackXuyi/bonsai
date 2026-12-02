@@ -57,12 +57,12 @@ fn web_schema() -> String {
 }
 
 /// 设置页「内置工具」清单与模型视图共用的单源（与 memory_search/filetools
-/// 同一模式）。tools[] 描述写明「仅在用户明确要求时使用」，压闲聊误触发。
+/// 同一模式）。描述标明外发面；外发边界由挂载开关决定（plan-context/v1）。
 pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
     vec![
         ToolDescriptor {
             name: "web_search".into(),
-            summary: "搜索网页并返回标题/链接/摘要（仅在用户明确要求搜索或查资料时使用）".into(),
+            summary: "搜索网页并返回标题/链接/摘要（搜索词会离开本机）".into(),
             detail: web_schema(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -70,7 +70,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "web_fetch".into(),
-            summary: "读取一个网页的正文供本次总结（仅在用户明确给出或搜索得到网址时使用）".into(),
+            summary: "读取一个网页的正文供本次总结（需 http/https 网址；内容会离开本机）".into(),
             detail: r#"{"type":"object","properties":{"url":{"type":"string","description":"要读取的网页 URL（http/https）"}},"required":["url"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,

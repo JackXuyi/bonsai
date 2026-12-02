@@ -215,7 +215,7 @@ fn verbose_kit(name: &str, text: &str) -> crate::mcp_admin::AgentKit {
     }
 }
 
-/// 5 个「描述都很长」的 MCP 工具（A7 的复刻：目录超 1500 tokens）。
+/// 一批「描述都很长」的 MCP 工具（A7：目录超 CAP_TOOL_CATALOG_MCP）。
 fn crowded_kit(n: usize) -> crate::mcp_admin::AgentKit {
     let mut providers: Vec<Box<dyn crate::agent_tools::ToolProvider>> = Vec::new();
     for i in 0..n {
@@ -282,7 +282,8 @@ fn long_tool_result_is_compacted_without_breaking_the_pairing() {
     // 内容降级：带省略标记，且不再是全文（模型看到的是被压过的版本）。
     let joined = &seen[1].2;
     assert!(joined.contains("已省略"), "长结果必须降级");
-    assert!(!joined.contains(&"网".repeat(2000)), "不能原样全塞进去");
+    let wang = joined.chars().filter(|c| *c == '网').count();
+    assert!(wang < 6000, "不能原样全塞进去（模型侧网字={wang}）");
 
     // 原文没丢：审计步里仍是完整输出（/trace 可查）。
     let t = trace_of(&s, out.turn_id.expect("trace id"));
@@ -297,7 +298,7 @@ fn long_tool_result_is_compacted_without_breaking_the_pairing() {
     );
 }
 
-/// A7：工具目录被裁到 1500 tokens 内，且被砍掉的名字进 trace。
+/// A7：MCP 目录超 CAP_TOOL_CATALOG_MCP 时裁尾部，且被砍掉的名字进 trace。
 #[test]
 fn crowded_tool_catalog_is_trimmed_and_traced() {
     let s = mem();
@@ -305,7 +306,9 @@ fn crowded_tool_catalog_is_trimmed_and_traced() {
     let (client, seen) = tool_client(vec![content_reply("好")]);
     let mut backend =
         crate::persona::eval::LocalBackend::with_client(client, crate::llm::ClientKind::Cloud);
-    let mut kit = crowded_kit(8);
+    // 8k MCP 额度下需更多长描述条目才会裁（plan-context/v1）。
+    let n = 40;
+    let mut kit = crowded_kit(n);
     let out = chat_turn_with_kit(
         &s,
         &mut backend,
@@ -320,7 +323,11 @@ fn crowded_tool_catalog_is_trimmed_and_traced() {
     .unwrap();
 
     let names = seen.lock().unwrap()[0].1.clone();
-    assert!(names.len() < 8, "目录必须被裁（实际 {} 条）", names.len());
+    assert!(
+        names.len() < n,
+        "目录必须被裁（实际 {} 条 / {n}）",
+        names.len()
+    );
     assert!(!names.is_empty(), "至少留一条，否则模型无法行动");
 
     let t = trace_of(&s, out.turn_id.expect("trace id"));

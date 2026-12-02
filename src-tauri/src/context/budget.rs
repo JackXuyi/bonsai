@@ -9,16 +9,16 @@ pub const TOOL_OVERHEAD: usize = 8;
 
 /// 未知模型的兜底窗口：宁可早压，不可溢出。
 pub const FALLBACK_WINDOW: usize = 32_000;
-/// DeepSeek（V3.2 起）官方上下文：128K。
-pub const DEEPSEEK_WINDOW: usize = 128_000;
+/// DeepSeek Flash / V4：官方 1M（input+output）；见 plan-context/v1。
+pub const DEEPSEEK_WINDOW: usize = 1_048_576;
 /// Claude 原生协议：200K。
 pub const CLAUDE_WINDOW: usize = 200_000;
 /// OpenAI 兼容端点：按常用档保守取 128K。
 pub const OPENAI_WINDOW: usize = 128_000;
 
-/// 软预算默认值（plan §4.1 / D1）：窗口是硬上限，软预算才是成本闸。
-/// 模型窗口再大也不让一轮对话烧过这个数——陪伴场景 32k 已经远超需要。
-pub const SOFT_BUDGET_DEFAULT: usize = 32_000;
+/// 软预算默认值（plan-context/v1）：窗口是硬上限，软预算才是成本闸。
+/// DeepSeek 硬窗 1M，默认只开放 128k（约 1/8），不是每轮装填目标。
+pub const SOFT_BUDGET_DEFAULT: usize = 128_000;
 /// 答复预留：与 `llm::CLOUD_MAX_TOKENS` 对齐，从可用额度里先扣掉。
 pub const REPLY_RESERVE_TOKENS: usize = 4096;
 
@@ -37,26 +37,28 @@ pub const CAP_BOUNDARIES: usize = 300;
 /// 环境段（时间/时区/语言）：一行，永不裁。
 pub const CAP_ENVIRONMENT: usize = 100;
 /// 用户画像（与 `persona::prompt::PROFILE_BUDGET_CHARS = 200` 字对齐）。
-pub const CAP_PROFILE: usize = 250;
-/// skill 注入段。
-pub const CAP_SKILLS: usize = 800;
-/// 工具目录（`tools[]` 每轮全量下发，MCP 描述长度不可控）。
-pub const CAP_TOOL_CATALOG: usize = 1500;
+pub const CAP_PROFILE: usize = 400;
+/// skill 目录段（plan-context/v1；正文经 skill_load，此处只截目录文案）。
+pub const CAP_SKILLS: usize = 1200;
+/// 历史名：曾表示「整份 tools[]」。现仅 Builtin 免裁后的 **MCP 段**额度别名。
+pub const CAP_TOOL_CATALOG: usize = CAP_TOOL_CATALOG_MCP;
+/// MCP / 非 Builtin 工具目录上限（Builtin 整份常驻，不吃本额度）。
+pub const CAP_TOOL_CATALOG_MCP: usize = 8000;
 /// 早期对话摘要（L1/L2 产物）。
-pub const CAP_DIGEST: usize = 600;
+pub const CAP_DIGEST: usize = 1200;
 /// 隐式检索记忆段（plan-intelligence-phase2 I2）：可让路，非 must_keep。
-pub const CAP_RETRIEVED_MEMORY: usize = 200;
+pub const CAP_RETRIEVED_MEMORY: usize = 400;
 /// 本轮用户消息：**不截**（用户原话必须完整），这里只是告警阈值。
 pub const CAP_USER_TEXT: usize = 4000;
-/// 单条工具结果上限：超了就降级成 head+tail（T3）。
-pub const CAP_TOOL_RESULT: usize = 1500;
+/// 单条工具结果上限：超了就降级成 head+tail（T3 / plan-context/v1）。
+pub const CAP_TOOL_RESULT: usize = 3000;
 /// 单条工具描述上限（字）：目录裁剪前先把 description 压到这个长度，
 /// 否则一个 MCP server 的自述就能吃掉整个目录额度（plan §6.6 第 2 条）。
 pub const TOOL_DESC_MAX_CHARS: usize = 240;
 /// 本轮工具结果合计占可用额度的比例。
 pub const TOOL_ROOM_RATIO: f64 = 0.40;
-/// 历史轮上限：从 6 放宽到 12，真正的闸门是预算（装不下就丢，T2）。
-pub const HISTORY_MAX_TURNS: usize = 12;
+/// 历史轮上限（plan-context/v1：12→24）；真正的闸门仍是预算。
+pub const HISTORY_MAX_TURNS: usize = 24;
 
 /// 一个有固定上限的上下文分段。
 ///

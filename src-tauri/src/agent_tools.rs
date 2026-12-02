@@ -420,10 +420,18 @@ pub fn validate_args(schema: &str, args: &serde_json::Value) -> Result<(), Strin
         return Err("bad_args:not-an-object".into());
     };
     if let Some(required) = schema.get("required").and_then(|r| r.as_array()) {
-        for name in required.iter().filter_map(|v| v.as_str()) {
-            if !obj.contains_key(name) {
-                return Err(format!("bad_args:missing:{name}"));
-            }
+        let missing: Vec<&str> = required
+            .iter()
+            .filter_map(|v| v.as_str())
+            .filter(|name| !obj.contains_key(*name))
+            .collect();
+        if !missing.is_empty() {
+            let need: Vec<&str> = required.iter().filter_map(|v| v.as_str()).collect();
+            return Err(format!(
+                "bad_args:missing:{} (required: {})",
+                missing.join(","),
+                need.join(",")
+            ));
         }
     }
     if let Some(props) = schema.get("properties").and_then(|p| p.as_object()) {
@@ -471,7 +479,7 @@ mod tests {
         // readable schema: required missing / wrong type rejected.
         assert_eq!(
             validate_args(schema, &serde_json::json!({"days": 1})).unwrap_err(),
-            "bad_args:missing:city"
+            "bad_args:missing:city (required: city)"
         );
         assert_eq!(
             validate_args(schema, &serde_json::json!({"city": "杭州", "flag": "yes"})).unwrap_err(),

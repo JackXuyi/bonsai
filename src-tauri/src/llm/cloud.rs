@@ -449,6 +449,7 @@ mod tests {
             name: "weather".into(),
             description: "查天气".into(),
             parameters: Some(serde_json::json!({"type":"object"})),
+            retain: false,
         }];
         let body = tool_chat_body("deepseek-flash", &msgs, &tools, 0.7, CLOUD_MAX_TOKENS);
         assert_eq!(body["model"], serde_json::json!("deepseek-flash"));
@@ -472,6 +473,7 @@ mod tests {
             name: "t".into(),
             description: "d".into(),
             parameters: None,
+            retain: false,
         }];
         let b2 = tool_chat_body("m", &msgs, &no_args, 0.7, CLOUD_MAX_TOKENS);
         assert!(b2["tools"][0]["function"].get("parameters").is_none());

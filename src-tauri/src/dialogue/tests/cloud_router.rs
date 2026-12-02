@@ -28,9 +28,9 @@ fn router_off_by_default_skips_extra_round() {
     );
 }
 
-/// 开关开 + 词表未命中 + Router⊇perceive → 补挂并 forced-perception。
+/// 开关开 + 词表未命中 + Router⊇perceive → 补挂；v3 无 might_* 则不强制执行。
 #[test]
-fn router_mounts_perceive_then_forced_leg_runs() {
+fn router_mounts_perceive_without_force_when_wordtable_misses() {
     let s = mem();
     let c = card();
     with_conn(&s, |conn| {
@@ -77,6 +77,10 @@ fn router_mounts_perceive_then_forced_leg_runs() {
             .any(|d| d.name == "perception_search"),
         "Router 应补挂 perception_search"
     );
+    assert!(
+        !trace.contains("cloud:forced-perception_search"),
+        "无 might_perceive 不应强制执行: {trace}"
+    );
     let audit = with_conn(&s, |conn| {
         conn.query_row(
             "SELECT COUNT(*) FROM tool_calls WHERE action = 'perception_search'",
@@ -85,10 +89,7 @@ fn router_mounts_perceive_then_forced_leg_runs() {
         )
         .unwrap()
     });
-    assert!(
-        audit >= 1,
-        "inject_recall_legs 应对已挂载感知强制执行"
-    );
+    assert_eq!(audit, 0, "词表未命中则无 perception 审计行");
 }
 
 /// Q8：词表已命中 → 跳过 Router（不消耗 route_domains 脚本）。

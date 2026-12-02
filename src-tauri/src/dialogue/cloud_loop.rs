@@ -118,11 +118,10 @@ pub(crate) fn cloud_tool_loop(
         &mut requests,
     );
 
-    // T3 轮内压缩之一：目录有界化。先截单条 description，再按顺序砍尾部；
-    // 被砍掉的工具名进 trace——否则用户只会觉得「它突然不会用那个工具了」。
+    // 目录：Builtin 常驻；MCP 吃 CAP_TOOL_CATALOG_MCP（plan-context/v1）。
     let (tools, dropped_tools) = crate::context::trim_tool_catalog(
         cloud_util::tool_specs(kit),
-        crate::context::CAP_TOOL_CATALOG,
+        crate::context::CAP_TOOL_CATALOG_MCP,
     );
     if !dropped_tools.is_empty() {
         rec.simple(
@@ -136,6 +135,29 @@ pub(crate) fn cloud_tool_loop(
                 dropped_tools.join(",")
             )),
         );
+        // 明确告诉模型：被裁的 MCP 本轮不可调用。
+        if let Some(sys) = msgs.first_mut() {
+            if sys.role == "system" {
+                let note = format!(
+                    "\n\n（本轮不可调用的 MCP 工具：{}）",
+                    dropped_tools.join(", ")
+                );
+                if let Some(c) = sys.content.as_mut() {
+                    c.push_str(&note);
+                }
+            }
+        }
+    }
+    let guide = cloud_util::tool_guidance(&tools);
+    if !guide.is_empty() {
+        if let Some(sys) = msgs.first_mut() {
+            if sys.role == "system" {
+                if let Some(c) = sys.content.as_mut() {
+                    c.push_str("\n\n");
+                    c.push_str(&guide);
+                }
+            }
+        }
     }
     kit.trace(format!(
         "cloud:tools:{}",
@@ -146,7 +168,7 @@ pub(crate) fn cloud_tool_loop(
             .join(",")
     ));
 
-    // ---- 云端强制召回（plan-cloud-forced-recall v2）：FC 前引擎代调 ----
+    // ---- 云端强制召回（plan-cloud-forced-recall v3）：词表命中 → 资料注入 ----
     inject_recall_legs(
         store,
         kit,

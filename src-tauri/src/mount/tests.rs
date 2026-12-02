@@ -55,6 +55,29 @@ fn local_mount_keeps_only_the_recall_leg() {
 }
 
 #[test]
+fn cloud_idle_always_mounts_retrieval_tools() {
+    let store = fresh_store();
+    let conn = store.write_guard().unwrap();
+    let state = state();
+    let kit = build_agent_kit(
+        &conn,
+        &state,
+        "你好呀",
+        crate::calendar::CalendarAccess::Denied,
+        true,
+        &[],
+        "s1",
+    );
+    let names: Vec<_> = kit.catalog_all().into_iter().map(|d| d.name).collect();
+    assert!(names.contains(&"memory_search".to_string()), "{names:?}");
+    assert!(
+        names.contains(&"perception_search".to_string()),
+        "{names:?}"
+    );
+    drop(conn);
+}
+
+#[test]
 fn read_only_hides_ask_tools() {
     let store = fresh_store();
     let conn = store.write_guard().unwrap();

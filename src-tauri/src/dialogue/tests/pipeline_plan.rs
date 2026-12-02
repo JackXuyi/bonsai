@@ -42,7 +42,7 @@ fn plan_intent_routes_twenty_positive_multistep_phrasings() {
         "先写完报告再发给老板",
         "先搜资料接着整理成文",
     ];
-    // 多动作 / 多域：需 kit ≥2 工具（双工具 kit）。
+    // plan-context/v1：两动作/两领域不再进规划（应走普通 FC）。
     let multi_signal = [
         "查一下邮件并记到备忘录",
         "把文件内容写到笔记",
@@ -51,7 +51,7 @@ fn plan_intent_routes_twenty_positive_multistep_phrasings() {
         "打开网页然后下载文件",
     ];
     let kit = dual_kit();
-    let weak = weather_kit(); // 单工具：只验证强 cue/序列词不依赖工具数
+    let weak = weather_kit();
     for text in strong {
         assert!(plan_intent(text, &weak), "strong cue 应命中: {text}");
     }
@@ -59,10 +59,12 @@ fn plan_intent_routes_twenty_positive_multistep_phrasings() {
         assert!(plan_intent(text, &weak), "序列词应命中: {text}");
     }
     for text in multi_signal {
-        assert!(plan_intent(text, &kit), "多动作/多域应命中: {text}");
-        assert!(!plan_intent(text, &weak), "单工具不触发多信号: {text}");
+        assert!(
+            !plan_intent(text, &kit),
+            "多动作/多域不应再独占规划轮: {text}"
+        );
     }
-    assert_eq!(strong.len() + sequenced.len() + multi_signal.len(), 20);
+    assert_eq!(strong.len() + sequenced.len(), 15);
 }
 
 #[test]

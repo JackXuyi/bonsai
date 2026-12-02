@@ -36,6 +36,7 @@ pub(crate) fn submit_plan_spec() -> crate::llm::ToolSpec {
             },
             "required": ["goal", "steps"]
         })),
+        retain: true,
     }
 }
 

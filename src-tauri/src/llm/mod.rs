@@ -77,11 +77,13 @@ pub const CLOUD_MAX_TOKENS: u32 = 4096;
 /// 一个可被模型调用的工具定义（由 `ToolDescriptor` 生成）。`parameters`
 /// 是 JSON Schema；`None` = 无参数（协议规定：省略 parameters 即空参数表）。
 /// 序列化成协议要求的 `{type:"function", function:{name, description, parameters}}`。
+/// `retain` 不进 wire：Builtin 常驻，MCP 才吃目录裁剪额度（plan-context/v1）。
 #[derive(Debug, Clone)]
 pub struct ToolSpec {
     pub name: String,
     pub description: String,
     pub parameters: Option<serde_json::Value>,
+    pub retain: bool,
 }
 
 impl serde::Serialize for ToolSpec {
