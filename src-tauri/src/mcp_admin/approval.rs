@@ -124,7 +124,10 @@ impl AskFirstGate {
 
 impl ApprovalGate for AskFirstGate {
     fn check(&self, call: &ToolCall, source: &str, remote: bool) -> ApprovalDecision {
-        if self.session_allow.allows(&call.name) && call.name != "shell_exec" {
+        if self.session_allow.allows(&call.name)
+            && call.name != "shell_exec"
+            && call.name != "market_install"
+        {
             log::info!("approval_session_allow: tool={} → allow", call.name);
             return ApprovalDecision::Allow;
         }

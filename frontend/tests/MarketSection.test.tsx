@@ -1,0 +1,96 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MarketSection } from "@/components/agent/MarketSection";
+
+const marketCatalog = vi.hoisted(() => vi.fn());
+const marketInstall = vi.hoisted(() => vi.fn());
+const mcpServerToggle = vi.hoisted(() => vi.fn());
+const skillToggle = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/commands", () => ({
+  humanizeAgentError: (e: unknown) => String(e),
+  marketCatalog: (...a: unknown[]) => marketCatalog(...a),
+  marketInstall: (...a: unknown[]) => marketInstall(...a),
+  mcpServerToggle: (...a: unknown[]) => mcpServerToggle(...a),
+  skillToggle: (...a: unknown[]) => skillToggle(...a),
+}));
+
+describe("MarketSection", () => {
+  beforeEach(() => {
+    marketCatalog.mockReset();
+    marketInstall.mockReset();
+    mcpServerToggle.mockReset();
+    skillToggle.mockReset();
+    marketCatalog.mockResolvedValue({
+      catalogItems: [
+        {
+          id: "skill.note-style",
+          kind: "skill",
+          name: "笔记口径",
+          summary: "短笔记",
+          tags: ["writing"],
+          risk: "prompt_only",
+          version: "2026.12.02",
+          publisher: "bonsai-curated",
+          homepage: "",
+          install: { url: "seed://note-style" },
+          state: "not_installed",
+          local: null,
+        },
+        {
+          id: "mcp.time",
+          kind: "mcp",
+          name: "Time",
+          summary: "时区",
+          tags: [],
+          risk: "prompt_only",
+          version: "1",
+          publisher: "bonsai-curated",
+          homepage: "",
+          install: { transport: "stdio", command: "npx", args: [] },
+          state: "installed_disabled",
+          local: { id: "local-1", enabled: false, origin: "market", version: "1" },
+        },
+      ],
+      localOnly: [
+        {
+          kind: "skill",
+          id: "onboarding-notes",
+          name: "onboarding-notes",
+          enabled: false,
+          origin: "manual",
+          draft: false,
+        },
+      ],
+      source: "seed",
+      fetchedAt: null,
+      refreshError: null,
+    });
+    marketInstall.mockResolvedValue({
+      marketId: "skill.note-style",
+      kind: "skill",
+      localId: "note-style",
+      enabled: false,
+    });
+  });
+
+  it("loads catalog and installs a skill", async () => {
+    render(<MarketSection onManage={vi.fn()} />);
+    expect(await screen.findByTestId("market-section")).toBeTruthy();
+    expect(await screen.findByText("笔记口径")).toBeTruthy();
+    const installBtns = await screen.findAllByRole("button", { name: "安装" });
+    fireEvent.click(installBtns[0]!);
+    await waitFor(() =>
+      expect(marketInstall).toHaveBeenCalledWith("skill.note-style", undefined),
+    );
+  });
+
+  it("shows collapsed local-only summary", async () => {
+    render(<MarketSection onManage={vi.fn()} />);
+    const summary = await screen.findByText(/本机另有 1 项/);
+    expect(summary).toBeTruthy();
+    const details = summary.closest("details");
+    expect(details).not.toBeNull();
+    expect(details?.open).toBe(false);
+  });
+});

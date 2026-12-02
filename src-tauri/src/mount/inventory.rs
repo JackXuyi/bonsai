@@ -19,6 +19,7 @@ pub fn sources() -> Vec<Box<dyn MountSource>> {
         Box::new(MailSource),
         Box::new(ShellSource),
         Box::new(SkillSource),
+        Box::new(MarketSource),
         Box::new(McpSource),
         Box::new(McpResourceSource),
     ]
@@ -41,6 +42,7 @@ struct CalendarSource;
 struct MailSource;
 struct ShellSource;
 struct SkillSource;
+struct MarketSource;
 struct McpSource;
 struct McpResourceSource;
 
@@ -192,6 +194,23 @@ impl MountSource for SkillSource {
             return Vec::new();
         }
         vec![Box::new(crate::skill::SkillProvider::new(prepared.catalog))]
+    }
+}
+
+impl MountSource for MarketSource {
+    fn id(&self) -> &'static str {
+        "market"
+    }
+    fn settings_descriptors(&self, _: &Connection) -> Vec<ToolDescriptor> {
+        crate::market::builtin_descriptors()
+    }
+    fn mount(&self, ctx: &MountCtx<'_>) -> Vec<Box<dyn ToolProvider>> {
+        if !ctx.cloud {
+            return Vec::new();
+        }
+        vec![Box::new(crate::market::MarketToolsProvider {
+            skills_dir: ctx.state.skills_dir.clone(),
+        })]
     }
 }
 

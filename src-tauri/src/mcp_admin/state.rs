@@ -51,7 +51,7 @@ impl SessionToolAllow {
     }
 
     pub fn grant(&self, tool: &str) {
-        if tool.is_empty() || tool == "shell_exec" {
+        if tool.is_empty() || tool == "shell_exec" || tool == "market_install" {
             return;
         }
         self.lock().tools.insert(tool.to_string());

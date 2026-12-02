@@ -50,7 +50,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "agent",
     label: "能力",
     group: "智能",
-    blurb: "MCP、Skill 与可扩展能力包。",
+    blurb: "能力目录、MCP、Skill 与可扩展能力包。",
   },
   {
     id: "access",

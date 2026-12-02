@@ -27,6 +27,79 @@ export interface McpServerRow {
   toolCacheAt?: string | null;
 }
 
+/** plan-capability-market/v1 */
+export type MarketInstallState =
+  | "not_installed"
+  | "installed_disabled"
+  | "installed_enabled"
+  | "update_available"
+  | "local_present";
+
+export type MarketLocalOrigin =
+  | "market"
+  | "manual"
+  | "discover"
+  | "remote_url"
+  | "auto_extract"
+  | "builtin";
+
+export interface MarketInstallSpec {
+  transport?: string | null;
+  command?: string | null;
+  args?: string[];
+  envKeys?: string[];
+  requiresUserFields?: string[];
+  url?: string | null;
+  discoverHint?: boolean;
+}
+
+export interface MarketLocalRef {
+  id: string;
+  enabled: boolean;
+  origin: MarketLocalOrigin;
+  version?: string | null;
+}
+
+export interface MarketMergedItem {
+  id: string;
+  kind: "mcp" | "skill" | string;
+  name: string;
+  summary: string;
+  tags: string[];
+  risk: string;
+  version: string;
+  publisher: string;
+  homepage?: string;
+  install: MarketInstallSpec;
+  state: MarketInstallState;
+  local?: MarketLocalRef | null;
+}
+
+export interface MarketLocalCapability {
+  kind: string;
+  id: string;
+  name: string;
+  enabled: boolean;
+  origin: MarketLocalOrigin;
+  version?: string | null;
+  draft: boolean;
+}
+
+export interface MarketCatalogView {
+  catalogItems: MarketMergedItem[];
+  localOnly: MarketLocalCapability[];
+  source: "seed" | "cache" | "network";
+  fetchedAt?: string | null;
+  refreshError?: string | null;
+}
+
+export interface MarketInstallResult {
+  marketId: string;
+  kind: string;
+  localId: string;
+  enabled: boolean;
+}
+
 export interface SkillView {
   id: string;
   name: string;

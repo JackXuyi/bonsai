@@ -7,8 +7,7 @@ import { FaceSkinCard } from "@/components/settings/FaceSkinCard";
 import { PersonaNameField } from "@/components/settings/PersonaNameField";
 import { ThemeCard } from "@/components/settings/ThemeCard";
 import { ModelSection } from "@/components/settings/ModelSection";
-import { McpSection } from "@/components/agent/McpSection";
-import { SkillSection } from "@/components/agent/SkillSection";
+import { AgentCapabilityPanel } from "@/components/agent/AgentCapabilityPanel";
 import { LogsCard } from "@/components/settings/LogsCard";
 import { LoopsCard } from "@/components/settings/LoopsCard";
 import { DiagnosticsCard } from "@/components/settings/DiagnosticsCard";
@@ -99,12 +98,7 @@ function SectionBody({
     case "model":
       return <ModelSection />;
     case "agent":
-      return (
-        <>
-          <McpSection />
-          <SkillSection />
-        </>
-      );
+      return <AgentCapabilityPanel />;
     case "access":
       return (
         <>

@@ -18,7 +18,7 @@ import type { SkillAutoCandidate, SkillView } from "@/lib/types";
 import { SkillAddDialog } from "./SkillAddDialog";
 import { SkillPreviewDialog } from "./SkillPreviewDialog";
 
-export function SkillSection() {
+export function SkillSection({ highlightId = null }: { highlightId?: string | null }) {
   const [rows, setRows] = useState<SkillView[]>([]);
   const [cands, setCands] = useState<SkillAutoCandidate[]>([]);
   const [autoOn, setAutoOn] = useState(false);
@@ -200,7 +200,13 @@ export function SkillSection() {
       ) : (
         <div className="agent-list">
           {rows.map((s) => (
-            <div key={s.id} className="agent-row" data-valid={s.valid}>
+            <div
+              key={s.id}
+              className="agent-row"
+              data-valid={s.valid}
+              data-capability-id={s.id}
+              data-highlight={highlightId === s.id ? "1" : undefined}
+            >
               <div className="agent-row-main">
                 <span className="agent-name">{s.name}</span>
                 <span className="hint-line">

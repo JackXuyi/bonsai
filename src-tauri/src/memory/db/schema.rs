@@ -6,6 +6,8 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 27（2026-12-02）：`mcp_servers.market_id` / `market_version`
+/// （plan-capability-market/v1）。
 /// SCHEMA_VERSION = 26（2026-12-02）：`sessions.digest_secondary_upto`
 /// （plan-memory-layers M2：C2 防抖水位）。
 /// SCHEMA_VERSION = 25（2026-12-01）：会话工具预设 `sessions.tool_preset`
@@ -69,7 +71,7 @@ use crate::memory::clock;
 /// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
 /// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
 /// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 26;
+pub(crate) const SCHEMA_VERSION: i64 = 27;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -278,6 +280,9 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_model_log_session ON model_log(session_id, seq);",
     )?;
+    // v27：能力目录来源（plan-capability-market/v1）。
+    add_column_if_missing(conn, "mcp_servers", "market_id", "TEXT")?;
+    add_column_if_missing(conn, "mcp_servers", "market_version", "TEXT")?;
 
     set_user_version_if_behind(conn)?;
     Ok(())

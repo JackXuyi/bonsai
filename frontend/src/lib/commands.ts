@@ -19,6 +19,8 @@ import type {
   McpSaveInput,
   McpServerRow,
   McpImportReport,
+  MarketCatalogView,
+  MarketInstallResult,
   OllamaModelRow,
   OnboardingAnswer,
   OnboardingStatus,
@@ -342,6 +344,21 @@ export const mcpDiscoverScan = () => call<DiscoveredServer[]>("mcp_discover_scan
 /** 导入选中的候选（按 signature，后端重扫落盘，明文不经过前端）。 */
 export const mcpDiscoverImport = (signatures: string[]) =>
   call<McpImportReport>("mcp_discover_import", { signatures });
+
+/** 能力目录（plan-capability-market）：策展 ⋈ 本机。 */
+export const marketCatalog = (force?: boolean) =>
+  call<MarketCatalogView>("market_catalog", { force: force ?? false });
+export const marketInstall = (
+  id: string,
+  fields?: Record<string, string>,
+) =>
+  call<MarketInstallResult>("market_install", {
+    id,
+    fields: fields ?? null,
+  });
+export const marketInstalled = () =>
+  call<MarketCatalogView["localOnly"]>("market_installed");
+
 export const skillList = () => call<SkillView[]>("skill_list");
 export const skillToggle = (id: string, enable: boolean) =>
   call<void>("skill_toggle", { id, enable });
@@ -467,6 +484,13 @@ export function humanizeAgentError(err: unknown): string {
   if (s.includes("bad_skill_id")) return "技能 ID 不合法";
   if (s.includes("no_tool_cache")) return "还没拿到工具清单：先启用或测试连接";
   if (s.includes("no_home")) return "读不到用户主目录，无法扫描本机";
+  if (s.includes("market_unreachable")) return "能力目录在线刷新失败，仍显示本地种子";
+  if (s.includes("market_bad_schema")) return "能力目录格式不对";
+  if (s.includes("market_unknown_id")) return "目录里没有这一项";
+  if (s.includes("market_blocked_command")) return "不允许的安装命令（仅 npx / uvx / docker）";
+  if (s.includes("already_installed")) return "已经装过了，无需重复安装";
+  if (s.includes("market_discover_hint")) return "请到 MCP 页使用「扫描本机」导入";
+  if (s.includes("market_needs_fields")) return "还需要补充安装参数（如授权目录）";
   if (s.includes("denied")) return "这次调用被拒绝了";
   return s;
 }

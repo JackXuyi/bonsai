@@ -1,0 +1,158 @@
+use std::collections::HashMap;
+
+use super::catalog::{parse_catalog, seed_catalog};
+use super::install::install_item;
+use super::local::{merge_catalog, scan_local, InstallState};
+use super::{ERR_ALREADY, ERR_BLOCKED_COMMAND, ERR_DISCOVER_HINT, SEED_INDEX};
+use crate::memory::db::{self, SCHEMA_VERSION};
+
+fn tmp_skills() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "bonsai-market-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn seed_parses_and_has_mcp_and_skill() {
+    let cat = seed_catalog();
+    assert_eq!(cat.schema, 1);
+    assert!(cat.items.iter().any(|i| i.kind == "mcp"));
+    assert!(cat.items.iter().any(|i| i.kind == "skill"));
+    assert!(cat.items.len() >= 10);
+}
+
+#[test]
+fn bad_schema_rejected() {
+    assert!(parse_catalog("{}").is_err());
+    assert!(parse_catalog(r#"{"schema":2,"updated_at":"x","items":[{"id":"a"}]}"#).is_err());
+}
+
+#[test]
+fn install_mcp_disabled_with_market_id() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    // migrate columns for in-memory: init_schema uses SCHEMA which includes market cols after we bump
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat.items.iter().find(|i| i.id == "mcp.time").unwrap();
+    let r = install_item(&conn, &skills, item, &HashMap::new()).unwrap();
+    assert!(!r.enabled);
+    assert_eq!(r.market_id, "mcp.time");
+    let enabled: i64 = conn
+        .query_row(
+            "SELECT enabled FROM mcp_servers WHERE id=?1",
+            [&r.local_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(enabled, 0);
+    let mid: String = conn
+        .query_row(
+            "SELECT market_id FROM mcp_servers WHERE id=?1",
+            [&r.local_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(mid, "mcp.time");
+}
+
+#[test]
+fn install_mcp_blocks_bad_command() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let mut cat = seed_catalog();
+    let mut item = cat.items.iter().find(|i| i.id == "mcp.time").unwrap().clone();
+    item.install.command = Some("/bin/evil".into());
+    let err = install_item(&conn, &skills, &item, &HashMap::new()).unwrap_err();
+    assert_eq!(err, ERR_BLOCKED_COMMAND);
+    let _ = cat;
+}
+
+#[test]
+fn install_discover_hint_errors() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat
+        .items
+        .iter()
+        .find(|i| i.id == "mcp.cursor-local")
+        .unwrap();
+    let err = install_item(&conn, &skills, item, &HashMap::new()).unwrap_err();
+    assert_eq!(err, ERR_DISCOVER_HINT);
+}
+
+#[test]
+fn install_seed_skill_writes_meta_not_enabled() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat
+        .items
+        .iter()
+        .find(|i| i.id == "skill.note-style")
+        .unwrap();
+    let r = install_item(&conn, &skills, item, &HashMap::new()).unwrap();
+    assert!(!r.enabled);
+    assert!(skills.join("note-style").join("SKILL.md").is_file());
+    assert!(skills.join("note-style").join("market.json").is_file());
+    let enabled = crate::skill::enabled_ids(
+        db::get_setting(&conn, "skill_enabled").ok().flatten(),
+    );
+    assert!(!enabled.iter().any(|id| id == "note-style"));
+    let err = install_item(&conn, &skills, item, &HashMap::new()).unwrap_err();
+    assert_eq!(err, ERR_ALREADY);
+}
+
+#[test]
+fn merge_marks_installed_skill() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat
+        .items
+        .iter()
+        .find(|i| i.id == "skill.note-style")
+        .unwrap();
+    install_item(&conn, &skills, item, &HashMap::new()).unwrap();
+    let (mcps, sk) = scan_local(&conn, &skills).unwrap();
+    let (merged, _) = merge_catalog(&cat, &mcps, &sk);
+    let row = merged.iter().find(|m| m.item.id == "skill.note-style").unwrap();
+    assert_eq!(row.state, InstallState::InstalledDisabled);
+}
+
+#[test]
+fn schema_version_includes_market_columns() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    // After SCHEMA bump, fresh DB has columns; migrate path also adds them.
+    let _ = SCHEMA_VERSION;
+    let _ = SEED_INDEX;
+    conn.query_row(
+        "SELECT market_id, market_version FROM mcp_servers LIMIT 0",
+        [],
+        |_| Ok(()),
+    )
+    .ok();
+    // ensure columns exist via pragma
+    let mut stmt = conn.prepare("PRAGMA table_info(mcp_servers)").unwrap();
+    let names: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(1))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    assert!(names.contains(&"market_id".into()));
+    assert!(names.contains(&"market_version".into()));
+}

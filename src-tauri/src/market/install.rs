@@ -1,0 +1,241 @@
+//! 安装编排：MCP 落库 / Skill 落盘，一律不启用。
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use rusqlite::Connection;
+
+use super::catalog::CatalogItem;
+use super::local::{skill_pack_id, write_skill_market_meta};
+use super::{
+    ERR_ALREADY, ERR_BLOCKED_COMMAND, ERR_DISCOVER_HINT, ERR_NEEDS_FIELDS, ERR_UNKNOWN_ID,
+};
+
+const STDIO_ALLOW: &[&str] = &["npx", "uvx", "docker"];
+
+pub type InstallFields = HashMap<String, String>;
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallResult {
+    pub market_id: String,
+    pub kind: String,
+    pub local_id: String,
+    pub enabled: bool,
+}
+
+pub fn find_item<'a>(
+    items: &'a [CatalogItem],
+    id: &str,
+) -> Result<&'a CatalogItem, String> {
+    items
+        .iter()
+        .find(|i| i.id == id)
+        .ok_or_else(|| ERR_UNKNOWN_ID.to_string())
+}
+
+pub fn install_item(
+    conn: &Connection,
+    skills_dir: &Path,
+    item: &CatalogItem,
+    fields: &InstallFields,
+) -> Result<InstallResult, String> {
+    if item.install.discover_hint {
+        return Err(ERR_DISCOVER_HINT.into());
+    }
+    match item.kind.as_str() {
+        "mcp" => install_mcp(conn, item, fields),
+        "skill" => install_skill(conn, skills_dir, item),
+        _ => Err(ERR_UNKNOWN_ID.into()),
+    }
+}
+
+fn install_mcp(
+    conn: &Connection,
+    item: &CatalogItem,
+    fields: &InstallFields,
+) -> Result<InstallResult, String> {
+    if market_id_taken(conn, &item.id)? {
+        return Err(ERR_ALREADY.into());
+    }
+    for key in &item.install.requires_user_fields {
+        if fields.get(key).map(|v| v.trim().is_empty()).unwrap_or(true) {
+            return Err(format!("{ERR_NEEDS_FIELDS}:{key}"));
+        }
+    }
+
+    let transport = item
+        .install
+        .transport
+        .as_deref()
+        .unwrap_or("stdio");
+    let (command, args, url, headers, env) = match transport {
+        "http" => {
+            let url = item
+                .install
+                .url
+                .clone()
+                .filter(|u| !u.is_empty())
+                .ok_or_else(|| ERR_BLOCKED_COMMAND.to_string())?;
+            let headers: Vec<(String, String)> = item
+                .install
+                .env_keys
+                .iter()
+                .map(|k| (k.clone(), String::new()))
+                .collect();
+            (None, vec![], Some(url), headers, vec![])
+        }
+        _ => {
+            let cmd = item
+                .install
+                .command
+                .as_deref()
+                .unwrap_or("")
+                .trim();
+            if !STDIO_ALLOW.contains(&cmd) {
+                return Err(ERR_BLOCKED_COMMAND.into());
+            }
+            let args = substitute_args(&item.install.args, fields)?;
+            let env: Vec<(String, String)> = item
+                .install
+                .env_keys
+                .iter()
+                .map(|k| (k.clone(), String::new()))
+                .collect();
+            (Some(cmd.to_string()), args, None, vec![], env)
+        }
+    };
+
+    let id = crate::mcp_admin::servers::insert_server(
+        conn,
+        &item.name,
+        transport,
+        command.as_deref(),
+        &args,
+        url.as_deref(),
+        &headers,
+        &env,
+    )?;
+    set_market_meta(conn, &id, &item.id, &item.version)?;
+    Ok(InstallResult {
+        market_id: item.id.clone(),
+        kind: "mcp".into(),
+        local_id: id,
+        enabled: false,
+    })
+}
+
+fn install_skill(
+    conn: &Connection,
+    skills_dir: &Path,
+    item: &CatalogItem,
+) -> Result<InstallResult, String> {
+    let pack_id = skill_pack_id(item);
+    if skills_dir.join(&pack_id).join("SKILL.md").is_file() {
+        return Err(ERR_ALREADY.into());
+    }
+    let url = item
+        .install
+        .url
+        .as_deref()
+        .ok_or_else(|| ERR_UNKNOWN_ID.to_string())?;
+
+    if let Some(seed_id) = url.strip_prefix("seed://") {
+        install_seed_skill(skills_dir, seed_id, &pack_id)?;
+    } else {
+        let (id, files) = crate::skill_remote::fetch(url)?;
+        let use_id = if pack_id.is_empty() { id } else { pack_id.clone() };
+        if skills_dir.join(&use_id).join("SKILL.md").is_file() {
+            return Err(ERR_ALREADY.into());
+        }
+        crate::skill::install_pack_files(skills_dir, &use_id, &files)
+            .map_err(|e| e.to_string())?;
+        write_skill_market_meta(skills_dir, &use_id, &item.id, &item.version)?;
+        let _ = conn;
+        return Ok(InstallResult {
+            market_id: item.id.clone(),
+            kind: "skill".into(),
+            local_id: use_id,
+            enabled: false,
+        });
+    }
+    write_skill_market_meta(skills_dir, &pack_id, &item.id, &item.version)?;
+    let _ = conn;
+    Ok(InstallResult {
+        market_id: item.id.clone(),
+        kind: "skill".into(),
+        local_id: pack_id,
+        enabled: false,
+    })
+}
+
+fn install_seed_skill(skills_dir: &Path, seed_id: &str, pack_id: &str) -> Result<(), String> {
+    let body = seed_skill_body(seed_id).ok_or_else(|| ERR_UNKNOWN_ID.to_string())?;
+    crate::skill::install_pack_files(skills_dir, pack_id, &[("SKILL.md".into(), body)])
+        .map_err(|e| e.to_string())
+}
+
+fn seed_skill_body(id: &str) -> Option<String> {
+    match id {
+        "note-style" => Some(include_str!("../../resources/market/packs/note-style/SKILL.md").into()),
+        "meeting-notes" => {
+            Some(include_str!("../../resources/market/packs/meeting-notes/SKILL.md").into())
+        }
+        "code-review-lite" => {
+            Some(include_str!("../../resources/market/packs/code-review-lite/SKILL.md").into())
+        }
+        "writing-clarity" => {
+            Some(include_str!("../../resources/market/packs/writing-clarity/SKILL.md").into())
+        }
+        "research-digest" => {
+            Some(include_str!("../../resources/market/packs/research-digest/SKILL.md").into())
+        }
+        _ => None,
+    }
+}
+
+fn substitute_args(args: &[String], fields: &InstallFields) -> Result<Vec<String>, String> {
+    let mut out = Vec::with_capacity(args.len());
+    for a in args {
+        if let Some(name) = a.strip_prefix("{{").and_then(|s| s.strip_suffix("}}")) {
+            let v = fields
+                .get(name)
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| format!("{ERR_NEEDS_FIELDS}:{name}"))?;
+            out.push(v);
+        } else {
+            out.push(a.clone());
+        }
+    }
+    Ok(out)
+}
+
+fn market_id_taken(conn: &Connection, market_id: &str) -> Result<bool, String> {
+    let n: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM mcp_servers WHERE market_id = ?1",
+            [market_id],
+            |r| r.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    Ok(n > 0)
+}
+
+pub fn set_market_meta(
+    conn: &Connection,
+    id: &str,
+    market_id: &str,
+    market_version: &str,
+) -> Result<(), String> {
+    let n = conn
+        .execute(
+            "UPDATE mcp_servers SET market_id=?2, market_version=?3 WHERE id=?1",
+            rusqlite::params![id, market_id, market_version],
+        )
+        .map_err(|e| e.to_string())?;
+    if n == 0 {
+        return Err("server_not_found".into());
+    }
+    Ok(())
+}

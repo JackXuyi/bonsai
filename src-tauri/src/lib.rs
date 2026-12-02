@@ -32,6 +32,7 @@ pub mod llm_cloud;
 pub mod llm_models;
 pub mod llm_pull;
 pub mod mail;
+pub mod market;
 pub mod mcp;
 pub mod mcp_admin;
 pub mod mcp_discover;
@@ -400,6 +401,10 @@ pub fn run() {
             mcp_admin::servers::builtin_tools_list,
             mcp_discover::mcp_discover_scan,
             mcp_discover::mcp_discover_import,
+            market::cmds::market_catalog,
+            market::cmds::market_search_cmd,
+            market::cmds::market_install,
+            market::cmds::market_installed,
             mcp_admin::skill_cmds::skill_list,
             mcp_admin::skill_cmds::skill_toggle,
             mcp_admin::skill_cmds::skill_remove,

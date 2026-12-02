@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "mcp.filesystem",
+      "kind": "mcp",
+      "name": "Filesystem",
+      "summary": "读写用户授权目录",
+      "tags": [
+        "files",
+        "local"
+      ],
+      "risk": "ask_write",
+      "version": "1.2.3",
+      "publisher": "bonsai-curated",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2025.7.29",
+          "{{roots}}"
+        ],
+        "envKeys": [],
+        "requiresUserFields": [
+          "roots"
+        ]
+      }
+    },
+    {
+      "id": "mcp.memory",
+      "kind": "mcp",
+      "name": "Memory",
+      "summary": "本地知识图谱记忆（MCP 官方）",
+      "tags": [
+        "memory",
+        "local"
+      ],
+      "risk": "ask_write",
+      "version": "0.6.3",
+      "publisher": "bonsai-curated",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2025.7.29"
+        ],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.fetch",
+      "kind": "mcp",
+      "name": "Fetch",
+      "summary": "抓取网页正文供模型阅读",
+      "tags": [
+        "web",
+        "remote"
+      ],
+      "risk": "remote",
+      "version": "0.6.3",
+      "publisher": "bonsai-curated",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-fetch@2025.7.29"
+        ],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.github",
+      "kind": "mcp",
+      "name": "GitHub",
+      "summary": "仓库、issue 与 PR 操作",
+      "tags": [
+        "dev",
+        "remote"
+      ],
+      "risk": "remote",
+      "version": "0.6.2",
+      "publisher": "bonsai-curated",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-github@2025.4.8"
+        ],
+        "envKeys": [
+          "GITHUB_PERSONAL_ACCESS_TOKEN"
+        ],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.time",
+      "kind": "mcp",
+      "name": "Time",
+      "summary": "时区与时间换算",
+      "tags": [
+        "utility",
+        "local"
+      ],
+      "risk": "prompt_only",
+      "version": "0.6.2",
+      "publisher": "bonsai-curated",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-time@2025.7.29"
+        ],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.cursor-local",
+      "kind": "mcp",
+      "name": "本机已有 MCP",
+      "summary": "从 Cursor / Claude / VS Code 配置扫描导入",
+      "tags": [
+        "discover",
+        "local"
+      ],
+      "risk": "ask_write",
+      "version": "1.0.0",
+      "publisher": "bonsai-curated",
+      "homepage": "",
+      "install": {
+        "discoverHint": true
+      }
+    },
+    {
+      "id": "skill.note-style",
+      "kind": "skill",
+      "name": "笔记口径",
+      "summary": "把对话整理成短笔记的结构与语气",
+      "tags": [
+        "writing",
+        "notes"
+      ],
+      "risk": "prompt_only",
+      "version": "2026.12.02",
+      "publisher": "bonsai-curated",
+      "homepage": "",
+      "install": {
+        "url": "seed://note-style"
+      }
+    },
+    {
+      "id": "skill.meeting-notes",
+      "kind": "skill",
+      "name": "会议纪要",
+      "summary": "会议要点、决议与待办的纪要模板",
+      "tags": [
+        "writing",
+        "meeting"
+      ],
+      "risk": "prompt_only",
+      "version": "2026.12.02",
+      "publisher": "bonsai-curated",
+      "homepage": "",
+      "install": {
+        "url": "seed://meeting-notes"
+      }
+    },
+    {
+      "id": "skill.code-review-lite",
+      "kind": "skill",
+      "name": "轻量代码审阅",
+      "summary": "按风险与可测性审阅补丁，不替你下结论",
+      "tags": [
+        "dev",
+        "review"
+      ],
+      "risk": "prompt_only",
+      "version": "2026.12.02",
+      "publisher": "bonsai-curated",
+      "homepage": "",
+      "install": {
+        "url": "seed://code-review-lite"
+      }
+    },
+    {
+      "id": "skill.writing-clarity",
+      "kind": "skill",
+      "name": "表达澄清",
+      "summary": "把绕口段落改写成短句，保留原意",
+      "tags": [
+        "writing"
+      ],
+      "risk": "prompt_only",
+      "version": "2026.12.02",
+      "publisher": "bonsai-curated",
+      "homepage": "",
+      "install": {
+        "url": "seed://writing-clarity"
+      }
+    },
+    {
+      "id": "skill.research-digest",
+      "kind": "skill",
+      "name": "调研摘要",
+      "summary": "多来源材料收成主张 / 证据 / 缺口",
+      "tags": [
+        "research"
+      ],
+      "risk": "prompt_only",
+      "version": "2026.12.02",
+      "publisher": "bonsai-curated",
+      "homepage": "",
+      "install": {
+        "url": "seed://research-digest"
+      }
+    }
+  ],
+  "updatedAt": "2026-12-02T00:00:00Z"
+}

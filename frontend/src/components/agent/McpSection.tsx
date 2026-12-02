@@ -20,7 +20,7 @@ import type { DiscoveredServer, McpServerRow, ToolDescriptor } from "@/lib/types
 /** null = 关闭；"new" = 添加；id = 编辑 */
 type FormState = null | "new" | string;
 
-export function McpSection() {
+export function McpSection({ highlightId = null }: { highlightId?: string | null }) {
   const [rows, setRows] = useState<McpServerRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(null);
@@ -148,7 +148,13 @@ export function McpSection() {
       ) : (
         <div className="agent-list">
           {rows.map((r) => (
-            <div key={r.id} className="agent-row" data-testid="mcp-row">
+            <div
+              key={r.id}
+              className="agent-row"
+              data-testid="mcp-row"
+              data-capability-id={r.id}
+              data-highlight={highlightId === r.id ? "1" : undefined}
+            >
               <div
                 className="agent-row-main"
                 style={{ cursor: r.toolCount > 0 ? "pointer" : "default" }}

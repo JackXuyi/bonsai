@@ -342,7 +342,9 @@ CREATE TABLE IF NOT EXISTS mcp_servers (
     enabled       INTEGER NOT NULL DEFAULT 0,     -- new servers start disabled (RK-04)
     tool_cache    TEXT,
     tool_cache_at TEXT,
-    created_at    TEXT NOT NULL
+    created_at    TEXT NOT NULL,
+    market_id     TEXT,                           -- plan-capability-market v1
+    market_version TEXT
 );
 
 -- Turn trace (spec-s8): how one reply was produced. Sidecar record —
