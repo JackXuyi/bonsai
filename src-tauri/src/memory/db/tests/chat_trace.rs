@@ -104,6 +104,98 @@ fn trace_turn_persist_get_and_find_by_event_roundtrip() {
 }
 
 #[test]
+fn last_turn_tool_calls_reads_only_latest_turn() {
+    let conn = mem();
+    let older = TraceTurnDraft {
+        session_id: "s1".into(),
+        kind: "model".into(),
+        model_used: true,
+        error_kind: None,
+        attempts: None,
+        prompt_tokens_est: None,
+        prompt_tokens_actual: None,
+        dropped_turns: None,
+        completion_tokens: None,
+        cache_read_tokens: None,
+        cache_write_tokens: None,
+        ttft_ms: None,
+        ttft_steps: None,
+        decode_ms: None,
+        decode_tokens: None,
+        tool_label: None,
+        filter_report: None,
+        duration_ms: None,
+        user_text: Some("旧".into()),
+        reply_text: Some("旧答".into()),
+        steps: vec![TraceStepDraft {
+            step_kind: "tool_call".into(),
+            title: "工具调用 · memory_search".into(),
+            prompt: None,
+            output: None,
+            args_json: Some(r#"{"q":"旧"}"#.into()),
+            summary: Some("旧检索".into()),
+            outcome: Some("ok".into()),
+            duration_ms: Some(10),
+            user_text: None,
+        }],
+    };
+    let newer = TraceTurnDraft {
+        session_id: "s1".into(),
+        kind: "model".into(),
+        model_used: true,
+        error_kind: None,
+        attempts: None,
+        prompt_tokens_est: None,
+        prompt_tokens_actual: None,
+        dropped_turns: None,
+        completion_tokens: None,
+        cache_read_tokens: None,
+        cache_write_tokens: None,
+        ttft_ms: None,
+        ttft_steps: None,
+        decode_ms: None,
+        decode_tokens: None,
+        tool_label: None,
+        filter_report: None,
+        duration_ms: None,
+        user_text: Some("新".into()),
+        reply_text: Some("新答".into()),
+        steps: vec![
+            TraceStepDraft {
+                step_kind: "tool_call".into(),
+                title: "工具调用 · fs_read".into(),
+                prompt: None,
+                output: None,
+                args_json: Some(r#"{"path":"/tmp/a"}"#.into()),
+                summary: Some("读了 /tmp/a".into()),
+                outcome: Some("ok".into()),
+                duration_ms: Some(12),
+                user_text: None,
+            },
+            TraceStepDraft {
+                step_kind: "llm_round".into(),
+                title: "直接对话".into(),
+                prompt: None,
+                output: Some("done".into()),
+                args_json: None,
+                summary: None,
+                outcome: Some("answered".into()),
+                duration_ms: Some(20),
+                user_text: None,
+            },
+        ],
+    };
+    let _ = trace_turn_persist(&conn, &older, None, None).unwrap();
+    let _ = trace_turn_persist(&conn, &newer, None, None).unwrap();
+
+    let calls = last_turn_tool_calls(&conn, "s1", 4).unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].0, "fs_read");
+    assert_eq!(calls[0].1, "读了 /tmp/a");
+    assert!(last_turn_tool_calls(&conn, "missing", 4).unwrap().is_empty());
+}
+
+#[test]
 fn window_stats_rolls_up_tools_predictions_and_relationship() {
     let conn = mem();
     // In-window tool calls: same action twice, another once.

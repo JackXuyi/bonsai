@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-12-01 |
-| 状态 | **实施中**（P0+P1 代码已落地；P2 跨轮回放由既有 `model_log` 折叠覆盖，见变更记录） |
+| 状态 | **已落地**（P0–P2：128k 软预算 / 目录分裁 / 强制召回资料注入 / 上轮工具回放段） |
 | 前身 | 扁平 [`plan-context.md`](../../plan-context.md)（v0.8，soft=32k / DeepSeek 窗按 128k；**已实施** T1–T7，本文不覆盖其历史正文） |
 | 上游 | DeepSeek Flash 官方窗 **1M**；选工具对比 [`deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)；[`plan-cloud-forced-recall/v2`](../../plan-cloud-forced-recall/v2/index.md)；[`plan-perception-forced-edge/v3`](../../plan-perception-forced-edge/v3/index.md) |
 | 定位约束 | 本地零 `tools[]`；能力一份权威；DeepSeek 恒 `tool_choice: auto`；窗口大 ≠ 每轮烧满；不引入 PTC / 第二套 ReAct |
@@ -217,4 +217,5 @@ Budget(window=1M, soft=128k)
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1 | 2026-12-01 | 相对 flat v0.8：DeepSeek 硬窗 1M；soft 32k→128k；目录 Builtin 免裁 + MCP 8k；强制腿改资料注入；规划收窄；跨轮回放；与选工具修复并案 |
-| v1 落地 | 2026-12-02 | 代码：`budget`/`compress`/`mount`/`cloud_forced`/`intent_gate`/`cloud_loop`/`webtools`；P2 依赖既有 `model_log` 工具折叠，未另加段 |
+| v1 落地 | 2026-12-02 | 代码：`budget`/`compress`/`mount`/`cloud_forced`/`intent_gate`/`cloud_loop`/`webtools`；P2 初记为 `model_log` 折叠 |
+| v1 P2 | 2026-12-02 | 正式落地 §5：`CAP_PRIOR_TOOLS` + `format_prior_tools` + `last_turn_tool_calls`（仅云端）；`bad_args` 带 `required` |

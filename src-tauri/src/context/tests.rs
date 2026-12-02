@@ -137,6 +137,7 @@ fn fixed_segment_caps_match_the_plan_table() {
     assert_eq!(Segment::ToolCatalog.cap(), CAP_TOOL_CATALOG_MCP);
     assert_eq!(Segment::Digest.cap(), CAP_DIGEST);
     assert_eq!(Segment::RetrievedMemory.cap(), CAP_RETRIEVED_MEMORY);
+    assert_eq!(Segment::PriorTools.cap(), CAP_PRIOR_TOOLS);
 }
 
 #[test]
@@ -149,6 +150,7 @@ fn only_safety_segments_are_untrimmable() {
         Segment::Skills,
         Segment::ToolCatalog,
         Segment::Digest,
+        Segment::PriorTools,
     ] {
         assert!(!s.must_keep(), "{} 应该可让路", s.label());
     }
@@ -211,6 +213,7 @@ fn build_with_ample_budget_matches_the_old_assembly() {
             body,
             digest: None,
             retrieved: None,
+            prior_tools: &[],
             history: history.clone(),
             user_text: "明天几点开会",
             reserve_tool_room: true,
@@ -244,6 +247,7 @@ fn build_drops_the_oldest_turns_first_and_keeps_the_newest_two() {
             body: "你是盆栽。",
             digest: None,
             retrieved: None,
+            prior_tools: &[],
             history: history.clone(),
             user_text: "继续",
             reserve_tool_room: false,
@@ -274,6 +278,7 @@ fn build_keeps_two_turns_even_when_the_budget_is_zero() {
             body: "",
             digest: None,
             retrieved: None,
+            prior_tools: &[],
             history,
             user_text: "",
             reserve_tool_room: true,
@@ -295,6 +300,7 @@ fn build_caps_history_at_history_max_turns() {
             body: "你是盆栽。",
             digest: None,
             retrieved: None,
+            prior_tools: &[],
             history,
             user_text: "hi",
             reserve_tool_room: true,
@@ -318,6 +324,7 @@ fn build_puts_the_digest_at_the_end_of_the_system_prompt() {
             body: "宪法。",
             digest: Some("- [11-20] 用户问了天气 → 答了明天有雨"),
             retrieved: None,
+            prior_tools: &[],
             history: vec![],
             user_text: "再问一次",
             reserve_tool_room: true,
@@ -345,6 +352,7 @@ fn retrieved_memory_is_untrusted_and_after_body() {
             body,
             digest: None,
             retrieved: Some(&retrieved),
+            prior_tools: &[],
             history: vec![],
             user_text: "hi",
             reserve_tool_room: false,
@@ -366,6 +374,7 @@ fn empty_digest_is_not_rendered() {
             body: "宪法。",
             digest: Some("   \n"),
             retrieved: None,
+            prior_tools: &[],
             history: vec![],
             user_text: "hi",
             reserve_tool_room: true,
@@ -392,6 +401,7 @@ fn local_mode_does_not_reserve_tool_room() {
                 body: &"宪法".repeat(800),
                 digest: None,
                 retrieved: None,
+                prior_tools: &[],
                 history: history.clone(),
                 user_text: "继续",
                 reserve_tool_room: reserve,

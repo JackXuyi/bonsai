@@ -306,7 +306,7 @@ fn execute_audited_validates_args_before_gate() {
 
     // missing required → rejected, provider never called.
     let err = execute_audited(&s, &kit, "weather", serde_json::json!({"days": 3})).unwrap_err();
-    assert_eq!(err, "bad_args:missing:city");
+    assert_eq!(err, "bad_args:missing:city (required: city)");
 
     // wrong type → rejected.
     let err = execute_audited(

@@ -294,6 +294,16 @@ pub(crate) fn chat_turn_inner(
         let (digest, upto) = db::session_digest(&conn, session_id).unwrap_or((None, None));
         // I1/I2：隐式轻量检索（装配期；本地零工具）。空 = 零注入。
         let retrieved = crate::memory::implicit::retrieve_block(&conn, user_text);
+        // P2：云端才回放上一轮工具；本地零 tools[]，不注这段。
+        let prior_tools: Vec<crate::context::PriorToolCall> = if cloud {
+            db::last_turn_tool_calls(&conn, session_id, crate::context::PRIOR_TOOLS_MAX)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(name, summary)| crate::context::PriorToolCall { name, summary })
+                .collect()
+        } else {
+            Vec::new()
+        };
 
         // 装一遍先看会丢几轮（纯计算，微秒级）。
         let mut built = crate::context::build(
@@ -302,6 +312,7 @@ pub(crate) fn chat_turn_inner(
                 body: &body,
                 digest: digest.as_deref(),
                 retrieved: retrieved.as_deref(),
+                prior_tools: &prior_tools,
                 history: model.turns.clone(),
                 user_text,
                 reserve_tool_room: reserve,
@@ -337,6 +348,7 @@ pub(crate) fn chat_turn_inner(
                         body: &body,
                         digest: Some(&merged),
                         retrieved: retrieved.as_deref(),
+                        prior_tools: &prior_tools,
                         history: model.turns.clone(),
                         user_text,
                         reserve_tool_room: reserve,

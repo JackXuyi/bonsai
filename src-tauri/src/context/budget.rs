@@ -48,6 +48,10 @@ pub const CAP_TOOL_CATALOG_MCP: usize = 8000;
 pub const CAP_DIGEST: usize = 1200;
 /// 隐式检索记忆段（plan-intelligence-phase2 I2）：可让路，非 must_keep。
 pub const CAP_RETRIEVED_MEMORY: usize = 400;
+/// 上一轮工具回放（plan-context/v1 §5）：最多若干条摘要，整段可让路。
+pub const CAP_PRIOR_TOOLS: usize = 800;
+/// 回放条数上限（只取上一轮，按 seq 从前截断）。
+pub const PRIOR_TOOLS_MAX: usize = 4;
 /// 本轮用户消息：**不截**（用户原话必须完整），这里只是告警阈值。
 pub const CAP_USER_TEXT: usize = 4000;
 /// 单条工具结果上限：超了就降级成 head+tail（T3 / plan-context/v1）。
@@ -75,6 +79,8 @@ pub enum Segment {
     Digest,
     /// 隐式检索记忆（untrusted；plan-intelligence-phase2 I2）。
     RetrievedMemory,
+    /// 上一轮工具回放（plan-context/v1 §5）。
+    PriorTools,
 }
 
 impl Segment {
@@ -89,6 +95,7 @@ impl Segment {
             Segment::ToolCatalog => CAP_TOOL_CATALOG,
             Segment::Digest => CAP_DIGEST,
             Segment::RetrievedMemory => CAP_RETRIEVED_MEMORY,
+            Segment::PriorTools => CAP_PRIOR_TOOLS,
         }
     }
 
@@ -111,6 +118,7 @@ impl Segment {
             Segment::ToolCatalog => "tool_catalog",
             Segment::Digest => "digest",
             Segment::RetrievedMemory => "retrieved_memory",
+            Segment::PriorTools => "prior_tools",
         }
     }
 }

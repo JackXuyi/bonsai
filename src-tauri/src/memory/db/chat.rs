@@ -353,3 +353,80 @@ pub fn turn_trace_find_by_event(conn: &Connection, event_id: i64) -> rusqlite::R
     )
     .optional()
 }
+
+/// 上一轮 `trace_steps` 中的 `tool_call`（plan-context/v1 §5）。
+///
+/// 只取**最近一条** `turn_trace`；更早轮不回放。返回 `(name, summary)`，
+/// 按 `seq` 升序，最多 `max` 条。无正文的 `tool_calls` 审计表故意不读。
+pub fn last_turn_tool_calls(
+    conn: &Connection,
+    session_id: &str,
+    max: usize,
+) -> rusqlite::Result<Vec<(String, String)>> {
+    if max == 0 {
+        return Ok(Vec::new());
+    }
+    let turn_id: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM turn_trace
+             WHERE session_id = ?1
+             ORDER BY id DESC LIMIT 1",
+            params![session_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(turn_id) = turn_id else {
+        return Ok(Vec::new());
+    };
+    let mut stmt = conn.prepare(
+        "SELECT title, summary, outcome, args_json
+         FROM trace_steps
+         WHERE turn_id = ?1 AND step_kind = 'tool_call'
+         ORDER BY seq ASC
+         LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(params![turn_id, max as i64], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, Option<String>>(1)?,
+            r.get::<_, Option<String>>(2)?,
+            r.get::<_, Option<String>>(3)?,
+        ))
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (title, summary, outcome, args_json) = row?;
+        let name = tool_name_from_title(&title);
+        if name.is_empty() {
+            continue;
+        }
+        let summary = prior_tool_summary(summary.as_deref(), outcome.as_deref(), args_json.as_deref());
+        out.push((name, summary));
+    }
+    Ok(out)
+}
+
+fn tool_name_from_title(title: &str) -> String {
+    // recorder 写 `工具调用 · {name}`；没有中点时退回整段 trim。
+    title
+        .rsplit('·')
+        .next()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| title.trim())
+        .to_string()
+}
+
+fn prior_tool_summary(summary: Option<&str>, outcome: Option<&str>, args_json: Option<&str>) -> String {
+    if let Some(s) = summary.map(str::trim).filter(|s| !s.is_empty()) {
+        return s.to_string();
+    }
+    if let Some(o) = outcome.map(str::trim).filter(|s| !s.is_empty()) {
+        return o.to_string();
+    }
+    args_json
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.chars().take(80).collect())
+        .unwrap_or_default()
+}
