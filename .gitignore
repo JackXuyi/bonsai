@@ -33,3 +33,5 @@ chat.yaml
 frontend/chat.yaml
 
 target/
+
+**/__pycache__/**
