@@ -11,9 +11,11 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::agent_tools::{
-    ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
-};
+use crate::agent_tools::{ToolCall, ToolDescriptor, ToolOutput, ToolProvider};
+
+mod load;
+
+pub use load::{preload_args, prepare_turn, CATALOG_MAX, PreparedSkills, TOOL_NAME as SKILL_LOAD};
 
 // 16KB (2026-11-23 放宽，原 8KB)：真实生态的技能包普遍 10–15KB（obra/superpowers
 // 实测），8KB 会把大多数远端技能直接拒掉。代价是注入预算翻倍——2 个同时注入的
@@ -524,36 +526,28 @@ pub fn create_skill_pack(
     Ok(())
 }
 
-/// Prompt-only provider (D4): execute is always unsupported — the pipeline
-/// answers from the injected body, never from a tool call.
+/// 目录进描述符，正文只在 `skill_load` 的结果里。
 pub struct SkillProvider {
     pub packs: Vec<SkillPack>,
+    loads: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl SkillProvider {
+    pub fn new(packs: Vec<SkillPack>) -> Self {
+        Self {
+            packs,
+            loads: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        }
+    }
 }
 
 impl ToolProvider for SkillProvider {
     fn descriptors(&self) -> Vec<ToolDescriptor> {
-        self.packs
-            .iter()
-            .map(|p| ToolDescriptor {
-                name: p.name.clone(),
-                summary: p.description.clone(),
-                detail: {
-                    let mut d = p.body.clone();
-                    for (_, content) in &p.refs {
-                        d.push_str("\n\n---\n");
-                        d.push_str(content);
-                    }
-                    d
-                },
-                kind: ToolKind::Skill,
-                remote: false,
-                access: ToolAccess::Read,
-            })
-            .collect()
+        load::descriptors(&self.packs)
     }
 
-    fn execute(&self, _call: &ToolCall) -> Result<ToolOutput, String> {
-        Err("unsupported".into())
+    fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String> {
+        load::execute(&self.packs, &self.loads, call)
     }
 }
 

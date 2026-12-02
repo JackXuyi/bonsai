@@ -1,4 +1,5 @@
     use super::*;
+    use crate::agent_tools::ToolKind;
     use std::fs;
 
     fn tmp_root(tag: &str) -> PathBuf {
@@ -99,11 +100,11 @@
         let root = tmp_root("provider");
         write_pack(&root, "demo", GOOD);
         let packs: Vec<SkillPack> = scan_skills(&root).into_iter().map(|r| r.unwrap()).collect();
-        let provider = SkillProvider { packs };
+        let provider = SkillProvider::new(packs);
         let d = provider.descriptors();
-        assert_eq!(d.len(), 1);
-        assert_eq!(d[0].kind, ToolKind::Skill);
-        assert!(d[0].detail.contains("资深 QA"));
+        assert!(d.iter().any(|x| x.kind == ToolKind::Skill && x.name == "GMP 助手"));
+        assert!(d.iter().any(|x| x.name == "skill_load"));
+        assert!(!d.iter().any(|x| x.detail.contains("资深 QA")), "正文不进目录");
         let err = provider
             .execute(&ToolCall {
                 name: "GMP 助手".into(),
@@ -111,6 +112,27 @@
             })
             .unwrap_err();
         assert_eq!(err, "unsupported");
+        let loaded = provider
+            .execute(&ToolCall {
+                name: "skill_load".into(),
+                args: serde_json::json!({"name": "GMP 助手"}),
+            })
+            .unwrap();
+        assert!(loaded.summary.contains("资深 QA"));
+        let again = provider
+            .execute(&ToolCall {
+                name: "skill_load".into(),
+                args: serde_json::json!({"name": "demo"}),
+            })
+            .unwrap();
+        assert!(again.summary.contains("资深 QA"));
+        let third = provider
+            .execute(&ToolCall {
+                name: "skill_load".into(),
+                args: serde_json::json!({"name": "GMP 助手"}),
+            })
+            .unwrap_err();
+        assert_eq!(third, "skill_budget");
     }
 
     #[test]

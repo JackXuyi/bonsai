@@ -10,9 +10,13 @@ import {
   fsRootRemove,
   fsSetConfig,
   fsStatus,
+  sessionSetWorkspace,
+  shellSetEnabled,
+  shellStatus,
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
+import { useSessionStore } from "@/lib/stores/sessionStore";
 import type { FsStatus } from "@/lib/types";
 
 /** 后端 MAX_ROOTS = 5（plan §7-1）；前端提前拦，少一次无效往返。 */
@@ -27,7 +31,12 @@ function errText(e: unknown): string {
 export function FileCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<FsStatus | null>(null);
   const [line, setLine] = useState("文件工具未开启");
+  const [shellOn, setShellOn] = useState(false);
   const windowShownAt = useUiStore((s) => s.windowShownAt);
+  const sessionId = useSessionStore((s) => s.currentId);
+  const sessions = useSessionStore((s) => s.list);
+  const loadSessions = useSessionStore((s) => s.load);
+  const workspace = sessions.find((s) => s.id === sessionId)?.workspace ?? "";
 
   const refresh = useCallback(async () => {
     if (!inTauri) {
@@ -36,6 +45,7 @@ export function FileCard({ active }: { active: boolean }) {
     }
     try {
       setSt(await fsStatus());
+      setShellOn(await shellStatus());
     } catch {
       setLine("文件工具状态读取失败");
     }
@@ -182,6 +192,49 @@ export function FileCard({ active }: { active: boolean }) {
       </div>
 
       <p className="status-line">{line}</p>
+      <label className="row">
+        <span className="row-label">本会话工作目录</span>
+        <select
+          aria-label="本会话工作目录"
+          value={workspace || ""}
+          disabled={!inTauri || roots.length === 0}
+          onChange={(e) => {
+            const next = e.target.value;
+            void sessionSetWorkspace(sessionId, next || null)
+              .then(() => loadSessions())
+              .catch((err) => toast(errText(err)));
+          }}
+        >
+          <option value="">未选择（文件工具仍覆盖全部授权目录）</option>
+          {roots.map((root) => (
+            <option key={root} value={root}>
+              {root}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="row">
+        <span className="row-label">在工作目录里运行命令</span>
+        <span className="tgl">
+          <input
+            type="checkbox"
+            checked={shellOn}
+            disabled={!inTauri}
+            onChange={(e) => {
+              const on = e.target.checked;
+              void shellSetEnabled(on)
+                .then(setShellOn)
+                .catch(() => toast("命令开关设置失败"));
+            }}
+          />
+          <span className="track">
+            <span className="knob" />
+          </span>
+        </span>
+      </label>
+      <p className="row-label">
+        默认关闭。打开后只在已选工作目录里执行 argv，不经过 shell，每次都询问。
+      </p>
     </section>
   );
 }

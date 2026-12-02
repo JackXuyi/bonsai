@@ -13,8 +13,11 @@ import {
   humanizeAgentError,
   mcpServerList,
   mcpServerTools,
+  sessionSetPreset,
 } from "@/lib/commands";
 import { settingsHref } from "@/lib/settingsSections";
+import { presetChoices } from "@/lib/sessionPolicy";
+import { useSessionStore } from "@/lib/stores/sessionStore";
 import {
   TOOL_ACCESS_HINT,
   TOOL_ACCESS_LABEL,
@@ -30,6 +33,10 @@ export function PermissionTiersCard() {
   const [mcpTools, setMcpTools] = useState<Record<string, ToolDescriptor[]>>({});
   const [toolsLoading, setToolsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sessionId = useSessionStore((s) => s.currentId);
+  const sessions = useSessionStore((s) => s.list);
+  const loadSessions = useSessionStore((s) => s.load);
+  const preset = sessions.find((s) => s.id === sessionId)?.toolPreset || "standard";
 
   const refreshMcp = useCallback(async () => {
     try {
@@ -70,6 +77,26 @@ export function PermissionTiersCard() {
       <p className="hint-line">
         每个工具固定一档：只读直行、写操作每次询问、危险操作禁止。档位由引擎声明，不能在此改写。
       </p>
+      <label className="row">
+        <span className="row-label">本会话工具预设</span>
+        <select
+          aria-label="本会话工具预设"
+          value={preset === "read_only" ? "read_only" : "standard"}
+          onChange={(e) => {
+            const next = e.target.value === "read_only" ? "read_only" : "standard";
+            void sessionSetPreset(sessionId, next)
+              .then(() => loadSessions())
+              .catch((err) => setError(humanizeAgentError(err)));
+          }}
+        >
+          {presetChoices().map((choice) => (
+            <option key={choice.id} value={choice.id}>
+              {choice.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint-line">只读会从目录里拿掉写入和命令。不能把询问改成自动放行。</p>
 
       <div className="agent-tier-legend" data-testid="access-tier-legend">
         {TOOL_ACCESS_ORDER.map((tier) => (

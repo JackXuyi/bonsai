@@ -440,15 +440,18 @@ fn write_content_over_cap_is_rejected() {
 }
 
 #[test]
-fn descriptors_expose_seven_tools_with_access_labels() {
+fn descriptors_expose_eight_tools_with_access_labels() {
     let descs = builtin_descriptors();
-    assert_eq!(descs.len(), 7);
+    assert_eq!(descs.len(), 8);
     let ask: Vec<&str> = descs
         .iter()
         .filter(|d| d.access == ToolAccess::Ask)
         .map(|d| d.name.as_str())
         .collect();
-    assert_eq!(ask, vec!["fs_write", "fs_copy", "fs_move", "fs_delete"]);
+    assert_eq!(
+        ask,
+        vec!["fs_write", "fs_copy", "fs_move", "fs_delete", "fs_edit"]
+    );
     for d in descs.iter().filter(|d| d.access != ToolAccess::Ask) {
         assert_eq!(d.access, ToolAccess::Read);
         assert_eq!(d.kind, ToolKind::Builtin);

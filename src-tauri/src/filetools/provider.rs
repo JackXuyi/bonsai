@@ -78,6 +78,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
             remote: false,
             access: ToolAccess::Ask,
         },
+        super::edit::descriptor(),
     ]
 }
 
@@ -112,6 +113,7 @@ impl ToolProvider for FileToolsProvider {
             "fs_copy" => fs_copy(&self.roots, &call.args).map_err(|e| e.to_string()),
             "fs_move" => fs_move(&self.roots, &call.args).map_err(|e| e.to_string()),
             "fs_delete" => fs_delete(&self.roots, &call.args).map_err(|e| e.to_string()),
+            "fs_edit" => super::edit::fs_edit(&self.roots, &call.args).map_err(|e| e.to_string()),
             _ => Err("unsupported".into()),
         }
     }
@@ -226,7 +228,12 @@ pub(crate) fn fs_root_remove_inner(conn: &Connection, path: &str) -> Result<(), 
     if roots.len() == before {
         return Err("fs_root_unknown:目录不在授权列表里".into());
     }
-    save_roots(conn, &roots)
+    save_roots(conn, &roots)?;
+    let _ = conn.execute(
+        "UPDATE sessions SET workspace = NULL WHERE workspace = ?1 OR workspace = ?2",
+        rusqlite::params![canon_path, path],
+    );
+    Ok(())
 }
 
 /// 系统目录选择器（plan §3.6：不接受手输路径）。None = 用户取消。

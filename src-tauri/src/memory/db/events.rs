@@ -52,6 +52,11 @@ pub fn add_event_meta(
     )?;
     let id = conn.last_insert_rowid();
     if kind == "dialogue" {
+        if let (Some(role), Some(sid)) = (role, session_id) {
+            if role == "user" || role == "assistant" {
+                let _ = super::model_log::append_text(conn, sid, role, content);
+            }
+        }
         if let Some(sid) = session_id {
             if sid != super::PROACTIVE_SESSION_ID {
                 let title_from = if role == Some("user") {

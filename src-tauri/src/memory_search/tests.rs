@@ -26,6 +26,7 @@ fn builtin_registry_matches_provider() {
             crate::webtools::builtin_descriptors(),
             crate::tools::builtin_descriptors(),
             crate::mail::builtin_descriptors(),
+            vec![crate::shell::descriptor()],
         ]
         .concat()
     );

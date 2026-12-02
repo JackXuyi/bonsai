@@ -94,6 +94,7 @@ fn mail_provider_mounts_only_when_enabled() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &[],
+            "",
         )
     });
     assert!(
@@ -113,6 +114,7 @@ fn mail_provider_mounts_only_when_enabled() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &[],
+            "",
         )
     });
     let names: Vec<_> = on
@@ -136,6 +138,7 @@ fn mail_provider_mounts_only_when_enabled() {
             crate::calendar::CalendarAccess::Denied,
             false,
             &[],
+            "",
         )
     });
     assert!(
@@ -148,8 +151,8 @@ fn mail_provider_mounts_only_when_enabled() {
 }
 
 #[test]
-fn pinned_skills_override_enabled_on_cloud() {
-    // plan-skill-slash：有 pin 时 kit 只装 pin，不混 enabled。
+fn pinned_skills_preload_without_narrowing_catalog() {
+    // plan-agent-seams D7：pin 预调 skill_load；目录仍含已启用包。
     let root = std::env::temp_dir().join(format!(
         "bonsai-pin-kit-{}-{}",
         std::process::id(),
@@ -186,14 +189,25 @@ fn pinned_skills_override_enabled_on_cloud() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &pinned,
+            "",
         )
     });
+    // 新语义：目录仍含已启用包；pin 只决定预调 skill_load，且可把未启用包补进目录。
     let skill_names: Vec<_> = kit
         .skill_descriptors()
         .into_iter()
         .map(|d| d.name)
         .collect();
-    assert_eq!(skill_names, vec!["技能B".to_string(), "技能C".to_string()]);
+    assert!(skill_names.contains(&"技能A".to_string()));
+    assert!(skill_names.contains(&"技能B".to_string()));
+    assert!(skill_names.contains(&"技能C".to_string()));
+    assert_eq!(
+        kit.pinned_packs
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["bravo", "charlie"]
+    );
     assert!(
         kit.trace_ref().contains("pinned:bravo,charlie"),
         "trace must record pin ids"
@@ -208,10 +222,10 @@ fn pinned_skills_override_enabled_on_cloud() {
             crate::calendar::CalendarAccess::Denied,
             false,
             &pinned,
+            "",
         )
     });
-    // enabled 在本地仍会装（现状）；但 pin 不额外加 bravo——且本地不走 skill_section。
-    // 这里断言：本地路径下 pin 被清空后回落 enabled，不含 bravo（未启用）。
+    // 本地零可执行工具：pin 不得单独长出 skill 能力。
     let local_skills: Vec<_> = local
         .catalog_all()
         .into_iter()
@@ -219,7 +233,7 @@ fn pinned_skills_override_enabled_on_cloud() {
         .map(|d| d.name)
         .collect();
     assert!(
-        !local_skills.iter().any(|n| n == "技能B"),
-        "local must ignore pin of disabled pack"
+        local_skills.is_empty(),
+        "local must not mount skills even with pins"
     );
 }

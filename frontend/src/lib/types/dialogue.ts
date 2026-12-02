@@ -126,6 +126,8 @@ export interface SessionRow {
   messageCount: number;
   digest?: string | null;
   digestUptoEventId?: number | null;
+  workspace?: string | null;
+  toolPreset?: string | null;
 }
 
 // ── prediction（predict.rs）───────────────────────────────────

@@ -319,6 +319,11 @@ pub(crate) fn connect_and_cache(
     let client = Arc::new(McpClient::connect(&transport)?);
     let descriptors = client.list_tools()?;
     write_tool_cache(conn, &row.id, &descriptors)?;
+    let key = crate::mcp_proto::cache_key(&row.id);
+    let previous = crate::memory::db::get_setting(conn, &key).ok().flatten();
+    if let Some(value) = crate::mcp_proto::keep_previous(previous, client.resource_cache_json()) {
+        let _ = crate::memory::db::set_setting(conn, &key, &value);
+    }
     Ok((client, descriptors))
 }
 
@@ -379,6 +384,13 @@ pub fn reconnect_enabled_servers(agent: &AgentState, store: &crate::memory::Memo
                 Err(_) => continue,
             };
             let _ = write_tool_cache(&conn, &row.id, &descriptors);
+            let key = crate::mcp_proto::cache_key(&row.id);
+            let previous = crate::memory::db::get_setting(&conn, &key).ok().flatten();
+            if let Some(value) =
+                crate::mcp_proto::keep_previous(previous, client.resource_cache_json())
+            {
+                let _ = crate::memory::db::set_setting(&conn, &key, &value);
+            }
         }
         log::info!(
             "mcp_reconnect: {} up ({} tools)",

@@ -341,8 +341,8 @@ fn kit_never_preempts_crisis() {
     let c = card();
     let mut kit = weather_kit();
     let mut skill_kit = crate::mcp_admin::AgentKit {
-        providers: vec![Box::new(crate::skill::SkillProvider {
-            packs: vec![crate::skill::SkillPack {
+        providers: vec![Box::new(crate::skill::SkillProvider::new(vec![
+            crate::skill::SkillPack {
                 id: "gmp".into(),
                 name: "GMP 助手".into(),
                 description: "doc help".into(),
@@ -350,8 +350,8 @@ fn kit_never_preempts_crisis() {
                 body: "按 SOP 回答".into(),
                 refs: Vec::new(),
                 dir: std::path::PathBuf::from("/tmp/none"),
-            }],
-        })],
+            },
+        ]))],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
         ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(
             std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
@@ -419,7 +419,7 @@ fn pipeline_skill_body_answers_without_execution() {
         dir: std::path::PathBuf::from("/tmp/x"),
     };
     let mut kit = crate::mcp_admin::AgentKit {
-        providers: vec![Box::new(crate::skill::SkillProvider { packs: vec![pack] })],
+        providers: vec![Box::new(crate::skill::SkillProvider::new(vec![pack]))],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
         ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(
             std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
@@ -450,22 +450,20 @@ fn pipeline_skill_body_answers_without_execution() {
     )
     .unwrap();
     assert!(out.reply.contains("37 条"));
-    assert_eq!(out.tool.as_deref(), Some("skill:GMP 助手"));
-    // skill 正文进了 system prompt（提示注入），且未进 tools[]。
+    assert!(out.tool.is_none(), "目录本身不算一次技能执行");
     let cap = seen.lock().unwrap();
     assert!(
-        cap[0].2.contains("回答 GMP 问题时引用条款编号"),
-        "skill body injected"
+        cap[0].2.contains("GMP 规范问答"),
+        "catalog summary is in the prompt"
     );
-    assert!(cap[0].2.contains("untrusted"), "untrusted declaration");
     assert!(
-        cap[0].1.is_empty(),
-        "skills are prompt-only, not executable tools"
+        !cap[0].2.contains("回答 GMP 问题时引用条款编号"),
+        "skill body stays out of system"
     );
-    let records = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
-    assert_eq!(records.len(), 1);
-    assert_eq!(records[0].tool, "skill");
-    assert_eq!(records[0].result_status.as_deref(), Some("answered"));
+    assert!(
+        cap[0].1.iter().any(|n| n == "skill_load"),
+        "skill_load is a tool"
+    );
 }
 
 #[test]
@@ -482,9 +480,11 @@ fn skill_budget_caps_injected_bodies_at_two() {
         dir: std::path::PathBuf::from("/tmp/x"),
     };
     let mut kit = crate::mcp_admin::AgentKit {
-        providers: vec![Box::new(crate::skill::SkillProvider {
-            packs: vec![pack("a"), pack("b"), pack("c")],
-        })],
+        providers: vec![Box::new(crate::skill::SkillProvider::new(vec![
+            pack("a"),
+            pack("b"),
+            pack("c"),
+        ]))],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
         ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(
             std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
@@ -510,17 +510,11 @@ fn skill_budget_caps_injected_bodies_at_two() {
         &mut kit,
     )
     .unwrap();
-    assert_eq!(out.tool.as_deref(), Some("skill:技能a"));
-    // 第三个 skill 正文不进 system prompt → 不计使用。
+    assert!(out.tool.is_none());
     let cap = seen.lock().unwrap();
-    assert!(cap[0].2.contains("a 的正文") && cap[0].2.contains("b 的正文"));
-    assert!(
-        !cap[0].2.contains("c 的正文"),
-        "SIMULTANEOUS_SKILLS 预算截断"
-    );
-    let rows = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
-    assert_eq!(rows.len(), crate::skill::SIMULTANEOUS_SKILLS);
-    assert!(rows.iter().all(|r| r.action != "技能c"), "{rows:?}");
+    assert!(cap[0].2.contains("技能a") && cap[0].2.contains("技能c"));
+    assert!(!cap[0].2.contains("a 的正文"), "正文不进 system");
+    assert!(!cap[0].2.contains("c 的正文"));
 }
 
 #[test]

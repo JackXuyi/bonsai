@@ -6,6 +6,10 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 25（2026-12-01）：会话工具预设 `sessions.tool_preset`
+/// （plan-agent-seams M5，只收窄）。
+/// SCHEMA_VERSION = 24（2026-12-01）：`model_log` + `sessions.workspace`
+/// （plan-agent-seams M1/M2）。模型可见历史不进 events。
 /// SCHEMA_VERSION = 23（2026-12-01）：会话统计 TTFT 分母 `turn_trace.ttft_steps`
 /// + `idx_turn_trace_session(session_id, id)`。平均 = Σttft_ms / Σttft_steps；
 /// 旧行 `ttft_steps` 为空且 `ttft_ms` 非空时按 1 计。
@@ -63,7 +67,7 @@ use crate::memory::clock;
 /// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
 /// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
 /// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 23;
+pub(crate) const SCHEMA_VERSION: i64 = 25;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -257,6 +261,18 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     add_column_if_missing(conn, "turn_trace", "ttft_steps", "INTEGER")?;
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_turn_trace_session ON turn_trace(session_id, id);",
+    )?;
+    // v24：模型日志与 workspace。表由 SCHEMA IF NOT EXISTS 建出。
+    add_column_if_missing(conn, "sessions", "workspace", "TEXT")?;
+    // v25：只收窄的工具预设。
+    add_column_if_missing(
+        conn,
+        "sessions",
+        "tool_preset",
+        "TEXT NOT NULL DEFAULT 'standard'",
+    )?;
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_model_log_session ON model_log(session_id, seq);",
     )?;
 
     set_user_version_if_behind(conn)?;

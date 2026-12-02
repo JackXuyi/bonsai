@@ -51,7 +51,7 @@ impl SessionToolAllow {
     }
 
     pub fn grant(&self, tool: &str) {
-        if tool.is_empty() {
+        if tool.is_empty() || tool == "shell_exec" {
             return;
         }
         self.lock().tools.insert(tool.to_string());

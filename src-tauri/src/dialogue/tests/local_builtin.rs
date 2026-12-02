@@ -269,7 +269,8 @@ fn kit_gates_memory_tool_by_recall_signal() {
             "我今天好累",
             crate::calendar::CalendarAccess::Denied,
             true,
-            &[]
+            &[],
+            "",
         )
         .has_capabilities()),
         "plain chat must not grow a catalog"
@@ -282,6 +283,7 @@ fn kit_gates_memory_tool_by_recall_signal() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &[],
+            "",
         )
     });
     assert!(kit.has_capabilities());
@@ -295,6 +297,7 @@ fn kit_gates_memory_tool_by_recall_signal() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &[],
+            "",
         )
     });
     assert!(!kit
@@ -309,6 +312,7 @@ fn kit_gates_memory_tool_by_recall_signal() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &[],
+            "",
         )
     });
     assert!(kit.has_capabilities());

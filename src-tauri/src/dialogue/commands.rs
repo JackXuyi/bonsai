@@ -58,6 +58,7 @@ pub async fn dialogue_chat(
                 cal_access,
                 cloud,
                 &pinned,
+                &session,
             )
         };
         chat_turn_with_kit(
@@ -128,6 +129,7 @@ pub async fn dialogue_chat_stream(
                     cal_access,
                     cloud,
                     &pinned,
+                    &session,
                 )
             };
             let mut emit = |delta: &str| {

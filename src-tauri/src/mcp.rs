@@ -213,6 +213,108 @@ impl McpClient {
         })
     }
 
+    /// 取消标志置位后 1 秒内返回。在途 RPC 若 SDK 丢不掉，仍受 60 秒上限。
+    pub fn call_tool_cancellable(
+        &self,
+        call: &ToolCall,
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<ToolOutput, String> {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err("mcp_cancelled".into());
+        }
+        let mut params = CallToolRequestParams::new(call.name.clone());
+        params.arguments = Some(call.args.as_object().cloned().unwrap_or_default());
+        let local = self.local;
+        let raced = tauri::async_runtime::block_on(async {
+            crate::mcp_proto::until_cancel_or(cancel, async {
+                tokio::time::timeout(CALL_TIMEOUT, self.service.call_tool(params)).await
+            })
+            .await
+        });
+        let result = match raced {
+            Err(_) => return Err("mcp_cancelled".into()),
+            Ok(inner) => inner
+                .map_err(|_| ERR_TIMEOUT.to_string())?
+                .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?,
+        };
+        let mut full = String::new();
+        for c in &result.content {
+            if let ContentBlock::Text(t) = c {
+                full.push_str(&t.text);
+                full.push('\n');
+            }
+        }
+        let full = full.trim().to_string();
+        if result.is_error.unwrap_or(false) {
+            return Err(format!("tool_error: {}", clip_chars(&full, 120)));
+        }
+        Ok(ToolOutput {
+            summary: clip_summary(local, &full),
+            full,
+        })
+    }
+
+    pub fn server_instructions(&self) -> Option<String> {
+        self.service.peer_info().and_then(|info| {
+            info.instructions
+                .clone()
+                .filter(|s| !s.trim().is_empty())
+        })
+    }
+
+    /// JSON 数组。失败时调用方保留旧缓存。
+    pub fn resource_cache_json(&self) -> Result<String, String> {
+        let lines = self.list_resource_lines("")?;
+        serde_json::to_string(&lines).map_err(|e| e.to_string())
+    }
+
+    pub fn list_resource_lines(&self, server: &str) -> Result<Vec<String>, String> {
+        let listed = tauri::async_runtime::block_on(async {
+            tokio::time::timeout(CALL_TIMEOUT, self.service.list_all_resources()).await
+        })
+        .map_err(|_| ERR_TIMEOUT.to_string())?
+        .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
+        let mut out = Vec::new();
+        for resource in listed {
+            let uri = resource.uri.to_string();
+            let name = resource.name.to_string();
+            let prefix = if server.is_empty() {
+                uri.clone()
+            } else {
+                format!("{server}:{uri}")
+            };
+            out.push(format!("{prefix} {name}"));
+        }
+        Ok(out)
+    }
+
+    pub fn read_resource_text(&self, uri: &str) -> Result<String, String> {
+        let params = rmcp::model::ReadResourceRequestParams::new(uri.to_string());
+        let result = tauri::async_runtime::block_on(async {
+            tokio::time::timeout(CALL_TIMEOUT, self.service.read_resource(params)).await
+        })
+        .map_err(|_| ERR_TIMEOUT.to_string())?
+        .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
+        let mut text = String::new();
+        for item in result.contents {
+            match item {
+                rmcp::model::ResourceContents::TextResourceContents { text: body, .. } => {
+                    text.push_str(&body);
+                    text.push('\n');
+                }
+                rmcp::model::ResourceContents::BlobResourceContents { .. } => {
+                    return Err("mcp_resource_binary".into());
+                }
+                _ => return Err("mcp_resource_unsupported".into()),
+            }
+        }
+        let text = text.trim().to_string();
+        if text.is_empty() {
+            return Err("mcp_resource_empty".into());
+        }
+        Ok(text)
+    }
+
     pub fn ping(&self) -> bool {
         !self.service.is_closed()
     }

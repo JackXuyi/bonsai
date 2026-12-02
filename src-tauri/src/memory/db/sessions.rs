@@ -18,6 +18,8 @@ pub struct SessionRow {
     pub message_count: i64,
     pub digest: Option<String>,
     pub digest_upto_event_id: Option<i64>,
+    pub workspace: Option<String>,
+    pub tool_preset: String,
 }
 
 /// 自动标题：首条用户消息前 24 字，换行折成空格。全空白 → None（不改名，
@@ -67,7 +69,7 @@ pub fn session_touch(
 }
 
 const SESSION_COLUMNS: &str =
-    "id, title, created_at, updated_at, archived, message_count, digest, digest_upto_event_id";
+    "id, title, created_at, updated_at, archived, message_count, digest, digest_upto_event_id, workspace, tool_preset";
 
 fn session_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
     Ok(SessionRow {
@@ -79,6 +81,8 @@ fn session_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
         message_count: r.get(5)?,
         digest: r.get(6)?,
         digest_upto_event_id: r.get(7)?,
+        workspace: r.get(8)?,
+        tool_preset: r.get::<_, Option<String>>(9)?.unwrap_or_else(|| "standard".into()),
     })
 }
 

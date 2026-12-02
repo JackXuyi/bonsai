@@ -35,9 +35,11 @@ pub mod mail;
 pub mod mcp;
 pub mod mcp_admin;
 pub mod mcp_discover;
+pub mod mcp_proto;
 pub mod memory;
 pub mod memory_search;
 pub mod morph;
+pub mod mount;
 pub mod observability;
 pub mod onboarding;
 pub mod perception;
@@ -48,6 +50,7 @@ pub mod predict;
 pub mod relationship;
 pub mod report;
 pub mod session;
+pub mod shell;
 pub mod skill;
 pub mod skill_auto;
 pub mod skill_pin;
@@ -313,6 +316,10 @@ pub fn run() {
             session::session_rename,
             session::session_archive,
             session::session_delete,
+            session::session_set_workspace,
+            session::session_set_preset,
+            shell::shell_status,
+            shell::shell_set_enabled,
             persona::snapshot::persona_snapshot,
             debug::debug_log_tail,
             debug::debug_open_log_dir,

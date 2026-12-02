@@ -9,38 +9,10 @@ use crate::agent_tools::{
     format_args_summary, ApprovalDecision, ApprovalGate, ToolCall, ToolDescriptor, ToolKind,
     ToolOutput, ToolProvider,
 };
-use crate::mcp::{McpClient, ERR_UNREACHABLE};
 use crate::memory::db;
 
 use super::approval::{ApprovalBroker, AskFirstGate};
-use super::servers::list_raw;
 use super::state::{AgentState, SessionToolAllow};
-
-// ---------------------------------------------------------------- providers
-
-/// ToolProvider over one MCP server row: descriptors from the cache
-/// (cheap), execution through the live client (or unreachable).
-struct McpToolProvider {
-    server_name: String,
-    descriptors: Vec<ToolDescriptor>,
-    client: Option<Arc<McpClient>>,
-}
-
-impl ToolProvider for McpToolProvider {
-    fn descriptors(&self) -> Vec<ToolDescriptor> {
-        self.descriptors.clone()
-    }
-
-    fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String> {
-        let client = self
-            .client
-            .as_ref()
-            .ok_or_else(|| format!("{ERR_UNREACHABLE}: {} 未连接", self.server_name))?;
-        // `remote` is carried by the descriptor (from the cache), so the
-        // output itself stays transport-agnostic.
-        client.call_tool(call)
-    }
-}
 
 /// Everything one chat turn needs: providers (MCP servers + skills) and the
 /// approval gate. Built per turn from managed state; empty providers ⇒ the
@@ -68,6 +40,14 @@ pub struct AgentKit {
     /// `dialogue_cancel` 命令置 true，云端循环每轮/每步前检查。默认独立
     /// 标志（无任务/本地路径永不取消）。
     pub canceled: Arc<AtomicBool>,
+    /// 本轮会话。空字符串表示单测未绑定，不写 `model_log`。
+    pub session_id: String,
+    /// `standard` 或 `read_only`。执行入口再查一次。
+    pub tool_preset: String,
+    /// Composer `/` 点名、已通过校验的包。引擎在模型开口前 `skill_load`。
+    pub pinned_packs: Vec<crate::skill::SkillPack>,
+    /// 已连接 MCP 服务器的 instructions，已截断并包上 untrusted。
+    pub mcp_instructions: String,
 }
 
 /// T4 取消注册表：task_id → 取消标志。命令与执行循环跨线程共享同一个
@@ -127,6 +107,10 @@ impl AgentKit {
             engine_skills: Vec::new(),
             tool_cache: crate::tool_cache::TurnToolCache::new(),
             canceled: Arc::new(AtomicBool::new(false)),
+            session_id: String::new(),
+            tool_preset: "standard".into(),
+            pinned_packs: Vec::new(),
+            mcp_instructions: String::new(),
         }
     }
 
@@ -314,8 +298,14 @@ pub fn execute_audited(
                 Some(started.elapsed().as_millis() as i64),
                 kit_task_id(kit).as_deref(),
             );
+            log_model_tool(store, kit, name, &args_summary, &out.summary, true);
             return Ok(out);
         }
+    }
+    if kit.tool_preset == crate::mount::PRESET_READ_ONLY
+        && descriptor.access != crate::agent_tools::ToolAccess::Read
+    {
+        return Err("forbidden".into());
     }
     let result = if provider.needs_conn() {
         let conn = store
@@ -323,7 +313,7 @@ pub fn execute_audited(
             .map_err(|_| "store_poisoned".to_string())?;
         provider.execute_with_conn(&conn, &call)
     } else {
-        provider.execute(&call)
+        provider.execute_cancellable(&call, &kit.canceled)
     };
     let duration = Some(started.elapsed().as_millis() as i64);
     match result {
@@ -351,6 +341,7 @@ pub fn execute_audited(
                 duration,
                 kit_task_id(kit).as_deref(),
             );
+            log_model_tool(store, kit, name, &args_summary, &out.summary, true);
             // 缓存写入/失效（plan-tool-cache §2）：Read 成功入缓存；
             // 非 Read（写/ask 档）成功 → 清空整表，写后读必须新鲜。
             if descriptor.access == crate::agent_tools::ToolAccess::Read {
@@ -386,8 +377,32 @@ pub fn execute_audited(
                 duration,
                 kit_task_id(kit).as_deref(),
             );
+            log_model_tool(store, kit, name, &args_summary, &e, false);
             Err(e)
         }
+    }
+}
+
+fn log_model_tool(
+    store: &crate::memory::MemoryStore,
+    kit: &AgentKit,
+    name: &str,
+    args_summary: &str,
+    result_summary: &str,
+    ok: bool,
+) {
+    if kit.session_id.is_empty() {
+        return;
+    }
+    if let Ok(conn) = store.write_guard() {
+        let _ = crate::memory::db::append_tool(
+            &conn,
+            &kit.session_id,
+            name,
+            args_summary,
+            result_summary,
+            ok,
+        );
     }
 }
 
@@ -425,18 +440,10 @@ fn audit_log(
     .ok();
 }
 
-/// Build the turn's kit from managed state + settings. Cost: one SQL read
-/// per turn (settings + enabled servers); live clients come from the pool.
+/// Build the turn's kit from the mount table (plan-agent-seams M0).
 ///
-/// `user_text` gates the built-in memory_search tool: it is offered only
-/// when the utterance carries a recall signal (date words / recall verbs,
-/// see memory_search::might_recall). Without the signal — and with no
-/// MCP/skill capabilities — the kit stays empty and the turn keeps the
-/// legacy single-round chat path.
-/// `cloud`：当前回合是否具备云端 function calling（`tool_client` 非空）。
-/// 日历 / 邮件 **仅**在云端且对应开关开时挂载——本地零规则腿、零代答。
-/// `pinned_skill_ids`：Composer `/` 本轮点名（plan-skill-slash）；非空则
-/// 独占装包，不写 `skill_enabled`。
+/// `cloud`：当前回合是否具备云端 function calling。本地除记忆/感知外不挂载。
+/// `pinned_skill_ids`：Composer `/` 点名；非空则引擎预调 `skill_load`。
 pub fn build_agent_kit(
     conn: &Connection,
     state: &AgentState,
@@ -444,146 +451,15 @@ pub fn build_agent_kit(
     calendar_access: crate::calendar::CalendarAccess,
     cloud: bool,
     pinned_skill_ids: &[String],
+    session_id: &str,
 ) -> AgentKit {
-    let mut providers: Vec<Box<dyn ToolProvider>> = Vec::new();
-
-    if crate::memory_search::might_recall(user_text) {
-        providers.push(Box::new(crate::memory_search::MemorySearchProvider));
-    }
-
-    // plan-perception-tool：感知查询工具。独立门控 might_perceive（词表语义
-    // 与 recall 不同，不并入 might_recall）；本地路径由 dialogue.rs 的
-    // local_perception_answer 走同一 kit 的代码层强制路由。
-    if crate::perception_search::might_perceive(user_text) {
-        providers.push(Box::new(crate::perception_search::PerceptionSearchProvider));
-    }
-
-    // P3-2 文件工具（plan-files.md §3.5）：总开关开 + roots 非空才挂载。
-    // 空授权 = provider 不进 kit = tools[] 里模型根本看不到 fs_*——
-    // 「最小授权」在挂载层生效，而不是执行层报错。
-    if crate::filetools::fs_enabled(conn) {
-        let roots = crate::filetools::load_roots(conn);
-        if !roots.is_empty() {
-            let cloud_read = crate::filetools::cloud_read_enabled(conn);
-            providers.push(Box::new(crate::filetools::FileToolsProvider::new(
-                roots, cloud_read,
-            )));
-        }
-    }
-
-    // P3-3 Web 检索（plan-web.md §3.6）：开关在挂载层生效，关闭时 tools[]
-    // 里根本看不到 web 工具。默认关（搜索词/网页内容会外发，知情开启）。
-    if crate::webtools::web_enabled(conn) {
-        providers.push(Box::new(crate::webtools::WebToolsProvider::new()));
-    }
-
-    // 日历 / 邮件：仅云端 FC（2026-11-25 退役对话规则腿）。
-    if cloud && crate::calendar::is_enabled(conn) {
-        providers.push(Box::new(crate::tools::CalendarToolsProvider::new(
-            calendar_access,
-        )));
-    }
-    if cloud && crate::mail::is_enabled(conn) {
-        providers.push(Box::new(crate::mail::MailToolsProvider::apple()));
-    }
-
-    // Skills first (prompt-only), then MCP tools — catalog order is stable
-    // either way (sorted by name in AgentKit::catalog).
-    // Engine packs are loaded separately and handed to summary.rs: they must
-    // never enter the generic skill section (two of them fill the whole
-    // SIMULTANEOUS_SKILLS budget). Two `stat`s when absent, so the common
-    // path stays cheap.
-    let engine_skills = crate::skill::load_engine_packs(&state.skills_dir);
-
-    let enabled = crate::skill::enabled_ids(db::get_setting(conn, "skill_enabled").ok().flatten());
-    // 本地零 skill 注入（AGENTS）：有 pin 也在本地丢弃，避免 kit 仅因 pin
-    // 变「有能力」却进不了 cloud_tool_loop 的 skill_section。
-    let pinned: &[String] = if cloud { pinned_skill_ids } else { &[] };
-    let packs = crate::skill_pin::packs_for_turn(&state.skills_dir, &enabled, pinned);
-    let pinned_trace: Option<String> = if !pinned.is_empty() {
-        Some(format!(
-            "pinned:{}",
-            packs
-                .iter()
-                .map(|p| p.id.as_str())
-                .collect::<Vec<_>>()
-                .join(",")
-        ))
-    } else {
-        None
-    };
-    if !packs.is_empty() {
-        let meta = crate::skill_auto::load_meta(conn);
-        let auto_ids: Vec<String> = packs
-            .iter()
-            .map(|p| p.id.clone())
-            .filter(|id| meta.contains_key(id))
-            .collect();
-        crate::skill_auto::record_skill_use(conn, &auto_ids);
-        providers.push(Box::new(crate::skill::SkillProvider { packs }));
-    }
-
-    for row in list_raw(conn)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|r| r.enabled)
-    {
-        let descriptors: Vec<ToolDescriptor> = row
-            .tool_cache
-            .as_ref()
-            .and_then(|c| serde_json::from_str(c).ok())
-            .unwrap_or_default();
-        if descriptors.is_empty() {
-            continue;
-        }
-        // Remote-ness is stamped onto each descriptor's `remote` at cache
-        // time, so the provider doesn't need it again.
-        let remote = row.transport == "http";
-        let descriptors: Vec<ToolDescriptor> = descriptors
-            .into_iter()
-            .map(|mut d| {
-                d.remote = remote;
-                d
-            })
-            .collect();
-        providers.push(Box::new(McpToolProvider {
-            server_name: row.name.clone(),
-            descriptors,
-            client: state.manager.get(&row.id),
-        }));
-    }
-
-    let gate: Box<dyn ApprovalGate> = match db::get_setting(conn, "approval_mode")
-        .ok()
-        .flatten()
-        .as_deref()
-    {
-        Some("ask") => Box::new(AskFirstGate::new(
-            state.approvals.clone(),
-            state.app.clone(),
-            state.session_allow.clone(),
-        )),
-        _ => Box::new(crate::agent_tools::AutoAllowGate),
-    };
-    // ask 档专用门永远存在（write 工具无视 approval_mode 强制询问）。
-    let ask_gate: Box<dyn ApprovalGate> = Box::new(AskFirstGate::new(
-        state.approvals.clone(),
-        state.app.clone(),
-        state.session_allow.clone(),
-    ));
-
-    let kit = AgentKit {
-        providers,
-        gate,
-        ask_gate,
-        task_id: Mutex::new(None),
-        prompt_trace: Mutex::new(Vec::new()),
-        engine_skills,
-        tool_cache: crate::tool_cache::TurnToolCache::new(),
-        canceled: Arc::new(AtomicBool::new(false)),
-    };
-    if let Some(line) = pinned_trace {
-        kit.trace(line);
-    }
-    kit
+    crate::mount::assemble(
+        conn,
+        state,
+        user_text,
+        calendar_access,
+        cloud,
+        pinned_skill_ids,
+        session_id,
+    )
 }

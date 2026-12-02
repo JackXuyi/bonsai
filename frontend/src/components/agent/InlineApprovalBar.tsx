@@ -4,6 +4,7 @@
 // 事件仍是 tool:approval_required；回执 mcp_approval_reply；等待 60s。
 import { useEffect, useRef, useState } from "react";
 import { mcpApprovalReply, type ApprovalReplyScope } from "@/lib/commands";
+import { showSessionAllow } from "@/lib/sessionPolicy";
 import { useTauriEvent } from "@/lib/tauriListen";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 
@@ -158,15 +159,17 @@ export function InlineApprovalBar({
             >
               拒绝
             </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={busy}
-              title="本会话内再次调用同一工具不再询问"
-              onClick={() => void reply(true, "session")}
-            >
-              本会话允许
-            </button>
+            {req && showSessionAllow(req.tool) ? (
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={busy}
+                title="本会话内再次调用同一工具不再询问"
+                onClick={() => void reply(true, "session")}
+              >
+                本会话允许
+              </button>
+            ) : null}
             <button
               type="button"
               className="btn"

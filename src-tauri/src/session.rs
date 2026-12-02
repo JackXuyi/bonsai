@@ -147,3 +147,72 @@ mod tests {
         assert_eq!(title.chars().count(), 24);
     }
 }
+
+fn canonical_root(path: &str) -> Result<String, String> {
+    let canon = std::path::Path::new(path)
+        .canonicalize()
+        .map_err(|_| "workspace_missing".to_string())?;
+    Ok(canon.display().to_string())
+}
+
+/// 把当前会话的 workspace 设为某个已授权目录。空字符串表示清空。
+#[tauri::command]
+pub fn session_set_workspace(
+    state: State<'_, MemoryStore>,
+    session_id: String,
+    path: Option<String>,
+) -> Result<(), String> {
+    if session_id.is_empty() || session_id == db::PROACTIVE_SESSION_ID {
+        return Err("bad_session".into());
+    }
+    let value = match path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+        None => None,
+        Some(raw) => {
+            let canon = canonical_root(raw)?;
+            let roots = state
+                .inner()
+                .with_read(|conn| Ok(crate::filetools::load_roots(conn)))
+                .map_err(|e| e.to_string())?;
+            if !roots.iter().any(|r| r.display().to_string() == canon) {
+                return Err("workspace_not_authorized".into());
+            }
+            Some(canon)
+        }
+    };
+    state
+        .inner()
+        .with_write(|conn| {
+            conn.execute(
+                "UPDATE sessions SET workspace = ?2 WHERE id = ?1",
+                rusqlite::params![session_id, value],
+            )?;
+            Ok(())
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// `standard` 或 `read_only`。非法值不写库。
+#[tauri::command]
+pub fn session_set_preset(
+    state: State<'_, MemoryStore>,
+    session_id: String,
+    preset: String,
+) -> Result<(), String> {
+    if session_id.is_empty() || session_id == db::PROACTIVE_SESSION_ID {
+        return Err("bad_session".into());
+    }
+    let preset = crate::mount::parse_preset(preset.trim())?;
+    let n = state
+        .inner()
+        .with_write(|conn| {
+            conn.execute(
+                "UPDATE sessions SET tool_preset = ?2 WHERE id = ?1",
+                rusqlite::params![session_id, preset],
+            )
+        })
+        .map_err(|e| e.to_string())?;
+    if n == 0 {
+        return Err("session_missing".into());
+    }
+    Ok(())
+}

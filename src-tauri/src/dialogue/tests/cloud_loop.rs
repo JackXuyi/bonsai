@@ -599,7 +599,7 @@ fn cloud_forced_recall_label_beats_skill_fallback() {
     let mut kit = crate::mcp_admin::AgentKit {
         providers: vec![
             Box::new(crate::memory_search::MemorySearchProvider),
-            Box::new(crate::skill::SkillProvider { packs: vec![pack] }),
+            Box::new(crate::skill::SkillProvider::new(vec![pack])),
         ],
         gate: Box::new(crate::agent_tools::AutoAllowGate),
         ask_gate: Box::new(crate::mcp_admin::AskFirstGate::new(

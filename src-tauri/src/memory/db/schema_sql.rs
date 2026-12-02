@@ -28,9 +28,22 @@ CREATE TABLE IF NOT EXISTS sessions (
     archived             INTEGER NOT NULL DEFAULT 0,
     digest               TEXT,
     digest_upto_event_id INTEGER,
-    message_count        INTEGER NOT NULL DEFAULT 0
+    message_count        INTEGER NOT NULL DEFAULT 0,
+    workspace            TEXT,
+    tool_preset          TEXT NOT NULL DEFAULT 'standard'
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_updated ON sessions(archived, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS model_log (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    seq        INTEGER NOT NULL,
+    kind       TEXT NOT NULL,
+    payload    TEXT NOT NULL,
+    ts         TEXT NOT NULL,
+    UNIQUE(session_id, seq)
+);
+CREATE INDEX IF NOT EXISTS idx_model_log_session ON model_log(session_id, seq);
 
 -- Layer 2: extracted facts. Superseded facts are stamped invalid_at (never
 -- hard-deleted by the system; hard delete only on user request).

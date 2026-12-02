@@ -121,6 +121,13 @@ export const sessionArchive = (id: string, archived: boolean) =>
   call<void>("session_archive", { id, archived });
 /** 删除 = 合规意义上的「忘掉这段」：连带清 trace / 任务。返回删掉的事件条数。 */
 export const sessionDelete = (id: string) => call<number>("session_delete", { id });
+export const sessionSetWorkspace = (sessionId: string, path: string | null) =>
+  call<void>("session_set_workspace", { sessionId, path });
+export const sessionSetPreset = (sessionId: string, preset: "standard" | "read_only") =>
+  call<void>("session_set_preset", { sessionId, preset });
+export const shellStatus = () => call<boolean>("shell_status");
+export const shellSetEnabled = (enabledFlag: boolean) =>
+  call<boolean>("shell_set_enabled", { enabledFlag });
 
 // ---------- 对话链路追踪（dialogue.rs，spec-s8）----------
 /** 单回合完整生成链路；None = 追踪上线前的旧消息（前端空态）。 */

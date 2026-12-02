@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::agent_tools::ToolCall;
 
 mod core;
+mod edit;
 mod pdf;
 
 fn temp_root(tag: &str) -> PathBuf {

@@ -59,31 +59,15 @@ pub(crate) fn cloud_tool_loop(
     bool,
     Option<crate::failure::Failure>,
 )> {
-    // skill 段进 system prompt（D6：人格全程；skill 仅提示注入）。
-    let (skill_text, skill_names) = cloud_util::skill_section(kit);
-    let system = if skill_text.is_empty() {
+    let (skill_text, _skill_names) = cloud_util::skill_section(kit);
+    let mut system = if skill_text.is_empty() {
         system.to_string()
     } else {
         format!("{system}\n\n{skill_text}")
     };
-    if !skill_names.is_empty() {
-        // skill 使用审计（沿旧管线惯例：answered，不出执行行）。
-        let conn = store.write_guard()?;
-        for name in &skill_names {
-            db::log_agent_tool_call(
-                &conn,
-                "skill",
-                name,
-                "ok",
-                "answered",
-                None,
-                Some(&kit.trace_ref()),
-                false,
-                None,
-                cloud_util::kit_task_id(kit).as_deref(),
-            )
-            .ok();
-        }
+    if !kit.mcp_instructions.is_empty() {
+        system.push_str("\n\n");
+        system.push_str(&kit.mcp_instructions);
     }
 
     // 任务卡外壳（v12 §8）：**惰性开卡**——产生第 1 次工具调用才建行
@@ -164,6 +148,21 @@ pub(crate) fn cloud_tool_loop(
 
     // ---- 云端强制召回（plan-cloud-forced-recall v2）：FC 前引擎代调 ----
     inject_recall_legs(
+        store,
+        kit,
+        &mut msgs,
+        user_text,
+        session_id,
+        rec,
+        &task,
+        &task_open,
+        &mut executed,
+        &mut summaries,
+        &mut label,
+        &mut on_task,
+    )?;
+
+    super::skill_preload::preload_pinned(
         store,
         kit,
         &mut msgs,
@@ -585,11 +584,7 @@ pub(crate) fn cloud_tool_loop(
         }
     }
 
-    // skill 参与了本轮（正文已注入）但没有任何工具执行 → 标注首个 skill
-    // （前端 🔧 契约与旧管线一致：skill:x）。
-    if label.is_none() && !skill_names.is_empty() {
-        label = Some(format!("skill:{}", skill_names[0]));
-    }
+    // skill 正文不再因为「目录里有它」就标成已使用。
     if reply.trim().is_empty() && !summaries.is_empty() {
         reply = format!(
             "（查到的先放这儿：{}——盆栽这会儿没组织好语言。）",

@@ -451,6 +451,7 @@ fn ask_mode_gate_denies_when_no_ui_is_attached() {
             crate::calendar::CalendarAccess::Denied,
             true,
             &[],
+            "",
         )
     });
     assert!(kit.has_capabilities());

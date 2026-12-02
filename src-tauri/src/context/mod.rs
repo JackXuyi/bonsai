@@ -19,6 +19,7 @@
 mod assemble;
 mod budget;
 mod compress;
+mod derive;
 
 #[cfg(test)]
 mod tests;
@@ -26,3 +27,4 @@ mod tests;
 pub use assemble::*;
 pub use budget::*;
 pub use compress::*;
+pub use derive::*;

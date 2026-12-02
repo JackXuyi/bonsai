@@ -264,8 +264,8 @@ export function SkillSection() {
         </div>
       )}
       <p className="hint-line" style={{ marginTop: 8 }}>
-        已启用 {enabledCount} 个 · 启用即注入提示段（标注 untrusted，与人格宪法冲突时以宪法为准）；
-        全文合计超预算会拖慢 2B 模型，按需启停。本地模式不会注入技能，需开启云端。
+        已启用 {enabledCount} 个 · 云端对话里只注入名称和简介，正文由 skill_load 按需读取（与人格宪法冲突时以宪法为准）。
+        本地模式不加载技能。
       </p>
       <SkillPreviewDialog
         open={previewId !== null}

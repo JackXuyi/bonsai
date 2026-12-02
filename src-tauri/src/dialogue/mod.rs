@@ -8,6 +8,7 @@ mod cloud_loop;
 mod cloud_plan;
 mod cloud_router;
 mod cloud_util;
+mod skill_preload;
 /// Tauri commands live in a **public** submodule so `generate_handler!`
 /// can see the inventory macros (`__cmd__*`) next to the fn items.
 pub mod commands;

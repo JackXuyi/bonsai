@@ -41,25 +41,10 @@ impl ToolKind {
 /// Each entry delegates to its owning module's `builtin_descriptor` (one
 /// definition per tool, referenced here — not duplicated).
 pub fn builtin_tools() -> Vec<ToolDescriptor> {
-    let mut tools = vec![crate::memory_search::builtin_descriptor()];
-    // plan-perception-tool：感知查询工具（内置工具第二枚），descriptor 单源
-    // 在 perception_search 模块。设置页常显（让用户知道能力存在）；provider
-    // 挂载由 build_agent_kit 按 might_perceive 信号门控。
-    tools.push(crate::perception_search::builtin_descriptor());
-    // P3-2 文件工具（plan-files.md + v2/v3）：descriptor 单源在 filetools。
-    // 设置页常显全部 fs_*（含 copy/move/delete），provider 仅总开关开且
-    // roots 非空时挂载（见 mcp_admin::build_agent_kit）。
-    tools.extend(crate::filetools::builtin_descriptors());
-    // P3-3 Web 工具（plan-web.md）：descriptor 单源在 webtools 模块。设置页
-    // 常显这两个条目；provider 只在 tools.web.enabled 时才挂载（见
-    // mcp_admin::build_agent_kit）。默认关——搜索词与网页内容会外发，
-    // 开启是知情选择。
-    tools.extend(crate::webtools::builtin_descriptors());
-    // 日历（plan-calendar）：设置页常显；provider 仅云端 + tools.calendar.enabled。
-    tools.extend(crate::tools::builtin_descriptors());
-    // P3-1 邮件（plan-mail）：设置页常显；provider 仅云端 + tools.mail.enabled。
-    tools.extend(crate::mail::builtin_descriptors());
-    tools
+    crate::mount::settings_descriptors()
+        .into_iter()
+        .filter(|d| d.kind == ToolKind::Builtin)
+        .collect()
 }
 
 /// 权限三档（plan-task-card v0.2 §6，roadmap G-10）：只读直行、写操作
@@ -118,6 +103,17 @@ pub trait ToolProvider: Send + Sync {
     fn descriptors(&self) -> Vec<ToolDescriptor>;
     /// Skills and other prompt-only kinds answer `Err("unsupported")` (D4).
     fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String>;
+    /// 取消标志在进入执行前已置位时立刻返回。MCP 覆盖这个方法做在途竞赛。
+    fn execute_cancellable(
+        &self,
+        call: &ToolCall,
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<ToolOutput, String> {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err("mcp_cancelled".into());
+        }
+        self.execute(call)
+    }
     /// Whether the provider actually READS the connection during execution.
     /// `execute_audited` locks the store only for these providers (built-in
     /// memory_search); MCP providers run their subprocess wait WITHOUT the

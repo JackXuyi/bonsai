@@ -82,6 +82,10 @@ pub fn forget_session(conn: &Connection, session_id: &str) -> rusqlite::Result<u
         "DELETE FROM tasks WHERE session_id = ?1",
         params![session_id],
     )?;
+    conn.execute(
+        "DELETE FROM model_log WHERE session_id = ?1",
+        params![session_id],
+    )?;
     conn.execute("DELETE FROM sessions WHERE id = ?1", params![session_id])?;
     Ok(n)
 }

@@ -1,21 +1,17 @@
 //! Chat turn entry points and pipeline orchestrator (`chat_turn_inner`).
 
-use crate::face::{self, FaceState};
 use crate::generation;
 use crate::memory::db;
 use crate::memory::MemoryStore;
 use crate::persona::{eval::DialogueBackend, Persona};
 
 use super::cloud_loop::cloud_tool_loop;
-use super::cloud_util::{skill_section, tool_label};
 use super::local_legs::{local_perception_answer, local_recall_answer};
 use super::persist::persist_model_turn;
-use super::prompt::{env_prefix, system_prompt, turn_budget, turns_to_history};
+use super::prompt::{env_prefix, system_prompt, turn_budget};
 use super::summary_turn::summary_turn;
 use super::trace::TraceRecorder;
-use super::types::{
-    resolve_model_reply, DialogueOutcome, TaskCard, CHAT_TEMPERATURE, PROACTIVE_SESSION,
-};
+use super::types::{resolve_model_reply, DialogueOutcome, CHAT_TEMPERATURE};
 
 /// One user-initiated chat turn: render → backend → filter → record.
 /// Always produces a reply (fallback line when the model is down).
@@ -290,6 +286,7 @@ pub(crate) fn chat_turn_inner(
         let env = env_prefix(&conn);
         let body = system_prompt(&conn, card, hour, raining)?;
         let turns = db::dialogue_turns_meta(&conn, session_id, crate::context::HISTORY_MAX_TURNS)?;
+        let model = crate::context::load_model_history(&conn, session_id)?;
         let (budget, cloud) = turn_budget(&conn);
         // 云端工具循环会往消息序列里插 `tool` 消息 → 必须预留；本地零工具
         // 调用，预留只会白占 2B 的 8192 窗口。
@@ -305,7 +302,7 @@ pub(crate) fn chat_turn_inner(
                 body: &body,
                 digest: digest.as_deref(),
                 retrieved: retrieved.as_deref(),
-                history: turns_to_history(&turns),
+                history: model.turns.clone(),
                 user_text,
                 reserve_tool_room: reserve,
             },
@@ -340,7 +337,7 @@ pub(crate) fn chat_turn_inner(
                         body: &body,
                         digest: Some(&merged),
                         retrieved: retrieved.as_deref(),
-                        history: turns_to_history(&turns),
+                        history: model.turns.clone(),
                         user_text,
                         reserve_tool_room: reserve,
                     },
@@ -372,6 +369,22 @@ pub(crate) fn chat_turn_inner(
             None
         };
         rec.set_context_budget(built.est_tokens as i64, built.dropped as i64, pct);
+        if built.dropped > 0 {
+            if let Some(seq) = model.end_seqs.get(built.dropped - 1).copied() {
+                let summary: String = model
+                    .turns
+                    .iter()
+                    .take(built.dropped)
+                    .map(|t| {
+                        let u: String = t.user.chars().take(40).collect();
+                        let a: String = t.assistant.chars().take(40).collect();
+                        format!("{u} / {a}")
+                    })
+                    .collect::<Vec<_>>()
+                    .join("；");
+                let _ = db::compact(&conn, session_id, seq, &summary);
+            }
+        }
         if let Some(cb) = on_stats.as_mut() {
             cb(rec.stats_tick_value(&stats_baseline));
         }

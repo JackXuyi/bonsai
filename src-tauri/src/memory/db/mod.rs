@@ -19,6 +19,7 @@
 mod audit;
 mod chat;
 mod events;
+mod model_log;
 mod progress;
 mod schema;
 mod schema_sql;
@@ -32,6 +33,7 @@ mod tests;
 pub use audit::*;
 pub use chat::*;
 pub use events::*;
+pub use model_log::*;
 pub use progress::*;
 pub use schema::*;
 pub use session_stats::*;

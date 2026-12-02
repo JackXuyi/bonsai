@@ -27,6 +27,7 @@
 //! `crate::filetools::*` re-exports keep stable paths.
 
 mod caps;
+mod edit;
 mod error;
 mod mutate;
 mod path;
