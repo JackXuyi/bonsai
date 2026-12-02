@@ -5,15 +5,15 @@
   "description": "A desktop AI companion that grows with you",
   "type": "module",
   "scripts": {
-    "tauri": "tauri",
-    "app": "tauri dev",
-    "app:build": "tauri build",
+    "tauri": "bash scripts/with-cargo.sh tauri",
+    "app": "bash scripts/with-cargo.sh tauri dev",
+    "app:build": "bash scripts/with-cargo.sh tauri build",
     "icons": "node scripts/gen_icons.mjs",
     "llm:sidecar": "bash scripts/fetch_sidecar.sh",
     "llm:pull": "bash scripts/pull_model.sh",
-    "check": "cargo check --manifest-path src-tauri/Cargo.toml",
-    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "test:persona-eval": "cargo test --manifest-path src-tauri/Cargo.toml --lib persona::eval::tests"
+    "check": "bash scripts/with-cargo.sh cargo check --manifest-path src-tauri/Cargo.toml",
+    "test": "bash scripts/with-cargo.sh cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:persona-eval": "bash scripts/with-cargo.sh cargo test --manifest-path src-tauri/Cargo.toml --lib persona::eval::tests"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
