@@ -65,6 +65,25 @@ describe("SkillAuto management surface", () => {
     expect(screen.getByText(/来源任务 t1/)).toBeTruthy();
   });
 
+  it("renders long unbroken chainKey without dropping the goal text", async () => {
+    const cand: SkillAutoCandidate = {
+      taskId: "task-long",
+      goal: "帮忙看看黄山风景区的近七天天气",
+      status: "done",
+      okTools: 4,
+      explicit: false,
+      chainKey:
+        "builtin:web_search>builtin:web_search>builtin:web_search>builtin:web_search",
+    };
+    skillAutoCandidatesMock.mockResolvedValue([cand]);
+    const { SkillSection } = await import("@/components/agent/SkillSection");
+    render(<SkillSection />);
+    await waitFor(() =>
+      expect(screen.getByText("帮忙看看黄山风景区的近七天天气")).toBeTruthy(),
+    );
+    expect(screen.getByText(/4 次工具 · builtin:web_search>/)).toBeTruthy();
+  });
+
   it("extract button calls skillExtractNow and refreshes", async () => {
     const cand: SkillAutoCandidate = {
       taskId: "task-1",

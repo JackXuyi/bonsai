@@ -80,10 +80,26 @@
 .agent-row {
   display: flex; flex-direction: column; gap: 4px;
   padding: 8px 10px; border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 10px;
+  min-width: 0; overflow: hidden;
 }
 .agent-row[data-valid="false"] { opacity: .72; }
 .agent-row-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.agent-name { font-weight: 600; }
+.agent-name {
+  font-weight: 600;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 长 chainKey / 描述不可断词时，避免把标题挤成单字竖排并撑破卡片 */
+.agent-row-main > .hint-line {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .agent-transport {
   font-size: 10px; padding: 1px 6px; border-radius: 999px;
   background: rgba(123,199,60,.16); color: #4d7d22;
