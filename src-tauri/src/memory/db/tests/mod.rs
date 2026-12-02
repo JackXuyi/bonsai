@@ -17,5 +17,6 @@ fn all_events(conn: &Connection) -> Vec<EventRow> {
 }
 
 mod schema_events;
+mod digest_compress;
 mod progress_audit;
 mod chat_trace;

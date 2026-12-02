@@ -414,12 +414,14 @@ fn session_set_digest_if_refuses_to_clobber_a_newer_merge() {
     session_create(&conn, "s1", "会话").unwrap();
     session_set_digest(&conn, "s1", "L1 v1", 5).unwrap();
 
-    // L2 看到的也是 v1 → 允许覆盖。
+    // C2 看到的也是 v1 → 允许覆盖，并写下 secondary_upto。
     assert_eq!(
         session_set_digest_if(&conn, "s1", "L1 v1", "L2 人话").unwrap(),
         1
     );
-    // 但若库里的已经变了（L1 又追加过），就不许覆盖。
+    let row = session_get(&conn, "s1").unwrap().unwrap();
+    assert_eq!(row.digest_secondary_upto, Some(5));
+    // 但若库里的已经变了（C1 又追加过），就不许覆盖。
     assert_eq!(
         session_set_digest_if(&conn, "s1", "L1 v1", "过期的 L2").unwrap(),
         0

@@ -412,18 +412,19 @@ pub fn run_with_local_or_rules(
     }
 }
 
-/// L2：把 L1 的短行摘要重写成一段人话（§6.5）。
+/// C2：把 C1 短行摘要重写成一段人话（plan-memory-layers §3 / plan-context §6.5）。
 ///
 /// 三条边界：
 /// - **默认关**：开关没开就直接返回，不读候选、不构造 prompt；
-/// - **只在夜间/手动巩固之后跑**（调用方是 scheduler），不进热路径（D2）；
-/// - **写回用 compare-and-set**：这几秒里 L1 可能又追加了新行，直接覆盖等于
-///   把刚记住的东西吞掉。写不进去就算 skipped，L1 文本原样保留。
+/// - **只在夜间/手动巩固之后跑**（调用方是 scheduler），不进热路径；
+/// - **触发**：`covered_turns ≥ Z` 且 `digest_upto > digest_secondary_upto`（防抖）；
+/// - **写回用 compare-and-set**：并发 C1 追加则跳过，保留库里的版本。
 pub fn digest_pass(
     store: &super::MemoryStore,
     client: &dyn crate::llm::ChatClient,
 ) -> DigestReport {
     let mut report = DigestReport::default();
+    let z = crate::context::DIGEST_SECONDARY_AFTER_TURNS;
 
     let candidates = {
         let Ok(conn) = store.write_guard() else {
@@ -435,11 +436,24 @@ pub fn digest_pass(
             .as_deref()
         {
             Some("local") => {}
-            _ => return report, // 默认 off（D4）
+            _ => return report, // 默认 off
         }
         report.enabled = true;
-        db::session_digest_candidates(&conn, &digest_window_start(), DIGEST_L2_MAX_SESSIONS)
-            .unwrap_or_default()
+        let rows =
+            db::session_digest_candidates(&conn, &digest_window_start(), DIGEST_L2_MAX_SESSIONS)
+                .unwrap_or_default();
+        rows.into_iter()
+            .filter(|row| {
+                let upto = row.digest_upto_event_id.unwrap_or(0);
+                let secondary = row.digest_secondary_upto.unwrap_or(0);
+                if upto <= secondary {
+                    return false;
+                }
+                let covered =
+                    db::digest_covered_turns(&conn, &row.id, upto).unwrap_or(0);
+                covered >= z
+            })
+            .collect::<Vec<_>>()
     };
 
     for row in candidates {
@@ -464,7 +478,7 @@ pub fn digest_pass(
         if written > 0 {
             report.rewritten += 1;
         } else {
-            report.skipped += 1; // L1 抢先写入 / 会话被删：保留库里的版本
+            report.skipped += 1; // C1 抢先写入 / 会话被删：保留库里的版本
         }
     }
     report

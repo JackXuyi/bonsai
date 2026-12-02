@@ -126,6 +126,8 @@ export interface SessionRow {
   messageCount: number;
   digest?: string | null;
   digestUptoEventId?: number | null;
+  /** 上次成功 C2 时的 digest upto（防抖）；缺省/null = 从未二次压缩 */
+  digestSecondaryUpto?: number | null;
   workspace?: string | null;
   toolPreset?: string | null;
 }

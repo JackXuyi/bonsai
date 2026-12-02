@@ -285,13 +285,15 @@ pub(crate) fn chat_turn_inner(
         let conn = store.write_guard()?;
         let env = env_prefix(&conn);
         let body = system_prompt(&conn, card, hour, raining)?;
-        let turns = db::dialogue_turns_meta(&conn, session_id, crate::context::HISTORY_MAX_TURNS)?;
+        let keep = crate::context::KEEP_RAW_TURNS;
+        let turns = db::dialogue_turns_meta(&conn, session_id, keep)?;
         let model = crate::context::load_model_history(&conn, session_id)?;
         let (budget, cloud) = turn_budget(&conn);
         // 云端工具循环会往消息序列里插 `tool` 消息 → 必须预留；本地零工具
         // 调用，预留只会白占 2B 的 8192 窗口。
         let reserve = cloud && will_use_tools;
         let (digest, upto) = db::session_digest(&conn, session_id).unwrap_or((None, None));
+        let digest_upto = upto.unwrap_or(0);
         // I1/I2：隐式轻量检索（装配期；本地零工具）。空 = 零注入。
         let retrieved = crate::memory::implicit::retrieve_block(&conn, user_text);
         // P2：云端才回放上一轮工具；本地零 tools[]，不注这段。
@@ -320,13 +322,22 @@ pub(crate) fn chat_turn_inner(
             budget,
         );
 
-        // L1（§6.4）：真丢了轮才写摘要，且只合并水位线之后的轮——重复调用
-        // 不会重复加行（A6）。摘要比丢掉的轮还旧的那部分本来就在 digest 里。
+        // C1（plan-memory-layers D4）：预算丢轮 ∨ 滑出保留窗的旧轮 → digest。
+        // 轮数腿必须查 (digest_upto, pivot]，不得复用 LIMIT=X 的 meta。
+        let mut c1_owned: Vec<db::TurnMeta> =
+            db::dialogue_turns_pending_compress(&conn, session_id, digest_upto, keep)
+                .unwrap_or_default();
         if built.dropped > 0 {
-            let fresh: Vec<crate::context::DigestTurn> = turns
+            for t in turns.iter().take(built.dropped) {
+                if t.upto_id > digest_upto && !c1_owned.iter().any(|x| x.upto_id == t.upto_id) {
+                    c1_owned.push(t.clone());
+                }
+            }
+            c1_owned.sort_by_key(|t| t.upto_id);
+        }
+        if !c1_owned.is_empty() {
+            let fresh: Vec<crate::context::DigestTurn> = c1_owned
                 .iter()
-                .take(built.dropped)
-                .filter(|t| upto.map_or(true, |u| t.upto_id > u))
                 .map(|t| crate::context::DigestTurn {
                     day: &t.day,
                     user: &t.user,
@@ -334,28 +345,23 @@ pub(crate) fn chat_turn_inner(
                     upto_id: t.upto_id,
                 })
                 .collect();
-            if !fresh.is_empty() {
-                let merged = crate::context::digest_merge(digest.as_deref(), &fresh);
-                let new_upto = fresh.iter().map(|t| t.upto_id).max().unwrap_or(0);
-                // 写库失败不挡这一轮：摘要是增益，丢了下一轮还会再试。
-                // 会话行不存在（proactive）时这里静默 0 行，正是想要的。
-                let _ = db::session_set_digest(&conn, session_id, &merged, new_upto);
-                // 用刚合并的摘要重建一次：否则这一轮的模型既看不到那几轮历史、
-                // 也看不到摘要，等于凭空失忆一轮。
-                built = crate::context::build(
-                    crate::context::BuildInput {
-                        env: &env,
-                        body: &body,
-                        digest: Some(&merged),
-                        retrieved: retrieved.as_deref(),
-                        prior_tools: &prior_tools,
-                        history: model.turns.clone(),
-                        user_text,
-                        reserve_tool_room: reserve,
-                    },
-                    budget,
-                );
-            }
+            let merged = crate::context::digest_merge(digest.as_deref(), &fresh);
+            let new_upto = fresh.iter().map(|t| t.upto_id).max().unwrap_or(0);
+            // 写库失败不挡这一轮；proactive 无 sessions 行时静默 0。
+            let _ = db::session_set_digest(&conn, session_id, &merged, new_upto);
+            built = crate::context::build(
+                crate::context::BuildInput {
+                    env: &env,
+                    body: &body,
+                    digest: Some(&merged),
+                    retrieved: retrieved.as_deref(),
+                    prior_tools: &prior_tools,
+                    history: model.turns.clone(),
+                    user_text,
+                    reserve_tool_room: reserve,
+                },
+                budget,
+            );
         }
 
         // 观测（A10 的数据来源）：估算值 / 丢弃轮数 / 两个预算数字。

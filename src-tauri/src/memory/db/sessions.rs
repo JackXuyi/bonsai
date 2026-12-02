@@ -18,6 +18,8 @@ pub struct SessionRow {
     pub message_count: i64,
     pub digest: Option<String>,
     pub digest_upto_event_id: Option<i64>,
+    /// 上次成功 C2 时的 `digest_upto_event_id`（plan-memory-layers M2 防抖）。
+    pub digest_secondary_upto: Option<i64>,
     pub workspace: Option<String>,
     pub tool_preset: String,
 }
@@ -68,8 +70,8 @@ pub fn session_touch(
     Ok(())
 }
 
-const SESSION_COLUMNS: &str =
-    "id, title, created_at, updated_at, archived, message_count, digest, digest_upto_event_id, workspace, tool_preset";
+const SESSION_COLUMNS: &str = "id, title, created_at, updated_at, archived, message_count, \
+     digest, digest_upto_event_id, digest_secondary_upto, workspace, tool_preset";
 
 fn session_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
     Ok(SessionRow {
@@ -81,8 +83,9 @@ fn session_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
         message_count: r.get(5)?,
         digest: r.get(6)?,
         digest_upto_event_id: r.get(7)?,
-        workspace: r.get(8)?,
-        tool_preset: r.get::<_, Option<String>>(9)?.unwrap_or_else(|| "standard".into()),
+        digest_secondary_upto: r.get(8)?,
+        workspace: r.get(9)?,
+        tool_preset: r.get::<_, Option<String>>(10)?.unwrap_or_else(|| "standard".into()),
     })
 }
 
@@ -179,8 +182,8 @@ pub fn session_set_digest(
     )
 }
 
-/// 比较并写回（L2 用，§6.5）：只有库里还是 `expect` 时才覆盖。
-/// 夜间重写的几秒里，L1 可能又追加了新行——直接覆盖等于把新记忆吞了。
+/// 比较并写回（C2 用）：只有库里还是 `expect` 时才覆盖。
+/// 成功时一并写下 `digest_secondary_upto`（防抖水位 = 当时的 digest_upto）。
 pub fn session_set_digest_if(
     conn: &Connection,
     id: &str,
@@ -188,8 +191,22 @@ pub fn session_set_digest_if(
     next: &str,
 ) -> rusqlite::Result<usize> {
     conn.execute(
-        "UPDATE sessions SET digest = ?3 WHERE id = ?1 AND digest = ?2",
+        "UPDATE sessions SET digest = ?3,
+             digest_secondary_upto = digest_upto_event_id
+         WHERE id = ?1 AND digest = ?2",
         params![id, expect, next],
+    )
+}
+
+/// 显式推进 / 清空 C2 防抖水位（测试与 forget 路径）。
+pub fn session_set_digest_secondary_upto(
+    conn: &Connection,
+    id: &str,
+    upto: Option<i64>,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE sessions SET digest_secondary_upto = ?2 WHERE id = ?1",
+        params![id, upto],
     )
 }
 

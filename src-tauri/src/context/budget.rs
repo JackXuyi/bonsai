@@ -64,6 +64,13 @@ pub const TOOL_ROOM_RATIO: f64 = 0.40;
 /// 历史轮上限（plan-context/v1：12→24）；真正的闸门仍是预算。
 pub const HISTORY_MAX_TURNS: usize = 24;
 
+/// plan-memory-layers：**X** = 最近原文轮上限（与 [`HISTORY_MAX_TURNS`] 同源，禁止另写）。
+pub const KEEP_RAW_TURNS: usize = HISTORY_MAX_TURNS;
+/// plan-memory-layers：**Y** = 超过后对更早轮做 C1；绑死 X，不单独暴露设置。
+pub const COMPRESS_AFTER_TURNS: usize = KEEP_RAW_TURNS;
+/// plan-memory-layers：**Z** = digest 已覆盖轮数 ≥ 此值时触发 C2（= 2Y）。
+pub const DIGEST_SECONDARY_AFTER_TURNS: usize = KEEP_RAW_TURNS * 2;
+
 /// 一个有固定上限的上下文分段。
 ///
 /// 只覆盖「固定上限」的那几段；历史轮与工具结果的上限取决于可用额度，

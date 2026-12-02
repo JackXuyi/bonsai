@@ -74,11 +74,37 @@
         }
     }
 
-    /// 一个带摘要的会话，`updated_at` 落在 L2 的 24h 窗口内。
+    /// 写入 ≥ Z 轮对话，使 `covered_turns` 满足 C2 门槛。
+    fn seed_covered(conn: &rusqlite::Connection, session: &str, n: usize) -> i64 {
+        let mut last = 0i64;
+        for i in 0..n {
+            db::add_event_meta(
+                conn,
+                "dialogue",
+                &format!("用户句{i}"),
+                Some("user"),
+                Some(session),
+            )
+            .unwrap();
+            last = db::add_event_meta(
+                conn,
+                "dialogue",
+                &format!("助手句{i}"),
+                Some("assistant"),
+                Some(session),
+            )
+            .unwrap();
+        }
+        last
+    }
+
+    /// 一个带摘要且已覆盖 ≥ Z 轮的会话（C2 可触发）。
     fn store_with_digest(digest: &str) -> (crate::memory::MemoryStore, String) {
         let conn = mem();
         db::session_create(&conn, "s1", "封窗报价").unwrap();
-        db::session_set_digest(&conn, "s1", digest, 12).unwrap();
+        let z = crate::context::DIGEST_SECONDARY_AFTER_TURNS;
+        let upto = seed_covered(&conn, "s1", z);
+        db::session_set_digest(&conn, "s1", digest, upto).unwrap();
         (
             crate::memory::MemoryStore::from_connection(conn),
             "s1".to_string(),
@@ -124,7 +150,37 @@
         assert_eq!(
             digest_of(&store, &id).as_deref(),
             Some("用户在比价封窗，倾向先做客厅阳台。"),
-            "L2 覆盖 L1，前后空白去掉"
+            "C2 覆盖 C1，前后空白去掉"
+        );
+        // 防抖：二次 pass 同 upto 不再推理。
+        let client2 = FakeClient::new(Some("不该写进去"));
+        let again = digest_pass(&store, &client2);
+        assert_eq!(again.rewritten, 0);
+        assert_eq!(client2.calls(), 0);
+        assert_eq!(
+            digest_of(&store, &id).as_deref(),
+            Some("用户在比价封窗，倾向先做客厅阳台。")
+        );
+    }
+
+    #[test]
+    fn digest_pass_skips_when_covered_below_z() {
+        let _g = clock::pinned("2026-11-23T22:00:00Z");
+        let conn = mem();
+        db::session_create(&conn, "s1", "短会话").unwrap();
+        let upto = seed_covered(&conn, "s1", 3); // ≪ Z
+        db::session_set_digest(&conn, "s1", "- [11-22] 短 → 答", upto).unwrap();
+        db::set_setting(&conn, SETTING_DIGEST_MODEL, "local").unwrap();
+        let store = crate::memory::MemoryStore::from_connection(conn);
+        let client = FakeClient::new(Some("不该出现"));
+
+        let report = digest_pass(&store, &client);
+        assert!(report.enabled);
+        assert_eq!(report.rewritten, 0);
+        assert_eq!(client.calls(), 0);
+        assert_eq!(
+            digest_of(&store, "s1").as_deref(),
+            Some("- [11-22] 短 → 答")
         );
     }
 

@@ -83,6 +83,91 @@ pub fn dialogue_history(
         .collect())
 }
 
+/// 会话对话轮数（assistant 行数 ≈ 配对轮数）。
+pub fn dialogue_turn_count(conn: &Connection, session_id: &str) -> rusqlite::Result<usize> {
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM events
+          WHERE session_id = ?1 AND kind = 'dialogue' AND role = 'assistant'",
+        params![session_id],
+        |r| r.get(0),
+    )?;
+    Ok(n as usize)
+}
+
+/// `covered_turns`：assistant id ≤ `digest_upto` 的对话轮数（plan-memory-layers）。
+pub fn digest_covered_turns(
+    conn: &Connection,
+    session_id: &str,
+    digest_upto: i64,
+) -> rusqlite::Result<usize> {
+    if digest_upto <= 0 {
+        return Ok(0);
+    }
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM events
+          WHERE session_id = ?1 AND kind = 'dialogue' AND role = 'assistant'
+            AND id <= ?2",
+        params![session_id, digest_upto],
+        |r| r.get(0),
+    )?;
+    Ok(n as usize)
+}
+
+/// C1 轮数腿原料：`digest_upto` 之后、且不在最近 `keep_raw` 轮保留窗内的对话。
+///
+/// **禁止**用 `dialogue_turns_meta(..., LIMIT=keep_raw)` 冒充旧轮来源——那只会
+/// 看到保留窗本身（plan-memory-layers M1）。
+pub fn dialogue_turns_pending_compress(
+    conn: &Connection,
+    session_id: &str,
+    digest_upto: i64,
+    keep_raw: usize,
+) -> rusqlite::Result<Vec<TurnMeta>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, ts, role, content FROM events
+         WHERE session_id = ?1 AND kind = 'dialogue'
+           AND role IN ('user', 'assistant')
+           AND id > ?2
+         ORDER BY id ASC",
+    )?;
+    let rows: Vec<(i64, String, String, String)> = stmt
+        .query_map(params![session_id, digest_upto], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+            ))
+        })?
+        .collect::<Result<_, _>>()?;
+
+    let mut out = Vec::new();
+    let mut pending_user: Option<String> = None;
+    for (id, ts, role, content) in rows {
+        match role.as_str() {
+            "user" => pending_user = Some(content),
+            "assistant" => {
+                let user = pending_user
+                    .take()
+                    .unwrap_or_else(|| "(盆栽主动说的)".to_string());
+                out.push(TurnMeta {
+                    user,
+                    assistant: content,
+                    upto_id: id,
+                    day: crate::memory::clock::day_mmdd(&ts),
+                });
+            }
+            _ => {}
+        }
+    }
+    if out.len() <= keep_raw {
+        return Ok(Vec::new());
+    }
+    let cut = out.len() - keep_raw;
+    out.truncate(cut);
+    Ok(out)
+}
+
 /// One dialogue row, flat, for the chat page's startup replay (spec: 对话页
 /// 回放最近消息流). Deliberately NOT the paired `Turn` shape — the UI wants
 /// every user/assistant row as its own bubble, including proactive ones.

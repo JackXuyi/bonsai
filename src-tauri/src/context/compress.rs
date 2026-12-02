@@ -1,24 +1,22 @@
-//! 轮内压缩、工具目录裁剪、L1 摘要（digest）。
+//! 轮内压缩、工具目录裁剪、C1 摘要（digest）。
+//!
+//! 压缩阶梯权威：`docs/zh/plan-memory-layers/v1`（C0/C1/C2）。
 
 use super::budget::{estimate, estimate_msg, is_cjk, CAP_TOOL_RESULT, TOOL_DESC_MAX_CHARS};
 
-// ---------------------------------------------------------------- 摘要（L1，T6）
+// ---------------------------------------------------------------- 摘要（C1，T6）
 //
-// L0 真的丢了轮才动这里（plan §4.3）：丢掉的轮抽成一行短句合并进
-// `sessions.digest`，下一轮（同一轮里其实是重建一次）作为 system 末尾的
-// 「较早对话摘要」段喂回去。
+// C1 触发 = 预算丢轮 ∨ 轮数超过 Y（plan-memory-layers D4）。丢掉 / 滑出
+// 保留窗的轮抽成短句合并进 `sessions.digest`，同轮二次 build 喂回 system。
 //
 // 三条自我约束：
-// - **只记事实不记语气**：摘要是给模型当背景的，人格由 system 段保证，
-//   摘要里写「它当时有点不高兴」既不准也容易变成新的人格输入。
-// - **抽取式，零模型**：热路径不能多一次推理（D2）。L2 才是模型摘要，
-//   默认关、只在夜间跑（§6.5）。
-// - **幂等靠水位线**：合并哪些轮由调用方按 `digest_upto_event_id` 过滤，
-//   这里只保证「同输入同输出」。
+// - **只记事实不记语气**：摘要是给模型当背景的，人格由 system 段保证。
+// - **抽取式，零模型**：热路径不调模型。C2 才是模型摘要，默认关、夜间跑。
+// - **幂等靠水位线**：合并哪些轮由调用方按 `digest_upto_event_id` 过滤。
 
-/// 摘要单行上限（**字**，含 `- [MM-DD] ` 前缀）：§6.4 的「单条 ≤60 字」。
+/// 摘要单行上限（**字**，含 `- [MM-DD] ` 前缀）。
 pub const DIGEST_LINE_MAX_CHARS: usize = 60;
-/// 摘要总长上限（字）：§6.4 的「总 ≤600 字」。超了从最旧的行开始丢。
+/// 摘要总长上限（字）。超限时优先丢最旧 **C1 短行**；C2 人话块受 D5 保护。
 pub const DIGEST_MAX_CHARS: usize = 600;
 /// 单侧原文截断长度：60 字减去 `- [11-23] `（约 10）与 ` → `（3）后对半分。
 const DIGEST_SIDE_CHARS: usize = 22;
@@ -99,12 +97,17 @@ pub fn digest_line(day: &str, user: &str, assistant: &str) -> Option<String> {
     Some(clip_chars(&line, DIGEST_LINE_MAX_CHARS))
 }
 
-/// 把新丢掉的轮合并进现有摘要（plan §6.4）。
+/// C1 抽取式短行（以 `- ` 开头）。其余行视为 C2 人话块（D5 保护）。
+pub fn is_c1_digest_line(line: &str) -> bool {
+    line.trim_start().starts_with("- ")
+}
+
+/// 把新丢掉的轮合并进现有摘要（plan-memory-layers C1 / D5）。
 ///
-/// - 新行追加在末尾（时间序），完全重复的行不再加一次（水位线失效时的兜底）；
-/// - 现有文本里的非列表行（L2 重写过的人话）**保留**，不因为格式不同就吞掉；
-/// - 总长超 [`DIGEST_MAX_CHARS`] 时从最旧的行开始丢——摘要的职责是「最近
-///   被挤出去的那段」，不是全史。
+/// - 新行追加在末尾（时间序），完全重复的行不再加一次；
+/// - 非列表行（C2 人话）**保留**；
+/// - 超 [`DIGEST_MAX_CHARS`]：先丢最旧 C1 短行；不得先丢 C2 块；
+///   若只剩 C2 仍超限 → 截断 C2 尾部保开头。
 pub fn digest_merge(existing: Option<&str>, dropped: &[DigestTurn<'_>]) -> String {
     let mut lines: Vec<String> = existing
         .unwrap_or("")
@@ -121,13 +124,43 @@ pub fn digest_merge(existing: Option<&str>, dropped: &[DigestTurn<'_>]) -> Strin
         }
     }
 
-    let mut total: usize = lines.iter().map(|l| l.chars().count() + 1).sum();
-    let mut start = 0usize;
-    while total > DIGEST_MAX_CHARS && start + 1 < lines.len() {
-        total -= lines[start].chars().count() + 1;
-        start += 1;
+    trim_digest_lines(&mut lines);
+    lines.join("\n")
+}
+
+fn line_cost(line: &str) -> usize {
+    line.chars().count() + 1
+}
+
+fn trim_digest_lines(lines: &mut Vec<String>) {
+    let mut total: usize = lines.iter().map(|l| line_cost(l)).sum();
+    while total > DIGEST_MAX_CHARS && !lines.is_empty() {
+        if let Some(i) = lines.iter().position(|l| is_c1_digest_line(l)) {
+            // 还有更晚的行可留时才丢；只剩一行则走截断。
+            if lines.len() == 1 {
+                break;
+            }
+            total = total.saturating_sub(line_cost(&lines[i]));
+            lines.remove(i);
+            continue;
+        }
+        // 只剩 C2 块：截断首块尾部。
+        let first = &lines[0];
+        let keep = DIGEST_MAX_CHARS.saturating_sub(1);
+        if first.chars().count() <= keep {
+            break;
+        }
+        let clipped = clip_chars(first, keep);
+        total = total.saturating_sub(line_cost(first)).saturating_add(line_cost(&clipped));
+        lines[0] = clipped;
+        // 其余非 C1 行若仍超，整行丢掉（极端）。
+        while total > DIGEST_MAX_CHARS && lines.len() > 1 {
+            let last = lines.len() - 1;
+            total = total.saturating_sub(line_cost(&lines[last]));
+            lines.pop();
+        }
+        break;
     }
-    lines[start..].join("\n")
 }
 
 // ---------------------------------------------------------------- 轮内压缩（T3）

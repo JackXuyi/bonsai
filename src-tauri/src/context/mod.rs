@@ -15,6 +15,11 @@
 //! [`build`]（含 L0 按预算丢最旧轮），T3 补轮内压缩（[`compact_tool_result`]
 //! 与 [`trim_tool_catalog`]），T6 补摘要（[`digest_line`] / [`digest_merge`]；
 //! 写库与 L2 重写在 `memory::db` / `memory::consolidate`）。
+//!
+//! 会话压缩阶梯（[`plan-memory-layers/v1`](../../../docs/zh/plan-memory-layers/v1/index.md)）：
+//! **C0** = [`build`] 预算裁剪；**C1** = 抽取式 digest（预算丢轮 ∨ 超 Y）；
+//! **C2** = 夜间模型重写。常量 **X/Y/Z** = [`KEEP_RAW_TURNS`] /
+//! [`COMPRESS_AFTER_TURNS`] / [`DIGEST_SECONDARY_AFTER_TURNS`]。
 
 mod assemble;
 mod budget;

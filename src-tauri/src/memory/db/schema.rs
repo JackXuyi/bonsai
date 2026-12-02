@@ -6,6 +6,8 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 26（2026-12-02）：`sessions.digest_secondary_upto`
+/// （plan-memory-layers M2：C2 防抖水位）。
 /// SCHEMA_VERSION = 25（2026-12-01）：会话工具预设 `sessions.tool_preset`
 /// （plan-agent-seams M5，只收窄）。
 /// SCHEMA_VERSION = 24（2026-12-01）：`model_log` + `sessions.workspace`
@@ -67,7 +69,7 @@ use crate::memory::clock;
 /// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
 /// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
 /// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 25;
+pub(crate) const SCHEMA_VERSION: i64 = 26;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -271,6 +273,8 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "tool_preset",
         "TEXT NOT NULL DEFAULT 'standard'",
     )?;
+    // v26：C2 防抖水位（plan-memory-layers M2）。
+    add_column_if_missing(conn, "sessions", "digest_secondary_upto", "INTEGER")?;
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_model_log_session ON model_log(session_id, seq);",
     )?;

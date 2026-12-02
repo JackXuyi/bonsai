@@ -626,13 +626,35 @@ fn digest_merge_is_idempotent_for_the_same_turn() {
 
 #[test]
 fn digest_merge_keeps_l2_prose_instead_of_eating_it() {
-    // L2 重写过的人话不是列表行；L1 追加时不能把它当脏数据丢掉。
+    // C2 人话不是列表行；C1 追加时不能把它当脏数据丢掉。
     let merged = digest_merge(
         Some("用户在弄封窗报价，还没定。"),
         &[dturn("11-21", "问报价", "给了估算", 9)],
     );
     assert!(merged.starts_with("用户在弄封窗报价"), "{merged}");
     assert!(merged.contains("问报价"), "{merged}");
+}
+
+#[test]
+fn digest_merge_protects_c2_block_when_over_cap() {
+    // D5：超限先丢最旧 C1 短行，不得先丢 C2 人话块。
+    let c2 = "用户长期在比价封窗，倾向先做客厅阳台，还没签合同。";
+    let old: Vec<String> = (0..40)
+        .map(|i| digest_line("11-01", &format!("第{i}件旧事"), "答").unwrap())
+        .collect();
+    let existing = format!("{c2}\n{}", old.join("\n"));
+    let merged = digest_merge(Some(&existing), &[dturn("11-22", "最新一件", "答", 99)]);
+    assert!(
+        merged.chars().count() <= DIGEST_MAX_CHARS,
+        "总长必须落回上限内：{}",
+        merged.chars().count()
+    );
+    assert!(
+        merged.contains("用户长期在比价封窗"),
+        "C2 块必须保留：{merged}"
+    );
+    assert!(merged.contains("最新一件"), "新 C1 行保留：{merged}");
+    assert!(!merged.contains("第0件旧事"), "最旧 C1 可丢");
 }
 
 #[test]

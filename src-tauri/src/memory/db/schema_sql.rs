@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS events (
 -- 记忆（facts / preferences / 画像）仍然全局，切会话不切记忆。
 -- `title` 为空串 = 还没被首条用户消息命名（前端显示「新对话」）；这样
 -- 自动命名不需要中文字符串哨兵，也不会覆盖用户手动改过的标题。
--- `digest` / `digest_upto_event_id` 是 L1/L2 摘要的落点（T6）：
--- upto = 已合并进 digest 的最大 events.id，防重复合并。
+-- `digest` / `digest_upto_event_id` 是 C1/C2 摘要落点（plan-memory-layers）：
+-- upto = 已合并进 digest 的最大 events.id；secondary_upto = 上次成功 C2 时的 upto。
 -- `proactive` 不在此表建行（D6）。
 CREATE TABLE IF NOT EXISTS sessions (
     id                   TEXT PRIMARY KEY,          -- 'default' | uuid
@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     archived             INTEGER NOT NULL DEFAULT 0,
     digest               TEXT,
     digest_upto_event_id INTEGER,
+    digest_secondary_upto INTEGER,                  -- v26：C2 防抖水位
     message_count        INTEGER NOT NULL DEFAULT 0,
     workspace            TEXT,
     tool_preset          TEXT NOT NULL DEFAULT 'standard'
