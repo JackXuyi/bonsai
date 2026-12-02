@@ -1,7 +1,7 @@
 "use client";
 
-// 事实 / 偏好 / 边界（spec-m3 §2）：三段可折叠，只读。
-// 边界区只展示——删除入口不在这里重复，编辑仍归工具页的边界清单。
+// 事实 / 偏好 / 边界（spec-m3 §2 + plan-memory-layers M3）：三段可折叠，只读。
+// 偏好 ≠ 边界 ≠ 画像：画像在工具页；边界每轮常驻；偏好靠升格、走召回。
 import { formatWhen } from "@/lib/format";
 import type { Boundary } from "@/lib/types";
 import type { MemoryFactRow, MemoryPrefRow } from "@/lib/types";
@@ -16,7 +16,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   like: "喜欢",
   habit: "习惯",
   context: "情境",
-  boundary: "边界",
+  // 存量历史分类；新写入已禁止 preference.category=boundary
+  boundary: "边界（历史）",
 };
 
 function Group({
@@ -67,9 +68,9 @@ export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsLis
 
       <Group
         title="偏好"
-        sub="重复提到才会升级成偏好"
+        sub="喜好/习惯/背景 · 置信够才升格 · 不是身份画像"
         count={preferences.length}
-        empty="还没有偏好。"
+        empty="还没有偏好。重复提到的喜好会慢慢升上来。"
       >
         {preferences.map((p) => (
           <div key={p.id} className="mem-row">
@@ -86,9 +87,9 @@ export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsLis
 
       <Group
         title="边界"
-        sub="最优先 · 只展示，改删去工具页"
+        sub="不准做的事 · 每轮常驻 · 改删去工具页"
         count={boundaries.length}
-        empty="还没设过边界。onboarding 里可以补。"
+        empty="还没设过边界。onboarding 或工具页可以补。"
       >
         {boundaries.map((b) => (
           <div key={b.id} className="mem-row boundary">

@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1.1（评审回填） |
 | 日期 | 2026-12-02 |
-| 状态 | **实施中** — M1/M2 代码已落地（SCHEMA 26）；M3 升格路径本已 `continue`；M4 可选 |
+| 状态 | **已实施** M0–M4（SCHEMA 26；X=24 / digest 字与 token 上限 1200） |
 | 上游 | [`plan-memory.md`](../../plan-memory.md)（三层记忆已实施）；[`plan-context.md`](../../plan-context.md) v0.8（L0/L1/L2 压缩已实施）；[`plan-context/v1`](../../plan-context/v1/index.md)（软预算 / 目录，并行）；[`plan-user-profile.md`](../../plan-user-profile.md)；[`plan-intelligence-phase2/v1`](../../plan-intelligence-phase2/v1/index.md) |
 | 定位约束 | 真值不删；本地零 `tools[]`；能力一份权威；压缩只改投影；热路径不调模型摘要；不新建平行记忆库 |
 | 一句话 | **长期记忆仍是 events→facts→偏好/边界（+画像）；会话内用 X 原文 / 超 Y 一次压缩 / 超 Z 二次压缩，并把「窗口裁掉但不进 digest」的洞补上** |
@@ -86,9 +86,9 @@
 
 | 符号 | 常量（建议名） | 默认 | 含义 |
 |---|---|---|---|
-| **X** | `KEEP_RAW_TURNS` | **12** | 每轮装配尽量保留的**最近原文轮数**上限（对齐现 `HISTORY_MAX_TURNS`；升 24 见 M4） |
-| **Y** | `COMPRESS_AFTER_TURNS` | **12（绑死 X）** | 会话内「已落库对话轮」计数 **> Y** 时，必须对「早于最近 X 轮」的旧轮执行 **C1** |
-| **Z** | `DIGEST_SECONDARY_AFTER_TURNS` | **24（= 2Y）** | **`covered_turns ≥ Z`** 时触发 **C2** |
+| **X** | `KEEP_RAW_TURNS` | **24**（= `HISTORY_MAX_TURNS`） | 每轮装配尽量保留的**最近原文轮数**上限 |
+| **Y** | `COMPRESS_AFTER_TURNS` | **24（绑死 X）** | 会话内「已落库对话轮」计数 **> Y** 时，必须对「早于最近 X 轮」的旧轮执行 **C1** |
+| **Z** | `DIGEST_SECONDARY_AFTER_TURNS` | **48（= 2Y）** | **`covered_turns ≥ Z`** 时触发 **C2** |
 
 **关系约束（MUST）**：
 
@@ -179,22 +179,22 @@ messages =
 |---|---|---|
 | 最近原文 | ≤ X 轮，且 ≤ `history_room` | C0 |
 | implicit | ≤ ~500 字 | `memory::implicit` |
-| digest | ≤ 600 字；C2 目标 ≤ 300 字后可再被 C1 短行追加 | C1/C2 |
+| digest | ≤ 1200 字（M4）；C2 目标 ≤ 300 字后可再被 C1 短行追加 | C1/C2 |
 | 本轮用户 | **不截** | — |
 
 ### 3.4 参数表
 
 | 键 | 默认 | 可配？ | 说明 |
 |---|---|---|---|
-| `KEEP_RAW_TURNS` (X) | 12 | SHOULD：`settings.ctx_keep_raw_turns`（M4 前可不接线） | 与读库装配上限同一数字 |
+| `KEEP_RAW_TURNS` (X) | 24 | SHOULD：可后续接 `settings.ctx_keep_raw_turns` | 与读库装配上限同一数字 |
 | `COMPRESS_AFTER_TURNS` (Y) | = X | **否**（绑死 X） | 不单独暴露 |
-| `DIGEST_SECONDARY_AFTER_TURNS` (Z) | 24 | SHOULD：与 `ctx_digest_model` 同区 | 仅 C2 开时有意义 |
-| `DIGEST_MAX_CHARS` | 600 | 否 | C1/合并后总长 |
+| `DIGEST_SECONDARY_AFTER_TURNS` (Z) | 48 | SHOULD：与 `ctx_digest_model` 同区 | 仅 C2 开时有意义 |
+| `DIGEST_MAX_CHARS` | 1200 | 否 | C1/合并后总长（对齐 `CAP_DIGEST`） |
 | `DIGEST_LINE_MAX_CHARS` | 60 | 否 | C1 单行 |
 | `DIGEST_SECONDARY_MAX_CHARS` | 300 | 否 | C2 输出上限 |
 | `ctx_digest_model` | `off` | 已有 | **仅** `off` \| `local` |
 
-本地 `NUM_CTX=8192` 时 X=12 常被 C0 再裁短——预算优先，不硬塞满 12。
+本地 `NUM_CTX=8192` 时 X=24 仍常被 C0 再裁短——预算优先，不硬塞满 24（见 `local_ctx_tests`）。
 
 ---
 
@@ -270,8 +270,8 @@ consolidate **不得**把 digest / C2 人话当作事实来源；抽取原料永
 | **M0** | 本文定稿（含评审回填）；`plan-context.md` 文首加一行「压缩阶梯以 plan-memory-layers C0/C1/C2 为准」；常量名写入 `context` 注释 | 开放问题已勾选 |
 | **M1** | C1 轮数腿：另查 `(digest_upto, pivot]`，**禁止**只用 `LIMIT=X` 的 meta；`session_turn_count > Y` 或 `dropped>0` 时合并；两遍装配；单测「预算充足且总轮 >Y → digest 含窗口外旧轮」 | 窗口洞关闭；误记率不升 |
 | **M2** | SCHEMA 增 `digest_secondary_upto`；C2 按 `covered_turns ≥ Z` + 防抖；D5 保护块单测；`ctx_digest_model` 总闸 | 关=零推理；开且超 Z=一次重写；CAS / 保护块测绿 |
-| **M3**（**独立 PR**，不挡 M1/M2） | Layer-3：新 boundary 不写 preferences；overview/UI 文案区分偏好/边界/画像 | boundary 种子测；无新 `category=boundary` preference |
-| **M4**（可选） | 与 `plan-context/v1` 同步：X→24、digest cap→1200 | 本地 NUM_CTX 回归 |
+| **M3**（**已落地**） | Layer-3：`add_preference`/`promote_fact` 拒 boundary；consolidate 本就 `continue`；记忆页/画像卡文案区分 | boundary 种子测 + API 拒测；无新 `category=boundary` preference |
+| **M4**（**已落地**） | `DIGEST_MAX_CHARS`→1200；X 已与 `HISTORY_MAX_TURNS=24` 同源；`local_ctx_tests` 锁定本地 8192 仍裁剪 | 常量断言 + 本地长轮 `kept < 24` |
 
 ---
 
@@ -296,7 +296,7 @@ consolidate **不得**把 digest / C2 人话当作事实来源；抽取原料永
 | 轮数腿误用 LIMIT=X | M1 强制 `(upto, pivot]` API；单测卡假绿 |
 | 超长会话每轮扫库 | 只扫 `(upto, pivot]` |
 | C1 行远少于 covered | 观测 `digest_line_count`；本版不加行数硬闸 |
-| 与 plan-context/v1 双改 X | M4 合并；M1 锁 12 |
+| 与 plan-context/v1 双改 X | 已合并：X=`HISTORY_MAX_TURNS` |
 
 ---
 
@@ -304,7 +304,7 @@ consolidate **不得**把 digest / C2 人话当作事实来源；抽取原料永
 
 | # | 问题 | 裁决 |
 |---|---|---|
-| 1 | X 默认 12 还是 24？ | **M1 保持 12**；升 24 跟 `plan-context/v1` 绑 M4 |
+| 1 | X 默认 12 还是 24？ | **已选 24**（M4；与 plan-context/v1 同源） |
 | 2 | C2 是否允许云端摘要？ | **否**；仅 `off \| local` |
 | 3 | Y 是否暴露设置？ | **否**；`Y = X` |
 | 4 | Z 用覆盖轮数还是行数？ | **硬闸只用 `covered_turns`**；行数仅观测，不加硬闸 |
@@ -332,3 +332,5 @@ consolidate **不得**把 digest / C2 人话当作事实来源；抽取原料永
 | 2026-12-02 | v1 初稿 |
 | 2026-12-02 | v1.1 评审回填：统一 `covered_turns`；段序对齐 assemble；M1 强制 `(upto,pivot]`；D3 去掉不可测 key 冲突；D5 C2 保护块；C2 水位改 sessions 列；开放问题勾选；M3 独立 PR；禁止 digest→events |
 | 2026-12-02 | M1/M2 落地：`KEEP_RAW_*` 常量；`dialogue_turns_pending_compress`；turn C1 双腿；`digest_merge` D5；SCHEMA 26 `digest_secondary_upto`；`digest_pass` 按 covered≥Z + 防抖 |
+| 2026-12-02 | M3：preference API 拒 boundary；consolidate 断言无 preference.boundary；UI 区分偏好/边界/画像 |
+| 2026-12-02 | M4：`DIGEST_MAX_CHARS=1200`；文档 X/Y/Z=24/24/48；本地 NUM_CTX 回归测 |

@@ -16,8 +16,9 @@ use super::budget::{estimate, estimate_msg, is_cjk, CAP_TOOL_RESULT, TOOL_DESC_M
 
 /// 摘要单行上限（**字**，含 `- [MM-DD] ` 前缀）。
 pub const DIGEST_LINE_MAX_CHARS: usize = 60;
-/// 摘要总长上限（字）。超限时优先丢最旧 **C1 短行**；C2 人话块受 D5 保护。
-pub const DIGEST_MAX_CHARS: usize = 600;
+/// 摘要总长上限（字）。与 plan-context/v1 `CAP_DIGEST=1200` 对齐（M4）；
+/// 超限时优先丢最旧 **C1 短行**；C2 人话块受 D5 保护。
+pub const DIGEST_MAX_CHARS: usize = 1200;
 /// 单侧原文截断长度：60 字减去 `- [11-23] `（约 10）与 ` → `（3）后对半分。
 const DIGEST_SIDE_CHARS: usize = 22;
 /// 主动搭话那轮的合成前缀（没有用户原话，别让摘要看起来像用户说的）。
@@ -44,7 +45,7 @@ pub fn clip_chars(s: &str, max: usize) -> String {
 
 /// 取「第一句 + 前 N 字」：压掉换行与连续空白，遇到句末标点就停。
 ///
-/// 摘要行必须单行——多行会把 600 字的额度算错，也会把列表结构冲散。
+/// 摘要行必须单行——多行会把总额度算错，也会把列表结构冲散。
 fn first_clause(text: &str, max_chars: usize) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut out = String::new();

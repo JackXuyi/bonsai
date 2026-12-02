@@ -306,8 +306,8 @@ fn apply_candidates(
             }
         };
 
-        // Boundaries: straight to the boundaries table (plan §5.3), traced to
-        // the fact for explainability; normalized dedup keeps the table clean.
+        // Boundaries: 直写 boundaries（plan §5.3 / memory-layers M3），
+        // 不升格 preferences；归一化去重。
         if cand.category == Category::Boundary {
             if !db::boundary_exists(conn, &cand.content)? {
                 db::add_boundary(conn, &cand.content, Some(fact_id))?;
@@ -518,3 +518,5 @@ fn rewrite_digest(client: &dyn crate::llm::ChatClient, digest: &str) -> Option<S
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod digest_pass_tests;

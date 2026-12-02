@@ -99,7 +99,7 @@ export function MemoryActions({
         {busy === "forget" ? "清空中…" : armed ? "确认忘掉一切？" : "忘记全部…"}
       </button>
       <p className="mem-hint">
-        记忆只读：能看不能改。想删单条边界去工具页；「忘记全部」会连同人格成长一起清空。
+        记忆只读：能看不能改。边界与用户画像的改删在工具页；「忘记全部」会连同人格成长一起清空。
       </p>
     </div>
   );

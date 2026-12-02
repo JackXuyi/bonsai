@@ -635,14 +635,26 @@ fn digest_merge_keeps_l2_prose_instead_of_eating_it() {
     assert!(merged.contains("问报价"), "{merged}");
 }
 
+fn digest_lines_over_cap() -> Vec<String> {
+    // 单行约 60 字上限；行数要足以超过 DIGEST_MAX_CHARS=1200。
+    let n = DIGEST_MAX_CHARS / 20 + 20;
+    (0..n)
+        .map(|i| {
+            digest_line(
+                "11-01",
+                &format!("第{i}件旧事还要再长一点凑额度"),
+                "答也加长一点",
+            )
+            .unwrap()
+        })
+        .collect()
+}
+
 #[test]
 fn digest_merge_protects_c2_block_when_over_cap() {
     // D5：超限先丢最旧 C1 短行，不得先丢 C2 人话块。
     let c2 = "用户长期在比价封窗，倾向先做客厅阳台，还没签合同。";
-    let old: Vec<String> = (0..40)
-        .map(|i| digest_line("11-01", &format!("第{i}件旧事"), "答").unwrap())
-        .collect();
-    let existing = format!("{c2}\n{}", old.join("\n"));
+    let existing = format!("{c2}\n{}", digest_lines_over_cap().join("\n"));
     let merged = digest_merge(Some(&existing), &[dturn("11-22", "最新一件", "答", 99)]);
     assert!(
         merged.chars().count() <= DIGEST_MAX_CHARS,
@@ -659,14 +671,11 @@ fn digest_merge_protects_c2_block_when_over_cap() {
 
 #[test]
 fn digest_merge_drops_the_oldest_lines_over_the_cap() {
-    let old: Vec<String> = (0..40)
-        .map(|i| digest_line("11-01", &format!("第{i}件旧事"), "答").unwrap())
-        .collect();
-    let existing = old.join("\n");
+    let existing = digest_lines_over_cap().join("\n");
     let merged = digest_merge(Some(&existing), &[dturn("11-22", "最新一件", "答", 99)]);
     assert!(
         merged.chars().count() <= DIGEST_MAX_CHARS,
-        "总长必须落回 600 字内：{}",
+        "总长必须落回 DIGEST_MAX_CHARS 内：{}",
         merged.chars().count()
     );
     assert!(merged.contains("最新一件"), "新的永远留");

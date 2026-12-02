@@ -28,6 +28,8 @@ mod derive;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod local_ctx_tests;
 
 pub use assemble::*;
 pub use budget::*;

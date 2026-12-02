@@ -166,13 +166,33 @@ pub fn boundary_exists(conn: &Connection, content: &str) -> rusqlite::Result<boo
     Ok(false)
 }
 
+/// 偏好四分类里 **新写入禁止** `boundary`（plan-memory-layers M3）：
+/// 边界只进 `boundaries` 表；存量 `category='boundary'` 行仍可读。
+pub fn is_preference_category(category: &str) -> bool {
+    matches!(category, "like" | "habit" | "context")
+}
+
+fn reject_boundary_category(category: &str) -> rusqlite::Result<()> {
+    if is_preference_category(category) {
+        return Ok(());
+    }
+    Err(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(1),
+        Some(format!(
+            "preference category '{category}' forbidden; use boundaries table for boundary"
+        )),
+    ))
+}
+
 /// Preference write（可无源——历史/测试孤儿；升格请走 `promote_fact`）。
+/// `category` 仅允许 like / habit / context。
 pub fn add_preference(
     conn: &Connection,
     category: &str,
     content: &str,
     confidence: f64,
 ) -> rusqlite::Result<i64> {
+    reject_boundary_category(category)?;
     conn.execute(
         "INSERT INTO preferences (ts, category, content, confidence) VALUES (?1, ?2, ?3, ?4)",
         params![clock::now_iso(), category, content, confidence],
@@ -183,6 +203,7 @@ pub fn add_preference(
 /// Promote a fact only if no active preference holds the same content.
 /// `source_event_ids` 至少 1 个（D3：禁止无源升格）；已存在同 content 时
 /// 合并补写 evidence，返回 false（未新建行）。
+/// `category` 同 [`add_preference`]：禁止 `boundary`。
 pub fn promote_fact(
     conn: &Connection,
     category: &str,
@@ -190,6 +211,7 @@ pub fn promote_fact(
     confidence: f64,
     source_event_ids: &[i64],
 ) -> rusqlite::Result<bool> {
+    reject_boundary_category(category)?;
     if source_event_ids.is_empty() {
         return Err(rusqlite::Error::SqliteFailure(
             rusqlite::ffi::Error::new(1),

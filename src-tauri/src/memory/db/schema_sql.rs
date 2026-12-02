@@ -60,11 +60,12 @@ CREATE TABLE IF NOT EXISTS facts (
     importance      INTEGER NOT NULL DEFAULT 3  -- 1..5; immature
 );
 
--- Layer 3a: user preferences (report §4.1: four categories).
+-- Layer 3a: user preferences（like/habit/context；boundary 新写入禁止，见
+-- plan-memory-layers M3——边界只进 boundaries；存量 category=boundary 可读）。
 CREATE TABLE IF NOT EXISTS preferences (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     ts         TEXT NOT NULL,
-    category   TEXT NOT NULL,               -- 'like' | 'habit' | 'context' | 'boundary'
+    category   TEXT NOT NULL,               -- 新写：'like' | 'habit' | 'context'
     content    TEXT NOT NULL,
     confidence REAL NOT NULL DEFAULT 0.5,
     invalid_at TEXT

@@ -9,6 +9,30 @@ fn promotion_is_idempotent() {
 }
 
 #[test]
+fn preference_api_rejects_boundary_category() {
+    let conn = mem();
+    let e = add_event(&conn, "chat", "no popup").unwrap();
+    let err = add_preference(&conn, "boundary", "不准弹窗", 0.9).unwrap_err();
+    assert!(
+        err.to_string().contains("forbidden"),
+        "add_preference 应拒 boundary：{err}"
+    );
+    let err = promote_fact(&conn, "boundary", "不准弹窗", 0.9, &[e]).unwrap_err();
+    assert!(
+        err.to_string().contains("forbidden"),
+        "promote_fact 应拒 boundary：{err}"
+    );
+    let n: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM preferences WHERE category = 'boundary'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(n, 0);
+}
+
+#[test]
 fn growth_anchor_backfills_from_earliest_event_and_never_moves() {
     let conn = mem();
     let _clock = clock::pinned("2026-11-01T00:00:00Z");

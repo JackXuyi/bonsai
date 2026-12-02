@@ -79,7 +79,9 @@ export function ProfileCard({ active }: { active: boolean }) {
       <div className="card-head">
         <div className="card-titles">
           <p className="card-title">用户画像</p>
-          <p className="card-sub">它记住了这些 · 点「改」修正 · 记忆可看 = 信任</p>
+          <p className="card-sub">
+            身份快照（不是偏好/边界）· 每轮注入 · 点「改」修正
+          </p>
         </div>
       </div>
       <div className="subs">

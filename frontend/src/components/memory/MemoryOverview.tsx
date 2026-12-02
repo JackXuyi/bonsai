@@ -34,8 +34,8 @@ export function MemoryOverview() {
         title={loading ? "正在读取记忆" : "没有拿到记忆快照"}
         description={
           loading
-            ? "正在整理最近的事件、事实与偏好。"
-            : "刷新一下，或者先去对话里留下一些内容。"
+            ? "正在整理事件、事实、偏好与边界。"
+            : "刷新一下，或者先去对话里留下一些内容。用户画像在工具页。"
         }
         actionLabel={loading ? undefined : "重新读取"}
         onAction={loading ? undefined : () => void refresh()}
