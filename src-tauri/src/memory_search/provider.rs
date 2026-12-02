@@ -18,7 +18,7 @@ use super::search::{recall, recall_in_window};
 pub fn builtin_descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "memory_search".into(),
-        summary: "按日期或关键词翻找过往聊天记录与记忆（本地）".into(),
+        summary: "翻找过往聊天与长期记忆（不是日程/邮件/本机屏幕；本地）".into(),
         detail: r#"{"type":"object","properties":{"query":{"type":"string","description":"用户原话，日期与关键词由系统解析；给了 date_from/date_to 时可省"},"date_from":{"type":"string","description":"显式开始日期 YYYY-MM-DD（含）；给出日期时按整窗扫描，忽略关键词。date_from 与 date_to 成对给出，可与 query 二选一"},"date_to":{"type":"string","description":"显式结束日期 YYYY-MM-DD（含）"}}}"#.into(),
         kind: ToolKind::Builtin,
         remote: false,

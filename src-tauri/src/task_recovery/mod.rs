@@ -385,7 +385,10 @@ pub fn prepare_resume(conn: &Connection, task_id: &str) -> rusqlite::Result<Resu
                 task_id: task_id.into(),
                 outcome: "ready".into(),
                 resume_cursor: Some(next.seq),
-                message: format!("已就绪，从步骤 {} 续跑（需云端对话触发执行）", next.seq + 1),
+                message: format!(
+                    "已就绪，从步骤 {} 续跑。请在云端对话发送「继续」或任意跟进以触发执行",
+                    next.seq + 1
+                ),
                 last_safe_seq: safe,
             })
         }
@@ -520,6 +523,66 @@ pub fn mark_stale_and_flag_resumable(conn: &Connection) -> rusqlite::Result<usiz
     )
 }
 
+/// 本会话已 `prepare_resume` 就绪、可挂回 `cloud_tool_loop` 的任务
+/// （`status=running` + `resume_cursor`；D1：不自动挑 interrupted）。
+#[derive(Debug, Clone)]
+pub struct SessionResumeMount {
+    pub task_id: String,
+    pub resume_cursor: i32,
+    pub goal: String,
+    pub pending_intents: Vec<String>,
+}
+
+pub fn session_ready_resume(
+    conn: &Connection,
+    session_id: &str,
+) -> rusqlite::Result<Option<SessionResumeMount>> {
+    if session_id.is_empty() {
+        return Ok(None);
+    }
+    let row = conn
+        .query_row(
+            "SELECT id, resume_cursor, goal FROM tasks
+              WHERE session_id = ?1
+                AND plan_mode = 'planned'
+                AND status = 'running'
+                AND resume_cursor IS NOT NULL
+                AND (cancel_reason IS NULL OR cancel_reason != 'user')
+              ORDER BY rowid DESC LIMIT 1",
+            params![session_id],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, i32>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((task_id, resume_cursor, goal)) = row else {
+        return Ok(None);
+    };
+    let plan = db::plan_get(conn, &task_id)?.unwrap_or(PlanJson {
+        version: 1,
+        goal: goal.clone(),
+        steps: Vec::new(),
+        replans: 0,
+    });
+    let pending_intents: Vec<String> = plan
+        .steps
+        .iter()
+        .filter(|s| s.seq >= resume_cursor)
+        .filter(|s| matches!(s.status.as_str(), "pending" | "running" | "failed" | ""))
+        .take(6)
+        .map(|s| s.intent.clone())
+        .collect();
+    Ok(Some(SessionResumeMount {
+        task_id,
+        resume_cursor,
+        goal,
+        pending_intents,
+    }))
+}
 
 #[cfg(test)]
 mod tests;

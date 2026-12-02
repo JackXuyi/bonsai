@@ -62,7 +62,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
     vec![
         ToolDescriptor {
             name: "web_search".into(),
-            summary: "搜索网页并返回标题/链接/摘要（搜索词会离开本机）".into(),
+            summary: "搜公开网页的标题/链接/摘要（不是本地记忆或文件；搜索词离机）".into(),
             detail: web_schema(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -70,7 +70,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "web_fetch".into(),
-            summary: "读取一个网页的正文供本次总结（需 http/https 网址；内容会离开本机）".into(),
+            summary: "按 URL 拉取公开网页正文（需 http/https；不是本地文件；内容离机）".into(),
             detail: r#"{"type":"object","properties":{"url":{"type":"string","description":"要读取的网页 URL（http/https）"}},"required":["url"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,

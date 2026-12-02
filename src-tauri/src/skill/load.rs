@@ -56,7 +56,7 @@ pub fn descriptors(packs: &[SkillPack]) -> Vec<ToolDescriptor> {
     if !out.is_empty() {
         out.push(ToolDescriptor {
             name: TOOL_NAME.into(),
-            summary: "按名称加载一个技能的正文（只读，每轮最多 2 份）".into(),
+            summary: "按名称加载技能正文（只读；技能名不是可执行工具；每轮最多 2 份）".into(),
             detail: r#"{"type":"object","properties":{"name":{"type":"string","description":"技能名称或 id"}},"required":["name"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,

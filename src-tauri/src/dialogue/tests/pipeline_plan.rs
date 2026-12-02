@@ -143,12 +143,32 @@ fn cloud_budget_hit_at_thirty_two() {
     assert!(cloud_budget_hit(0, 31), "HTTP requests+1>=32 触顶");
 }
 
-/// D1 确认门：本版 auto / manual 两档都恒放行（A11/A12）——
-/// 门函数本身不阻塞，留痕在调用点完成。
+/// D1 确认门：auto 恒放行；manual 走 ask_gate（AllowAll → 放行，无 UI → 拒绝）。
 #[test]
-fn plan_confirm_gate_allows_both_modes() {
-    assert!(plan_confirm_gate("auto"));
-    assert!(plan_confirm_gate("manual"));
+fn plan_confirm_gate_auto_allows_manual_uses_ask_gate() {
+    let plan = db::PlanJson {
+        version: 1,
+        goal: "g".into(),
+        steps: vec![db::PlanStep {
+            seq: 0,
+            intent: "一步".into(),
+            tool_hint: "*".into(),
+            status: "pending".into(),
+            attempts: 0,
+            tool_call_id: None,
+            idempotency_key: None,
+            effect_class: None,
+        }],
+        replans: 0,
+    };
+    let mut allow_kit = dual_kit();
+    allow_kit.ask_gate = Box::new(AllowAllAskGate);
+    assert!(plan_confirm_gate("auto", &allow_kit, &plan));
+    assert!(plan_confirm_gate("manual", &allow_kit, &plan));
+
+    let deny_kit = dual_kit(); // AskFirstGate + 无 AppHandle → Deny
+    assert!(plan_confirm_gate("auto", &deny_kit, &plan));
+    assert!(!plan_confirm_gate("manual", &deny_kit, &plan));
 }
 
 /// A1/A11：多步目标命中计划轮 → tasks.plan_json 落库 + confirm_mode=auto
@@ -209,10 +229,45 @@ fn plan_round_submits_plan_then_reuses_existing_loop() {
     assert_eq!(linked, 1, "submit_plan 不落审计，只统计真实工具");
 }
 
-/// A12（扩展位）：settings 设 plan_confirm=manual 仍不阻塞、直接执行，
-/// 只在 tasks.confirm_mode 留痕。
+/// A12：manual + 无 UI ask_gate → 确认门拒绝，不落计划任务；降级普通循环仍可作答。
 #[test]
-fn plan_manual_mode_only_records_without_blocking() {
+fn plan_manual_mode_blocks_without_ui_approval() {
+    let s = mem();
+    let c = card();
+    with_conn(&s, |conn| {
+        db::set_setting(conn, "plan_confirm", "manual").unwrap()
+    });
+    let mut backend = cloud_backend(vec![
+        tool_calls_reply(&[(
+            "submit_plan",
+            serde_json::json!({"goal": "g", "steps": [{"intent": "读文件"}]}),
+        )]),
+        content_reply("没有计划我也答。"),
+    ]);
+    let mut kit = dual_kit(); // headless AskFirst → Deny
+    let out = chat_turn_with_kit(
+        &s,
+        &mut backend,
+        &c,
+        "s-plan-manual-deny",
+        "先读文件然后写摘要",
+        10,
+        false,
+        crate::calendar::CalendarAccess::Denied,
+        &mut kit,
+    )
+    .unwrap();
+    assert_eq!(out.reply, "没有计划我也答。");
+    let tasks = with_conn(&s, |conn| db::task_list(conn, 5).unwrap());
+    assert!(
+        tasks.iter().all(|t| t.plan_mode != "planned"),
+        "拒绝确认不得落 planned 任务: {tasks:?}"
+    );
+}
+
+/// A12b：manual + AllowAllAskGate → 放行并留痕 confirm_mode=manual。
+#[test]
+fn plan_manual_mode_runs_when_ask_gate_allows() {
     let s = mem();
     let c = card();
     with_conn(&s, |conn| {
@@ -226,11 +281,12 @@ fn plan_manual_mode_only_records_without_blocking() {
         content_reply("做完了。"),
     ]);
     let mut kit = dual_kit();
+    kit.ask_gate = Box::new(AllowAllAskGate);
     chat_turn_with_kit(
         &s,
         &mut backend,
         &c,
-        "s-plan-manual",
+        "s-plan-manual-allow",
         "先读文件然后写摘要",
         10,
         false,
@@ -241,7 +297,93 @@ fn plan_manual_mode_only_records_without_blocking() {
     let tasks = with_conn(&s, |conn| db::task_list(conn, 5).unwrap());
     assert_eq!(tasks.len(), 1);
     assert_eq!(tasks[0].confirm_mode, "manual", "留痕");
-    assert_eq!(tasks[0].status, "done", "不阻塞，正常收尾");
+    assert_eq!(tasks[0].status, "done", "放行后正常收尾");
+}
+
+/// 续跑挂载：prepare_resume 就绪后，下一轮云端对话挂同一 task_id，跳过计划轮。
+#[test]
+fn resume_ready_task_mounts_on_next_cloud_turn() {
+    let s = mem();
+    let c = card();
+    let sid = "s-resume-mount";
+    let task_id = with_conn(&s, |conn| {
+        let id = db::task_start_in(conn, "读再写", Some(sid)).unwrap();
+        let plan = db::PlanJson {
+            version: 1,
+            goal: "读再写".into(),
+            steps: vec![
+                db::PlanStep {
+                    seq: 0,
+                    intent: "读文件".into(),
+                    tool_hint: "fs_read".into(),
+                    status: "done".into(),
+                    attempts: 1,
+                    tool_call_id: Some(1),
+                    idempotency_key: None,
+                    effect_class: Some("read".into()),
+                },
+                db::PlanStep {
+                    seq: 1,
+                    intent: "再读一次".into(),
+                    tool_hint: "weather".into(),
+                    status: "pending".into(),
+                    attempts: 0,
+                    tool_call_id: None,
+                    idempotency_key: None,
+                    effect_class: Some("read".into()),
+                },
+            ],
+            replans: 0,
+        };
+        db::plan_put(conn, &id, &plan).unwrap();
+        conn.execute(
+            "UPDATE tasks SET status = 'interrupted', plan_mode = 'planned',
+                    interrupt_kind = 'crash' WHERE id = ?1",
+            [&id],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO tool_calls (id, ts, tool, action, outcome, task_id)
+             VALUES (1, datetime('now'), 'builtin', 'fs_read', 'ok', ?1)",
+            [&id],
+        )
+        .unwrap();
+        let prep = crate::task_recovery::prepare_resume(conn, &id).unwrap();
+        assert_eq!(prep.outcome, "ready");
+        id
+    });
+
+    // 续跑轮：无 submit_plan；直接调工具再作答。
+    let mut backend = cloud_backend(vec![
+        tool_calls_reply(&[("weather", serde_json::json!({"city": "杭州"}))]),
+        content_reply("续跑完成。"),
+    ]);
+    let mut kit = replied_dual_kit();
+    let out = chat_turn_with_kit(
+        &s,
+        &mut backend,
+        &c,
+        sid,
+        "继续",
+        10,
+        false,
+        crate::calendar::CalendarAccess::Denied,
+        &mut kit,
+    )
+    .unwrap();
+    assert_eq!(out.reply, "续跑完成。");
+    let tasks = with_conn(&s, |conn| db::task_list(conn, 5).unwrap());
+    assert_eq!(tasks.len(), 1, "不得新开任务卡");
+    assert_eq!(tasks[0].id, task_id);
+    let linked = with_conn(&s, |conn| {
+        conn.query_row(
+            "SELECT COUNT(*) FROM tool_calls WHERE task_id = ?1 AND id > 1",
+            [&task_id],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+    });
+    assert!(linked >= 1, "续跑应产生新的工具审计");
 }
 
 /// A8：计划轮返回非 submit_plan（模型没提交）→ 降级为无计划循环，

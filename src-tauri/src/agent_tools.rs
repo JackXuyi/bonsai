@@ -218,6 +218,27 @@ pub fn format_args_summary(tool: &str, args: &serde_json::Value) -> String {
 fn format_args_body(tool: &str, args: &serde_json::Value) -> String {
     let obj = args.as_object();
     match tool {
+        "plan_confirm" => {
+            let goal = str_field(obj, "goal");
+            let n = obj
+                .and_then(|o| o.get("step_count"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
+            let mut lines = vec![format!("确认执行计划"), format!("目标：{goal}"), format!("步数：{n}")];
+            if let Some(steps) = obj.and_then(|o| o.get("steps")).and_then(|v| v.as_array()) {
+                for (i, s) in steps.iter().take(5).enumerate() {
+                    let intent = s
+                        .get("intent")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("（无描述）");
+                    lines.push(format!("{}. {intent}", i + 1));
+                }
+                if steps.len() > 5 {
+                    lines.push(format!("…另有 {} 步", steps.len() - 5));
+                }
+            }
+            lines.join("\n")
+        }
         "fs_write" => {
             let path = str_field(obj, "path");
             let content = str_field(obj, "content");
@@ -417,7 +438,7 @@ pub fn validate_args(schema: &str, args: &serde_json::Value) -> Result<(), Strin
         return Ok(()); // only object schemas are checked; anything else → trust the server
     }
     let Some(obj) = args.as_object() else {
-        return Err("bad_args:not-an-object".into());
+        return Err("bad_args:not-an-object (expected: object)".into());
     };
     if let Some(required) = schema.get("required").and_then(|r| r.as_array()) {
         let missing: Vec<&str> = required
@@ -448,7 +469,11 @@ pub fn validate_args(schema: &str, args: &serde_json::Value) -> Result<(), Strin
                 _ => true, // unknown/absent type → trust the server
             };
             if !ok {
-                return Err(format!("bad_args:type:{}", name));
+                return Err(format!(
+                    "bad_args:type:{} (expected: {})",
+                    name,
+                    declared.unwrap_or("?")
+                ));
             }
         }
     }
@@ -483,11 +508,11 @@ mod tests {
         );
         assert_eq!(
             validate_args(schema, &serde_json::json!({"city": "杭州", "flag": "yes"})).unwrap_err(),
-            "bad_args:type:flag"
+            "bad_args:type:flag (expected: boolean)"
         );
         assert_eq!(
             validate_args(schema, &serde_json::json!({"city": "杭州", "days": 1.5})).unwrap_err(),
-            "bad_args:type:days"
+            "bad_args:type:days (expected: integer)"
         );
         // valid: all types match, extra unknown field tolerated.
         assert!(validate_args(

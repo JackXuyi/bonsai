@@ -530,7 +530,7 @@ fn perception_enabled(conn: &Connection) -> bool {
 pub fn builtin_descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "perception_search".into(),
-        summary: "查一段时间内你在用什么应用、窗口粗标签、复制过什么、下载过什么（本地，聚合视图）".into(),
+        summary: "查本机近期应用、窗口粗标签、剪贴板与下载（不是聊天记录或日程；本地）".into(),
         detail: r#"{"type":"object","properties":{"query":{"type":"string","description":"用户原话，日期由系统解析；给了 date_from/date_to 时可省"},"date_from":{"type":"string","description":"显式开始日期 YYYY-MM-DD（含）；与 date_to 成对给出，给出时按整窗聚合，忽略关键词"},"date_to":{"type":"string","description":"显式结束日期 YYYY-MM-DD（含）"}}}"#.into(),
         kind: ToolKind::Builtin,
         remote: false,

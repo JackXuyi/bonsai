@@ -318,7 +318,7 @@ ALTER TABLE tasks ADD COLUMN confirm_mode  TEXT NOT NULL DEFAULT 'auto'; -- D1: 
 | A9 | Given 本地模型路径，When 输入多步目标，Then 不产生任何计划、不调用工具、诚实提示需云端（零伪装） |
 | A10 | Given 任意计划执行，When 查 `/trace`，Then 步骤状态与 `tool_calls` 审计一一对应，无凭空生成的步骤 |
 | A11 | Given `plan_confirm=auto`（默认），When 计划提交成功，Then **零等待**直接进执行循环，无确认卡、无阻塞，每轮只记 `confirm_mode='auto'` |
-| A12 | Given `plan_confirm=manual`（扩展位），When 本版计划提交，Then 仍按 auto 放行（本版不实现确认卡），仅在 `tasks.confirm_mode` 留痕——**不得出现「设了 manual 却卡住不动」** |
+| A12 | Given `plan_confirm=manual`，When 计划提交，Then 经 `ask_gate`/`ApprovalBroker` 确认（复用 `tool:approval_required`，工具名 `plan_confirm`）；拒绝/无 UI/超时 → 不落 planned 任务并降级普通循环；允许 → 记 `confirm_mode=manual` 后执行 |
 | A13 | Given 工具页进度面板已挂载，When 一次 3 步计划执行中，Then 面板随 `task_step` 事件实时推进步骤状态（pending→running→done），完成时进度条满 |
 | A14 | Given 面板首屏或切页回来，When 调用 `plan_list`，Then 展示最近计划及终态；执行中的计划状态与事件实时态一致（不出现两份相斥的进度） |
 | A15 | Given 任意计划执行中，When 观察对话气泡，Then 消息流**只有最终回复**，无任何计划卡/步骤进度文本（11-22 裁决的实质保持，对照 `chatStore.messages`） |
@@ -338,7 +338,7 @@ ALTER TABLE tasks ADD COLUMN confirm_mode  TEXT NOT NULL DEFAULT 'auto'; -- D1: 
 | 取消后已执行的 ask 档写操作无法回滚 | 安全 | 2 | 3 | 6 中 | 取消只拦未执行步骤；已执行写操作的用户已确认过，文档明示「取消不回滚」 |
 | ~~能力线证据出口被误当成已实现~~ | — | — | — | — | P4-4 已兑现（plan-ability-line/v1） |
 | 进度面板两份状态相斥（事件实时态 vs `plan_list` 回放态） | 可信 | 3 | 3 | 9 中 | 面板首屏拉 `plan_list` 建基线、执行中事件增量覆盖；终态以 `tasks` 表为准；A14 锁定 |
-| `manual` 确认门被误做成真阻塞（本版不该卡住用户） | 范围 | 2 | 3 | 6 中 | 本版 `plan_confirm_gate()` 恒 Allow；A12 单测锁定「设 manual 也不卡」 |
+| `manual` 确认门无 UI 时静默卡住 | UX | 2 | 3 | 6 中 | 无 AppHandle / 超时 → Deny 并降级普通循环；A12 锁定 |
 
 ---
 
@@ -386,5 +386,6 @@ ALTER TABLE tasks ADD COLUMN confirm_mode  TEXT NOT NULL DEFAULT 'auto'; -- D1: 
 | v0.5 | 2026-11-24 | §5.7 能力线证据出口由 P4-4 兑现（plan-ability-line/v1） |
 | v0.4 | 2026-11-24 | P2-12 真机验收通过：规划命中/进度面板/取消/本地零规划抽测过线 |
 | v0.3 | 2026-11-24 | P2-10 文首回填：状态改为已实施（T1–T6）；T7 真机验收仍待 |
+| v0.6 | 2026-12-02 | **manual 确认门真启用**（AskFirst + ApprovalBroker）；A12 改为可拒绝/可放行。续跑：`session_ready_resume` 挂回 `cloud_tool_loop`（跳过计划轮） |
 
 > T1–T7 已闭合（见 §13）；D1/D6 已裁决；其余 D 点按推荐执行。

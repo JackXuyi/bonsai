@@ -63,7 +63,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
     vec![
         ToolDescriptor {
             name: "mail_unread".into(),
-            summary: "列出最近未读邮件的发件人与主题（不读正文）".into(),
+            summary: "列出最近未读邮件的发件人与主题（不是聊天记忆；不读正文）".into(),
             detail: r#"{"type":"object","properties":{}}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -71,7 +71,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "mail_mark_read".into(),
-            summary: "把收件箱未读标为已读（按 mail_unread 列表序号，或全部）".into(),
+            summary: "把收件箱未读标为已读（按 mail_unread 序号或全部；会征求确认）".into(),
             detail: r#"{"type":"object","properties":{"index":{"type":"integer","description":"1-based，与 mail_unread 列表顺序对应"},"all":{"type":"boolean","description":"true 时把当前列表内未读（最多 5 封）全部标已读"}},"additionalProperties":false}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -79,7 +79,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "mail_draft".into(),
-            summary: "在 Mail 中创建一封可见草稿（不发送）".into(),
+            summary: "在 Mail 中创建可见草稿（不发送；不是聊天记录；会征求确认）".into(),
             detail: r#"{"type":"object","properties":{"to":{"type":"string","description":"收件人邮箱"},"subject":{"type":"string","description":"主题"},"body":{"type":"string","description":"正文"}},"required":["to"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,

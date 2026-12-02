@@ -121,7 +121,11 @@ export function InlineApprovalBar({
       data-testid="approval-card"
       data-placement={placement}
     >
-      <p className="inline-approval-title">允许调用工具「{req.tool}」？</p>
+      <p className="inline-approval-title">
+        {req.tool === "plan_confirm"
+          ? "确认执行该计划？"
+          : `允许调用工具「${req.tool}」？`}
+      </p>
       <p className="inline-approval-sub">
         来源：{req.source}
         {req.remote ? "（远程服务，参数会出设备）" : "（本机）"}

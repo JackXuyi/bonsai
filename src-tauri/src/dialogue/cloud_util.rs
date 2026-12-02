@@ -71,8 +71,12 @@ pub(crate) fn should_retry(
 /// T4 §5.4：工具失败回传给模型的文案。Write（Ask）档失败固定带
 /// 「可能已部分生效，不要重复调用」——明确告诉模型不要重试，比指望它
 /// 自己克制可靠；门禁拒绝（denied/forbidden）意味着根本没执行，不带这句。
+/// `bad_args*` 改成可执行指引：缺字段 / 类型 / 形状，并要求**修正后重调同一工具**。
 pub(crate) fn tool_failure_reply(access: crate::agent_tools::ToolAccess, err: &str) -> String {
     let masked = crate::agent_tools::mask_secrets(err);
+    if let Some(msg) = bad_args_model_reply(&masked) {
+        return msg;
+    }
     let clipped = crate::agent_tools::clip_chars(&masked, 200);
     let kind = crate::failure::Failure::from_tool(err).kind;
     if access != crate::agent_tools::ToolAccess::Read
@@ -85,6 +89,41 @@ pub(crate) fn tool_failure_reply(access: crate::agent_tools::ToolAccess, err: &s
     } else {
         format!("执行失败：{clipped}")
     }
+}
+
+/// 把审计码译成模型可读的修正指引；非 `bad_args*` → None。
+fn bad_args_model_reply(err: &str) -> Option<String> {
+    let rest = err.strip_prefix("bad_args:")?;
+    if rest.starts_with("not-an-object") {
+        return Some(
+            "参数错误：参数必须是 JSON 对象（例如 {\"query\":\"...\"}），不能是字符串或数组。请修正后再次调用同一工具，不要换工具。"
+                .into(),
+        );
+    }
+    if let Some(body) = rest.strip_prefix("missing:") {
+        let missing = body.split(" (required:").next().unwrap_or(body).trim();
+        let required = body
+            .split(" (required:")
+            .nth(1)
+            .map(|s| s.trim().trim_end_matches(')'))
+            .filter(|s| !s.is_empty())
+            .unwrap_or(missing);
+        return Some(format!(
+            "参数错误：缺少字段 {missing}（必填：{required}）。请补全后再次调用同一工具，不要换工具。"
+        ));
+    }
+    if let Some(body) = rest.strip_prefix("type:") {
+        let (field, expected) = match body.split_once(" (expected: ") {
+            Some((f, e)) => (f.trim(), e.trim().trim_end_matches(')')),
+            None => (body.trim(), "正确类型"),
+        };
+        return Some(format!(
+            "参数错误：字段 {field} 应为 {expected}。请修正类型后再次调用同一工具，不要换工具。"
+        ));
+    }
+    Some(format!(
+        "参数错误：{rest}。请按工具 schema 修正后再次调用同一工具，不要换工具。"
+    ))
 }
 
 /// T4：从 kit catalog 查工具权限档（catalog_all 公开且含 access；
@@ -158,6 +197,7 @@ pub(crate) fn tool_specs(kit: &crate::mcp_admin::AgentKit) -> Vec<crate::llm::To
 }
 
 /// 裁剪后可见工具的短说明（只列本轮还在 `tools[]` 的家族）。
+/// 重点消歧：聊天记忆 ≠ 日历 ≠ 邮件 ≠ 本机感知 ≠ 本地文件 ≠ 公开网页。
 pub(crate) fn tool_guidance(tools: &[crate::llm::ToolSpec]) -> String {
     use std::collections::BTreeSet;
     let names: BTreeSet<&str> = tools.iter().map(|t| t.name.as_str()).collect();
@@ -166,28 +206,41 @@ pub(crate) fn tool_guidance(tools: &[crate::llm::ToolSpec]) -> String {
     }
     let mut lines = Vec::new();
     if names.contains("memory_search") {
-        lines.push("- memory_search：过往对话与记忆；上方若已有检索资料，先用资料");
+        lines.push(
+            "- memory_search：过往对话与长期记忆；不是日程/邮件/屏幕；上方若已有检索资料先用，不够再调",
+        );
     }
     if names.contains("perception_search") {
-        lines.push("- perception_search：本机应用、窗口、剪贴板、下载");
+        lines.push(
+            "- perception_search：本机应用/窗口/剪贴板/下载；不是聊天记录或日历",
+        );
     }
     if names.contains("calendar_agenda")
         || names.contains("calendar_next")
         || names.contains("calendar_search")
     {
-        lines.push("- calendar_*：今天/明天全表、下一场、按标题搜（不是聊天记录）");
+        lines.push(
+            "- calendar_*：系统日历（今天/明天全表、下一场、按标题搜）；不是聊天记忆",
+        );
     }
     if names.iter().any(|n| n.starts_with("mail_")) {
-        lines.push("- mail_*：邮件；不拿来查聊天记录");
+        lines.push("- mail_*：邮件列表/标记/草稿；不拿来查聊天或日历");
     }
     if names.iter().any(|n| n.starts_with("fs_")) {
-        lines.push("- fs_*：仅授权目录；先搜或列出再读；写/删会征求确认");
+        lines.push(
+            "- fs_*：仅授权目录；先搜或列出再读；写/删/改会征求确认；本地文件不要用 web_fetch",
+        );
     }
     if names.contains("web_search") || names.contains("web_fetch") {
-        lines.push("- web_search / web_fetch：机器外的公开资料；搜索词会离开本机");
+        lines.push(
+            "- web_search / web_fetch：公开网页；搜索词/正文会离机；本地事先查 memory_search 或 fs_*",
+        );
+    }
+    if names.contains("shell_exec") {
+        lines.push("- shell_exec：工作目录 argv（不经 shell）；读文件用 fs_read，不要用它 cat");
     }
     if names.contains("skill_load") {
-        lines.push("- skill_load：按需加载技能正文；技能名不是工具名");
+        lines.push("- skill_load：按需加载技能正文；技能名不是可执行工具名");
     }
     if lines.is_empty() {
         return String::new();
@@ -273,4 +326,66 @@ pub(crate) fn ensure_task_open(
         Err(e) => log::warn!("task_start failed (card degraded): {e}"),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::agent_tools::ToolAccess;
+    use crate::llm::ToolSpec;
+
+    fn spec(name: &str) -> ToolSpec {
+        ToolSpec {
+            name: name.into(),
+            description: "d".into(),
+            parameters: None,
+            retain: true,
+        }
+    }
+
+    #[test]
+    fn bad_args_reply_tells_model_how_to_fix_same_tool() {
+        let missing = tool_failure_reply(ToolAccess::Read, "bad_args:missing:query (required: query)");
+        assert!(missing.contains("缺少字段 query"), "{missing}");
+        assert!(missing.contains("再次调用同一工具"), "{missing}");
+        assert!(!missing.contains("不要重复调用"), "bad_args 应鼓励修正后重试");
+
+        let typed = tool_failure_reply(
+            ToolAccess::Ask,
+            "bad_args:type:count (expected: integer)",
+        );
+        assert!(typed.contains("应为 integer"), "{typed}");
+
+        let shape = tool_failure_reply(ToolAccess::Read, "bad_args:not-an-object (expected: object)");
+        assert!(shape.contains("JSON 对象"), "{shape}");
+    }
+
+    #[test]
+    fn write_failure_still_warns_do_not_repeat() {
+        let msg = tool_failure_reply(ToolAccess::Ask, "mcp_unreachable");
+        assert!(msg.contains("可能已部分生效") && msg.contains("不要重复调用"));
+    }
+
+    #[test]
+    fn tool_guidance_disambiguates_families() {
+        let g = tool_guidance(&[
+            spec("memory_search"),
+            spec("perception_search"),
+            spec("calendar_agenda"),
+            spec("mail_unread"),
+            spec("fs_read"),
+            spec("web_search"),
+            spec("shell_exec"),
+            spec("skill_load"),
+        ]);
+        assert!(g.contains("不是日程/邮件/屏幕"));
+        assert!(g.contains("不是聊天记录或日历"));
+        assert!(g.contains("不是聊天记忆"));
+        assert!(g.contains("不拿来查聊天或日历"));
+        assert!(g.contains("不要用 web_fetch"));
+        assert!(g.contains("公开网页"));
+        assert!(g.contains("shell_exec"));
+        assert!(g.contains("技能名不是可执行工具名"));
+        assert!(tool_guidance(&[]).is_empty());
+    }
 }

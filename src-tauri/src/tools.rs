@@ -352,7 +352,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
     vec![
         ToolDescriptor {
             name: "calendar_agenda".into(),
-            summary: "查询今天或明天的日程安排（只读）".into(),
+            summary: "查今天或明天的系统日历全表（不是聊天记忆；只读）".into(),
             detail: r#"{"type":"object","properties":{"day":{"type":"string","description":"today 或 tomorrow，默认 today"}}}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -360,7 +360,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "calendar_next".into(),
-            summary: "查询接下来最近一场日程（只读）".into(),
+            summary: "查系统日历里接下来最近一场（不是聊天记忆；只读）".into(),
             detail: r#"{"type":"object","properties":{}}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -368,7 +368,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "calendar_search".into(),
-            summary: "按关键词在今天与明天的日程里搜索（只读）".into(),
+            summary: "按标题关键词搜今天/明天系统日历（不是聊天记忆；只读）".into(),
             detail: r#"{"type":"object","properties":{"query":{"type":"string","description":"搜索关键词，匹配标题"}},"required":["query"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,

@@ -148,6 +148,19 @@
         assert_eq!(r.outcome, "ready");
         assert_eq!(r.resume_cursor, Some(1));
         assert_eq!(r.last_safe_seq, 0);
+        assert!(r.message.contains("云端对话"), "{}", r.message);
+
+        // 无 session_id 时不可按会话挂载
+        assert!(session_ready_resume(&conn, "s-resume").unwrap().is_none());
+        conn.execute(
+            "UPDATE tasks SET session_id = 's-resume' WHERE id = ?1",
+            params![id],
+        )
+        .unwrap();
+        let mount = session_ready_resume(&conn, "s-resume").unwrap().expect("mounted");
+        assert_eq!(mount.task_id, id);
+        assert_eq!(mount.resume_cursor, 1);
+        assert!(mount.pending_intents.iter().any(|i| i.contains("读") || !i.is_empty()));
 
         // 用户取消后拒绝
         db::task_set_cancel_reason(&conn, id, "user").unwrap();

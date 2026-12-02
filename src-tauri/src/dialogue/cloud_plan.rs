@@ -82,16 +82,44 @@ pub(crate) fn parse_submitted_plan(args: &serde_json::Value) -> Option<db::PlanJ
     })
 }
 
-/// D1 确认门（plan-planning §5.2）：本版恒放行。
+/// D1 确认门（plan-planning §5.2）：
 ///
 /// - `auto`（默认）：计划提交后直接执行，零等待；
-/// - `manual`（扩展位）：本版**同样放行**，只把模式写进 tasks 留痕，**不弹卡、
-///   不阻塞**——避免「设了 manual 却卡住用户」（A12）。后续启用时在此接
-///   `AskFirstGate` + 复用 `ApprovalBroker` 的 `tool:approval_required` 事件通道，
-///   不触碰执行循环、不再动 schema。
-pub(crate) fn plan_confirm_gate(mode: &str) -> bool {
-    let _ = mode; // 本版两档都放行；manual 的留痕在调用点完成
-    true
+/// - `manual`：复用 `kit.ask_gate`（AskFirst + ApprovalBroker），弹
+///   `tool:approval_required`（工具名 `plan_confirm`）。无 UI / 超时 / 拒绝 → Deny。
+///
+/// **调用方不得持 DB 写锁**——manual 可能阻塞至多 `APPROVAL_WAIT`。
+pub(crate) fn plan_confirm_gate(
+    mode: &str,
+    kit: &crate::mcp_admin::AgentKit,
+    plan: &db::PlanJson,
+) -> bool {
+    if mode != "manual" {
+        return true;
+    }
+    let steps: Vec<serde_json::Value> = plan
+        .steps
+        .iter()
+        .take(8)
+        .map(|s| {
+            serde_json::json!({
+                "intent": s.intent,
+                "tool_hint": s.tool_hint,
+            })
+        })
+        .collect();
+    let call = crate::agent_tools::ToolCall {
+        name: "plan_confirm".into(),
+        args: serde_json::json!({
+            "goal": plan.goal,
+            "step_count": plan.steps.len(),
+            "steps": steps,
+        }),
+    };
+    matches!(
+        kit.ask_gate.check(&call, "builtin", false),
+        crate::agent_tools::ApprovalDecision::Allow
+    )
 }
 
 /// L2 状态桥（plan-planning §5.3）：把一次真实工具执行的结果回写 `plan_json`。

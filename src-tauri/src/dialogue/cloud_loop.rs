@@ -94,6 +94,17 @@ pub(crate) fn cloud_tool_loop(
     let mut requests = 0usize;
     let mut summaries: Vec<String> = Vec::new();
     let mut forced_note_sent = false;
+    let resume_active = super::cloud_resume::try_mount_session_resume(
+        store,
+        kit,
+        session_id,
+        &mut msgs,
+        &task,
+        &task_open,
+        &mut executed,
+        rec,
+        &mut on_task,
+    );
     // T4 取消状态：命令置 kit.canceled，或用户自然语言取消。收尾据此写
     // cancel_reason 与 task_finish(status="canceled")。
     let mut cancel_reason: Option<&'static str> = None;
@@ -201,9 +212,10 @@ pub(crate) fn cloud_tool_loop(
 
     // ---- L1 规划入口（plan-planning v0.2 §5.2）：云端专属 ----
     // plan_intent 只在云端循环内调用——本地路径永不走到这里（A9 零工具硬约束）。
+    // 续跑挂载时跳过：已有 plan_json，勿再开计划轮。
     // 未命中 → 零额外请求；命中 → 一次「计划轮」（submit_plan 协议工具），
     // 计划成功后接回现有循环执行，失败/解析失败 → 降级为无计划循环（用户无感）。
-    if plan_intent(user_text, kit) {
+    if !resume_active && plan_intent(user_text, kit) {
         let t_plan = std::time::Instant::now();
         let mut plan_msgs = msgs.clone();
         plan_msgs.push(crate::llm::ToolMsg::user(
@@ -224,14 +236,16 @@ pub(crate) fn cloud_tool_loop(
                 let call = pr.tool_calls.iter().find(|c| c.name == "submit_plan");
                 match call.and_then(|c| parse_submitted_plan(&c.arguments)) {
                     Some(plan) => {
-                        // plan-store-lock T2/C3：confirm 读设置 + 开卡 + plan_put
-                        // 同一把写锁（读后写事务，不能拆到 read 池）。
-                        let conn = store.write_guard()?;
-                        let confirm_mode = db::get_setting(&conn, "plan_confirm")
-                            .ok()
-                            .flatten()
-                            .unwrap_or_else(|| "auto".into());
-                        if plan_confirm_gate(&confirm_mode) {
+                        // 确认门可能阻塞 UI：先读 settings 并释放写锁，再 ask_gate。
+                        let confirm_mode = {
+                            let conn = store.write_guard()?;
+                            db::get_setting(&conn, "plan_confirm")
+                                .ok()
+                                .flatten()
+                                .unwrap_or_else(|| "auto".into())
+                        };
+                        if plan_confirm_gate(&confirm_mode, kit, &plan) {
+                            let conn = store.write_guard()?;
                             // 强制腿可能已开卡：复用同一 task，避免双开孤儿行。
                             let id_result = if task_open.get() {
                                 Ok(task.borrow().id.clone())

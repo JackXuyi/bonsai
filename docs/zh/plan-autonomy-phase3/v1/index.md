@@ -347,7 +347,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 |---|---|---|
 | **M0** | 检查点纯函数 + 分裂案例单测（无 I/O） | ✅ |
 | **M1** | `reentry_decision` + idempotency_key 列；写路径 S-query/S-ask | ✅ |
-| **M2** | `task_resume` + 启动可恢复标记；准备态接面板（续跑执行仍须云端对话触发） | ✅ L2；全量 cloud_loop 注入续跑可后续加强 |
+| **M2** | `task_resume` + 启动可恢复标记；准备态接面板；云端下一轮挂回 `cloud_tool_loop` | ✅ L2；`session_ready_resume` 注入已落地（仍须用户发云端对话，D1 不自动） |
 | **M3** | IntentGate 模块化（迁 `plan_intent`）；文档化分类器扩展位 | ✅ |
 | **M4** | ActionCandidate + Rank 接 proactive tick；Decision 保持纯打扰闸 | ✅ |
 | **M5** | jobs 表 + consolidate 迁入；失败 ≤3 | ✅ |
@@ -427,3 +427,4 @@ CREATE TABLE IF NOT EXISTS jobs (
 |---|---|---|
 | v1 | 2026-11-24 | 初稿：A1–A5 详细设计、检查点/幂等/分层裁决、里程碑与测试最低集；锚点为 Phase 2 后代码（schema v19、Persisted Single-turn） |
 | v1.1 | 2026-11-24 | 按推荐默认实施：schema v20、task_recovery、intent_gate、action_rank、jobs、面板恢复按钮 |
+| v1.2 | 2026-12-02 | M2 后半：`session_ready_resume` → `cloud_resume::try_mount_session_resume` 挂回 FC 循环（跳过计划轮）；仍不自动续跑 |

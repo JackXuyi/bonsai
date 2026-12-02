@@ -97,7 +97,7 @@ beforeEach(() => {
   builtinMock.mockClear().mockResolvedValue([
     {
       name: "memory_search",
-      summary: "按日期或关键词翻找过往聊天记录与记忆（本地）",
+      summary: "翻找过往聊天与长期记忆（不是日程/邮件/本机屏幕；本地）",
       detail: "{}",
       kind: "builtin",
       remote: false,

@@ -6,6 +6,7 @@
 mod cloud_forced;
 mod cloud_loop;
 mod cloud_plan;
+mod cloud_resume;
 mod cloud_router;
 mod cloud_util;
 mod skill_preload;

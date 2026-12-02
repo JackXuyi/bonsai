@@ -33,7 +33,7 @@ impl std::fmt::Display for Reject {
 pub fn descriptor() -> ToolDescriptor {
     ToolDescriptor {
         name: "shell_exec".into(),
-        summary: "在当前工作目录运行一条命令（argv，不经过 shell）".into(),
+        summary: "在工作目录跑一条 argv 命令（不经 shell；读文件请用 fs_read）".into(),
         detail: r#"{"type":"object","properties":{"argv":{"type":"array","items":{"type":"string"},"description":"1 到 8 段，第一段是程序名"},"timeout_ms":{"type":"integer","description":"可选，默认 15000，最大 30000"}},"required":["argv"]}"#.into(),
         kind: ToolKind::Builtin,
         remote: false,

@@ -24,7 +24,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
     vec![
         ToolDescriptor {
             name: "fs_search".into(),
-            summary: "在授权目录内按文件名或内容搜索文件（含一层子目录，只读）".into(),
+            summary: "在授权目录内按文件名或内容搜文件（本地；不是网页搜索；只读）".into(),
             detail: r#"{"type":"object","properties":{"query":{"type":"string","description":"搜索关键词，匹配文件名或文本内容"},"path":{"type":"string","description":"可选，限定某个授权目录（绝对路径）"}},"required":["query"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
@@ -40,7 +40,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "fs_read".into(),
-            summary: "读取授权目录内的文本文件（≤512KB）或 PDF 文本层（≤8MB/40页，无 OCR）；长内容自动分段并附大纲，用 offset 继续读".into(),
+            summary: "读授权目录内文本/PDF 文本层（本地文件，不是网页；长文用 offset 续读）".into(),
             detail: r#"{"type":"object","properties":{"path":{"type":"string","description":"要读取的文件的绝对路径（文本或 .pdf）"},"offset":{"type":"integer","description":"可选，从第 N 个字符开始读（首次读省略；文件较长时按返回提示传 offset 继续读）"},"max_chars":{"type":"integer","description":"可选，本次最多返回的字符数（默认 4000，上限 8000）"}},"required":["path"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,

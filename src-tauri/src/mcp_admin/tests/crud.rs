@@ -316,11 +316,11 @@ fn execute_audited_validates_args_before_gate() {
         serde_json::json!({"city": "杭州", "days": "三天"}),
     )
     .unwrap_err();
-    assert_eq!(err, "bad_args:type:days");
+    assert_eq!(err, "bad_args:type:days (expected: integer)");
 
     // not an object → rejected.
     let err = execute_audited(&s, &kit, "weather", serde_json::json!("杭州")).unwrap_err();
-    assert_eq!(err, "bad_args:not-an-object");
+    assert_eq!(err, "bad_args:not-an-object (expected: object)");
 
     // valid args (incl. unknown extra field) → passes, executes.
     let out = execute_audited(
