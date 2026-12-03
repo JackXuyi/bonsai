@@ -88,9 +88,11 @@ else
 fi
 
 ok=""
+# HTTP/1.1 avoids intermittent HTTP/2 framing failures on some networks.
+CURL_OPTS=(-fL --http1.1 --connect-timeout 20 --retry 3 --retry-delay 2 --progress-bar)
 for url in "${SOURCES[@]}"; do
   echo "downloading $url ..."
-  if curl -fL --connect-timeout 15 --retry 2 --progress-bar "$url" -o "$TMP/ollama.zip" \
+  if curl "${CURL_OPTS[@]}" "$url" -o "$TMP/ollama.zip" \
      && unzip -tqq "$TMP/ollama.zip" >/dev/null 2>&1; then
     ok=1
     break

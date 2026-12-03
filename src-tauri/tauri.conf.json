@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm --filter bonsai-frontend dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm --filter bonsai-frontend build",
+    "beforeBuildCommand": "pnpm llm:sidecar && pnpm --filter bonsai-frontend build",
     "frontendDist": "../frontend/out"
   },
   "app": {

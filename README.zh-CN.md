@@ -33,13 +33,13 @@ L0 壳     Tauri 2 · macOS 先发
 前置：Rust 1.77+、Node.js 22+、[pnpm](https://pnpm.io) 10+。
 
 ```sh
-pnpm llm:sidecar   # Ollama 运行时 → src-tauri/binaries/
+pnpm llm:sidecar   # Ollama 运行时 → src-tauri/binaries/（打包必含；app:build 也会自动拉）
 pnpm llm:pull      # 默认模型到 .llm/models（可跳过，则规则兜底）
 pnpm install
 pnpm check         # cargo check
 pnpm test          # Rust 单测
 pnpm app           # tauri dev（前端 :1420）
-pnpm app:build
+pnpm app:build     # 先确保 sidecar，再打进 .app/.dmg（externalBin + ollama-runtime）
 ```
 
 PR / `main` 推送跑 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。工程约束见 [`AGENTS.md`](./AGENTS.md)。

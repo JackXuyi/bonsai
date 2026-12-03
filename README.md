@@ -33,13 +33,13 @@ L0 Shell          Tauri 2 · macOS first
 Requires Rust 1.77+, Node.js 22+, [pnpm](https://pnpm.io) 10+.
 
 ```sh
-pnpm llm:sidecar   # Ollama runtime → src-tauri/binaries/
+pnpm llm:sidecar   # Ollama runtime → src-tauri/binaries/ (required for packaging; app:build fetches too)
 pnpm llm:pull      # default model into .llm/models (optional; rules fallback)
 pnpm install
 pnpm check
 pnpm test
 pnpm app           # tauri dev (frontend :1420)
-pnpm app:build
+pnpm app:build     # ensure sidecar, then bundle into .app/.dmg (externalBin + ollama-runtime)
 ```
 
 CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Engineering rules: [`AGENTS.md`](./AGENTS.md).
