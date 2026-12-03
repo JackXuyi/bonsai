@@ -2,7 +2,18 @@
 
 // 能力目录（plan-capability-market/v1 §6）：策展列表 + 折叠本机区。
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AgentList,
+  AgentName,
+  AgentRow,
+  AgentRowActions,
+  AgentRowMain,
+} from "@/components/agent/AgentRow";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { Field } from "@/components/ui/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Input } from "@/components/ui/Input";
 import {
   humanizeAgentError,
   marketCatalog,
@@ -69,6 +80,18 @@ function primaryAction(item: MarketMergedItem): "install" | "enable" | "disable"
     default:
       return null;
   }
+}
+
+function fieldLabel(key: string): string {
+  if (key === "roots") return "授权目录 roots";
+  if (key === "databaseUrl") return "数据库连接串 databaseUrl";
+  return key;
+}
+
+function fieldPlaceholder(key: string): string {
+  if (key === "roots") return "/Users/you/Projects";
+  if (key === "databaseUrl") return "postgresql://user:pass@localhost/db";
+  return key;
 }
 
 export function MarketSection({
@@ -171,6 +194,9 @@ export function MarketSection({
       await reload(false);
     } catch (e) {
       setError(humanizeAgentError(e));
+      if (enable && item.kind === "mcp" && String(e).includes("mcp_missing_env")) {
+        onManage("mcp", item.local.id);
+      }
     } finally {
       setBusyId(null);
     }
@@ -213,16 +239,13 @@ export function MarketSection({
     <div className="card agent-card" data-testid="market-section">
       <p className="card-title">{title}</p>
       <p className="hint-line">{blurb}</p>
-      {error && <p className="model-error">{error}</p>}
-      {statusMsg && (
-        <p className="hint-line" role="status" aria-atomic="true">
-          {statusMsg}
-        </p>
-      )}
+      <InlineAlert>{error}</InlineAlert>
+      <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
       <div className="agent-section-toolbar">
-        <input
-          className="agent-input"
+        <Input
+          size="sm"
+          className="agent-market-search"
           placeholder={kindFilter ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…` : "搜索能力…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -293,7 +316,7 @@ export function MarketSection({
           </Button>
         </p>
       ) : (
-        <div className="agent-list">
+        <AgentList>
           {items.map((it) => {
             const act = primaryAction(it);
             const label =
@@ -307,18 +330,18 @@ export function MarketSection({
                       ? "去扫描"
                       : null;
             return (
-              <div key={it.id} className="agent-row" data-testid="market-row">
-                <div className="agent-row-main">
+              <AgentRow key={it.id} data-testid="market-row">
+                <AgentRowMain>
                   <span className="agent-transport">{it.kind === "mcp" ? "MCP" : "Skill"}</span>
-                  <span className="agent-name">{it.name}</span>
+                  <AgentName>{it.name}</AgentName>
                   <span className="hint-line">{it.summary}</span>
                   <span className="hint-line">
                     {stateLabel(it.state)}
                     {it.local ? ` · ${originLabel(it.local.origin)}` : ""}
                     {it.state === "update_available" ? " · 有新版本（卸载后重装）" : ""}
                   </span>
-                </div>
-                <div className="agent-row-actions">
+                </AgentRowMain>
+                <AgentRowActions>
                   {label ? (
                     <Button
                       variant={act === "disable" ? "danger" : "secondary"}
@@ -340,11 +363,11 @@ export function MarketSection({
                       管理
                     </Button>
                   ) : null}
-                </div>
-              </div>
+                </AgentRowActions>
+              </AgentRow>
             );
           })}
-        </div>
+        </AgentList>
       )}
 
       {localOnly.length > 0 && (
@@ -356,61 +379,30 @@ export function MarketSection({
           <summary className="hint-line" style={{ cursor: "pointer" }}>
             本机另有 {localOnly.length} 项（策展未收录）
           </summary>
-          <div className="agent-list" style={{ marginTop: 8 }}>
+          <AgentList style={{ marginTop: 8 }}>
             {localOnly.map((row) => (
               <LocalRow key={`${row.kind}:${row.id}`} row={row} onManage={onManage} reload={() => void reload(false)} />
             ))}
-          </div>
+          </AgentList>
         </details>
       )}
 
-      {installFor && (
-        <div className="mconfirm-backdrop" role="presentation">
-          <div className="mconfirm" role="dialog" aria-modal="true" aria-labelledby="market-install-title">
-            <p className="mconfirm-title" id="market-install-title">
-              安装「{installFor.name}」
-            </p>
-            <p className="hint-line">
-              {installFor.kind.toUpperCase()} · {installFor.publisher} · v{installFor.version}
-            </p>
-            <p className="hint-line">将写入本机并保持停用，启用前不会调用。</p>
-            {(installFor.install.envKeys ?? []).length > 0 && (
-              <p className="hint-line">
-                安装后请到 MCP 页填写环境变量：
-                {(installFor.install.envKeys ?? []).join("、")}
-              </p>
-            )}
-            {(installFor.install.requiresUserFields ?? []).map((key, idx) => (
-              <label key={key} className="agent-field">
-                {key === "roots"
-                  ? "授权目录 roots"
-                  : key === "databaseUrl"
-                    ? "数据库连接串 databaseUrl"
-                    : key}
-                <input
-                  className="agent-input"
-                  value={fieldValues[key] ?? ""}
-                  onChange={(e) =>
-                    setFieldValues((prev) => ({ ...prev, [key]: e.target.value }))
-                  }
-                  placeholder={
-                    key === "roots"
-                      ? "/Users/you/Projects"
-                      : key === "databaseUrl"
-                        ? "postgresql://user:pass@localhost/db"
-                        : key
-                  }
-                  autoFocus={idx === 0}
-                />
-              </label>
-            ))}
-            {(installFor.install.transport === "http" ||
-              (installFor.risk === "remote" && installFor.kind === "mcp")) && (
-              <p className="model-error">
-                该工具可能把对话参数发往外部服务；启用前请确认隐私提示。
-              </p>
-            )}
-            <div className="mconfirm-actions">
+      <Dialog
+        open={!!installFor}
+        onClose={() => {
+          setInstallFor(null);
+          setFieldValues({});
+        }}
+        title={installFor ? `安装「${installFor.name}」` : "安装"}
+        titleId="market-install-title"
+        description={
+          installFor
+            ? `${installFor.kind.toUpperCase()} · ${installFor.publisher} · v${installFor.version}`
+            : undefined
+        }
+        actions={
+          installFor ? (
+            <>
               <Button
                 variant="ghost"
                 size="sm"
@@ -440,10 +432,41 @@ export function MarketSection({
               >
                 确认安装
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          ) : null
+        }
+      >
+        {installFor ? (
+          <>
+            <p className="hint-line">将写入本机并保持停用，启用前不会调用。</p>
+            {(installFor.install.envKeys ?? []).length > 0 ? (
+              <p className="hint-line">
+                安装后请到 MCP 页填写环境变量：
+                {(installFor.install.envKeys ?? []).join("、")}
+              </p>
+            ) : null}
+            {(installFor.install.requiresUserFields ?? []).map((key, idx) => (
+              <Field key={key} label={fieldLabel(key)}>
+                <Input
+                  size="sm"
+                  value={fieldValues[key] ?? ""}
+                  onChange={(e) =>
+                    setFieldValues((prev) => ({ ...prev, [key]: e.target.value }))
+                  }
+                  placeholder={fieldPlaceholder(key)}
+                  autoFocus={idx === 0}
+                />
+              </Field>
+            ))}
+            {(installFor.install.transport === "http" ||
+              (installFor.risk === "remote" && installFor.kind === "mcp")) ? (
+              <InlineAlert>
+                该工具可能把对话参数发往外部服务；启用前请确认隐私提示。
+              </InlineAlert>
+            ) : null}
+          </>
+        ) : null}
+      </Dialog>
     </div>
   );
 }
@@ -460,17 +483,17 @@ function LocalRow({
   const [busy, setBusy] = useState(false);
   const readonly = row.origin === "builtin";
   return (
-    <div className="agent-row">
-      <div className="agent-row-main">
+    <AgentRow>
+      <AgentRowMain>
         <span className="agent-transport">{row.kind === "mcp" ? "MCP" : "Skill"}</span>
-        <span className="agent-name">{row.name}</span>
+        <AgentName>{row.name}</AgentName>
         <span className="hint-line">
           {originLabel(row.origin)}
           {row.draft ? " · 草稿" : ""}
           {row.enabled ? " · 已启用" : " · 未启用"}
         </span>
-      </div>
-      <div className="agent-row-actions">
+      </AgentRowMain>
+      <AgentRowActions>
         {!readonly ? (
           <Button
             variant={row.enabled ? "danger" : "secondary"}
@@ -498,7 +521,7 @@ function LocalRow({
         >
           {readonly ? "说明" : "管理"}
         </Button>
-      </div>
-    </div>
+      </AgentRowActions>
+    </AgentRow>
   );
 }

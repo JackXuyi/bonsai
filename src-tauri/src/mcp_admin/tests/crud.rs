@@ -109,6 +109,45 @@ fn toggle_flow_with_mock_client() {
 }
 
 #[test]
+fn connect_rejects_empty_env_before_spawn() {
+    let conn = mem();
+    let id = insert_server(
+        &conn,
+        "GitHub",
+        "stdio",
+        Some("npx"),
+        &["-y".into(), "@modelcontextprotocol/server-github".into()],
+        None,
+        &[],
+        &[("GITHUB_PERSONAL_ACCESS_TOKEN".into(), String::new())],
+    )
+    .unwrap();
+    let row = row_from(&conn, &id).unwrap();
+    let err = match connect_and_cache(&conn, &row) {
+        Err(e) => e,
+        Ok(_) => panic!("expected mcp_missing_env, got Ok"),
+    };
+    assert!(
+        err.starts_with(crate::mcp::ERR_MISSING_ENV),
+        "expected mcp_missing_env, got {err}"
+    );
+    assert!(err.contains("GITHUB_PERSONAL_ACCESS_TOKEN"));
+}
+
+#[test]
+fn merge_env_keeps_previous_when_blank_or_masked() {
+    let prev = vec![("TOKEN".into(), "secret-value".into())];
+    let incoming = vec![
+        ("TOKEN".into(), String::new()),
+        ("OTHER".into(), "••••".into()),
+    ];
+    let merged = crate::mcp_admin::servers::merge_env_update(&prev, &incoming);
+    let map: std::collections::HashMap<_, _> = merged.into_iter().collect();
+    assert_eq!(map.get("TOKEN").map(String::as_str), Some("secret-value"));
+    assert_eq!(map.get("OTHER").map(String::as_str), Some(""));
+}
+
+#[test]
 fn audit_rows_round_trip_masked() {
     let conn = mem();
     // The caller (execute_audited) masks before logging — same here.

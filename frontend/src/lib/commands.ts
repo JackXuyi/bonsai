@@ -326,8 +326,11 @@ export const storeLockStats = () => call<StoreLockStats>("store_lock_stats");
 
 // ---------- agent 工具管线（mcp_admin.rs，spec-s2/s4/s5）----------
 export const mcpServerList = () => call<McpServerRow[]>("mcp_server_list");
-export const mcpServerSave = (input: McpSaveInput) =>
-  call<string>("mcp_server_save", input as unknown as Record<string, unknown>);
+export const mcpServerSave = (input: McpSaveInput) => {
+  const payload: Record<string, unknown> = { ...input };
+  if (input.env === undefined) delete payload.env;
+  return call<string>("mcp_server_save", payload);
+};
 export const mcpServerRemove = (id: string) =>
   call<void>("mcp_server_remove", { id });
 export const mcpServerToggle = (id: string, enable: boolean) =>
@@ -455,7 +458,18 @@ export const agentRouterSet = (enabled: boolean) =>
 export function humanizeAgentError(err: unknown): string {
   const s = String(err);
   if (s.includes("mcp_timeout")) return "工具连接超时了（60 秒没响应）";
-  if (s.includes("mcp_unreachable")) return "工具连不上：检查命令/地址是否正确";
+  if (s.includes("mcp_missing_env")) {
+    const keys = s.split("mcp_missing_env:")[1]?.split(/[\s,]+/).filter(Boolean).join("、");
+    return keys
+      ? `先填写环境变量 ${keys}，再到 MCP 页保存后启用`
+      : "先填写所需环境变量，再到 MCP 页保存后启用";
+  }
+  if (s.includes("mcp_unreachable")) {
+    if (/no such file|not found|ENOENT/i.test(s)) {
+      return "找不到启动命令：确认已安装 Node.js（npx），或在编辑里填完整路径";
+    }
+    return "工具连不上：检查命令/地址，以及环境变量是否已填写";
+  }
   if (s.includes("bad_url")) return "地址不对：要以 http:// 或 https:// 开头";
   if (s.includes("bad_command")) return "要填可执行文件的路径";
   if (s.includes("server_not_found")) return "这条配置已经不在了，刷新一下";

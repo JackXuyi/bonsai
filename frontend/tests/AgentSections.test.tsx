@@ -132,7 +132,7 @@ describe("McpSection", () => {
   it("form shows the privacy hint for http transport", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索")); // flush the initial load inside act
-    fireEvent.click(screen.getByText("＋ 接入 MCP server"));
+    fireEvent.click(screen.getByText("＋ 接入"));
     fireEvent.click(screen.getByText("http（远程）"));
     const hint = screen.getByTestId("privacy-hint");
     expect(hint.textContent).toContain("外部服务");
@@ -141,7 +141,7 @@ describe("McpSection", () => {
   it("form switches fields between stdio and http", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索"));
-    fireEvent.click(screen.getByText("＋ 接入 MCP server"));
+    fireEvent.click(screen.getByText("＋ 接入"));
     expect(screen.getByPlaceholderText(/mcp-server-fs/)).toBeTruthy();
     fireEvent.click(screen.getByText("http（远程）"));
     expect(screen.getByPlaceholderText(/mcp\.example\.com/)).toBeTruthy();

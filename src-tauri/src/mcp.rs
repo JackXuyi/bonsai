@@ -7,6 +7,7 @@
 //! hard bounds, never hang the calling thread.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -38,6 +39,69 @@ const SUMMARY_MAX_LOCAL: usize = 16000;
 
 pub const ERR_TIMEOUT: &str = "mcp_timeout";
 pub const ERR_UNREACHABLE: &str = "mcp_unreachable";
+pub const ERR_MISSING_ENV: &str = "mcp_missing_env";
+
+/// GUI 启动时 PATH 常缺 homebrew / nvm；拼一份给 stdio 子进程用。
+pub(crate) fn stdio_path() -> String {
+    let mut dirs: Vec<String> = Vec::new();
+    let push = |dirs: &mut Vec<String>, d: String| {
+        if !d.is_empty() && !dirs.iter().any(|x| x == &d) {
+            dirs.push(d);
+        }
+    };
+    if let Ok(home) = std::env::var("HOME") {
+        push(&mut dirs, format!("{home}/.local/bin"));
+        let nvm = Path::new(&home).join(".nvm/versions/node");
+        if let Ok(rd) = std::fs::read_dir(&nvm) {
+            let mut vers: Vec<PathBuf> = rd
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect();
+            vers.sort();
+            if let Some(last) = vers.last() {
+                push(&mut dirs, last.join("bin").display().to_string());
+            }
+        }
+        // fnm / volta 常见落点
+        push(&mut dirs, format!("{home}/.fnm/current/bin"));
+        push(&mut dirs, format!("{home}/.volta/bin"));
+    }
+    for d in [
+        "/opt/homebrew/bin",
+        "/opt/homebrew/sbin",
+        "/usr/local/bin",
+        "/usr/bin",
+        "/bin",
+    ] {
+        push(&mut dirs, d.into());
+    }
+    if let Ok(existing) = std::env::var("PATH") {
+        for d in existing.split(':') {
+            push(&mut dirs, d.to_string());
+        }
+    }
+    dirs.join(":")
+}
+
+/// 相对命令名（如 `npx`）按增强 PATH 解析成绝对路径；解析失败仍返回原名。
+pub(crate) fn resolve_stdio_command(command: &str) -> PathBuf {
+    let raw = command.trim();
+    let p = Path::new(raw);
+    if p.is_absolute() {
+        return p.to_path_buf();
+    }
+    if raw.contains('/') {
+        return p.to_path_buf();
+    }
+    for dir in stdio_path().split(':') {
+        let cand = Path::new(dir).join(raw);
+        if cand.is_file() {
+            return cand;
+        }
+    }
+    PathBuf::from(raw)
+}
 
 /// How one server is reached (spec-s1 §2). Transport-agnostic above this.
 #[derive(Debug, Clone)]
@@ -120,10 +184,15 @@ impl McpClient {
         // 2026-11-20 实测：点「启用 MCP」即闪退）。因此 transport 构建挪进 block_on。
         match t {
             McpTransport::Stdio { command, args, env } => {
-                let mut cmd = tokio::process::Command::new(command);
+                let resolved = resolve_stdio_command(command);
+                let path = stdio_path();
+                let mut cmd = tokio::process::Command::new(&resolved);
                 cmd.args(args);
+                cmd.env("PATH", &path);
                 for (k, v) in env {
-                    cmd.env(k, v);
+                    if !v.trim().is_empty() {
+                        cmd.env(k, v);
+                    }
                 }
                 let service = tauri::async_runtime::block_on(async move {
                     let transport = TokioChildProcess::new(cmd)
@@ -521,6 +590,19 @@ mod tests {
             err.starts_with(ERR_UNREACHABLE) || err == ERR_TIMEOUT,
             "unexpected error: {err}"
         );
+    }
+
+    #[test]
+    fn resolve_stdio_command_finds_echo() {
+        let p = resolve_stdio_command("echo");
+        assert!(
+            p.ends_with("echo"),
+            "expected path ending with echo, got {}",
+            p.display()
+        );
+        assert!(p.is_absolute() || p == std::path::Path::new("echo"));
+        let path = stdio_path();
+        assert!(path.contains("/usr/bin") || path.contains("/bin"));
     }
 
     #[test]

@@ -308,6 +308,18 @@ pub(crate) fn connect_and_cache(
     conn: &Connection,
     row: &RawRow,
 ) -> Result<(Arc<McpClient>, Vec<ToolDescriptor>), String> {
+    let missing: Vec<String> = parse_kv(&row.env_json)
+        .into_iter()
+        .filter(|(_, v)| v.trim().is_empty())
+        .map(|(k, _)| k)
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "{}:{}",
+            crate::mcp::ERR_MISSING_ENV,
+            missing.join(",")
+        ));
+    }
     let transport = McpTransport::from_row(
         &row.transport,
         row.command.as_deref(),
@@ -433,14 +445,16 @@ pub fn mcp_server_save(
 ) -> Result<String, String> {
     let args = args.unwrap_or_default();
     let headers = headers.unwrap_or_default();
-    let env = env.unwrap_or_default();
     let conn = now_conn(&store)?;
     match id {
         Some(id) => {
-            let existed = row_from(&conn, &id).is_ok();
-            if !existed {
-                return Err("server_not_found".into());
-            }
+            let row = row_from(&conn, &id)?;
+            // env=None → 保留原值（编辑弹窗未改密钥时不擦掉市场安装的占位键）。
+            // 有提交时：空串 / 脱敏占位（含 •）保留旧值，明文覆盖。
+            let env = match env {
+                None => parse_kv(&row.env_json),
+                Some(incoming) => merge_env_update(&parse_kv(&row.env_json), &incoming),
+            };
             update_server(
                 &conn,
                 &id,
@@ -463,9 +477,25 @@ pub fn mcp_server_save(
             &args,
             url.as_deref(),
             &headers,
-            &env,
+            &env.unwrap_or_default(),
         ),
     }
+}
+
+pub(crate) fn merge_env_update(
+    previous: &[(String, String)],
+    incoming: &[(String, String)],
+) -> Vec<(String, String)> {
+    let mut map: std::collections::HashMap<String, String> = previous.iter().cloned().collect();
+    for (k, v) in incoming {
+        let t = v.trim();
+        if t.is_empty() || t.contains('•') {
+            map.entry(k.clone()).or_insert_with(String::new);
+        } else {
+            map.insert(k.clone(), t.to_string());
+        }
+    }
+    map.into_iter().collect()
 }
 
 #[tauri::command]
