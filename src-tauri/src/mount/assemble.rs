@@ -76,6 +76,7 @@ pub fn assemble(
         prompt_trace: Mutex::new(Vec::new()),
         engine_skills,
         tool_cache: crate::tool_cache::TurnToolCache::new(),
+        body_cache: crate::tool_paging::TurnBodyCache::new(),
         canceled: Arc::new(AtomicBool::new(false)),
         session_id: session_id.to_string(),
         tool_preset: preset,

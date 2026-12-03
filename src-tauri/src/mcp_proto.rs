@@ -100,8 +100,8 @@ impl ToolProvider for ResourceProvider {
             },
             ToolDescriptor {
                 name: "mcp_resource_read".into(),
-                summary: "读取一个 MCP 资源的文本（只读）".into(),
-                detail: r#"{"type":"object","properties":{"server":{"type":"string"},"uri":{"type":"string"}},"required":["server","uri"]}"#.into(),
+                summary: "读取一个 MCP 资源的文本（只读；长文用 offset 续读）".into(),
+                detail: r#"{"type":"object","properties":{"server":{"type":"string"},"uri":{"type":"string"},"offset":{"type":"integer"},"max_chars":{"type":"integer"}},"required":["server","uri"]}"#.into(),
                 kind: ToolKind::Mcp,
                 remote: false,
                 access: ToolAccess::Read,
@@ -127,13 +127,19 @@ impl ResourceProvider {
                 Err(e) => lines.push(format!("{name}: {e}")),
             }
         }
-        let body = if lines.is_empty() {
-            "没有可读资源".to_string()
-        } else {
-            lines.join("\n")
-        };
+        if lines.is_empty() {
+            return Ok(ToolOutput {
+                summary: "【untrusted：MCP 资源清单】\n没有可读资源".into(),
+                full: String::new(),
+            });
+        }
+        let summary = crate::tool_paging::catalog_summary(
+            "【untrusted：MCP 资源清单】",
+            &lines,
+            crate::context::CAP_TOOL_RESULT,
+        );
         Ok(ToolOutput {
-            summary: format!("【untrusted：MCP 资源清单】\n{body}"),
+            summary,
             full: String::new(),
         })
     }
@@ -152,11 +158,11 @@ impl ResourceProvider {
             return Err("mcp_resource_unknown_server".into());
         };
         let text = client.read_resource_text(uri)?;
-        let cap = if *local { 16_000 } else { 200 };
-        let clipped: String = text.chars().take(cap).collect();
+        // 全文进 full；模型可见分页由 execute_audited / tool_paging 负责。
+        let _ = local;
         Ok(ToolOutput {
-            summary: format!("【untrusted：MCP 资源 {server}】\n{clipped}"),
-            full: String::new(),
+            summary: format!("【untrusted：MCP 资源 {server}】\n{text}"),
+            full: text,
         })
     }
 }

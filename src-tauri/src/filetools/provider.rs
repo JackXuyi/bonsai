@@ -41,7 +41,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         ToolDescriptor {
             name: "fs_read".into(),
             summary: "读授权目录内文本/PDF 文本层（本地文件，不是网页；长文用 offset 续读）".into(),
-            detail: r#"{"type":"object","properties":{"path":{"type":"string","description":"要读取的文件的绝对路径（文本或 .pdf）"},"offset":{"type":"integer","description":"可选，从第 N 个字符开始读（首次读省略；文件较长时按返回提示传 offset 继续读）"},"max_chars":{"type":"integer","description":"可选，本次最多返回的字符数（默认 4000，上限 8000）"}},"required":["path"]}"#.into(),
+            detail: r#"{"type":"object","properties":{"path":{"type":"string","description":"要读取的文件的绝对路径（文本或 .pdf）"},"offset":{"type":"integer","description":"可选，从第 N 个字符开始读（首次读省略；文件较长时按返回提示传 offset 继续读）"},"max_chars":{"type":"integer","description":"可选，本次最多返回的字符数（默认 2000，上限 2400）"}},"required":["path"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
             access: ToolAccess::Read,

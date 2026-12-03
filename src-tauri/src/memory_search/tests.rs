@@ -15,7 +15,7 @@ fn mem() -> Connection {
 #[test]
 fn builtin_registry_matches_provider() {
     let reg = crate::agent_tools::builtin_tools();
-    // registry = memory + perception + fs + web + calendar + mail。
+    // registry = memory + perception + fs + web + calendar + mail + shell + market。
     // 设置页常显；provider 按云端/开关/roots 门控挂载（各模块单测）。
     assert_eq!(
         reg,
@@ -27,6 +27,7 @@ fn builtin_registry_matches_provider() {
             crate::tools::builtin_descriptors(),
             crate::mail::builtin_descriptors(),
             vec![crate::shell::descriptor()],
+            crate::market::builtin_descriptors(),
         ]
         .concat()
     );

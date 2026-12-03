@@ -35,6 +35,7 @@
 | Agent 扩展缝 | [`plan-agent-seams/v1`](plan-agent-seams/v1/index.md)（**已落地** M0–M5：注册 / 会话日志 / 执行世界 / skill / MCP / 权限预设） |
 | MCP / Skill 能力目录 | [`plan-capability-market/v2`](plan-capability-market/v2/index.md)（设置索引拆 MCP/Skill；目录嵌页内；[v1](plan-capability-market/v1/index.md) 数据面/Ask） |
 | 记忆分层 + 会话压缩 | [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md)（**已实施** M0–M4；X/Y/Z + C0/C1/C2） |
+| Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案）等 |
 
 ## 扁平 `plan-*.md`（历史实施记录）

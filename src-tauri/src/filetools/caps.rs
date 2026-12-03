@@ -19,19 +19,23 @@ pub(crate) const MAX_SCAN_FILES: usize = 500;
 pub(crate) const MAX_SEARCH_HITS: usize = 20;
 /// 授权目录上限（plan §7 开放问题 1：多了「最小授权」名存实亡）。
 pub(crate) const MAX_ROOTS: usize = 5;
-/// fs_read 单段默认长度（plan §3.3 deviation：200 字读不完一篇文档）。
-pub(crate) const READ_SUMMARY_CHARS: usize = 4000;
-/// fs_read 单段上限：模型显式要更大段也不超过这个数，防止一次烧爆单轮 token。
-pub(crate) const READ_SEGMENT_MAX_CHARS: usize = 8000;
+/// fs_read 单段默认长度（plan-tool-result-paging：对齐 CAP_TOOL_RESULT）。
+pub(crate) const READ_SUMMARY_CHARS: usize = crate::tool_paging::PAGE_BODY_DEFAULT;
+/// fs_read 单段上限（历史名；分页硬顶见 tool_paging::PAGE_BODY_MAX）。
+#[allow(dead_code)]
+pub(crate) const READ_SEGMENT_MAX_CHARS: usize = crate::tool_paging::PAGE_BODY_MAX;
 /// 长文件首读附带的全文大纲条数上限（markdown 标题行 / PDF 按页）。
-pub(crate) const OUTLINE_MAX_ITEMS: usize = 30;
+#[allow(dead_code)]
+pub(crate) const OUTLINE_MAX_ITEMS: usize = crate::tool_paging::OUTLINE_MAX_ITEMS;
 /// 大纲单条字符上限（markdown）。
-pub(crate) const OUTLINE_ITEM_CHARS: usize = 80;
+#[allow(dead_code)]
+pub(crate) const OUTLINE_ITEM_CHARS: usize = crate::tool_paging::OUTLINE_ITEM_CHARS;
 /// PDF 按页大纲单条预览字符。
 pub(crate) const PDF_OUTLINE_PREVIEW_CHARS: usize = 40;
 /// cloud_read 关闭时 UI 侧可见的文件开头长度（内容不出机器）。
 pub(crate) const LOCAL_PREVIEW_CHARS: usize = 2000;
-/// 普通工具（search/list）维持 200 字惯例。
+/// 历史 list summary 帽（Mode B 已改走 catalog_fit）。
+#[allow(dead_code)]
 pub(crate) const LIST_SUMMARY_CHARS: usize = 200;
 /// fs_copy / 跨卷 fs_move 回退拷贝的体积上限（本地磁盘操作，但仍防拖死）。
 pub(crate) const MAX_TRANSFER_BYTES: u64 = 32 * 1024 * 1024;

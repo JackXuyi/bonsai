@@ -280,26 +280,22 @@ fn provider_fetch_arg_validation() {
     assert!(err.starts_with("web_bad_scheme"));
 }
 
-/// fetch summary：untrusted 首行 + 标题/URL 元数据 + 8000 字截断标记。
+/// fetch summary：untrusted 首行 + 标题/URL；正文完整留给 tool_paging。
 #[test]
 fn fetch_summary_shape() {
     let mut page = FetchedPage {
         url: "https://example.com/a".into(),
         title: "示例页".into(),
-        text: "正文".repeat(FETCH_SUMMARY_CHARS + 100),
+        text: "正文".repeat(100),
         bytes: 0,
     };
     let summary = build_fetch_summary(&page);
     assert!(summary.starts_with(UNTRUSTED_FETCH));
     assert!(summary.contains("「示例页」"));
     assert!(summary.contains("来源 URL：https://example.com/a"));
-    assert!(summary.contains("…[截断]"));
-    let head_len = summary.lines().last().unwrap().chars().count();
-    assert_eq!(head_len, FETCH_SUMMARY_CHARS);
-    // 无标题 + 未截断
+    assert!(summary.contains(&page.text));
     page.title = String::new();
     page.text = "短正文".into();
     let summary = build_fetch_summary(&page);
-    assert!(!summary.contains("…[截断]"));
     assert!(summary.ends_with("短正文"));
 }

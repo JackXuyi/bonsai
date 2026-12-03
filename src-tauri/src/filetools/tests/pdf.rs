@@ -242,20 +242,32 @@ fn fs_read_pdf_page_cap_and_long_segment_outline() {
     );
 
     let total = out.full.chars().count();
-    let out2 = p
-        .execute(&call(
-            "fs_read",
-            serde_json::json!({"path": path_arg, "offset": READ_SUMMARY_CHARS}),
-        ))
-        .unwrap();
-    assert!(!out2.summary.contains("全文大纲"), "续读不重复大纲");
-    assert!(
-        out2.summary.contains("SecondPageTail"),
-        "summary: {}",
-        out2.summary
-    );
-    assert!(out2.summary.contains("已到文件末尾") || out2.summary.contains("未读完"));
     assert!(total > READ_SUMMARY_CHARS);
+    let mut offset = READ_SUMMARY_CHARS;
+    let mut saw_tail = false;
+    for _ in 0..8 {
+        let out2 = p
+            .execute(&call(
+                "fs_read",
+                serde_json::json!({"path": path_arg, "offset": offset}),
+            ))
+            .unwrap();
+        assert!(!out2.summary.contains("全文大纲"), "续读不重复大纲");
+        if out2.summary.contains("SecondPageTail") {
+            saw_tail = true;
+        }
+        if out2.summary.contains("已到末尾") {
+            break;
+        }
+        let marker = "\"offset\":";
+        let Some(pos) = out2.summary.find(marker) else {
+            break;
+        };
+        let rest = &out2.summary[pos + marker.len()..];
+        let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        offset = num.parse().unwrap_or(offset + READ_SUMMARY_CHARS);
+    }
+    assert!(saw_tail, "续读应覆盖到 SecondPageTail");
 }
 
 #[test]

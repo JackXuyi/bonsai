@@ -55,10 +55,8 @@ pub(crate) use search_fetch::{
 
 // ---------------------------------------------------------------- caps (plan §3.3)
 
-/// web_fetch 的 model-visible summary 上限。**Deviation from the 200-char
-/// provider convention (deliberate, plan §3.3)**: 网页信噪比低于本地文档，
-/// 取 fs_read 4000 字的两倍；先例链 memory_search 1600 → fs_read 4000 →
-/// 此处 8000，均在代码注释记 deviation。
+/// 历史 dump 上限（已退役主路径；分页见 `tool_paging` / plan-tool-result-paging）。
+#[allow(dead_code)]
 pub(crate) const FETCH_SUMMARY_CHARS: usize = 8000;
 /// 响应体上限（plan §3.3）：>2MB 直接拒绝，不部分读——边界模糊的部分
 /// 响应最容易误导模型。

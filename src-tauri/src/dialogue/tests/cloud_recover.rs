@@ -279,22 +279,27 @@ fn long_tool_result_is_compacted_without_breaking_the_pairing() {
         Some("assistant")
     );
     assert_eq!(roles.iter().filter(|r| *r == "tool").count(), 1);
-    // 内容降级：带省略标记，且不再是全文（模型看到的是被压过的版本）。
+    // Mode A 分页：首段可见「未读完」；模型侧远少于全文。
     let joined = &seen[1].2;
-    assert!(joined.contains("已省略"), "长结果必须降级");
+    assert!(joined.contains("未读完"), "长结果必须分页续读提示");
     let wang = joined.chars().filter(|c| *c == '网').count();
     assert!(wang < 6000, "不能原样全塞进去（模型侧网字={wang}）");
-
-    // 原文没丢：审计步里仍是完整输出（/trace 可查）。
-    let t = trace_of(&s, out.turn_id.expect("trace id"));
-    let tool_step = t
-        .steps
-        .iter()
-        .find(|st| st.step_kind == "tool_call")
-        .expect("审计步必须在");
     assert!(
-        tool_step.summary.as_deref().unwrap_or("").chars().count() >= 6000,
-        "trace 保留原文，压缩只影响发给模型的那份"
+        wang <= crate::tool_paging::PAGE_BODY_MAX + 200,
+        "单段正文应受 PAGE_BODY_MAX 约束"
+    );
+
+    // 原文留在本轮 body_cache（续读权威），不依赖 compact 腰斩。
+    let cached = kit
+        .body_cache
+        .get(&crate::tool_paging::body_cache_key(
+            "dump",
+            &serde_json::json!({}),
+        ))
+        .expect("body_cache 应有全文");
+    assert!(
+        cached.0.chars().count() >= 6000,
+        "body_cache 保留原文"
     );
 }
 

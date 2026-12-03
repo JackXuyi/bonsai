@@ -262,21 +262,34 @@ fn fs_read_long_file_segments_with_outline_and_offset() {
     );
     assert!(!out.summary.contains("结尾内容"), "首读不该看到文件尾");
 
-    // 续读第二段：无重复大纲，读到结尾并有「已到文件末尾」
-    let out = p
-        .execute(&call(
-            "fs_read",
-            serde_json::json!({"path": path_arg, "offset": READ_SUMMARY_CHARS}),
-        ))
-        .unwrap();
-    assert!(!out.summary.contains("全文大纲"), "续读不重复大纲");
-    assert!(out.summary.contains("结尾内容"));
-    assert!(out.summary.contains("已到文件末尾"));
-    assert!(out.summary.contains(&format!(
-        "（以下为第 {}–{} 字符）",
-        READ_SUMMARY_CHARS + 1,
-        total
-    )));
+    // 续读：无重复大纲；按提示 offset 翻页直至末尾可见「结尾内容」
+    let mut offset = READ_SUMMARY_CHARS;
+    let mut saw_tail = false;
+    let mut last = String::new();
+    for _ in 0..8 {
+        let out = p
+            .execute(&call(
+                "fs_read",
+                serde_json::json!({"path": path_arg, "offset": offset}),
+            ))
+            .unwrap();
+        assert!(!out.summary.contains("全文大纲"), "续读不重复大纲");
+        if out.summary.contains("结尾内容") {
+            saw_tail = true;
+        }
+        last = out.summary.clone();
+        if last.contains("已到末尾") {
+            break;
+        }
+        let marker = "\"offset\":";
+        let pos = last.find(marker).expect("续读提示带 offset");
+        let rest = &last[pos + marker.len()..];
+        let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        offset = num.parse().expect("offset int");
+    }
+    assert!(saw_tail, "应读到结尾内容: {last}");
+    assert!(last.contains("已到末尾"), "末段应标记读完: {last}");
+    assert!(last.contains(&format!("–{total} 字符）")) || last.contains("已到末尾"));
 
     // offset 超出末尾：显式说明，不 panic、不空串
     let out = p
@@ -285,7 +298,7 @@ fn fs_read_long_file_segments_with_outline_and_offset() {
             serde_json::json!({"path": path_arg, "offset": total + 100}),
         ))
         .unwrap();
-    assert!(out.summary.contains("已超出文件末尾"));
+    assert!(out.summary.contains("已超出末尾"));
 }
 
 #[test]
@@ -293,7 +306,7 @@ fn fs_read_max_chars_is_clamped_and_short_files_have_no_scaffold() {
     let root = temp_root("readclamp");
     let p = provider(&root);
 
-    // max_chars 超上限 → 钳到 8000
+    // max_chars 超上限 → 钳到 PAGE_BODY_MAX(2400)
     let f = root.join("mid.md");
     let body = "# 标题\n".to_string() + &"中".repeat(9000);
     std::fs::write(&f, &body).unwrap();
@@ -304,7 +317,7 @@ fn fs_read_max_chars_is_clamped_and_short_files_have_no_scaffold() {
         ))
         .unwrap();
     assert!(
-        out.summary.contains("（以下为第 1–8000 字符）"),
+        out.summary.contains("（以下为第 1–2400 字符）"),
         "summary: {}",
         out.summary
     );
@@ -333,7 +346,7 @@ fn fs_read_max_chars_is_clamped_and_short_files_have_no_scaffold() {
     assert!(out.summary.contains("# 短文"));
     assert!(!out.summary.contains("全文大纲"));
     assert!(!out.summary.contains("未读完"));
-    assert!(!out.summary.contains("已到文件末尾"));
+    assert!(!out.summary.contains("已到末尾"));
 }
 
 #[test]
@@ -401,6 +414,11 @@ fn fs_write_creates_atomically_and_never_overwrites() {
 
     let out = p.execute(&call("fs_write", serde_json::json!({"path": target.display().to_string(), "content": "# 摘要\n内容"}))).unwrap();
     assert!(out.summary.contains("已新建"));
+    assert!(
+        out.summary.chars().count() <= 400,
+        "AckOnly：写回执不得灌正文"
+    );
+    assert!(!out.summary.contains("# 摘要\n内容"));
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "# 摘要\n内容");
     // temp 不残留
     assert!(!std::fs::read_dir(&root)

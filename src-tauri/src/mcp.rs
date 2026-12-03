@@ -276,9 +276,11 @@ impl McpClient {
         if result.is_error.unwrap_or(false) {
             return Err(format!("tool_error: {}", clip_chars(&full, 120)));
         }
+        // summary 暂填全文；execute_audited 按 Mode A 切段。mask 仍先做。
+        let masked = mask_secrets(&full);
         Ok(ToolOutput {
-            summary: clip_summary(self.local, &full),
-            full,
+            summary: clip_summary(self.local, &masked),
+            full: masked,
         })
     }
 
@@ -317,9 +319,10 @@ impl McpClient {
         if result.is_error.unwrap_or(false) {
             return Err(format!("tool_error: {}", clip_chars(&full, 120)));
         }
+        let masked = mask_secrets(&full);
         Ok(ToolOutput {
-            summary: clip_summary(local, &full),
-            full,
+            summary: clip_summary(local, &masked),
+            full: masked,
         })
     }
 

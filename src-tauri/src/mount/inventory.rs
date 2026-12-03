@@ -236,7 +236,12 @@ impl ToolProvider for McpToolProvider {
             .client
             .as_ref()
             .ok_or_else(|| format!("{ERR_UNREACHABLE}: {} 未连接", self.server_name))?;
-        client.call_tool_cancellable(call, cancel)
+        // 分页字段仅引擎认识，转发上游前剥离。
+        let forward = crate::agent_tools::ToolCall {
+            name: call.name.clone(),
+            args: crate::tool_paging::strip_paging_args(&call.args),
+        };
+        client.call_tool_cancellable(&forward, cancel)
     }
 }
 

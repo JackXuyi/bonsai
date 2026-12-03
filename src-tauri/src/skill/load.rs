@@ -57,7 +57,7 @@ pub fn descriptors(packs: &[SkillPack]) -> Vec<ToolDescriptor> {
         out.push(ToolDescriptor {
             name: TOOL_NAME.into(),
             summary: "按名称加载技能正文（只读；技能名不是可执行工具；每轮最多 2 份）".into(),
-            detail: r#"{"type":"object","properties":{"name":{"type":"string","description":"技能名称或 id"}},"required":["name"]}"#.into(),
+            detail: r#"{"type":"object","properties":{"name":{"type":"string","description":"技能名称或 id"},"offset":{"type":"integer","description":"可选，长正文按字符续读"},"max_chars":{"type":"integer","description":"可选，本段最多字符（默认 2000，上限 2400）"}},"required":["name"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
             access: ToolAccess::Read,
@@ -103,8 +103,8 @@ pub fn execute(
         body.push_str(content);
     }
     Ok(ToolOutput {
-        summary: body,
-        full: String::new(),
+        summary: body.clone(),
+        full: body,
     })
 }
 

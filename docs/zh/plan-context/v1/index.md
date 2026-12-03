@@ -135,7 +135,7 @@ memory_search / perception_search：…
 - 上限：≤800 token、最多 4 条、每条摘要截断；装不下整段让路。
 - 仅云端；更早轮不回放。
 
-轮内 `compact_tool_result`：在新 `CAP_TOOL_RESULT=3000` 下仍头尾压；**优先按行边界切**，避免路径截断。
+轮内 `compact_tool_result`：在新 `CAP_TOOL_RESULT=3000` 下仍头尾压；**优先按行边界切**，避免路径截断。长正文主路径改为 Provider 分页（单段估 token ≤ 本帽），见 [`plan-tool-result-paging/v1`](../../plan-tool-result-paging/v1/index.md)；compact 仅作护栏。
 
 `bad_args` 回传带上缺字段与 `required`；写失败「可能已部分生效，不要重复调用」保留。
 

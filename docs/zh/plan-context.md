@@ -306,6 +306,8 @@ pub struct Built {
 > 3. **目录裁剪发生在 `cloud_tool_loop`**（`tools[]` 的唯一构建点），`BuildInput` 不知道工具目录，所以 §6.3 预留的 `truncated_tools` 字段不需要了。
 >
 > **已知取舍**：`web_fetch` 的摘要上限是 8000 字，现在会被压到 ~1350 字（head 1050 + tail 300）。读长网页再总结的质量会下降——这是「不压就烧 8k tokens」的对价。`CAP_TOOL_RESULT` 是一行常量，真机上觉得读网页变笨就调到 2500；反过来本地 8192 窗口跑长任务时也可以调小。工具 `parameters` 不截（截了参数就填错），只能整条丢。
+>
+> **后续收口（2026-12-03）**：主路径改为 L1 Provider 分页（字符窗 + offset 续读），单段保证 `estimate(summary) ≤ CAP_TOOL_RESULT`，不再依赖「8000→compact≈1350」。权威见 [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)。
 
 ### 6.7 会话命令（新模块 `src-tauri/src/session.rs`）
 

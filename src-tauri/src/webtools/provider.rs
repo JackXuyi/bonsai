@@ -7,7 +7,7 @@ use crate::agent_tools::{
 
 use super::search_fetch::{fetch_page, DuckDuckGoSearch, FetchedPage, WebSearchSource};
 use super::{
-    WebError, FETCH_SUMMARY_CHARS, MAX_SEARCH_RESULTS, SEARCH_SUMMARY_CHARS, UNTRUSTED_FETCH,
+    WebError, MAX_SEARCH_RESULTS, SEARCH_SUMMARY_CHARS, UNTRUSTED_FETCH,
     UNTRUSTED_SEARCH,
 };
 
@@ -71,7 +71,7 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         ToolDescriptor {
             name: "web_fetch".into(),
             summary: "按 URL 拉取公开网页正文（需 http/https；不是本地文件；内容离机）".into(),
-            detail: r#"{"type":"object","properties":{"url":{"type":"string","description":"要读取的网页 URL（http/https）"}},"required":["url"]}"#.into(),
+            detail: r#"{"type":"object","properties":{"url":{"type":"string","description":"要读取的网页 URL（http/https）"},"offset":{"type":"integer","description":"可选，从第 N 个字符续读"},"max_chars":{"type":"integer","description":"可选，本段最多字符（默认 2000，上限 2400）"}},"required":["url"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
             access: ToolAccess::Read,
@@ -142,6 +142,7 @@ fn web_fetch_tool(args: &serde_json::Value) -> Result<ToolOutput, WebError> {
         .map(str::trim)
         .filter(|u| !u.is_empty())
         .ok_or_else(|| WebError::bad_url("缺少 url 参数"))?;
+    // 忽略 offset：同轮续读由 execute_audited + body_cache 切段，避免重抓。
     let page = fetch_page(url)?;
     let summary = build_fetch_summary(&page);
     Ok(ToolOutput {
@@ -150,29 +151,17 @@ fn web_fetch_tool(args: &serde_json::Value) -> Result<ToolOutput, WebError> {
     })
 }
 
-/// 纯函数（单测直调）：untrusted 首行 + 标题/URL 元数据 + 截断标记 + 正文。
+/// 纯函数（单测直调）：元数据头；正文分页改由 `tool_paging` / execute_audited。
 pub(crate) fn build_fetch_summary(page: &FetchedPage) -> String {
-    let truncated = page.text.chars().count() > FETCH_SUMMARY_CHARS;
     let title_note = if page.title.is_empty() {
         String::new()
     } else {
         format!("「{}」", page.title)
     };
-    let mut summary = format!(
-        "{UNTRUSTED_FETCH}\n网页：{title_note}\n来源 URL：{}\n",
-        page.url
-    );
-    if truncated {
-        summary.push_str("…[截断]\n");
-    }
-    summary.push_str(
-        &page
-            .text
-            .chars()
-            .take(FETCH_SUMMARY_CHARS)
-            .collect::<String>(),
-    );
-    summary
+    format!(
+        "{UNTRUSTED_FETCH}\n网页：{title_note}\n来源 URL：{}\n{}",
+        page.url, page.text
+    )
 }
 
 impl ToolProvider for WebToolsProvider {

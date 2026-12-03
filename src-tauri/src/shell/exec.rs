@@ -49,19 +49,25 @@ pub fn run(workspace: &Path, args: &serde_json::Value) -> Result<ToolOutput, Rej
                 if let Some(mut err) = child.stderr.take() {
                     let _ = err.read_to_string(&mut buf);
                 }
+                // 进程侧安全帽：只缓冲前 OUTPUT_CAP 字；分页由 execute_audited 完成。
                 let clipped: String = buf.chars().take(OUTPUT_CAP).collect();
-                let summary = if status.success() {
-                    if clipped.is_empty() {
-                        "命令完成，无输出".to_string()
-                    } else {
-                        clipped
-                    }
+                let truncated = buf.chars().count() > OUTPUT_CAP;
+                let mut body = if status.success() {
+                    clipped
                 } else {
                     format!("退出码 {} {}", status.code().unwrap_or(-1), clipped)
                 };
+                if truncated {
+                    body.push_str(&format!(
+                        "\n…[输出过长：仅缓冲前 {OUTPUT_CAP} 字，续读只能覆盖已缓冲部分]"
+                    ));
+                }
+                if body.is_empty() {
+                    body = "命令完成，无输出".to_string();
+                }
                 return Ok(ToolOutput {
-                    summary,
-                    full: String::new(),
+                    summary: body.clone(),
+                    full: body,
                 });
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(20)),

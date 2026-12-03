@@ -59,6 +59,7 @@ pub mod skill_remote;
 pub mod summary;
 pub mod task_recovery;
 pub mod tool_cache;
+pub mod tool_paging;
 pub mod tools;
 pub mod tray;
 pub mod webtools;

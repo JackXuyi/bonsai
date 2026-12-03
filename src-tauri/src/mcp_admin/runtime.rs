@@ -36,6 +36,8 @@ pub struct AgentKit {
     /// `build_agent_kit` 每轮新建，调用结束即弃。只对 Read 档生效，
     /// 详见 `crate::tool_cache`。
     pub tool_cache: crate::tool_cache::TurnToolCache,
+    /// 正文分页缓存（plan-tool-result-paging）：键不含 offset；续读不重抓/重跑。
+    pub body_cache: crate::tool_paging::TurnBodyCache,
     /// T4 取消标志：与全局 `CANCEL_FLAGS` 中 task_id 对应的 Arc 共享，
     /// `dialogue_cancel` 命令置 true，云端循环每轮/每步前检查。默认独立
     /// 标志（无任务/本地路径永不取消）。
@@ -106,6 +108,7 @@ impl AgentKit {
             prompt_trace: Mutex::new(Vec::new()),
             engine_skills: Vec::new(),
             tool_cache: crate::tool_cache::TurnToolCache::new(),
+            body_cache: crate::tool_paging::TurnBodyCache::new(),
             canceled: Arc::new(AtomicBool::new(false)),
             session_id: String::new(),
             tool_preset: "standard".into(),
@@ -194,6 +197,45 @@ fn kit_task_id(kit: &AgentKit) -> Option<String> {
     kit.task_id.lock().ok().and_then(|g| g.clone())
 }
 
+fn body_label_for(name: &str, base_args: &serde_json::Value, out: &ToolOutput) -> String {
+    match name {
+        "fs_read" => base_args
+            .get("path")
+            .and_then(|v| v.as_str())
+            .unwrap_or("文件")
+            .to_string(),
+        "web_fetch" => base_args
+            .get("url")
+            .and_then(|v| v.as_str())
+            .unwrap_or("网页")
+            .to_string(),
+        "shell_exec" => "命令输出".into(),
+        "skill_load" => base_args
+            .get("name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("技能")
+            .to_string(),
+        "mcp_resource_read" => format!(
+            "MCP 资源 {}:{}",
+            base_args
+                .get("server")
+                .and_then(|v| v.as_str())
+                .unwrap_or("?"),
+            base_args
+                .get("uri")
+                .and_then(|v| v.as_str())
+                .unwrap_or("?")
+        ),
+        _ => {
+            if out.summary.lines().next().unwrap_or("").starts_with('【') {
+                name.to_string()
+            } else {
+                format!("工具 {name}")
+            }
+        }
+    }
+}
+
 /// Execute a validated call through the gate + provider, fully audited.
 /// The store lock is held ONLY for audit-row writes and for providers that
 /// declare `needs_conn()` — MCP subprocess execution (up to ~10s timeout)
@@ -237,6 +279,34 @@ pub fn execute_audited(
         name: name.to_string(),
         args,
     };
+    // 正文分页续读（plan-tool-result-paging）：offset>0 且本轮已缓存全文 →
+    // 只切段，不重跑/重抓（含 Ask 档 shell_exec，避免命令再执行）。
+    if crate::tool_paging::is_body_paging_tool(name, descriptor.kind) {
+        let (offset, max_chars) = crate::tool_paging::paging_args(&call.args);
+        if offset > 0 {
+            let base = crate::tool_paging::strip_paging_args(&call.args);
+            let key = crate::tool_paging::body_cache_key(name, &base);
+            if let Some((text, label, untrusted)) = kit.body_cache.get(&key) {
+                let out = crate::tool_paging::page_tool_output(
+                    name, &text, &untrusted, &label, &base, offset, max_chars,
+                );
+                audit_log(
+                    store,
+                    descriptor.kind.as_str(),
+                    &descriptor.name,
+                    "ok",
+                    "body_page_hit",
+                    Some(&args_summary),
+                    Some(kit.trace_ref().as_str()),
+                    descriptor.remote,
+                    Some(started.elapsed().as_millis() as i64),
+                    kit_task_id(kit).as_deref(),
+                );
+                log_model_tool(store, kit, name, &args_summary, &out.summary, true);
+                return Ok(out);
+            }
+        }
+    }
     // 权限三档（plan-task-card v0.2 §6）：forbidden 永拒（不进审批）；
     // ask 档无视全局 approval_mode 强制走 ask_gate；read 走全局门。
     if descriptor.access == crate::agent_tools::ToolAccess::Forbidden {
@@ -318,6 +388,31 @@ pub fn execute_audited(
     let duration = Some(started.elapsed().as_millis() as i64);
     match result {
         Ok(mut out) => {
+            // Mode A：缓存全文；超默认窗或显式 offset 时（非 fs_read）统一切段。
+            // 短结果保持 provider 原文，避免把「杭州多云」包成脚手架。
+            if crate::tool_paging::is_body_paging_tool(name, descriptor.kind) {
+                let body = if !out.full.trim().is_empty() {
+                    out.full.clone()
+                } else {
+                    out.summary.clone()
+                };
+                if !body.trim().is_empty() {
+                    let base = crate::tool_paging::strip_paging_args(&call.args);
+                    let key = crate::tool_paging::body_cache_key(name, &base);
+                    let (offset, max_chars) = crate::tool_paging::paging_args(&call.args);
+                    let untrusted = crate::tool_paging::default_untrusted_for(name).to_string();
+                    let label = body_label_for(name, &base, &out);
+                    kit.body_cache
+                        .put(&key, body.clone(), label.clone(), untrusted.clone());
+                    out.full = body.clone();
+                    let long = body.chars().count() > crate::tool_paging::PAGE_BODY_DEFAULT;
+                    if name != "fs_read" && (offset > 0 || long) {
+                        out = crate::tool_paging::page_tool_output(
+                            name, &body, &untrusted, &label, &base, offset, max_chars,
+                        );
+                    }
+                }
+            }
             // P4-3：外部/工具正文含注入特征 → 降级声明 + security 留痕（E1）。
             let (summary, hit) = crate::injection::degrade_if_injection(&out.summary);
             out.summary = summary;

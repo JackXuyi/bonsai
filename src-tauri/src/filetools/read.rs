@@ -197,19 +197,24 @@ pub(crate) fn fs_search(roots: &[PathBuf], args: &serde_json::Value) -> Result<T
             full: serde_json::to_string_pretty(&hits).unwrap_or_default(),
         });
     }
-    let mut summary = format!("{} 处命中：", hits.len());
-    for h in hits.iter().take(5) {
-        let fname = Path::new(&h.path)
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_else(|| h.path.clone());
-        summary.push_str(&format!(" {}({})", fname, h.matched));
-    }
-    if hits.len() > 5 {
-        summary.push_str(&format!(" 等 {} 处", hits.len()));
-    }
+    let lines: Vec<String> = hits
+        .iter()
+        .map(|h| {
+            let fname = Path::new(&h.path)
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| h.path.clone());
+            let snip = crate::agent_tools::clip_chars(&h.snippet, 80);
+            format!("- {fname} ({}) {snip}", h.matched)
+        })
+        .collect();
+    let summary = crate::tool_paging::catalog_summary(
+        &format!("{} 处命中：", hits.len()),
+        &lines,
+        crate::context::CAP_TOOL_RESULT,
+    );
     Ok(ToolOutput {
-        summary: crate::agent_tools::clip_chars(&summary, LIST_SUMMARY_CHARS),
+        summary,
         full: serde_json::to_string_pretty(&hits).unwrap_or_default(),
     })
 }
@@ -245,15 +250,20 @@ pub(crate) fn fs_list(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
             full: "[]".into(),
         });
     }
-    let mut summary = format!("共 {} 项：", entries.len());
-    for e in entries.iter().take(8) {
-        summary.push_str(&format!(" {}({})", e.name, e.kind));
-    }
-    if entries.len() > 8 {
-        summary.push_str(&format!(" 等 {} 项", entries.len()));
-    }
+    let lines: Vec<String> = entries
+        .iter()
+        .map(|e| {
+            let name = crate::agent_tools::clip_chars(&e.name, 120);
+            format!("- {name} ({})", e.kind)
+        })
+        .collect();
+    let summary = crate::tool_paging::catalog_summary(
+        &format!("共 {} 项：", entries.len()),
+        &lines,
+        crate::context::CAP_TOOL_RESULT,
+    );
     Ok(ToolOutput {
-        summary: crate::agent_tools::clip_chars(&summary, LIST_SUMMARY_CHARS),
+        summary,
         full: serde_json::to_string_pretty(&entries).unwrap_or_default(),
     })
 }
@@ -281,21 +291,6 @@ fn dir_entries(dir: &Path) -> Result<Vec<ListEntry>, FileError> {
     }
     out.sort_by(|a, b| a.kind.cmp(b.kind).then(a.name.cmp(&b.name)));
     Ok(out)
-}
-
-/// markdown 标题行提取（`#`–`######` 后跟空白）。代码块里的 `#` 注释可能
-/// 混入，属可接受噪音——大纲只帮模型定位结构，不替代分段正文。
-fn extract_outline(content: &str) -> Vec<String> {
-    content
-        .lines()
-        .filter(|l| {
-            let t = l.trim_start();
-            let hashes = t.chars().take_while(|c| *c == '#').count();
-            (1..=6).contains(&hashes) && t.chars().nth(hashes).is_some_and(|c| c.is_whitespace())
-        })
-        .take(OUTLINE_MAX_ITEMS)
-        .map(|l| crate::agent_tools::clip_chars(&format!("- {l}"), OUTLINE_ITEM_CHARS))
-        .collect()
 }
 
 /// fs_read 的分段读语义（plan §7 开放问题 2 落地；PDF：plan-pdf-read/v1）：
@@ -366,60 +361,40 @@ pub(crate) fn fs_read(
         });
     }
 
-    let total = content.chars().count();
-    let offset = args.get("offset").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
-    let seg_len = args
-        .get("max_chars")
-        .and_then(|v| v.as_u64())
-        .map(|v| (v as usize).max(1))
-        .unwrap_or(READ_SUMMARY_CHARS)
-        .min(READ_SEGMENT_MAX_CHARS);
-
-    // 短文件且未指定 offset：保持旧版整读行为（无大纲/分段标记）。
-    if offset == 0 && total <= READ_SUMMARY_CHARS {
-        let summary = format!("{UNTRUSTED_TAG}\n文件：{display}（{kind_label}）\n{content}");
-        return Ok(ToolOutput {
-            summary,
-            full: content,
-        });
-    }
-    if offset >= total {
-        return Ok(ToolOutput {
-            summary: format!(
-                "{UNTRUSTED_TAG}\n文件：{display}（共 {total} 字符）。offset {offset} 已超出文件末尾，无需继续读。"
-            ),
-            full: content,
-        });
-    }
-    let segment: String = content.chars().skip(offset).take(seg_len).collect();
-    let end = offset + segment.chars().count();
-    let truncated = end < total;
-
-    let mut summary = format!("{UNTRUSTED_TAG}\n文件：{display}（{kind_label}，共 {total} 字符）");
-    if offset == 0 {
-        let outline = match &pdf_outline {
-            Some(items) => items.clone(),
-            None => extract_outline(&content),
-        };
-        if !outline.is_empty() {
-            summary.push_str("\n\n【全文大纲】");
-            for item in &outline {
-                summary.push_str(&format!("\n{item}"));
-            }
+    let (offset, max_chars) = crate::tool_paging::paging_args(args);
+    let opts = if offset == 0 {
+        crate::tool_paging::PageOpts::body()
+    } else {
+        crate::tool_paging::PageOpts::continue_read()
+    };
+    let mut slice = crate::tool_paging::page_segment(&content, offset, max_chars, opts);
+    // PDF 按页大纲覆盖 markdown 启发式。
+    if let crate::tool_paging::PageSlice::Window {
+        offset: 0,
+        outline,
+        ..
+    } = &mut slice
+    {
+        if let Some(items) = &pdf_outline {
+            *outline = items.clone();
         }
     }
-    summary.push_str(&format!(
-        "\n\n（以下为第 {}–{} 字符）\n{segment}",
-        offset + 1,
-        end
-    ));
-    if truncated {
-        summary.push_str(&format!(
-            "\n\n…[未读完：共 {total} 字符，已读 {end}。继续读请再调 fs_read，传 {{\"path\":\"{display}\",\"offset\":{end}}}]"
-        ));
-    } else {
-        summary.push_str("\n\n…[已到文件末尾]");
-    }
+    let base = serde_json::json!({"path": display});
+    let next = match &slice {
+        crate::tool_paging::PageSlice::Window {
+            more: true, end, ..
+        } => *end,
+        _ => offset,
+    };
+    let cont = crate::tool_paging::continue_json_for("fs_read", &base, next);
+    let label = format!("文件：{display}（{kind_label}）");
+    let summary = crate::tool_paging::format_page_summary(
+        UNTRUSTED_TAG,
+        &label,
+        "fs_read",
+        &cont,
+        &slice,
+    );
     Ok(ToolOutput {
         summary,
         full: content,

@@ -4,6 +4,74 @@ use super::access::AllowAllGate;
 // ---- 轮内工具缓存（plan-tool-cache v2）
 
 #[test]
+fn execute_audited_pages_long_mcp_body_without_reexec() {
+    let s = mem_store();
+    let long = "汉".repeat(3500);
+    let mut p = crate::mcp::MockMcpProvider::with_tool("dump", "长文", "{}");
+    p.replies.insert("dump".into(), long.clone());
+    let kit = AgentKit {
+        providers: vec![Box::new(p)],
+        gate: Box::new(crate::agent_tools::AutoAllowGate),
+        ask_gate: Box::new(AskFirstGate::new(
+            std::sync::Arc::new(ApprovalBroker::default()),
+            None,
+            std::sync::Arc::new(SessionToolAllow::default()),
+        )),
+        tool_cache: Default::default(),
+        ..AgentKit::empty()
+    };
+    let out1 = execute_audited(&s, &kit, "dump", serde_json::json!({})).unwrap();
+    assert!(out1.summary.contains("未读完"), "summary: {}", out1.summary);
+    assert!(
+        crate::context::compact_tool_result(&out1.summary).is_none(),
+        "paged summary under CAP"
+    );
+    // 从续读提示取 offset
+    let marker = "\"_bonsai_offset\":";
+    let pos = out1.summary.find(marker).expect("_bonsai_offset");
+    let rest = &out1.summary[pos + marker.len()..];
+    let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let offset: usize = num.parse().unwrap();
+    let out2 = execute_audited(
+        &s,
+        &kit,
+        "dump",
+        serde_json::json!({ "_bonsai_offset": offset }),
+    )
+    .unwrap();
+    let records = with_conn(&s, |conn| db::tool_call_records(conn, 5).unwrap());
+    assert_eq!(records[0].result_status.as_deref(), Some("body_page_hit"));
+    assert!(out2.summary.contains("已到末尾") || out2.summary.contains("未读完"));
+    // 两段拼接覆盖原文
+    let joined = format!(
+        "{}{}",
+        out1
+            .summary
+            .split("（以下为第")
+            .nth(1)
+            .unwrap_or("")
+            .lines()
+            .skip(1)
+            .take_while(|l| !l.starts_with('…'))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim(),
+        out2
+            .summary
+            .split("（以下为第")
+            .nth(1)
+            .unwrap_or("")
+            .lines()
+            .skip(1)
+            .take_while(|l| !l.starts_with('…'))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim()
+    );
+    assert!(joined.chars().count() >= 3000, "segments cover most of body");
+}
+
+#[test]
 fn execute_audited_memoizes_read_tools_within_one_kit() {
     let s = mem_store();
     let mut p = crate::mcp::MockMcpProvider::with_tool("weather", "查天气", "{}");
