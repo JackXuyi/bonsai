@@ -386,17 +386,6 @@
   height: 120px;
 }
 
-@media (min-width: 900px) {
-  .settings-index-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .settings-index-grid .settings-group:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 560px) {
   .secondary-desc {
     display: -webkit-box;
