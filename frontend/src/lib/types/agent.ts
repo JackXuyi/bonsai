@@ -113,6 +113,8 @@ export interface SkillView {
   autoConfidence?: number | null;
   /** M3：启用后注入对话次数。 */
   autoUseCount?: number | null;
+  /** 自动草稿的硬约束，最多 3 条。 */
+  autoConstraints?: string[] | null;
 }
 
 export interface SkillAutoCandidate {
@@ -121,7 +123,17 @@ export interface SkillAutoCandidate {
   status: string;
   okTools: number;
   explicit: boolean;
+  /** 折叠后的工具签名。 */
   chainKey: string;
+  /** 显式固化 / 重复 N 次 / 读后成文。 */
+  reason: string;
+}
+
+export interface SkillExtractResult {
+  id?: string;
+  name?: string;
+  skipped?: boolean;
+  reason?: string;
 }
 
 /** 技能预览：元信息 + 全文 + 已加载引用（skill_read）。 */

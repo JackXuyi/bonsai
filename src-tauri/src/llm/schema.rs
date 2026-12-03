@@ -7,6 +7,26 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
+/// 技能草稿（`skill_auto::validate::RawDraft`）。语义校验在 `validate_generated`。
+pub fn skill_draft() -> &'static Value {
+    static SCHEMA: OnceLock<Value> = OnceLock::new();
+    SCHEMA.get_or_init(|| {
+        serde_json::json!({
+            "type": "object",
+            "properties": {
+                "skip": { "type": "boolean" },
+                "skip_reason": { "type": "string" },
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "when": { "type": "string" },
+                "steps": { "type": "array", "items": { "type": "string" } },
+                "dont": { "type": "array", "items": { "type": "string" } }
+            },
+            "required": ["skip", "name", "description", "when", "steps", "dont"]
+        })
+    })
+}
+
 /// 记忆抽取候选数组（`memory/extract::RawCandidate`）。
 ///
 /// 与 `RawCandidate` 字段互锁：加字段先改两边再跑 `schema_matches_raw_candidate`。

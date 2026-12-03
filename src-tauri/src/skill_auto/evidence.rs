@@ -1,39 +1,34 @@
-//! Evidence projection (no trace_steps.prompt).
+//! Evidence projection (no trace_steps.prompt, no tool result bodies).
 
 use rusqlite::{params, Connection};
 
 use crate::agent_tools::mask_secrets;
 
-use super::select::load_task_snap;
+use super::select::{fold_chain, load_task_snap};
 
 #[derive(Debug, Clone)]
 pub struct Evidence {
     pub goal: String,
-    pub final_reply: String,
-    pub user_texts: Vec<String>,
-    pub reply_texts: Vec<String>,
+    pub reply_chars: usize,
+    pub reply_looks_like_doc: bool,
+    /// ≤200 字，提示词里标明禁止抄入技能。
+    pub reply_excerpt: String,
+    /// 全文只用于落盘前的重合校验，不进入提示词。
+    pub reply_full: String,
     pub tool_summaries: Vec<String>,
+    pub observed_tools: Vec<String>,
 }
 
 fn looks_like_pii(s: &str) -> bool {
-    // 粗筛：11 位手机、18 位身份证、sk-/Bearer 残留（mask 后仍可疑则丢整段）
-    let digits: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
-    if digits.len() >= 11 && s.chars().filter(|c| c.is_ascii_digit()).count() >= 11 {
-        // 连续 11 位数字
-        let re_phone = digits.contains("1") && digits.len() >= 11;
-        if re_phone {
-            // 简化：出现 11+ 连续数字
-            let mut run = 0;
-            for c in s.chars() {
-                if c.is_ascii_digit() {
-                    run += 1;
-                    if run >= 11 {
-                        return true;
-                    }
-                } else {
-                    run = 0;
-                }
+    let mut run = 0;
+    for c in s.chars() {
+        if c.is_ascii_digit() {
+            run += 1;
+            if run >= 11 {
+                return true;
             }
+        } else {
+            run = 0;
         }
     }
     let lower = s.to_lowercase();
@@ -48,76 +43,148 @@ fn scrub(s: &str) -> Option<String> {
     Some(masked)
 }
 
-/// 白名单投影（§4.3）。**绝不**读取 `trace_steps.prompt`。
+fn shape_params(raw: &str) -> String {
+    let mut lines = Vec::new();
+    for line in raw.lines() {
+        let t = line.trim();
+        if t.is_empty() {
+            continue;
+        }
+        let shaped = if t.contains("路径") || t.contains('/') || t.contains('\\') {
+            "路径：{路径}".to_string()
+        } else if t.contains("关键词") || t.contains("查询") || t.contains("query") {
+            "查询：{查询}".to_string()
+        } else {
+            redact_digits(t)
+        };
+        if !lines.contains(&shaped) {
+            lines.push(shaped);
+        }
+    }
+    let joined = lines.join(" ");
+    joined.chars().take(180).collect()
+}
+
+fn redact_digits(s: &str) -> String {
+    let mut out = String::new();
+    let mut run = String::new();
+    for c in s.chars() {
+        if c.is_ascii_digit() {
+            run.push(c);
+            continue;
+        }
+        flush_digits(&mut out, &mut run);
+        out.push(c);
+    }
+    flush_digits(&mut out, &mut run);
+    out
+}
+
+fn flush_digits(out: &mut String, run: &mut String) {
+    if run.len() >= 4 {
+        out.push_str("{数字}");
+    } else {
+        out.push_str(run);
+    }
+    run.clear();
+}
+
+/// 白名单投影。只取 `task_ids` 的第一条（聚类胜者）。**绝不**读 `trace_steps.prompt` 或工具结果正文。
 pub fn project_evidence(conn: &Connection, task_ids: &[String]) -> rusqlite::Result<Evidence> {
-    let mut goal = String::new();
-    let mut final_reply = String::new();
-    let mut user_texts = Vec::new();
-    let mut reply_texts = Vec::new();
+    let Some(tid) = task_ids.first() else {
+        return Ok(empty());
+    };
+    let Some(snap) = load_task_snap(conn, tid)? else {
+        return Ok(empty());
+    };
+    let goal = scrub(&snap.goal).unwrap_or_default();
+    let reply_full = snap
+        .final_reply
+        .as_deref()
+        .and_then(scrub)
+        .unwrap_or_default();
+    let reply_chars = reply_full.chars().count();
+    let reply_looks_like_doc = reply_full.contains("##")
+        || reply_full.contains("\n- ")
+        || reply_chars > 280;
+    let reply_excerpt: String = reply_full.chars().take(200).collect();
+
+    let mut stmt = conn.prepare(
+        "SELECT tool, action, COALESCE(params_summary,''), COALESCE(result_status, outcome, '')
+         FROM tool_calls WHERE task_id = ?1 ORDER BY id ASC",
+    )?;
+    let rows = stmt.query_map(params![tid], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+        ))
+    })?;
+    let mut chain = Vec::new();
+    let mut params_of: Vec<(String, String)> = Vec::new();
+    for row in rows {
+        let (tool, action, params_s, status) = row?;
+        let fail = status.contains("fail")
+            || status.contains("error")
+            || status == "denied"
+            || status == "timeout";
+        if fail {
+            continue;
+        }
+        let step = format!("{tool}:{action}");
+        let leaf = super::select::leaf_of(&step);
+        chain.push(step);
+        params_of.push((leaf, params_s));
+    }
+    let folded = fold_chain(&chain);
     let mut tool_summaries = Vec::new();
-
-    for tid in task_ids {
-        if let Some(snap) = load_task_snap(conn, tid)? {
-            if goal.is_empty() {
-                if let Some(g) = scrub(&snap.goal) {
-                    goal = g;
-                }
-            }
-            if final_reply.is_empty() {
-                if let Some(r) = snap.final_reply.as_ref().and_then(|x| scrub(x)) {
-                    final_reply = r;
-                }
-            }
-            for u in snap.user_texts {
-                if let Some(x) = scrub(&u) {
-                    user_texts.push(x);
-                }
-            }
+    let mut observed_tools = Vec::new();
+    let mut cursor = 0usize;
+    for step in &folded {
+        let params = params_of
+            .get(cursor)
+            .map(|(_, p)| p.as_str())
+            .unwrap_or("");
+        cursor += step.count;
+        if !observed_tools.contains(&step.leaf) {
+            observed_tools.push(step.leaf.clone());
         }
-
-        // tool_calls：params_summary / result_status / tool+action — 不用 detail
-        let mut stmt = conn.prepare(
-            "SELECT tool, action, COALESCE(params_summary,''), COALESCE(result_status, outcome, '')
-             FROM tool_calls WHERE task_id = ?1 ORDER BY id ASC",
-        )?;
-        let rows = stmt.query_map(params![tid], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, String>(3)?,
-            ))
-        })?;
-        for row in rows {
-            let (tool, action, params_s, status) = row?;
-            let line = format!("{tool}:{action} status={status} args={params_s}");
-            if let Some(x) = scrub(&line) {
-                tool_summaries.push(x);
-            }
-        }
-
-        // turn_trace reply（按 session）
-        if let Some(ref sid) = load_task_snap(conn, tid)?.and_then(|s| s.session_id) {
-            let mut tstmt = conn.prepare(
-                "SELECT COALESCE(reply_text,'') FROM turn_trace
-                 WHERE session_id = ?1 AND reply_text IS NOT NULL
-                 ORDER BY id DESC LIMIT 3",
-            )?;
-            let trows = tstmt.query_map(params![sid], |r| r.get::<_, String>(0))?;
-            for tr in trows {
-                let r = tr?;
-                if let Some(x) = scrub(&r) {
-                    reply_texts.push(x);
-                }
-            }
+        let shaped = shape_params(params);
+        let times = if step.count > 1 {
+            format!("×{}", step.count)
+        } else {
+            String::new()
+        };
+        let line = if shaped.is_empty() {
+            format!("{}{times}", step.leaf)
+        } else {
+            format!("{}{times} {shaped}", step.leaf)
+        };
+        if let Some(x) = scrub(&line) {
+            tool_summaries.push(x);
         }
     }
 
     Ok(Evidence {
         goal,
-        final_reply,
-        user_texts,
-        reply_texts,
+        reply_chars,
+        reply_looks_like_doc,
+        reply_excerpt,
+        reply_full,
         tool_summaries,
+        observed_tools,
     })
+}
+
+fn empty() -> Evidence {
+    Evidence {
+        goal: String::new(),
+        reply_chars: 0,
+        reply_looks_like_doc: false,
+        reply_excerpt: String::new(),
+        reply_full: String::new(),
+        tool_summaries: Vec::new(),
+        observed_tools: Vec::new(),
+    }
 }

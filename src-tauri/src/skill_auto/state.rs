@@ -36,6 +36,9 @@ pub struct AutoMetaEntry {
     pub use_count: u64,
     #[serde(default)]
     pub last_used_at: Option<String>,
+    /// 草稿硬约束，设置页最多展示 3 条。
+    #[serde(default)]
+    pub constraints: Vec<String>,
 }
 
 pub type AutoMeta = HashMap<String, AutoMetaEntry>;

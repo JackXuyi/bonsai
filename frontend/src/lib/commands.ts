@@ -41,6 +41,7 @@ import type {
   SkillCreateInput,
   SkillDetail,
   SkillAutoCandidate,
+  SkillExtractResult,
   SkillView,
   ToolCallRecord,
   ToolDescriptor,
@@ -406,7 +407,7 @@ export const skillLoadRemote = (url: string, id?: string) =>
 
 /** 自动提取：立即从 task 成包（可无视总开关，便于审核）。 */
 export const skillExtractNow = (taskId: string) =>
-  invokeWithTimeout<{ id: string; name: string }>(
+  invokeWithTimeout<SkillExtractResult>(
     "skill_extract_now",
     { taskId },
     90000,

@@ -49,20 +49,22 @@ describe("SkillAuto management surface", () => {
     const draft: SkillView = {
       id: "auto-flow-abc",
       name: "查日程并汇总",
-      description: "desc",
+      description: "当用户要整理一份材料时使用",
       enabled: false,
       valid: true,
       autoExtracted: true,
       autoSource: "来源任务 t1 · 2026-11-24",
       autoConfidence: 0.8,
+      autoConstraints: ["不要编造日期", "缺信息就列缺口"],
     };
     skillListMock.mockResolvedValue([draft]);
     const { SkillSection } = await import("@/components/agent/SkillSection");
     render(<SkillSection />);
-    await waitFor(() =>
-      expect(screen.getByText(/自动提取 · 未启用/)).toBeTruthy(),
-    );
-    expect(screen.getByText(/来源任务 t1/)).toBeTruthy();
+    const hint = await screen.findByText(/未启用 · 当用户要整理一份材料时使用/);
+    expect(hint.textContent).toMatch(/不要编造日期/);
+    expect(hint.textContent).toMatch(/缺信息就列缺口/);
+    expect(hint.getAttribute("title")).toMatch(/来源任务 t1/);
+    expect(screen.getByRole("button", { name: "丢弃" })).toBeTruthy();
   });
 
   it("renders long unbroken chainKey without dropping the goal text", async () => {
@@ -71,9 +73,10 @@ describe("SkillAuto management surface", () => {
       goal: "帮忙看看黄山风景区的近七天天气",
       status: "done",
       okTools: 4,
-      explicit: false,
+      explicit: true,
       chainKey:
-        "builtin:web_search>builtin:web_search>builtin:web_search>builtin:web_search",
+        "web_search×4>web_search×4>web_search×4>web_fetch×2>web_fetch×2",
+      reason: "显式固化",
     };
     skillAutoCandidatesMock.mockResolvedValue([cand]);
     const { SkillSection } = await import("@/components/agent/SkillSection");
@@ -81,7 +84,7 @@ describe("SkillAuto management surface", () => {
     await waitFor(() =>
       expect(screen.getByText("帮忙看看黄山风景区的近七天天气")).toBeTruthy(),
     );
-    expect(screen.getByText(/4 次工具 · builtin:web_search>/)).toBeTruthy();
+    expect(screen.getByText(/显式固化 · web_search×4>/)).toBeTruthy();
   });
 
   it("extract button calls skillExtractNow and refreshes", async () => {
@@ -91,7 +94,8 @@ describe("SkillAuto management surface", () => {
       status: "done",
       okTools: 2,
       explicit: false,
-      chainKey: "fs:list>fs:read",
+      chainKey: "fs_list>fs_read",
+      reason: "读后成文",
     };
     skillAutoCandidatesMock.mockResolvedValue([cand]);
     skillExtractNowMock.mockResolvedValue({ id: "auto-x", name: "整理下载" });

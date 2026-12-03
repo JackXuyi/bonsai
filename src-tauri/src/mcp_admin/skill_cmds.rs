@@ -28,6 +28,9 @@ pub struct SkillView {
     /// plan-skill-auto-extract M3：启用后被注入对话的次数。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_use_count: Option<u64>,
+    /// 自动草稿的硬约束，最多 3 条。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_constraints: Option<Vec<String>>,
 }
 
 #[tauri::command]
@@ -57,6 +60,10 @@ pub fn skill_list(
                     }),
                     auto_confidence: m.map(|e| e.confidence),
                     auto_use_count: m.map(|e| e.use_count),
+                    auto_constraints: m.and_then(|e| {
+                        let c: Vec<String> = e.constraints.iter().take(3).cloned().collect();
+                        if c.is_empty() { None } else { Some(c) }
+                    }),
                     id: p.id,
                     name: p.name,
                     description: p.description,
@@ -75,6 +82,7 @@ pub fn skill_list(
                     auto_source: None,
                     auto_confidence: None,
                     auto_use_count: None,
+                    auto_constraints: None,
                 }
             }
         })
@@ -224,7 +232,14 @@ pub fn skill_extract_now(
     task_id: String,
 ) -> Result<serde_json::Value, String> {
     let r = crate::skill_auto::extract_now(&store, &agent.skills_dir, &task_id, true)?;
-    Ok(serde_json::json!({ "id": r.id, "name": r.name }))
+    Ok(match r {
+        crate::skill_auto::ExtractStatus::Created(r) => {
+            serde_json::json!({ "id": r.id, "name": r.name, "skipped": false })
+        }
+        crate::skill_auto::ExtractStatus::Skipped(reason) => {
+            serde_json::json!({ "skipped": true, "reason": reason })
+        }
+    })
 }
 
 #[tauri::command]

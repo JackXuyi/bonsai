@@ -91,8 +91,8 @@ export function SkillSection({
   async function extract(taskId: string) {
     setExtracting(taskId);
     try {
-      await skillExtractNow(taskId);
-      setError(null);
+      const res = await skillExtractNow(taskId);
+      setError(res?.skipped ? `未成包：${res.reason || "这次任务不适合做成技能"}` : null);
       await refresh();
     } catch (e) {
       setError(humanizeAgentError(e));
@@ -174,8 +174,7 @@ export function SkillSection({
               <AgentRowMain>
                 <AgentName>{c.goal || c.taskId}</AgentName>
                 <span className="hint-line">
-                  {c.explicit ? "显式固化 · " : ""}
-                  {c.okTools} 次工具 · {c.chainKey || "—"}
+                  {[c.reason, c.chainKey].filter(Boolean).join(" · ") || "—"}
                 </span>
               </AgentRowMain>
               <AgentRowActions>
@@ -224,10 +223,12 @@ export function SkillSection({
             >
               <AgentRowMain>
                 <AgentName>{s.name}</AgentName>
-                <span className="hint-line">
+                <span className="hint-line" title={s.autoSource ?? undefined}>
                   {s.valid
                     ? s.autoExtracted && !s.enabled
-                      ? `自动提取 · 未启用${s.autoSource ? ` · ${s.autoSource}` : ""}`
+                      ? ["未启用", s.description, ...(s.autoConstraints ?? []).slice(0, 3)]
+                          .filter((x) => x && x.trim())
+                          .join(" · ")
                       : s.autoExtracted && s.enabled
                         ? `${s.description || "自动提取"} · 已用 ${s.autoUseCount ?? 0} 次`
                         : s.description
@@ -267,7 +268,7 @@ export function SkillSection({
                         }
                       }}
                     >
-                      删除
+                      {s.autoExtracted && !s.enabled ? "丢弃" : "删除"}
                     </Button>
                   </>
                 ) : (
