@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use super::*;
 use super::access::AllowAllGate;
 
@@ -306,4 +308,153 @@ fn pinned_skills_preload_without_narrowing_catalog() {
         local_skills.is_empty(),
         "local must not mount skills even with pins"
     );
+}
+
+struct HitProvider {
+    n: Arc<AtomicUsize>,
+    reply: String,
+}
+
+impl ToolProvider for HitProvider {
+    fn descriptors(&self) -> Vec<ToolDescriptor> {
+        vec![ToolDescriptor {
+            name: "shell_exec".into(),
+            summary: "命令".into(),
+            detail: "{}".into(),
+            kind: ToolKind::Builtin,
+            remote: false,
+            access: crate::agent_tools::ToolAccess::Ask,
+        }]
+    }
+
+    fn execute(&self, _call: &ToolCall) -> Result<ToolOutput, String> {
+        self.n.fetch_add(1, Ordering::SeqCst);
+        Ok(ToolOutput {
+            summary: self.reply.clone(),
+            full: self.reply.clone(),
+        })
+    }
+}
+
+struct TickGate {
+    n: Arc<AtomicUsize>,
+}
+
+impl ApprovalGate for TickGate {
+    fn check(&self, _call: &ToolCall, _source: &str, _remote: bool) -> ApprovalDecision {
+        self.n.fetch_add(1, Ordering::SeqCst);
+        ApprovalDecision::Allow
+    }
+}
+
+#[test]
+fn shell_continue_does_not_rerun_when_buffer_is_gone() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let asks = Arc::new(AtomicUsize::new(0));
+    let kit = AgentKit {
+        providers: vec![Box::new(HitProvider {
+            n: runs.clone(),
+            reply: "出".repeat(3500),
+        })],
+        gate: Box::new(crate::agent_tools::AutoAllowGate),
+        ask_gate: Box::new(TickGate { n: asks.clone() }),
+        ..AgentKit::empty()
+    };
+    let s = mem_store();
+    let out1 = execute_audited(&s, &kit, "shell_exec", serde_json::json!({})).unwrap();
+    assert!(out1.summary.contains("未读完"), "{}", out1.summary);
+    kit.body_cache.clear();
+    let err = execute_audited(
+        &s,
+        &kit,
+        "shell_exec",
+        serde_json::json!({ "offset": 2000 }),
+    )
+    .unwrap_err();
+    assert!(err.contains("body_page_expired"), "{err}");
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    assert_eq!(asks.load(Ordering::SeqCst), 1, "只有首轮进入审批");
+}
+
+#[test]
+fn fs_read_continue_stays_cached_until_write_and_ask_mode_blocks_write() {
+    let app = std::env::temp_dir().join(format!(
+        "bonsai-page-fresh-{}-{}",
+        std::process::id(),
+        crate::mcp_admin::servers::SEQ.fetch_add(1, Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&app).unwrap();
+    let (ws, mem) = crate::filetools::ensure_app_dirs(&app).unwrap();
+    let file = ws.join("notes/long.md");
+    std::fs::write(&file, "A".repeat(5000)).unwrap();
+    let asks = Arc::new(AtomicUsize::new(0));
+    let mut kit = AgentKit {
+        providers: vec![Box::new(crate::filetools::FileToolsProvider::with_app_dirs(
+            vec![],
+            ws.clone(),
+            mem,
+            true,
+        ))],
+        gate: Box::new(crate::agent_tools::AutoAllowGate),
+        ask_gate: Box::new(TickGate { n: asks.clone() }),
+        app_workspace: Some(ws.clone()),
+        tool_preset: crate::mount::PRESET_READ_ONLY.into(),
+        ..AgentKit::empty()
+    };
+    let s = mem_store();
+    let args = serde_json::json!({
+        "path": "notes/long.md",
+        "location": "workspace"
+    });
+    let out1 = execute_audited(&s, &kit, "fs_read", args.clone()).unwrap();
+    assert!(out1.summary.contains('A'), "{}", out1.summary);
+    let denied = execute_audited(
+        &s,
+        &kit,
+        "fs_write",
+        serde_json::json!({
+            "path": "notes/other.md",
+            "location": "workspace",
+            "content": "x"
+        }),
+    )
+    .unwrap_err();
+    assert!(denied.contains("forbidden"), "{denied}");
+    assert_eq!(asks.load(Ordering::SeqCst), 0);
+    assert!(!ws.join("notes/other.md").is_file());
+
+    std::fs::write(&file, "B".repeat(5000)).unwrap();
+    let marker = "\"offset\":";
+    let pos = out1.summary.find(marker).expect("续读 offset");
+    let num: String = out1.summary[pos + marker.len()..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect();
+    let offset: usize = num.parse().unwrap();
+    let mut cont = args;
+    cont["offset"] = serde_json::json!(offset);
+    let out2 = execute_audited(&s, &kit, "fs_read", cont.clone()).unwrap();
+    assert!(
+        out2.summary.contains('A') && !out2.summary.contains('B'),
+        "续读命中写前缓存: {}",
+        out2.summary
+    );
+
+    kit.tool_preset = crate::mount::PRESET_STANDARD.into();
+    execute_audited(
+        &s,
+        &kit,
+        "fs_write",
+        serde_json::json!({
+            "path": "notes/other.md",
+            "location": "workspace",
+            "content": "fresh"
+        }),
+    )
+    .unwrap();
+    assert_eq!(asks.load(Ordering::SeqCst), 0, "工作区写免 Ask");
+    assert!(ws.join("notes/other.md").is_file());
+    let out3 = execute_audited(&s, &kit, "fs_read", cont).unwrap();
+    assert!(out3.summary.contains('B'), "写后续读回源: {}", out3.summary);
+    let _ = std::fs::remove_dir_all(&app);
 }

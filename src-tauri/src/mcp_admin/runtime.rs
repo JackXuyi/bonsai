@@ -311,6 +311,25 @@ pub fn execute_audited(
                 log_model_tool(store, kit, name, &args_summary, &out.summary, true);
                 return Ok(out);
             }
+            // 命令输出不能靠再跑一遍续读；缓冲被挤掉就让模型不带 offset 重开。
+            if name == "shell_exec" {
+                let reason =
+                    "body_page_expired:这段输出的缓冲已失效，请不带 offset 重新执行命令";
+                audit_log(
+                    store,
+                    descriptor.kind.as_str(),
+                    &descriptor.name,
+                    "error",
+                    "body_page_expired",
+                    Some(&args_summary),
+                    Some(kit.trace_ref().as_str()),
+                    descriptor.remote,
+                    Some(started.elapsed().as_millis() as i64),
+                    kit_task_id(kit).as_deref(),
+                );
+                log_model_tool(store, kit, name, &args_summary, reason, false);
+                return Err(reason.into());
+            }
         }
     }
     // 权限三档（plan-task-card v0.2 §6）：forbidden 永拒（不进审批）；
@@ -331,17 +350,32 @@ pub fn execute_audited(
         return Err("forbidden".into());
     }
     // plan-task-delivery M0：应用工作区内 fs_write 新建免 Ask；用户 root 仍 Ask。
-    let effective_access = if descriptor.name == "fs_write"
-        && crate::filetools::write_skips_ask(kit.app_workspace.as_deref(), &call.args)
+    // 免审批只换门，不把访问级别改成 Read，read_only 仍按原始级别拒绝。
+    let skip_ask = descriptor.name == "fs_write"
+        && crate::filetools::write_skips_ask(kit.app_workspace.as_deref(), &call.args);
+    if kit.tool_preset == crate::mount::PRESET_READ_ONLY
+        && descriptor.access != crate::agent_tools::ToolAccess::Read
     {
-        crate::agent_tools::ToolAccess::Read
-    } else {
-        descriptor.access
-    };
-    let gate: &dyn ApprovalGate = match effective_access {
-        crate::agent_tools::ToolAccess::Ask => kit.ask_gate.as_ref(),
-        _ => kit.gate.as_ref(),
-    };
+        audit_log(
+            store,
+            descriptor.kind.as_str(),
+            &descriptor.name,
+            "denied",
+            "read_only",
+            Some(&args_summary),
+            Some(kit.trace_ref().as_str()),
+            descriptor.remote,
+            Some(started.elapsed().as_millis() as i64),
+            kit_task_id(kit).as_deref(),
+        );
+        return Err("forbidden".into());
+    }
+    let gate: &dyn ApprovalGate =
+        if descriptor.access == crate::agent_tools::ToolAccess::Ask && !skip_ask {
+            kit.ask_gate.as_ref()
+        } else {
+            kit.gate.as_ref()
+        };
     let decision = gate.check(&call, &descriptor.name, descriptor.remote);
     if decision == ApprovalDecision::Deny {
         audit_log(
@@ -358,7 +392,7 @@ pub fn execute_audited(
         );
         return Err("denied".into());
     }
-    let gate_status = if effective_access == crate::agent_tools::ToolAccess::Ask {
+    let gate_status = if descriptor.access == crate::agent_tools::ToolAccess::Ask && !skip_ask {
         "asked_allowed"
     } else if descriptor.remote {
         "auto_allowed_remote"
@@ -368,7 +402,7 @@ pub fn execute_audited(
     // 轮内缓存（plan-tool-cache v2）：Read 档在 gate 照常通过后查本轮
     // 记忆——同 (tool, args) 的第二次调用不再真执行，但 gate/审批语义
     // 零绕过。Ask/Forbidden 永不读缓存（每次执行都要见 gate）。
-    if effective_access == crate::agent_tools::ToolAccess::Read {
+    if descriptor.access == crate::agent_tools::ToolAccess::Read {
         if let Some(out) = kit.tool_cache.get(name, &call.args) {
             audit_log(
                 store,
@@ -386,11 +420,6 @@ pub fn execute_audited(
             return Ok(out);
         }
     }
-    if kit.tool_preset == crate::mount::PRESET_READ_ONLY
-        && effective_access != crate::agent_tools::ToolAccess::Read
-    {
-        return Err("forbidden".into());
-    }
     let result = if provider.needs_conn() {
         let conn = store
             .write_guard()
@@ -402,6 +431,12 @@ pub fn execute_audited(
     let duration = Some(started.elapsed().as_millis() as i64);
     match result {
         Ok(mut out) => {
+            // 写/Ask 成功先清两级缓存（写后读必须新鲜）。
+            // 清完再放入本次正文，shell_exec 的输出才能被 offset 续读。
+            if descriptor.access != crate::agent_tools::ToolAccess::Read {
+                kit.tool_cache.clear();
+                kit.body_cache.clear();
+            }
             // Mode A：缓存全文；超默认窗或显式 offset 时（非 fs_read）统一切段。
             // 短结果保持 provider 原文，避免把「杭州多云」包成脚手架。
             if crate::tool_paging::is_body_paging_tool(name, descriptor.kind) {
@@ -451,12 +486,9 @@ pub fn execute_audited(
                 kit_task_id(kit).as_deref(),
             );
             log_model_tool(store, kit, name, &args_summary, &out.summary, true);
-            // 缓存写入/失效（plan-tool-cache §2）：Read 成功入缓存；
-            // 非 Read（写/ask 档）成功 → 清空整表，写后读必须新鲜。
+            // Read 成功入轮内缓存。非 Read 已在上面清过。
             if descriptor.access == crate::agent_tools::ToolAccess::Read {
                 kit.tool_cache.put(name, &call.args, out.clone());
-            } else {
-                kit.tool_cache.clear();
             }
             Ok(out)
         }

@@ -11,19 +11,18 @@ import {
   AgentRowMain,
 } from "@/components/agent/AgentRow";
 import { AgentSectionHead } from "@/components/agent/AgentSectionHead";
+import { McpFormModal } from "@/components/agent/McpFormModal";
+import { McpScanDialog } from "@/components/agent/McpScanDialog";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Input } from "@/components/ui/Input";
 import {
   humanizeAgentError,
   mcpDiscoverImport,
   mcpDiscoverScan,
   mcpServerList,
   mcpServerRemove,
-  mcpServerSave,
   mcpServerTest,
   mcpServerToggle,
   mcpServerTools,
@@ -303,65 +302,16 @@ export function McpSection({
         />
       ) : null}
 
-      <Dialog
+      <McpScanDialog
         open={scanOpen}
         onClose={() => setScanOpen(false)}
-        title="扫描本机 MCP 配置"
-        titleId="mcp-scan-title"
-        description="来源：Cursor / Claude / VS Code / Windsurf 等客户端配置，以及应用自带 mcp manifest。导入后默认停用。"
-        boxClassName="agent-form"
-        data-testid="scan-modal"
-        actions={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setScanOpen(false)}>
-              关闭
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              loading={importing}
-              disabled={selected.size === 0}
-              onClick={() => void importSelected()}
-            >
-              {importing ? "导入中…" : `导入选中（${selected.size}）`}
-            </Button>
-          </>
-        }
-      >
-        {scanRows.length === 0 ? (
-          <p className="hint-line">没扫到任何 MCP 配置。</p>
-        ) : (
-          <AgentList>
-            {scanRows.map((r) => (
-              <AgentRow key={r.signature} data-testid="scan-row">
-                <AgentRowMain>
-                  <input
-                    type="checkbox"
-                    aria-label={`选择 ${r.name}`}
-                    disabled={r.imported}
-                    checked={selected.has(r.signature)}
-                    onChange={() => toggleSel(r.signature)}
-                  />
-                  <span className="agent-transport" data-transport={r.transport}>
-                    {r.transport}
-                  </span>
-                  <AgentName>{r.name}</AgentName>
-                  <span className="hint-line">
-                    {r.source}
-                    {r.imported ? " · 已导入" : ""}
-                  </span>
-                </AgentRowMain>
-                <AgentRowActions>
-                  <span className="hint-line">
-                    {r.transport === "stdio" ? r.command : r.url}
-                  </span>
-                </AgentRowActions>
-              </AgentRow>
-            ))}
-          </AgentList>
-        )}
-        {scanMsg ? <p className="hint-line">{scanMsg}</p> : null}
-      </Dialog>
+        rows={scanRows}
+        selected={selected}
+        importing={importing}
+        scanMsg={scanMsg}
+        onToggle={toggleSel}
+        onImport={() => void importSelected()}
+      />
 
       <Dialog
         open={!!confirmId}
@@ -395,182 +345,5 @@ export function McpSection({
         }
       />
     </>
-  );
-}
-
-function McpFormModal({
-  row,
-  onClose,
-  onSaved,
-}: {
-  row: McpServerRow | null;
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const [name, setName] = useState(row?.name ?? "");
-  const [transport, setTransport] = useState<"stdio" | "http">(
-    row?.transport ?? "stdio"
-  );
-  const [command, setCommand] = useState(row?.command ?? "");
-  const [args, setArgs] = useState(row?.args.join(" ") ?? "");
-  const [url, setUrl] = useState(row?.url ?? "");
-  const [auth, setAuth] = useState(
-    row?.headers.find(([k]) => k.toLowerCase() === "authorization")?.[1] ?? ""
-  );
-  const [envValues, setEnvValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries((row?.env ?? []).map(([k, v]) => [k, v.includes("•") ? "" : v])),
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const envKeys = Object.keys(envValues);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      const envPayload: [string, string][] | undefined =
-        transport === "stdio" && (row?.env?.length || envKeys.length)
-          ? envKeys.map((k) => [k, (envValues[k] ?? "").trim()] as [string, string])
-          : row
-            ? undefined
-            : [];
-      await mcpServerSave({
-        id: row?.id,
-        name: name.trim(),
-        transport,
-        command: transport === "stdio" ? command.trim() : null,
-        args:
-          transport === "stdio"
-            ? args.trim().split(/\s+/).filter(Boolean)
-            : [],
-        url: transport === "http" ? url.trim() : null,
-        headers:
-          transport === "http" && auth.trim()
-            ? [["Authorization", auth.trim()]]
-            : [],
-        env: envPayload,
-      });
-      await onSaved();
-    } catch (e) {
-      setError(humanizeAgentError(e));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={row ? "编辑 MCP server" : "接入 MCP server"}
-      titleId="mcp-form-title"
-      boxClassName="agent-form"
-      actions={
-        <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            取消
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            loading={saving}
-            disabled={!name.trim()}
-            onClick={() => void save()}
-          >
-            {saving ? "保存中…" : "保存"}
-          </Button>
-        </>
-      }
-    >
-      <Field label="名称">
-        <Input
-          size="sm"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="例：文件检索"
-        />
-      </Field>
-
-      <Field label="传输" asDiv>
-        <div className="agent-transport-pick">
-          <Button
-            variant={transport === "stdio" ? "secondary" : "ghost"}
-            size="xs"
-            onClick={() => setTransport("stdio")}
-          >
-            stdio（本机）
-          </Button>
-          <Button
-            variant={transport === "http" ? "secondary" : "ghost"}
-            size="xs"
-            onClick={() => setTransport("http")}
-          >
-            http（远程）
-          </Button>
-        </div>
-      </Field>
-
-      {transport === "stdio" ? (
-        <>
-          <Field label="可执行文件路径">
-            <Input
-              size="sm"
-              value={command}
-              onChange={(e) => setCommand(e.target.value)}
-              placeholder="例：/usr/local/bin/mcp-server-fs"
-            />
-          </Field>
-          <Field label="启动参数（空格分隔）">
-            <Input
-              size="sm"
-              value={args}
-              onChange={(e) => setArgs(e.target.value)}
-              placeholder="--root ~/docs"
-            />
-          </Field>
-          {envKeys.map((key) => (
-            <Field key={key} label={`环境变量 ${key}`}>
-              <Input
-                size="sm"
-                type="password"
-                autoComplete="off"
-                value={envValues[key] ?? ""}
-                onChange={(e) =>
-                  setEnvValues((prev) => ({ ...prev, [key]: e.target.value }))
-                }
-                placeholder={row?.env.find(([k]) => k === key)?.[1]?.includes("•") ? "已保存，留空不改" : "必填后再启用"}
-              />
-            </Field>
-          ))}
-        </>
-      ) : (
-        <>
-          <Field label="端点 URL">
-            <Input
-              size="sm"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://mcp.example.com/v1"
-            />
-          </Field>
-          <Field label="Authorization（可留空）">
-            <Input
-              size="sm"
-              value={auth}
-              onChange={(e) => setAuth(e.target.value)}
-              placeholder="Bearer sk-…"
-            />
-          </Field>
-        </>
-      )}
-
-      {transport === "http" ? (
-        <p className="agent-privacy" data-testid="privacy-hint">
-          ⚠ 远程工具由外部服务处理：对话参数会发往 {url || "该地址"}。记忆与人格上下文不会出设备。
-        </p>
-      ) : null}
-
-      <InlineAlert>{error}</InlineAlert>
-    </Dialog>
   );
 }

@@ -2,20 +2,14 @@
 
 // 会话抽屉「产物」小节（plan-task-delivery M2）：只读近期写路径。
 import { useEffect, useState } from "react";
-import { artifactListSession, artifactOpen, artifactReveal } from "@/lib/commands";
+import {
+  ArtifactOpenButtons,
+  artifactBaseName,
+  artifactErrText,
+} from "@/components/chat/ArtifactActions";
+import { artifactListSession } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
-import { toast } from "@/lib/stores/uiStore";
 import type { Artifact } from "@/lib/types";
-
-function basen(path: string): string {
-  const parts = path.replace(/\\/g, "/").split("/");
-  return parts[parts.length - 1] || path;
-}
-
-function errText(e: unknown): string {
-  const raw = e instanceof Error ? e.message : String(e);
-  return raw.includes(":") ? raw.split(":").slice(1).join(":") : raw;
-}
 
 export function SessionArtifacts({
   sessionId,
@@ -25,19 +19,27 @@ export function SessionArtifacts({
   active: boolean;
 }) {
   const [items, setItems] = useState<Artifact[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!active || !inTauri || !sessionId) {
       setItems([]);
+      setError(null);
       return;
     }
     let cancelled = false;
     void artifactListSession(sessionId, 12)
       .then((rows) => {
-        if (!cancelled) setItems(rows);
+        if (!cancelled) {
+          setItems(rows);
+          setError(null);
+        }
       })
-      .catch(() => {
-        if (!cancelled) setItems([]);
+      .catch((e) => {
+        if (!cancelled) {
+          setItems([]);
+          setError(artifactErrText(e) || "产物列表加载失败");
+        }
       });
     return () => {
       cancelled = true;
@@ -49,36 +51,21 @@ export function SessionArtifacts({
   return (
     <div className="sess-artifacts" data-testid="session-artifacts">
       <p className="sess-artifacts-title">产物</p>
-      {items.length === 0 ? (
+      {error ? (
+        <p className="sess-artifacts-empty" data-testid="session-artifacts-error">
+          {error}
+        </p>
+      ) : items.length === 0 ? (
         <p className="sess-artifacts-empty">本会话还没有写入的文件。</p>
       ) : (
         <ul className="sess-artifacts-list">
           {items.map((a) => (
             <li key={`${a.created_at}:${a.path}`} className="sess-artifacts-row">
               <span className="sess-artifacts-path" title={a.path}>
-                {basen(a.path)}
+                {artifactBaseName(a.path)}
               </span>
               <span className="sess-artifacts-actions">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void artifactOpen(a.path).catch((e) =>
-                      toast(errText(e) || "打不开")
-                    )
-                  }
-                >
-                  打开
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void artifactReveal(a.path).catch((e) =>
-                      toast(errText(e) || "无法显示")
-                    )
-                  }
-                >
-                  访达
-                </button>
+                <ArtifactOpenButtons path={a.path} revealLabel="访达" />
               </span>
             </li>
           ))}

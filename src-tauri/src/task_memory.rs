@@ -2,6 +2,7 @@
 //! SQLite（tasks + tool_calls）仍是权威；markdown 可丢可重建。
 
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 
 use chrono::Local;
 use rusqlite::Connection;
@@ -127,7 +128,122 @@ fn clip_chars(s: &str, max: usize) -> String {
     format!("{truncated}…[截断]")
 }
 
+/// 锁内抄好的一段日记忆。写文件不再碰数据库。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DayBlock {
+    pub day: String,
+    pub body: String,
+    pub task_id: String,
+}
+
+fn mem_file_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
+
+fn day_hm_from_created(created: &str) -> (String, String) {
+    if created.len() >= 10 && created.as_bytes().get(4) == Some(&b'-') {
+        let day = created[..10].to_string();
+        let hm = created.get(11..16).filter(|s| s.len() == 5).unwrap_or("00:00");
+        return (day, hm.to_string());
+    }
+    let now = Local::now();
+    (now.date_naive().to_string(), now.format("%H:%M").to_string())
+}
+
+fn render_block(
+    hm: &str,
+    task_id: &str,
+    status: &str,
+    goal: &str,
+    tool_calls: i64,
+    touches: &[FsTouch],
+    reply: &str,
+) -> String {
+    let mut block = format!("## {hm} · {task_id} · {status}\n\n");
+    block.push_str(&format!("- **目标**：{}\n", clip_chars(goal, 80)));
+    block.push_str(&format!("- **工具调用**：{tool_calls}\n"));
+    if touches.is_empty() {
+        block.push_str("- **读写文件**：（无）\n");
+    } else {
+        block.push_str("- **读写文件**：\n");
+        for t in touches {
+            block.push_str(&format!("  - {}: {}\n", t.op, t.path));
+        }
+    }
+    block.push_str(&format!(
+        "- **回复摘要**：{}\n\n---\n\n",
+        clip_chars(reply, REPLY_CHARS)
+    ));
+    block
+}
+
+/// 只查库。调用方放下写锁后再 [`write_day_block`]。
+pub fn prepare_day_block(
+    conn: &Connection,
+    task_id: &str,
+    status: &str,
+    final_reply: &str,
+) -> Result<DayBlock, String> {
+    let (goal, tool_calls, created) = conn
+        .query_row(
+            "SELECT COALESCE(goal, ''), COALESCE(tool_calls, 0), COALESCE(created_at, '')
+             FROM tasks WHERE id = ?1",
+            rusqlite::params![task_id],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            },
+        )
+        .unwrap_or_else(|_| (task_id.to_string(), 0, String::new()));
+    let touches = task_fs_touches(conn, task_id);
+    let (day, hm) = day_hm_from_created(&created);
+    Ok(DayBlock {
+        day,
+        body: render_block(&hm, task_id, status, &goal, tool_calls, &touches, final_reply),
+        task_id: task_id.to_string(),
+    })
+}
+
+/// 追加日文件。同一 `task_id` 已存在则跳过。失败只打日志。
+pub fn write_day_block(app_data: &Path, block: &DayBlock) {
+    if let Err(e) = write_day_block_inner(app_data, block) {
+        log::warn!("task_memory append failed task={}: {e}", block.task_id);
+    }
+}
+
+fn write_day_block_inner(app_data: &Path, block: &DayBlock) -> Result<(), String> {
+    let _guard = mem_file_lock()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    let mem = memory_dir(app_data);
+    std::fs::create_dir_all(&mem).map_err(|e| e.to_string())?;
+    let path = mem.join(format!("{}.md", block.day));
+    let marker = format!("· {} ·", block.task_id);
+    if path.exists() {
+        let existing = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        if existing.contains(&marker) {
+            return Ok(());
+        }
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .map_err(|e| e.to_string())?;
+        f.write_all(block.body.as_bytes())
+            .map_err(|e| e.to_string())?;
+    } else {
+        let header = format!("# {} 任务记忆\n\n", block.day);
+        std::fs::write(&path, header + &block.body).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// `task_finish` 后追加当日 memory 文件（失败只打日志，不阻断对话）。
+/// 生产路径应先 [`prepare_day_block`]、放下数据库锁，再 [`write_day_block`]。
 pub fn append_day_memory(
     app_data: &Path,
     conn: &Connection,
@@ -135,61 +251,10 @@ pub fn append_day_memory(
     status: &str,
     final_reply: &str,
 ) {
-    if let Err(e) = append_day_memory_inner(app_data, conn, task_id, status, final_reply) {
-        log::warn!("task_memory append failed task={task_id}: {e}");
+    match prepare_day_block(conn, task_id, status, final_reply) {
+        Ok(block) => write_day_block(app_data, &block),
+        Err(e) => log::warn!("task_memory append failed task={task_id}: {e}"),
     }
-}
-
-fn append_day_memory_inner(
-    app_data: &Path,
-    conn: &Connection,
-    task_id: &str,
-    status: &str,
-    final_reply: &str,
-) -> Result<(), String> {
-    let day = Local::now().date_naive();
-    let mem = memory_dir(app_data);
-    std::fs::create_dir_all(&mem).map_err(|e| e.to_string())?;
-    let path = mem.join(format!("{day}.md"));
-
-    let (goal, tool_calls) = conn
-        .query_row(
-            "SELECT COALESCE(goal, ''), COALESCE(tool_calls, 0) FROM tasks WHERE id = ?1",
-            rusqlite::params![task_id],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
-        )
-        .unwrap_or_else(|_| (task_id.to_string(), 0));
-
-    let touches = task_fs_touches(conn, task_id);
-    let now = Local::now().format("%H:%M");
-    let mut block = format!("## {now} · {task_id} · {status}\n\n");
-    block.push_str(&format!("- **目标**：{}\n", clip_chars(&goal, 80)));
-    block.push_str(&format!("- **工具调用**：{tool_calls}\n"));
-    if touches.is_empty() {
-        block.push_str("- **读写文件**：（无）\n");
-    } else {
-        block.push_str("- **读写文件**：\n");
-        for t in &touches {
-            block.push_str(&format!("  - {}: {}\n", t.op, t.path));
-        }
-    }
-    block.push_str(&format!(
-        "- **回复摘要**：{}\n\n---\n\n",
-        clip_chars(final_reply, REPLY_CHARS)
-    ));
-
-    if !path.exists() {
-        let header = format!("# {day} 任务记忆\n\n");
-        std::fs::write(&path, header + &block).map_err(|e| e.to_string())?;
-    } else {
-        use std::io::Write;
-        let mut f = std::fs::OpenOptions::new()
-            .append(true)
-            .open(&path)
-            .map_err(|e| e.to_string())?;
-        f.write_all(block.as_bytes()).map_err(|e| e.to_string())?;
-    }
-    Ok(())
 }
 
 /// 管理/测试：从 DB 重建某日 memory 文件。
@@ -289,6 +354,39 @@ mod tests {
             !text.contains("secret body"),
             "日 memory 不得含文件正文: {text}"
         );
+        drop(conn);
+    }
+
+    #[test]
+    fn append_uses_created_at_day_and_skips_duplicate() {
+        let app = temp_app();
+        let store = crate::memory::MemoryStore::open(&app.join("t.sqlite3")).unwrap();
+        let conn = store.write_guard().unwrap();
+        let id = db::task_start_in(&conn, "跨日", Some("s1")).unwrap();
+        conn.execute(
+            "UPDATE tasks SET created_at = '2020-01-02 08:15:00' WHERE id = ?1",
+            rusqlite::params![id],
+        )
+        .unwrap();
+        append_day_memory(&app, &conn, &id, "done", "写好了");
+        append_day_memory(&app, &conn, &id, "done", "写好了");
+        let text =
+            std::fs::read_to_string(memory_dir(&app).join("2020-01-02.md")).unwrap();
+        assert!(text.contains("08:15"), "{text}");
+        assert!(text.contains(&id), "{text}");
+        assert_eq!(
+            text.matches(&format!("· {id} ·")).count(),
+            1,
+            "同一任务不得重复追加: {text}"
+        );
+        assert!(!memory_dir(&app)
+            .join(format!("{}.md", Local::now().date_naive()))
+            .exists()
+            || !std::fs::read_to_string(
+                memory_dir(&app).join(format!("{}.md", Local::now().date_naive()))
+            )
+            .unwrap_or_default()
+            .contains(&id));
         drop(conn);
     }
 

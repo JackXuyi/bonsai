@@ -77,6 +77,13 @@ describe("ArtifactBar", () => {
     expect(prefillMock).toHaveBeenCalledWith("按这个再改一版：notes/a.md");
   });
 
+  it("列表失败时显示错误", async () => {
+    listMock.mockRejectedValue(new Error("artifact_query:数据库忙"));
+    render(<ArtifactBar taskId="t-err" />);
+    const err = await screen.findByTestId("artifact-error");
+    expect(err.textContent).toContain("数据库忙");
+  });
+
   it("无产物时不渲染条", async () => {
     listMock.mockResolvedValue([]);
     const { container } = render(<ArtifactBar taskId="t-empty" />);

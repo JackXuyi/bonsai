@@ -5,6 +5,7 @@
 //! `sh: mcp-server-filesystem: command not found`。
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 /// 普通 stdio（本机已有二进制）连接超时。
@@ -22,17 +23,8 @@ pub(crate) fn stdio_path() -> String {
     };
     if let Ok(home) = std::env::var("HOME") {
         push(&mut dirs, format!("{home}/.local/bin"));
-        let nvm = Path::new(&home).join(".nvm/versions/node");
-        if let Ok(rd) = std::fs::read_dir(&nvm) {
-            let mut vers: Vec<PathBuf> = rd
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.is_dir())
-                .collect();
-            vers.sort();
-            if let Some(last) = vers.last() {
-                push(&mut dirs, last.join("bin").display().to_string());
-            }
+        if let Some(bin) = nvm_bin_dir() {
+            push(&mut dirs, bin.display().to_string());
         }
         push(&mut dirs, format!("{home}/.fnm/current/bin"));
         push(&mut dirs, format!("{home}/.volta/bin"));
@@ -52,6 +44,78 @@ pub(crate) fn stdio_path() -> String {
         }
     }
     dirs.join(":")
+}
+
+/// `~/.nvm` 的 bin 只解析一次。优先 `alias/default`，否则按数字段取最大版本。
+fn nvm_bin_dir() -> Option<PathBuf> {
+    static CACHED: OnceLock<Option<PathBuf>> = OnceLock::new();
+    CACHED
+        .get_or_init(|| {
+            let home = std::env::var("HOME").ok()?;
+            let root = Path::new(&home).join(".nvm/versions/node");
+            let alias = std::fs::read_to_string(Path::new(&home).join(".nvm/alias/default")).ok();
+            pick_nvm_bin(&root, alias.as_deref())
+        })
+        .clone()
+}
+
+/// `alias` 为 `lts/*` 或指向不存在的目录时，退回数字版本比较。
+fn pick_nvm_bin(versions_root: &Path, alias_text: Option<&str>) -> Option<PathBuf> {
+    if !versions_root.is_dir() {
+        return None;
+    }
+    if let Some(raw) = alias_text {
+        let name = raw.trim();
+        if !name.is_empty() && !name.contains('*') && !name.contains('/') {
+            if let Some(dir) = match_version_dir(versions_root, name) {
+                let bin = dir.join("bin");
+                if bin.is_dir() {
+                    return Some(bin);
+                }
+            }
+        }
+    }
+    let mut best: Option<(Vec<u64>, PathBuf)> = None;
+    let rd = std::fs::read_dir(versions_root).ok()?;
+    for ent in rd.flatten() {
+        let path = ent.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
+        let ver = parse_version(&name);
+        if ver.is_empty() {
+            continue;
+        }
+        let replace = match &best {
+            None => true,
+            Some((prev, _)) => ver > *prev,
+        };
+        if replace {
+            best = Some((ver, path));
+        }
+    }
+    best.map(|(_, dir)| dir.join("bin")).filter(|bin| bin.is_dir())
+}
+
+fn match_version_dir(root: &Path, name: &str) -> Option<PathBuf> {
+    let stripped = name.trim_start_matches('v');
+    for cand in [root.join(name), root.join(format!("v{stripped}")), root.join(stripped)] {
+        if cand.is_dir() {
+            return Some(cand);
+        }
+    }
+    None
+}
+
+fn parse_version(name: &str) -> Vec<u64> {
+    name.trim_start_matches('v')
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<u64>().unwrap_or(0))
+        .collect()
 }
 
 /// 相对命令名（如 `npx`）按增强 PATH 解析成绝对路径；解析失败仍返回原名。
@@ -178,6 +242,59 @@ mod tests {
             expand_stdio_arg("@modelcontextprotocol/server-filesystem"),
             "@modelcontextprotocol/server-filesystem"
         );
+    }
+
+    fn touch_version(root: &Path, name: &str) {
+        std::fs::create_dir_all(root.join(name).join("bin")).unwrap();
+    }
+
+    #[test]
+    fn pick_nvm_bin_prefers_numeric_max_over_lexicographic() {
+        let root = std::env::temp_dir().join(format!(
+            "bonsai-nvm-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        touch_version(&root, "v9.0.0");
+        touch_version(&root, "v10.0.0");
+        let bin = pick_nvm_bin(&root, None).unwrap();
+        assert!(
+            bin.ends_with("v10.0.0/bin"),
+            "got {}",
+            bin.display()
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn pick_nvm_bin_honors_default_alias() {
+        let root = std::env::temp_dir().join(format!(
+            "bonsai-nvm-alias-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        touch_version(&root, "v18.3.0");
+        touch_version(&root, "v18.20.0");
+        touch_version(&root, "v9.9.9");
+        let bin = pick_nvm_bin(&root, Some("v18.20.0\n")).unwrap();
+        assert!(
+            bin.ends_with("v18.20.0/bin"),
+            "got {}",
+            bin.display()
+        );
+        let lts = pick_nvm_bin(&root, Some("lts/*\n")).unwrap();
+        assert!(
+            lts.ends_with("v18.20.0/bin"),
+            "lts alias falls back to numeric max, got {}",
+            lts.display()
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

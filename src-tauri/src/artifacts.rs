@@ -73,9 +73,10 @@ fn map_write_row(
 }
 
 /// 本任务成功写家族产物（路径去重，保留最后一次）。
-pub fn task_artifacts(conn: &Connection, task_id: &str) -> Vec<Artifact> {
-    let Ok(mut stmt) = conn.prepare(
-        "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
+pub fn task_artifacts(conn: &Connection, task_id: &str) -> Result<Vec<Artifact>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
                 COALESCE(t.session_id, '')
          FROM tool_calls tc
          LEFT JOIN tasks t ON t.id = tc.task_id
@@ -83,35 +84,38 @@ pub fn task_artifacts(conn: &Connection, task_id: &str) -> Vec<Artifact> {
            AND tc.outcome = 'ok'
            AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
          ORDER BY tc.id ASC",
-    ) else {
-        return Vec::new();
-    };
-    let rows = stmt.query_map(rusqlite::params![task_id], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, String>(3)?,
-        ))
-    });
-    let Ok(rows) = rows else {
-        return Vec::new();
-    };
+        )
+        .map_err(|e| format!("artifact_query:{e}"))?;
+    let rows = stmt
+        .query_map(rusqlite::params![task_id], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+            ))
+        })
+        .map_err(|e| format!("artifact_query:{e}"))?;
     let mut out = Vec::new();
-    for row in rows.flatten() {
-        let (ts, tool, summary, session_id) = row;
+    for row in rows {
+        let (ts, tool, summary, session_id) = row.map_err(|e| format!("artifact_query:{e}"))?;
         if let Some(a) = map_write_row(ts, tool, summary, task_id.to_string(), session_id) {
             push_unique(&mut out, a);
         }
     }
-    out
+    Ok(out)
 }
 
 /// 本会话近期产物（最新在前）。
-pub fn session_artifacts(conn: &Connection, session_id: &str, limit: i64) -> Vec<Artifact> {
+pub fn session_artifacts(
+    conn: &Connection,
+    session_id: &str,
+    limit: i64,
+) -> Result<Vec<Artifact>, String> {
     let lim = limit.clamp(1, 100);
-    let Ok(mut stmt) = conn.prepare(
-        "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
+    let mut stmt = conn
+        .prepare(
+            "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
                 COALESCE(tc.task_id, ''), COALESCE(t.session_id, '')
          FROM tool_calls tc
          JOIN tasks t ON t.id = tc.task_id
@@ -120,24 +124,22 @@ pub fn session_artifacts(conn: &Connection, session_id: &str, limit: i64) -> Vec
            AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
          ORDER BY tc.id DESC
          LIMIT ?2",
-    ) else {
-        return Vec::new();
-    };
-    let rows = stmt.query_map(rusqlite::params![session_id, lim], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, String>(3)?,
-            row.get::<_, String>(4)?,
-        ))
-    });
-    let Ok(rows) = rows else {
-        return Vec::new();
-    };
+        )
+        .map_err(|e| format!("artifact_query:{e}"))?;
+    let rows = stmt
+        .query_map(rusqlite::params![session_id, lim], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })
+        .map_err(|e| format!("artifact_query:{e}"))?;
     let mut out = Vec::new();
-    for row in rows.flatten() {
-        let (ts, tool, summary, task_id, sid) = row;
+    for row in rows {
+        let (ts, tool, summary, task_id, sid) = row.map_err(|e| format!("artifact_query:{e}"))?;
         if let Some(mut a) = map_write_row(ts, tool, summary, task_id, sid) {
             // DESC 扫描：首次见到的 path 即最新，后续同 path 跳过
             if out.iter().any(|x: &Artifact| x.path == a.path) {
@@ -149,13 +151,14 @@ pub fn session_artifacts(conn: &Connection, session_id: &str, limit: i64) -> Vec
             out.push(a);
         }
     }
-    out
+    Ok(out)
 }
 
-/// 某日写家族产物（按任务时间日：`substr(created_at,1,10)` 或 tool ts）。
-pub fn day_artifacts(conn: &Connection, day: &str) -> Vec<Artifact> {
-    let Ok(mut stmt) = conn.prepare(
-        "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
+/// 某日写家族产物（按 tool ts 的日期）。
+pub fn day_artifacts(conn: &Connection, day: &str) -> Result<Vec<Artifact>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
                 COALESCE(tc.task_id, ''), COALESCE(t.session_id, '')
          FROM tool_calls tc
          LEFT JOIN tasks t ON t.id = tc.task_id
@@ -163,24 +166,22 @@ pub fn day_artifacts(conn: &Connection, day: &str) -> Vec<Artifact> {
            AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
            AND substr(tc.ts, 1, 10) = ?1
          ORDER BY tc.id ASC",
-    ) else {
-        return Vec::new();
-    };
-    let rows = stmt.query_map(rusqlite::params![day], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, String>(3)?,
-            row.get::<_, String>(4)?,
-        ))
-    });
-    let Ok(rows) = rows else {
-        return Vec::new();
-    };
+        )
+        .map_err(|e| format!("artifact_query:{e}"))?;
+    let rows = stmt
+        .query_map(rusqlite::params![day], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })
+        .map_err(|e| format!("artifact_query:{e}"))?;
     let mut out = Vec::new();
-    for row in rows.flatten() {
-        let (ts, tool, summary, task_id, sid) = row;
+    for row in rows {
+        let (ts, tool, summary, task_id, sid) = row.map_err(|e| format!("artifact_query:{e}"))?;
         if let Some(mut a) = map_write_row(ts, tool, summary, task_id, sid) {
             if a.task_id.as_deref() == Some("") {
                 a.task_id = None;
@@ -188,10 +189,10 @@ pub fn day_artifacts(conn: &Connection, day: &str) -> Vec<Artifact> {
             push_unique(&mut out, a);
         }
     }
-    out
+    Ok(out)
 }
 
-fn count_tools(conn: &Connection, day: &str, tools: &[&str]) -> i64 {
+fn count_tools(conn: &Connection, day: &str, tools: &[&str]) -> Result<i64, String> {
     let placeholders = tools
         .iter()
         .enumerate()
@@ -204,24 +205,24 @@ fn count_tools(conn: &Connection, day: &str, tools: &[&str]) -> i64 {
            AND substr(ts, 1, 10) = ?1
            AND tool IN ({placeholders})"
     );
-    let Ok(mut stmt) = conn.prepare(&sql) else {
-        return 0;
-    };
+    let mut stmt = conn
+        .prepare(&sql)
+        .map_err(|e| format!("artifact_query:{e}"))?;
     let mut params: Vec<rusqlite::types::Value> = Vec::with_capacity(1 + tools.len());
     params.push(day.to_string().into());
     for t in tools {
         params.push((*t).to_string().into());
     }
     stmt.query_row(rusqlite::params_from_iter(params), |row| row.get(0))
-        .unwrap_or(0)
+        .map_err(|e| format!("artifact_query:{e}"))
 }
 
-pub fn day_fs_counts(conn: &Connection, day: &str) -> DayFsCounts {
-    DayFsCounts {
+pub fn day_fs_counts(conn: &Connection, day: &str) -> Result<DayFsCounts, String> {
+    Ok(DayFsCounts {
         day: day.to_string(),
-        writes: count_tools(conn, day, WRITE_TOOLS),
-        reads: count_tools(conn, day, READ_TOOLS),
-    }
+        writes: count_tools(conn, day, WRITE_TOOLS)?,
+        reads: count_tools(conn, day, READ_TOOLS)?,
+    })
 }
 
 /// 将审计路径解析为可打开的绝对路径，并校验落在工作区 / memory / 用户 roots。
@@ -257,30 +258,38 @@ pub fn resolve_openable(
         .map_err(|_| "artifact_outside:路径不在授权目录".into())
 }
 
+fn command_ok(status: std::process::ExitStatus) -> Result<(), String> {
+    if status.success() {
+        Ok(())
+    } else {
+        Err("artifact_open_failed:系统打不开这个文件".into())
+    }
+}
+
 fn open_path(path: &Path) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
+        let status = Command::new("open")
             .arg(path)
             .status()
             .map_err(|e| e.to_string())?;
-        Ok(())
+        return command_ok(status);
     }
     #[cfg(target_os = "linux")]
     {
-        Command::new("xdg-open")
+        let status = Command::new("xdg-open")
             .arg(path)
             .status()
             .map_err(|e| e.to_string())?;
-        Ok(())
+        return command_ok(status);
     }
     #[cfg(target_os = "windows")]
     {
-        Command::new("cmd")
+        let status = Command::new("cmd")
             .args(["/C", "start", "", &path.to_string_lossy()])
             .status()
             .map_err(|e| e.to_string())?;
-        Ok(())
+        return command_ok(status);
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
@@ -292,30 +301,30 @@ fn open_path(path: &Path) -> Result<(), String> {
 fn reveal_path(path: &Path) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
+        let status = Command::new("open")
             .args(["-R"])
             .arg(path)
             .status()
             .map_err(|e| e.to_string())?;
-        Ok(())
+        return command_ok(status);
     }
     #[cfg(target_os = "linux")]
     {
         // 无统一「显示文件」；打开父目录
         let parent = path.parent().unwrap_or(path);
-        Command::new("xdg-open")
+        let status = Command::new("xdg-open")
             .arg(parent)
             .status()
             .map_err(|e| e.to_string())?;
-        Ok(())
+        return command_ok(status);
     }
     #[cfg(target_os = "windows")]
     {
-        Command::new("explorer")
+        let status = Command::new("explorer")
             .arg(format!("/select,{}", path.display()))
             .status()
             .map_err(|e| e.to_string())?;
-        Ok(())
+        return command_ok(status);
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
@@ -334,8 +343,8 @@ pub fn artifact_list_task(
     if task_id.trim().is_empty() {
         return Err("artifact_bad_task:缺少 task_id".into());
     }
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    Ok(task_artifacts(&conn, &task_id))
+    let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+    task_artifacts(&conn, &task_id)
 }
 
 #[tauri::command]
@@ -347,8 +356,8 @@ pub fn artifact_list_session(
     if session_id.trim().is_empty() {
         return Err("artifact_bad_session:缺少 session_id".into());
     }
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    Ok(session_artifacts(&conn, &session_id, limit.unwrap_or(20)))
+    let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+    session_artifacts(&conn, &session_id, limit.unwrap_or(20))
 }
 
 #[tauri::command]
@@ -357,8 +366,8 @@ pub fn artifact_day_counts(
     day: Option<String>,
 ) -> Result<DayFsCounts, String> {
     let day = day.unwrap_or_else(|| chrono::Local::now().date_naive().to_string());
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    Ok(day_fs_counts(&conn, &day))
+    let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+    day_fs_counts(&conn, &day)
 }
 
 #[tauri::command]
@@ -367,8 +376,10 @@ pub fn artifact_open(
     agent: tauri::State<'_, crate::mcp_admin::AgentState>,
     path: String,
 ) -> Result<(), String> {
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    let resolved = resolve_openable(&agent.app_data, &conn, &path)?;
+    let resolved = {
+        let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+        resolve_openable(&agent.app_data, &conn, &path)?
+    };
     if !resolved.exists() {
         return Err("artifact_not_found:找不到该文件".into());
     }
@@ -381,8 +392,10 @@ pub fn artifact_reveal(
     agent: tauri::State<'_, crate::mcp_admin::AgentState>,
     path: String,
 ) -> Result<(), String> {
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    let resolved = resolve_openable(&agent.app_data, &conn, &path)?;
+    let resolved = {
+        let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+        resolve_openable(&agent.app_data, &conn, &path)?
+    };
     if !resolved.exists() {
         return Err("artifact_not_found:找不到该文件".into());
     }
@@ -448,7 +461,7 @@ mod tests {
         )
         .unwrap();
 
-        let arts = task_artifacts(&conn, &id);
+        let arts = task_artifacts(&conn, &id).unwrap();
         assert_eq!(arts.len(), 2, "{arts:?}");
         assert_eq!(arts[0].path, "notes/a.md");
         assert_eq!(arts[0].op, "write");
@@ -457,11 +470,11 @@ mod tests {
         assert_eq!(arts[1].op, "copy");
         assert!(arts.iter().all(|a| a.task_id.as_deref() == Some(id.as_str())));
 
-        let sess = session_artifacts(&conn, "sess-a", 10);
+        let sess = session_artifacts(&conn, "sess-a", 10).unwrap();
         assert_eq!(sess.len(), 2);
 
         let day = arts[0].created_at.get(..10).unwrap_or("");
-        let counts = day_fs_counts(&conn, day);
+        let counts = day_fs_counts(&conn, day).unwrap();
         assert_eq!(counts.writes, 2);
         assert_eq!(counts.reads, 1);
         drop(conn);
@@ -487,6 +500,26 @@ mod tests {
         let resolved = resolve_openable(&dir, &conn, "notes/hi.md").unwrap();
         assert_eq!(resolved, file.canonicalize().unwrap());
         assert!(resolve_openable(&dir, &conn, "/etc/passwd").is_err());
+        drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn task_artifacts_surfaces_query_errors() {
+        let dir = std::env::temp_dir().join(format!(
+            "bonsai-art-bad-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = crate::memory::MemoryStore::open(&dir.join("t.sqlite3")).unwrap();
+        let conn = store.write_guard().unwrap();
+        conn.execute_batch("DROP TABLE tool_calls;").unwrap();
+        let err = task_artifacts(&conn, "missing").unwrap_err();
+        assert!(err.starts_with("artifact_query:"), "{err}");
         drop(conn);
         let _ = std::fs::remove_dir_all(&dir);
     }

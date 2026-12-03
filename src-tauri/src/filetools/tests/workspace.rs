@@ -90,3 +90,24 @@ fn write_skips_ask_only_inside_workspace() {
         })
     ));
 }
+
+#[test]
+fn fs_read_continue_keeps_workspace_location() {
+    let app = temp_root("read-cont");
+    let (ws, mem) = crate::filetools::ensure_app_dirs(&app).unwrap();
+    fs::write(ws.join("notes/long.md"), format!("# 标题\n{}", "正".repeat(3000))).unwrap();
+    let p = FileToolsProvider::with_app_dirs(vec![], ws, mem, true);
+    let out = p
+        .execute(&ToolCall {
+            name: "fs_read".into(),
+            args: serde_json::json!({
+                "path": "notes/long.md",
+                "location": "workspace"
+            }),
+        })
+        .unwrap();
+    let hint = out.summary.split("传 ").nth(1).expect("续读提示");
+    assert!(hint.contains("\"location\":\"workspace\""), "{hint}");
+    assert!(hint.contains("notes/long.md"), "{hint}");
+    assert!(hint.contains("\"offset\":"), "{hint}");
+}

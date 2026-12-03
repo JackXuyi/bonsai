@@ -630,15 +630,25 @@ pub(crate) fn cloud_tool_loop(
         let task_id = t.id.clone();
         let conn = store.write_guard()?;
         let _ = db::task_finish(&conn, &task_id, status, executed as i64, Some(&reply));
-        // plan-task-delivery M0：引擎投影日 memory（与 skill_auto 并列，互不依赖）。
-        if let Some(app) = kit.app_workspace.as_ref().and_then(|ws| ws.parent()) {
-            crate::task_memory::append_day_memory(app, &conn, &task_id, status, &reply);
-        }
+        // 日记忆先在锁内抄投影，放下写锁后再写文件。
+        let mem_app = kit
+            .app_workspace
+            .as_ref()
+            .and_then(|ws| ws.parent().map(|p| p.to_path_buf()));
+        let day_block = if mem_app.is_some() {
+            crate::task_memory::prepare_day_block(&conn, &task_id, status, &reply).ok()
+        } else {
+            None
+        };
         if status == "done" {
             let _ = crate::skill_auto::enqueue_candidate(&conn, &task_id);
         }
         if let Some(reason) = cancel_reason {
             let _ = db::task_set_cancel_reason(&conn, &task_id, reason);
+        }
+        drop(conn);
+        if let (Some(app), Some(block)) = (mem_app, day_block) {
+            crate::task_memory::write_day_block(&app, &block);
         }
         if let Ok(mut g) = kit.task_id.lock() {
             *g = None;

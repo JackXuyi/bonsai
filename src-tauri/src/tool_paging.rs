@@ -111,16 +111,20 @@ fn snap_end_to_newline(text: &str, offset: usize, raw_end: usize, slack: usize) 
     if raw_end <= offset {
         return raw_end;
     }
-    let chars: Vec<char> = text.chars().collect();
-    let end = raw_end.min(chars.len());
+    let end = raw_end.min(text.chars().count());
     let start = end.saturating_sub(slack).max(offset);
-    if let Some(rel) = chars[start..end].iter().rposition(|c| *c == '\n') {
-        let snapped = start + rel + 1;
-        if snapped > offset {
-            return snapped;
+    let mut idx = 0usize;
+    let mut snapped = None;
+    for ch in text.chars() {
+        if idx >= end {
+            break;
         }
+        if idx >= start && ch == '\n' {
+            snapped = Some(idx + 1);
+        }
+        idx += 1;
     }
-    end
+    snapped.filter(|s| *s > offset).unwrap_or(end)
 }
 
 /// markdown 标题行大纲；抽不出则空。
@@ -186,12 +190,12 @@ pub fn format_page_summary(
     }
 }
 
-/// 若仍超 CAP：先丢大纲行，再缩正文（保脚手架头尾提示）。
+/// 若仍超 CAP：先丢大纲，再只缩「以下为第」与结尾提示之间的正文。
+/// 头两行和 `…[未读完]`（含续读 offset）整段留下。
 fn fit_under_cap(mut summary: String) -> String {
     if estimate(&summary) <= CAP_TOOL_RESULT {
         return summary;
     }
-    // 丢大纲块。
     if let (Some(a), Some(b)) = (summary.find("【全文大纲】"), summary.find("（以下为第")) {
         if a < b {
             let mut rebuilt = String::new();
@@ -203,10 +207,47 @@ fn fit_under_cap(mut summary: String) -> String {
     if estimate(&summary) <= CAP_TOOL_RESULT {
         return summary;
     }
-    // 极端：按字符硬裁到 CAP 估测近似（CJK 1:1）。
-    let keep = CAP_TOOL_RESULT.saturating_sub(8);
-    let clipped: String = summary.chars().take(keep).collect();
-    format!("{clipped}\n…[已压帽]")
+    shrink_segment_keep_tail(summary)
+}
+
+/// 二分缩短正文，直到估算落入 CAP。尾提示始终保留。
+fn shrink_segment_keep_tail(summary: String) -> String {
+    let Some(marker) = summary.find("（以下为第") else {
+        return summary;
+    };
+    let Some(rel_nl) = summary[marker..].find('\n') else {
+        return summary;
+    };
+    let body_start = marker + rel_nl + 1;
+    let tail_at = summary[body_start..]
+        .rfind("\n\n…[")
+        .map(|i| body_start + i)
+        .unwrap_or(summary.len());
+    let prefix = &summary[..body_start];
+    let body = &summary[body_start..tail_at];
+    let tail = &summary[tail_at..];
+
+    let mut lo = 0usize;
+    let mut hi = body.chars().count();
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2;
+        let clipped: String = body.chars().take(mid).collect();
+        let candidate = format!("{prefix}{clipped}{tail}");
+        if estimate(&candidate) <= CAP_TOOL_RESULT {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    let clipped: String = body.chars().take(lo).collect();
+    let out = format!("{prefix}{clipped}{tail}");
+    if estimate(&out) <= CAP_TOOL_RESULT {
+        return out;
+    }
+    let mut lines = prefix.lines();
+    let first = lines.next().unwrap_or("");
+    let second = lines.next().unwrap_or("");
+    format!("{first}\n{second}{tail}")
 }
 
 /// Mode B：按 token 装条目；触顶追加固定提示。
@@ -330,6 +371,12 @@ impl TurnBodyCache {
         g.map
             .get(key)
             .map(|c| (c.text.clone(), c.label.clone(), c.untrusted.clone()))
+    }
+
+    pub fn clear(&self) {
+        let mut g = self.inner.lock().unwrap_or_else(|p| p.into_inner());
+        g.map.clear();
+        g.order.clear();
     }
 
     pub fn put(&self, key: &str, text: String, label: String, untrusted: String) {
@@ -516,6 +563,27 @@ mod tests {
         assert_eq!(stripped["url"], "https://a");
         assert!(stripped.get("offset").is_none());
         assert!(stripped.get("_bonsai_offset").is_none());
+    }
+
+    #[test]
+    fn fit_under_cap_keeps_continue_offset() {
+        let segment = "汉".repeat(2400);
+        let big = "参".repeat(800);
+        let cont = format!(r#"{{"path":"{big}","offset":2400}}"#);
+        let slice = PageSlice::Window {
+            total: 9000,
+            offset: 0,
+            end: 2400,
+            segment,
+            outline: vec!["- # 标题".into(); 30],
+            more: true,
+        };
+        let summary = format_page_summary("【untrusted】", "文件", "fs_read", &cont, &slice);
+        assert!(
+            summary.contains("\"offset\":2400"),
+            "续读 offset 必须留在末尾: {summary}"
+        );
+        assert!(summary.contains("未读完"), "{summary}");
     }
 
     #[test]

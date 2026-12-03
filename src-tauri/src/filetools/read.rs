@@ -385,7 +385,8 @@ pub(crate) fn fs_read(
             *outline = items.clone();
         }
     }
-    let base = serde_json::json!({"path": display});
+    // 续读参数沿用首读的原始参数（含 location），绝对路径只出现在来源标签。
+    let base = crate::tool_paging::strip_paging_args(args);
     let next = match &slice {
         crate::tool_paging::PageSlice::Window {
             more: true, end, ..
