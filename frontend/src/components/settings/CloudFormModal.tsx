@@ -4,7 +4,11 @@
 // + 内联「测试连接」。官方 OpenAI 与 Claude 锁定端点（spec-m2.1 §1）；
 // 编辑态 key 留空 = 保持原 key。
 import { useState } from "react";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import type {
   CloudEntryInput,
   CloudEntryKind,
@@ -59,7 +63,6 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
   const [test, setTest] = useState<TestState>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  useEscapeKey(true, onClose);
 
   const official = officialBase(kind);
 
@@ -113,89 +116,94 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
   }
 
   return (
-    <div
-      className="mconfirm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cloud-form-title"
-    >
-      <div className="mconfirm-box form">
-        <p className="mconfirm-title" id="cloud-form-title">
-          {entry ? "编辑云端模型" : "添加云端模型"}
-        </p>
-
-        <label className="field">
-          <span>名称</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="例：阿盆的 DeepSeek"
-            autoFocus
-          />
-        </label>
-
-        <label className="field">
-          <span>类型</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value as CloudEntryKind)}>
-            {KIND_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {official ? (
-          <p className="hint-line">官方端点固定为 {official}</p>
-        ) : (
-          <label className="field">
-            <span>接口地址（/v1）</span>
-            <input
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://api.deepseek.com/v1"
-            />
-          </label>
-        )}
-
-        <label className="field">
-          <span>API Key</span>
-          <input
-            type="password"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            placeholder={entry ? "留空保持原 key" : "sk-…"}
-          />
-        </label>
-
-        <label className="field">
-          <span>模型名</span>
-          <input
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            placeholder={MODEL_PLACEHOLDER[kind]}
-          />
-        </label>
-
-        <div className={`test-line ${test.kind}`} role="status">
-          {test.kind === "testing" && "测试中…"}
-          {test.kind === "ok" && `✓ 测试通过 · 1 token · ${(test.latencyMs / 1000).toFixed(1)}s`}
-          {test.kind === "fail" && "✕ 没通过：检查地址 / Key / 模型名"}
-          {error && <span className="test-error">{error}</span>}
-        </div>
-
-        <div className="mconfirm-actions">
-          <button type="button" className="btn-ghost" onClick={onClose}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={entry ? "编辑云端模型" : "添加云端模型"}
+      titleId="cloud-form-title"
+      boxClassName="form"
+      actions={
+        <>
+          <Button variant="ghost" size="sm" onClick={onClose}>
             取消
-          </button>
-          <button type="button" className="btn" onClick={runTest} disabled={test.kind === "testing"}>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={test.kind === "testing"}
+            onClick={() => void runTest()}
+          >
             测试连接
-          </button>
-          <button type="button" className="btn" onClick={save} disabled={saving}>
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            loading={saving}
+            onClick={() => void save()}
+          >
             {saving ? "保存中…" : "保存"}
-          </button>
-        </div>
+          </Button>
+        </>
+      }
+    >
+      <Field label="名称" className="field">
+        <Input
+          size="sm"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="例：阿盆的 DeepSeek"
+          autoFocus
+        />
+      </Field>
+
+      <Field label="类型" className="field">
+        <Select
+          size="sm"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as CloudEntryKind)}
+          options={KIND_OPTIONS}
+          aria-label="类型"
+        />
+      </Field>
+
+      {official ? (
+        <p className="hint-line">官方端点固定为 {official}</p>
+      ) : (
+        <Field label="接口地址（/v1）" className="field">
+          <Input
+            size="sm"
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder="https://api.deepseek.com/v1"
+          />
+        </Field>
+      )}
+
+      <Field label="API Key" className="field">
+        <Input
+          size="sm"
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder={entry ? "留空保持原 key" : "sk-…"}
+        />
+      </Field>
+
+      <Field label="模型名" className="field">
+        <Input
+          size="sm"
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          placeholder={MODEL_PLACEHOLDER[kind]}
+        />
+      </Field>
+
+      <div className={`test-line ${test.kind}`} role="status">
+        {test.kind === "testing" && "测试中…"}
+        {test.kind === "ok" && `✓ 测试通过 · 1 token · ${(test.latencyMs / 1000).toFixed(1)}s`}
+        {test.kind === "fail" && "✕ 没通过：检查地址 / Key / 模型名"}
+        {error && <span className="test-error">{error}</span>}
       </div>
-    </div>
+    </Dialog>
   );
 }

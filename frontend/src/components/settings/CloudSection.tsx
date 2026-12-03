@@ -2,9 +2,11 @@
 
 // 云端 pane（spec-m2 §3）：已配置清单 + 添加按钮；点卡片选中（首次弹 opt-in），
 // 编辑 / 删除复用同一套弹窗。
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatePanel } from "@/components/ui/StatePanel";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useUiStore } from "@/lib/stores/uiStore";
 import type { CloudEntryView } from "@/lib/types";
@@ -30,8 +32,6 @@ export function CloudSection() {
   );
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const closeConfirm = useCallback(() => setConfirmId(null), []);
-  useEscapeKey(!!confirmId, closeConfirm);
 
   function pick(id: string) {
     if (!acked) {
@@ -49,11 +49,7 @@ export function CloudSection() {
         已配置的云端模型（点卡片选中生效 · 右上角可编辑 / 删除）
       </p>
 
-      {lastError ? (
-        <p className="model-error" role="alert" data-testid="cloud-model-error">
-          {lastError}
-        </p>
-      ) : null}
+      <InlineAlert data-testid="cloud-model-error">{lastError}</InlineAlert>
 
       {cloudEntries.length === 0 ? (
         <div data-testid="cloud-empty">
@@ -108,41 +104,35 @@ export function CloudSection() {
         />
       )}
 
-      {confirmTarget && (
-        <div
-          className="mconfirm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cloud-remove-title"
-        >
-          <div className="mconfirm-box">
-            <p className="mconfirm-title" id="cloud-remove-title">
-              删除「{confirmTarget.name}」？
-            </p>
-            <p className="mconfirm-sub">
-              {activeId === `cloud:${confirmTarget.id}`
-                ? "这是当前生效的条目，删除后会回落到本地默认模型。"
-                : "只删配置，不影响本机模型。"}
-            </p>
-            <div className="mconfirm-actions">
-              <button type="button" className="btn-ghost" onClick={closeConfirm}>
-                算了
-              </button>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={() => {
-                  const id = confirmTarget.id;
-                  setConfirmId(null);
-                  void removeCloudEntry(id);
-                }}
-              >
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={!!confirmTarget}
+        onClose={() => setConfirmId(null)}
+        title={confirmTarget ? `删除「${confirmTarget.name}」？` : "删除"}
+        titleId="cloud-remove-title"
+        description={
+          confirmTarget && activeId === `cloud:${confirmTarget.id}`
+            ? "这是当前生效的条目，删除后会回落到本地默认模型。"
+            : "只删配置，不影响本机模型。"
+        }
+        actions={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmId(null)}>
+              算了
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                const id = confirmTarget?.id;
+                setConfirmId(null);
+                if (id) void removeCloudEntry(id);
+              }}
+            >
+              删除
+            </Button>
+          </>
+        }
+      />
     </>
   );
 }

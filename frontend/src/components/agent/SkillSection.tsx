@@ -2,7 +2,16 @@
 
 // Skill 管理卡（spec-s6 §2）+ 自动提取草稿（plan-skill-auto-extract M2）。
 import { useCallback, useEffect, useState } from "react";
+import {
+  AgentList,
+  AgentName,
+  AgentRow,
+  AgentRowActions,
+  AgentRowMain,
+} from "@/components/agent/AgentRow";
+import { AgentSectionHead } from "@/components/agent/AgentSectionHead";
 import { Button } from "@/components/ui/Button";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   humanizeAgentError,
   skillAutoCandidates,
@@ -110,9 +119,9 @@ export function SkillSection({
 
   return (
     <div className="card agent-card" data-testid="skill-section">
-      <div className="agent-section-head">
-        {embedded ? null : <p className="card-title">Skill</p>}
-        <div className="agent-section-actions">
+      <AgentSectionHead
+        title={embedded ? undefined : "Skill"}
+        actions={
           <Button
             variant="primary"
             size="sm"
@@ -121,19 +130,19 @@ export function SkillSection({
           >
             ＋ 添加技能
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {error ? <p className="model-error" role="alert">{error}</p> : null}
+      <InlineAlert>{error}</InlineAlert>
 
-      <div className="agent-row" data-testid="skill-auto-toggle">
-        <div className="agent-row-main">
-          <span className="agent-name">自动提取</span>
+      <AgentRow data-testid="skill-auto-toggle">
+        <AgentRowMain>
+          <AgentName>自动提取</AgentName>
           <span className="hint-line">
             夜间从成功任务生成草稿（默认关）；启用后需云端对话才会注入
           </span>
-        </div>
-        <div className="agent-row-actions">
+        </AgentRowMain>
+        <AgentRowActions>
           {staleDrafts > 0 ? (
             <Button
               variant="ghost"
@@ -154,22 +163,22 @@ export function SkillSection({
           >
             {autoOn ? "关闭自动" : "开启自动"}
           </Button>
-        </div>
-      </div>
+        </AgentRowActions>
+      </AgentRow>
 
       {cands.length > 0 ? (
-        <div className="agent-list" data-testid="skill-auto-candidates">
+        <AgentList data-testid="skill-auto-candidates">
           <p className="hint-line">待提取候选</p>
           {cands.map((c) => (
-            <div key={c.taskId} className="agent-row">
-              <div className="agent-row-main">
-                <span className="agent-name">{c.goal || c.taskId}</span>
+            <AgentRow key={c.taskId}>
+              <AgentRowMain>
+                <AgentName>{c.goal || c.taskId}</AgentName>
                 <span className="hint-line">
                   {c.explicit ? "显式固化 · " : ""}
                   {c.okTools} 次工具 · {c.chainKey || "—"}
                 </span>
-              </div>
-              <div className="agent-row-actions">
+              </AgentRowMain>
+              <AgentRowActions>
                 <Button
                   variant="secondary"
                   size="xs"
@@ -193,10 +202,10 @@ export function SkillSection({
                 >
                   丢弃
                 </Button>
-              </div>
-            </div>
+              </AgentRowActions>
+            </AgentRow>
           ))}
-        </div>
+        </AgentList>
       ) : null}
 
       {rows.length === 0 ? (
@@ -205,17 +214,16 @@ export function SkillSection({
           skills/&lt;id&gt;/。列表实时扫描，无需手动刷新。
         </p>
       ) : (
-        <div className="agent-list">
+        <AgentList>
           {rows.map((s) => (
-            <div
+            <AgentRow
               key={s.id}
-              className="agent-row"
-              data-valid={s.valid}
-              data-capability-id={s.id}
-              data-highlight={highlightId === s.id ? "1" : undefined}
+              capabilityId={s.id}
+              highlight={highlightId === s.id}
+              valid={s.valid}
             >
-              <div className="agent-row-main">
-                <span className="agent-name">{s.name}</span>
+              <AgentRowMain>
+                <AgentName>{s.name}</AgentName>
                 <span className="hint-line">
                   {s.valid
                     ? s.autoExtracted && !s.enabled
@@ -225,8 +233,8 @@ export function SkillSection({
                         : s.description
                     : "拒载"}
                 </span>
-              </div>
-              <div className="agent-row-actions">
+              </AgentRowMain>
+              <AgentRowActions>
                 {s.valid ? (
                   <>
                     <Button
@@ -271,10 +279,10 @@ export function SkillSection({
                         : "格式错误"}
                   </span>
                 )}
-              </div>
-            </div>
+              </AgentRowActions>
+            </AgentRow>
           ))}
-        </div>
+        </AgentList>
       )}
 
       <p className="hint-line agent-section-foot">

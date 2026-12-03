@@ -36,7 +36,7 @@ describe("CloudSection opt-in", () => {
   it("首次选中弹警示，且不立刻切换", () => {
     render(<CloudSection />);
     clickCard();
-    expect(screen.getByRole("dialog", { name: "切换到云端模型" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: /切换到云端模型/ })).toBeTruthy();
     expect(activateCloud).not.toHaveBeenCalled();
   });
 
@@ -44,7 +44,7 @@ describe("CloudSection opt-in", () => {
     useUiStore.setState({ cloudOptinAcked: true });
     render(<CloudSection />);
     clickCard();
-    expect(screen.queryByRole("dialog", { name: "切换到云端模型" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /切换到云端模型/ })).toBeNull();
     await waitFor(() => expect(activateCloud).toHaveBeenCalledWith("c1"));
   });
 
@@ -52,7 +52,7 @@ describe("CloudSection opt-in", () => {
     render(<CloudSection />);
     clickCard();
     fireEvent.click(screen.getByRole("button", { name: "还是本地" }));
-    expect(screen.queryByRole("dialog", { name: "切换到云端模型" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /切换到云端模型/ })).toBeNull();
     expect(activateCloud).not.toHaveBeenCalled();
     expect(useUiStore.getState().cloudOptinAcked).toBe(false);
 

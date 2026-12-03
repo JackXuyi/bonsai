@@ -2,9 +2,11 @@
 
 // 本地模型 pane（spec-m1 §3，从 ModelSection 抽出）：状态行 + 已装卡片 grid
 // + 可下载列表；点卡片即切换，右键删除走两段式确认。
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatePanel } from "@/components/ui/StatePanel";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { InstalledModelGrid } from "./InstalledModelGrid";
 import { DownloadList } from "./DownloadList";
@@ -26,8 +28,6 @@ export function LocalModelPane() {
     remove,
   } = useLlmStore();
   const [confirmTag, setConfirmTag] = useState<string | null>(null);
-  const closeConfirm = useCallback(() => setConfirmTag(null), []);
-  useEscapeKey(!!confirmTag, closeConfirm);
 
   async function confirmRemove() {
     if (!confirmTag) return;
@@ -54,11 +54,7 @@ export function LocalModelPane() {
         </p>
       )}
 
-      {lastError ? (
-        <p className="model-error" role="alert" data-testid="local-model-error">
-          {lastError}
-        </p>
-      ) : null}
+      <InlineAlert data-testid="local-model-error">{lastError}</InlineAlert>
 
       {!loaded ? (
         <StatePanel
@@ -101,31 +97,23 @@ export function LocalModelPane() {
         </>
       )}
 
-      {confirmTag && (
-        <div
-          className="mconfirm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="local-model-remove-title"
-        >
-          <div className="mconfirm-box">
-            <p className="mconfirm-title" id="local-model-remove-title">
-              删掉 {confirmTag}？
-            </p>
-            <p className="mconfirm-sub">
-              模型文件会从磁盘删掉，下次要用得重新下。
-            </p>
-            <div className="mconfirm-actions">
-              <button type="button" className="btn-ghost" onClick={closeConfirm}>
-                算了
-              </button>
-              <button type="button" className="btn-danger" onClick={confirmRemove}>
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={!!confirmTag}
+        onClose={() => setConfirmTag(null)}
+        title={confirmTag ? `删掉 ${confirmTag}？` : "删除模型"}
+        titleId="local-model-remove-title"
+        description="模型文件会从磁盘删掉，下次要用得重新下。"
+        actions={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmTag(null)}>
+              算了
+            </Button>
+            <Button variant="danger" size="sm" onClick={() => void confirmRemove()}>
+              删除
+            </Button>
+          </>
+        }
+      />
     </>
   );
 }

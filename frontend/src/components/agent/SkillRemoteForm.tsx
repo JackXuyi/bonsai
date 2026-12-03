@@ -4,6 +4,9 @@
 // 联网只在点「加载」时发生，没有后台轮询。
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Input } from "@/components/ui/Input";
 import { humanizeAgentError, skillLoadRemote } from "@/lib/commands";
 
 export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
@@ -39,25 +42,25 @@ export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
         只在你点「加载」时联网；内容按外部来源处理（注入黑名单 + untrusted 标注 + 大小上限：
         SKILL.md ≤16KB、references ≤4KB×5，超出会明确报错不落盘）。
       </p>
-      {error && <p className="model-error">{error}</p>}
-      <label className="agent-field">
-        链接
-        <input
+      <InlineAlert>{error}</InlineAlert>
+      <Field label="链接">
+        <Input
+          size="sm"
           data-testid="skill-remote-url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://github.com/owner/repo/tree/main/skills/gmp"
         />
-      </label>
-      <label className="agent-field">
-        id（可选，留空从链接推导）
-        <input
+      </Field>
+      <Field label="id（可选，留空从链接推导）">
+        <Input
+          size="sm"
           data-testid="skill-remote-id"
           value={id}
           onChange={(e) => setId(e.target.value)}
           placeholder="gmp-assistant"
         />
-      </label>
+      </Field>
       <div className="skill-dialog-foot">
         <Button
           variant="primary"

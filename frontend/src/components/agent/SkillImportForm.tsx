@@ -3,6 +3,9 @@
 // 目录导入表单：系统文件夹选择器（目录名即 id，含 SKILL.md）。
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Input } from "@/components/ui/Input";
 import { fsPickDirectory, humanizeAgentError, skillImport } from "@/lib/commands";
 
 export function SkillImportForm({ onDone }: { onDone: () => void }) {
@@ -41,11 +44,11 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
         选一个含 <code>SKILL.md</code>（≤16KB，可选 <code>references/*.md</code>）的文件夹，
         目录名即技能 id（小写字母/数字/连字符）。导入先过运行时同一套校验，不通过就整体不落盘。
       </p>
-      {error && <p className="model-error">{error}</p>}
-      <label className="agent-field">
-        技能包目录
+      <InlineAlert>{error}</InlineAlert>
+      <Field label="技能包目录">
         <div className="skill-input-row">
-          <input
+          <Input
+            size="sm"
             data-testid="skill-import-source"
             value={source}
             onChange={(e) => setSource(e.target.value)}
@@ -55,7 +58,7 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
             选择目录
           </Button>
         </div>
-      </label>
+      </Field>
       <div className="skill-dialog-foot">
         <Button variant="primary" size="sm" loading={busy} onClick={() => void submit()}>
           {busy ? "导入中…" : "导入"}

@@ -3,8 +3,9 @@
 // 技能预览页（skill_read）：通用文档布局——名称 / 版本 / 描述等元信息 +
 // markdown 正文与引用。用 MarkdownText（GFM），不用旧 renderMarkdown 子集。
 import { useEffect, useRef, useState } from "react";
-import { humanizeAgentError, skillRead } from "@/lib/commands";
 import { MarkdownText } from "@/components/chat/MarkdownText";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import { humanizeAgentError, skillRead } from "@/lib/commands";
 import type { SkillDetail } from "@/lib/types";
 
 function formatBytes(n: number): string {
@@ -64,7 +65,7 @@ export function SkillPreviewDialog({
           </svg>
         </button>
       </div>
-      {error && <p className="model-error">{error}</p>}
+      <InlineAlert>{error}</InlineAlert>
       {loading && !detail && !error && (
         <p className="hint-line skill-preview-loading">读取中…</p>
       )}

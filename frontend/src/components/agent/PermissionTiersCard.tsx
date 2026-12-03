@@ -5,9 +5,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalModeRow } from "@/components/agent/ApprovalModeRow";
+import {
+  AgentList,
+  AgentName,
+  AgentRow,
+  AgentRowMain,
+} from "@/components/agent/AgentRow";
 import { BudgetCapsRow } from "@/components/agent/BudgetCapsRow";
 import { RouterModeRow } from "@/components/agent/RouterModeRow";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   builtinToolsList,
   humanizeAgentError,
@@ -96,7 +103,9 @@ export function PermissionTiersCard() {
           ))}
         </select>
       </label>
-      <p className="hint-line">只读会从目录里拿掉写入和命令。不能把询问改成自动放行。</p>
+      <p className="hint-line">
+        与对话输入框「问 / 想 / 做」同步：只读≈问，标准≈做。细粒度计划模式请用输入框切换。
+      </p>
 
       <div className="agent-tier-legend" data-testid="access-tier-legend">
         {TOOL_ACCESS_ORDER.map((tier) => (
@@ -109,7 +118,7 @@ export function PermissionTiersCard() {
         ))}
       </div>
 
-      {error && <p className="model-error">{error}</p>}
+      <InlineAlert>{error}</InlineAlert>
       <ApprovalModeRow onError={setError} />
       <BudgetCapsRow onError={setError} />
       <RouterModeRow onError={setError} />
@@ -121,20 +130,20 @@ export function PermissionTiersCard() {
       {builtins.length === 0 ? (
         <p className="hint-line agent-block-gap">没有内置工具。</p>
       ) : (
-        <div className="agent-list agent-block-gap">
+        <AgentList className="agent-block-gap">
           {builtins.map((t) => {
             const access = normalizeToolAccess(t.access);
             return (
-              <div key={t.name} className="agent-row" data-testid="builtin-access-row">
-                <div className="agent-row-main">
+              <AgentRow key={t.name} data-testid="builtin-access-row">
+                <AgentRowMain>
                   <ToolAccessBadge access={access} />
-                  <span className="agent-name agent-mono">{t.name}</span>
+                  <AgentName className="agent-mono">{t.name}</AgentName>
                   <span className="hint-line">{t.summary}</span>
-                </div>
-              </div>
+                </AgentRowMain>
+              </AgentRow>
             );
           })}
-        </div>
+        </AgentList>
       )}
 
       <div className="agent-card-head agent-card-head-spaced">
@@ -150,7 +159,7 @@ export function PermissionTiersCard() {
           。
         </p>
       ) : (
-        <div className="agent-list agent-block-gap" data-testid="mcp-access-list">
+        <AgentList className="agent-block-gap" data-testid="mcp-access-list">
           {enabledMcp.map((s) => {
             const open = expanded === s.id;
             const tools = mcpTools[s.id];
@@ -163,12 +172,12 @@ export function PermissionTiersCard() {
                   aria-expanded={open}
                   onClick={() => setExpanded(open ? null : s.id)}
                 >
-                  <div className="agent-row-main">
-                    <span className="agent-name">{s.name}</span>
+                  <AgentRowMain>
+                    <AgentName>{s.name}</AgentName>
                     <span className="hint-line">
                       {s.toolCount} 个工具 · 默认只读
                     </span>
-                  </div>
+                  </AgentRowMain>
                 </button>
                 {open && (
                   <div
@@ -181,13 +190,13 @@ export function PermissionTiersCard() {
                       <p className="hint-line">暂无缓存工具；可在「MCP」里测试连接刷新。</p>
                     ) : (
                       tools.map((t) => (
-                        <div key={t.name} className="agent-row" data-testid="mcp-access-tool">
-                          <div className="agent-row-main">
+                        <AgentRow key={t.name} data-testid="mcp-access-tool">
+                          <AgentRowMain>
                             <ToolAccessBadge access={normalizeToolAccess(t.access)} />
-                            <span className="agent-name agent-mono">{t.name}</span>
+                            <AgentName className="agent-mono">{t.name}</AgentName>
                             <span className="hint-line">{t.summary}</span>
-                          </div>
-                        </div>
+                          </AgentRowMain>
+                        </AgentRow>
                       ))
                     )}
                   </div>
@@ -195,7 +204,7 @@ export function PermissionTiersCard() {
               </div>
             );
           })}
-        </div>
+        </AgentList>
       )}
 
       <p className="hint-line agent-block-gap">
