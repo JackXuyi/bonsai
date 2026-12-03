@@ -7,6 +7,13 @@ use crate::memory::MemoryStore;
 use super::cloud_util::audit_max_id;
 
 pub(crate) fn plan_intent(user_text: &str, kit: &crate::mcp_admin::AgentKit) -> bool {
+    // Plan 模式强制进计划轮（plan-task-delivery M1）；Ask 永不强制规划。
+    if kit.run_mode == crate::mount::RUN_PLAN {
+        return true;
+    }
+    if kit.run_mode == crate::mount::RUN_ASK {
+        return false;
+    }
     crate::intent_gate::wants_plan(user_text, kit, false)
 }
 
@@ -80,6 +87,29 @@ pub(crate) fn parse_submitted_plan(args: &serde_json::Value) -> Option<db::PlanJ
         steps,
         replans: 0,
     })
+}
+
+/// Plan 确认通过后升级本轮为 Do：写工具进 `tools[]`，会话持久化为 do。
+/// Ask 不受影响；已是 Do 则 no-op。
+pub(crate) fn promote_plan_to_do(store: &MemoryStore, kit: &mut crate::mcp_admin::AgentKit) {
+    if kit.run_mode != crate::mount::RUN_PLAN {
+        return;
+    }
+    kit.run_mode = crate::mount::RUN_DO.into();
+    kit.tool_preset = crate::mount::PRESET_STANDARD.into();
+    if kit.session_id.is_empty() {
+        return;
+    }
+    if let Ok(conn) = store.write_guard() {
+        let _ = conn.execute(
+            "UPDATE sessions SET run_mode = ?2, tool_preset = ?3 WHERE id = ?1",
+            rusqlite::params![
+                kit.session_id,
+                crate::mount::RUN_DO,
+                crate::mount::PRESET_STANDARD
+            ],
+        );
+    }
 }
 
 /// D1 确认门（plan-planning §5.2）：

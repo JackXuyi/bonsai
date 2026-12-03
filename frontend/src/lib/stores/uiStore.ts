@@ -37,6 +37,8 @@ interface UiState {
   windowShownAt: number;
   /** Companion：左会话抽屉开关（⌘⇧O / ChatChrome ≡） */
   sessionDrawerOpen: boolean;
+  /** 产物条「再改一版」等预填 Composer；消费后清空 */
+  composerPrefill: string | null;
   toasts: Toast[];
   setFaceState: (s: string) => void;
   setGrowth: (g: GrowthStatus | null) => void;
@@ -48,6 +50,7 @@ interface UiState {
   bumpWindowShown: () => void;
   setSessionDrawerOpen: (open: boolean) => void;
   toggleSessionDrawer: () => void;
+  setComposerPrefill: (text: string | null) => void;
   pushToast: (text: string) => void;
   dismissToast: (id: number) => void;
 }
@@ -65,6 +68,7 @@ export const useUiStore = create<UiState>((set) => ({
   toolResult: null,
   windowShownAt: 0,
   sessionDrawerOpen: false,
+  composerPrefill: null,
   toasts: [],
   setFaceState: (s) => {
     if (!FACE_STATES.includes(s as FaceState)) return;
@@ -80,6 +84,7 @@ export const useUiStore = create<UiState>((set) => ({
   setSessionDrawerOpen: (open) => set({ sessionDrawerOpen: open }),
   toggleSessionDrawer: () =>
     set((st) => ({ sessionDrawerOpen: !st.sessionDrawerOpen })),
+  setComposerPrefill: (text) => set({ composerPrefill: text }),
   pushToast: (text) => {
     const id = ++toastSeq;
     set((st) => ({ toasts: [...st.toasts, { id, text }].slice(-TOAST_CAP) }));

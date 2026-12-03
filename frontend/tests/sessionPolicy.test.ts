@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { presetChoices, showSessionAllow } from "@/lib/sessionPolicy";
+import {
+  normalizeRunMode,
+  runModeChoices,
+} from "@/lib/sessionPolicy";
 
-describe("sessionPolicy", () => {
-  it("shell_exec 不提供本会话允许", () => {
-    expect(showSessionAllow("shell_exec")).toBe(false);
-    expect(showSessionAllow("fs_write")).toBe(true);
+describe("sessionPolicy run mode", () => {
+  it("normalizeRunMode defaults unknown to do", () => {
+    expect(normalizeRunMode(undefined)).toBe("do");
+    expect(normalizeRunMode(null)).toBe("do");
+    expect(normalizeRunMode("weird")).toBe("do");
+    expect(normalizeRunMode("ask")).toBe("ask");
+    expect(normalizeRunMode("plan")).toBe("plan");
+    expect(normalizeRunMode("do")).toBe("do");
   });
 
-  it("预设只有标准和只读", () => {
-    expect(presetChoices().map((c) => c.id)).toEqual(["standard", "read_only"]);
+  it("runModeChoices exposes ask/plan/do", () => {
+    expect(runModeChoices().map((c) => c.id)).toEqual(["ask", "plan", "do"]);
   });
 });

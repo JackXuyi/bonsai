@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+vi.hoisted(() => {
+  Object.defineProperty(window, "__TAURI_INTERNALS__", {
+    value: { invoke: () => Promise.resolve(null) },
+    writable: true,
+  });
+});
+
+import { ArtifactBar } from "@/components/chat/ArtifactBar";
+import type { Artifact } from "@/lib/types";
+
+const listMock = vi.fn();
+const openMock = vi.fn();
+const revealMock = vi.fn();
+const prefillMock = vi.fn();
+const toastMock = vi.fn();
+
+vi.mock("@/lib/commands", async (importOriginal) => {
+  const orig = await importOriginal<typeof import("@/lib/commands")>();
+  return {
+    ...orig,
+    artifactListTask: (id: string) => listMock(id),
+    artifactOpen: (path: string) => openMock(path),
+    artifactReveal: (path: string) => revealMock(path),
+  };
+});
+
+vi.mock("@/lib/stores/uiStore", () => ({
+  toast: (...args: unknown[]) => toastMock(...args),
+  useUiStore: Object.assign(
+    (sel: (s: { setComposerPrefill: (t: string | null) => void }) => unknown) =>
+      sel({ setComposerPrefill: prefillMock }),
+    {
+      getState: () => ({ setComposerPrefill: prefillMock }),
+    }
+  ),
+}));
+
+function art(over: Partial<Artifact> = {}): Artifact {
+  return {
+    path: "notes/a.md",
+    op: "write",
+    task_id: "t1",
+    session_id: "s1",
+    created_at: "2026-12-03T12:00:00+08:00",
+    bytes: null,
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  for (const m of [listMock, openMock, revealMock, prefillMock, toastMock]) {
+    m.mockReset();
+  }
+  listMock.mockResolvedValue([art()]);
+  openMock.mockResolvedValue(undefined);
+  revealMock.mockResolvedValue(undefined);
+});
+
+describe("ArtifactBar", () => {
+  it("列出路径并支持打开 / 访达 / 再改一版", async () => {
+    render(<ArtifactBar taskId="t1" />);
+    await waitFor(() => expect(listMock).toHaveBeenCalledWith("t1"));
+    const bar = await screen.findByTestId("artifact-bar");
+    expect(bar.textContent).toContain("a.md");
+    expect(bar.textContent).toContain("write");
+
+    fireEvent.click(screen.getByRole("button", { name: "打开" }));
+    await waitFor(() => expect(openMock).toHaveBeenCalledWith("notes/a.md"));
+
+    fireEvent.click(screen.getByRole("button", { name: "访达显示" }));
+    await waitFor(() => expect(revealMock).toHaveBeenCalledWith("notes/a.md"));
+
+    fireEvent.click(screen.getByRole("button", { name: "再改一版" }));
+    expect(prefillMock).toHaveBeenCalledWith("按这个再改一版：notes/a.md");
+  });
+
+  it("无产物时不渲染条", async () => {
+    listMock.mockResolvedValue([]);
+    const { container } = render(<ArtifactBar taskId="t-empty" />);
+    await waitFor(() => expect(listMock).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(container.querySelector("[data-testid=artifact-bar]")).toBeNull()
+    );
+  });
+});

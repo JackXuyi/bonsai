@@ -57,6 +57,7 @@ pub mod skill_auto;
 pub mod skill_pin;
 pub mod skill_remote;
 pub mod summary;
+pub mod artifacts;
 pub mod task_memory;
 pub mod task_recovery;
 pub mod tool_cache;
@@ -325,6 +326,7 @@ pub fn run() {
             session::session_delete,
             session::session_set_workspace,
             session::session_set_preset,
+            session::session_set_run_mode,
             shell::shell_status,
             shell::shell_set_enabled,
             persona::snapshot::persona_snapshot,
@@ -442,6 +444,11 @@ pub fn run() {
             filetools::provider::fs_root_add,
             filetools::provider::fs_root_remove,
             filetools::provider::fs_pick_directory,
+            artifacts::artifact_list_task,
+            artifacts::artifact_list_session,
+            artifacts::artifact_day_counts,
+            artifacts::artifact_open,
+            artifacts::artifact_reveal,
             webtools::provider::web_status,
             webtools::provider::web_set_config,
             mail::provider::mail_status,

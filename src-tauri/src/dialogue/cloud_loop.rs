@@ -9,7 +9,8 @@ use crate::memory::MemoryStore;
 
 use super::cloud_forced::inject_recall_legs;
 use super::cloud_plan::{
-    bridge_plan_step, parse_submitted_plan, plan_confirm_gate, plan_intent, submit_plan_spec,
+    bridge_plan_step, parse_submitted_plan, plan_confirm_gate, plan_intent, promote_plan_to_do,
+    submit_plan_spec,
 };
 use super::cloud_router;
 use super::cloud_util;
@@ -117,7 +118,8 @@ pub(crate) fn cloud_tool_loop(
     );
 
     // 目录：Builtin 常驻；MCP 吃 CAP_TOOL_CATALOG_MCP（plan-context/v1）。
-    let (tools, dropped_tools) = crate::context::trim_tool_catalog(
+    // Plan 确认后可能 promote→Do 并重建（M3），故 tools 可变。
+    let (mut tools, dropped_tools) = crate::context::trim_tool_catalog(
         cloud_util::tool_specs(kit),
         crate::context::CAP_TOOL_CATALOG_MCP,
     );
@@ -227,8 +229,10 @@ pub(crate) fn cloud_tool_loop(
                 let call = pr.tool_calls.iter().find(|c| c.name == "submit_plan");
                 match call.and_then(|c| parse_submitted_plan(&c.arguments)) {
                     Some(plan) => {
-                        // 确认门可能阻塞 UI：先读 settings 并释放写锁，再 ask_gate。
-                        let confirm_mode = {
+                        // 确认门：Plan 模式强制 manual；Do 读 settings（默认 auto）；Ask 不进此支。
+                        let confirm_mode = if kit.run_mode == crate::mount::RUN_PLAN {
+                            "manual".into()
+                        } else {
                             let conn = store.write_guard()?;
                             db::get_setting(&conn, "plan_confirm")
                                 .ok()
@@ -236,6 +240,7 @@ pub(crate) fn cloud_tool_loop(
                                 .unwrap_or_else(|| "auto".into())
                         };
                         if plan_confirm_gate(&confirm_mode, kit, &plan) {
+                            let was_plan = kit.run_mode == crate::mount::RUN_PLAN;
                             let conn = store.write_guard()?;
                             // 强制腿可能已开卡：复用同一 task，避免双开孤儿行。
                             let id_result = if task_open.get() {
@@ -256,6 +261,15 @@ pub(crate) fn cloud_tool_loop(
                                     let _ = db::plan_put(&conn, &id, &plan);
                                     let _ = db::task_set_confirm_mode(&conn, &id, &confirm_mode);
                                     drop(conn);
+                                    // M3：Plan 确认后同轮升 Do，重建 tools[] 放出写工具。
+                                    if was_plan {
+                                        promote_plan_to_do(store, kit);
+                                        let (next, _) = crate::context::trim_tool_catalog(
+                                            cloud_util::tool_specs(kit),
+                                            crate::context::CAP_TOOL_CATALOG_MCP,
+                                        );
+                                        tools = next;
+                                    }
                                     if let Some(cb) = on_task.as_deref_mut() {
                                         cb(serde_json::json!({
                                             "event": "task_start", "id": id,

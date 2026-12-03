@@ -19,6 +19,7 @@ const rootRemoveMock = vi.fn();
 const pickMock = vi.fn();
 const toastMock = vi.fn();
 const shellStatusMock = vi.fn(async () => false);
+const dayCountsMock = vi.fn(async () => ({ day: "2026-12-03", writes: 0, reads: 0 }));
 
 vi.mock("@/lib/commands", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/commands")>();
@@ -33,6 +34,7 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     shellStatus: () => shellStatusMock(),
     shellSetEnabled: async () => undefined,
     sessionSetWorkspace: async () => undefined,
+    artifactDayCounts: () => dayCountsMock(),
   };
 });
 
@@ -54,10 +56,19 @@ function fixture(over: Partial<FsStatus> = {}): FsStatus {
 }
 
 beforeEach(() => {
-  for (const m of [statusMock, setConfigMock, rootAddMock, rootRemoveMock, pickMock, toastMock]) {
+  for (const m of [
+    statusMock,
+    setConfigMock,
+    rootAddMock,
+    rootRemoveMock,
+    pickMock,
+    toastMock,
+    dayCountsMock,
+  ]) {
     m.mockReset();
   }
   statusMock.mockResolvedValue(fixture());
+  dayCountsMock.mockResolvedValue({ day: "2026-12-03", writes: 0, reads: 0 });
   setConfigMock.mockImplementation(async (opts: Partial<FsStatus>) =>
     fixture({ enabled: true, ...opts })
   );
@@ -80,6 +91,20 @@ describe("FileCard", () => {
     await screen.findByTestId("add-root");
     expect(screen.getByTestId("file-card").textContent).toContain("应用工作区已就绪");
     expect(screen.getByTestId("file-card").textContent).toContain("未另授权用户目录");
+  });
+
+  it("今日读写计数出现在状态行", async () => {
+    statusMock.mockResolvedValue(
+      fixture({ enabled: true, app_workspace: "/tmp/workspace" })
+    );
+    dayCountsMock.mockResolvedValue({ day: "2026-12-03", writes: 2, reads: 5 });
+    render(<FileCard active />);
+    await screen.findByTestId("add-root");
+    await waitFor(() =>
+      expect(screen.getByTestId("file-card").textContent).toContain(
+        "今日写 2 / 读 5"
+      )
+    );
   });
 
   it("有授权目录时逐行列出并可移除", async () => {

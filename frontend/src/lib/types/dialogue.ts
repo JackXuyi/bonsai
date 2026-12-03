@@ -147,6 +147,8 @@ export interface SessionRow {
   digestSecondaryUpto?: number | null;
   workspace?: string | null;
   toolPreset?: string | null;
+  /** ask | plan | do（plan-task-delivery M1） */
+  runMode?: string | null;
 }
 
 // ── prediction（predict.rs）───────────────────────────────────

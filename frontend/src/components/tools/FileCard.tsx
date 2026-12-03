@@ -4,6 +4,7 @@
 // 用户目录仍逐个添加（系统选择器）。工作区新建免问；用户目录写/删/改走 Ask。
 import { useCallback, useEffect, useState } from "react";
 import {
+  artifactDayCounts,
   fsPickDirectory,
   fsRootAdd,
   fsRootRemove,
@@ -16,7 +17,7 @@ import {
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
-import type { FsStatus } from "@/lib/types";
+import type { DayFsCounts, FsStatus } from "@/lib/types";
 
 /** 后端 MAX_ROOTS = 5（plan §7-1）；前端提前拦，少一次无效往返。 */
 const MAX_ROOTS = 5;
@@ -31,6 +32,7 @@ export function FileCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<FsStatus | null>(null);
   const [line, setLine] = useState("文件工具未开启");
   const [shellOn, setShellOn] = useState(false);
+  const [dayCounts, setDayCounts] = useState<DayFsCounts | null>(null);
   const windowShownAt = useUiStore((s) => s.windowShownAt);
   const sessionId = useSessionStore((s) => s.currentId);
   const sessions = useSessionStore((s) => s.list);
@@ -45,6 +47,11 @@ export function FileCard({ active }: { active: boolean }) {
     try {
       setSt(await fsStatus());
       setShellOn(await shellStatus());
+      try {
+        setDayCounts(await artifactDayCounts());
+      } catch {
+        setDayCounts(null);
+      }
     } catch {
       setLine("文件工具状态读取失败");
     }
@@ -57,14 +64,18 @@ export function FileCard({ active }: { active: boolean }) {
       return;
     }
     const ws = st.app_workspace ? "应用工作区已就绪" : "应用工作区";
+    const dayBit =
+      dayCounts && (dayCounts.writes > 0 || dayCounts.reads > 0)
+        ? ` · 今日写 ${dayCounts.writes} / 读 ${dayCounts.reads}`
+        : "";
     if (st.roots.length === 0) {
-      setLine(`${ws} · 未另授权用户目录（可选添加）`);
+      setLine(`${ws} · 未另授权用户目录（可选添加）${dayBit}`);
       return;
     }
     setLine(
-      `${ws} · 另授权 ${st.roots.length} 个目录 · 用户目录变更前询问`
+      `${ws} · 另授权 ${st.roots.length} 个目录 · 用户目录变更前询问${dayBit}`
     );
-  }, [st]);
+  }, [st, dayCounts]);
 
   useEffect(() => {
     if (active) refresh();

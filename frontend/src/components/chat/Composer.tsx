@@ -1,10 +1,10 @@
 "use client";
 
-// composer：浮起双层输入卡片 + ModelChip + `/` skill pin + 发送/停
-// （plan-chat-first-ui v2 · plan-skill-slash）。
+// composer：浮起双层输入卡片 + ModelChip + `/` skill pin + Ask/Plan/Do + 发送/停
+// （plan-chat-first-ui v2 · plan-skill-slash · plan-task-delivery M1）。
 // 授权条挂在 dock 顶部（plan-chat-agent-inline）。
 // ChatPet 贴在输入框右上角（注视感）。
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { shouldBlockSubmit } from "@/lib/ime";
 import { ModelChip } from "@/components/chat/ModelChip";
 import { ChatPet } from "@/components/chat/ChatPet";
@@ -13,6 +13,12 @@ import { SkillSlashMenu } from "@/components/chat/SkillSlashMenu";
 import { SessionStatsStrip } from "@/components/chat/SessionStatsStrip";
 import { useComposerSkillSlash } from "@/hooks/useComposerSkillSlash";
 import type { PinnedSkill } from "@/hooks/useComposerSkillSlash";
+import { sessionSetRunMode } from "@/lib/commands";
+import { normalizeRunMode, runModeChoices, type RunMode } from "@/lib/sessionPolicy";
+import { usePlanStore } from "@/lib/stores/planStore";
+import { useSessionStore } from "@/lib/stores/sessionStore";
+import { toast, useUiStore } from "@/lib/stores/uiStore";
+import { inTauri } from "@/lib/tauriInvoke";
 
 export type ComposerSendMeta = {
   pinnedSkills: PinnedSkill[];
@@ -43,9 +49,43 @@ export function Composer({
   }, []);
 
   const slash = useComposerSkillSlash(ref);
+  const sessionId = useSessionStore((s) => s.currentId);
+  const sessions = useSessionStore((s) => s.list);
+  const loadSessions = useSessionStore((s) => s.load);
+  const dismissLivePlan = usePlanStore((s) => s.dismissLive);
+  const composerPrefill = useUiStore((s) => s.composerPrefill);
+  const runMode = normalizeRunMode(
+    sessions.find((s) => s.id === sessionId)?.runMode,
+  );
   const canSend =
     (value.trim().length > 0 || slash.pinned.length > 0) && !chatBusy;
   const petVisible = showPet && !approvalActive;
+
+  useEffect(() => {
+    if (composerPrefill == null) return;
+    setValue(composerPrefill);
+    useUiStore.getState().setComposerPrefill(null);
+    requestAnimationFrame(() => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      el.focus();
+      const n = el.value.length;
+      el.setSelectionRange(n, n);
+    });
+  }, [composerPrefill, ref]);
+
+  async function setRunMode(next: RunMode) {
+    if (next === runMode || !inTauri || chatBusy) return;
+    try {
+      await sessionSetRunMode(sessionId, next);
+      dismissLivePlan();
+      await loadSessions();
+    } catch {
+      toast("切换运行模式失败");
+    }
+  }
 
   function autosize() {
     const el = ref.current;
@@ -159,6 +199,28 @@ export function Composer({
 
             <div className="composer-toolbar">
               <div className="composer-tools">
+                <div
+                  className="composer-run-mode"
+                  role="radiogroup"
+                  aria-label="运行模式"
+                >
+                  {runModeChoices().map((choice) => (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={runMode === choice.id}
+                      className={`composer-run-mode-btn${
+                        runMode === choice.id ? " on" : ""
+                      }`}
+                      title={choice.hint}
+                      disabled={chatBusy}
+                      onClick={() => void setRunMode(choice.id)}
+                    >
+                      {choice.label}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   className={`composer-tool-btn${slash.menuOpen ? " on" : ""}`}

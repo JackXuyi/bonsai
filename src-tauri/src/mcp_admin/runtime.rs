@@ -52,6 +52,8 @@ pub struct AgentKit {
     pub mcp_instructions: String,
     /// 本轮应用工作区根（plan-task-delivery M0）；用于 fs_write 免 Ask。
     pub app_workspace: Option<std::path::PathBuf>,
+    /// 会话运行模式 ask|plan|do（plan-task-delivery M1）。
+    pub run_mode: String,
 }
 
 /// T4 取消注册表：task_id → 取消标志。命令与执行循环跨线程共享同一个
@@ -117,6 +119,7 @@ impl AgentKit {
             pinned_packs: Vec::new(),
             mcp_instructions: String::new(),
             app_workspace: None,
+            run_mode: "do".into(),
         }
     }
 

@@ -1,6 +1,6 @@
 use rusqlite::Connection;
 
-use crate::mcp_admin::{build_agent_kit, AgentState};
+use crate::mcp_admin::{build_agent_kit, AgentKit, AgentState};
 use crate::memory::db;
 
 fn fresh_store() -> crate::memory::MemoryStore {
@@ -84,7 +84,7 @@ fn read_only_hides_ask_tools() {
     let conn = store.write_guard().unwrap();
     db::session_touch(&conn, "s1", Some("hi")).unwrap();
     conn.execute(
-        "UPDATE sessions SET tool_preset = 'read_only' WHERE id = 's1'",
+        "UPDATE sessions SET run_mode = 'ask', tool_preset = 'read_only' WHERE id = 's1'",
         [],
     )
     .unwrap();
@@ -161,4 +161,57 @@ fn backfill_then_compaction_drops_old_turns() {
     assert!(again.turns[0].assistant.contains("旧问题"));
     assert!(!again.turns.iter().any(|t| t.user == "旧问题"));
     assert!(again.turns.iter().any(|t| t.user == "新问题"));
+}
+
+#[test]
+fn preset_for_run_mode_maps_ask_plan_do() {
+    use crate::mount::{preset_for_run_mode, RUN_ASK, RUN_DO, RUN_PLAN};
+    assert_eq!(preset_for_run_mode(RUN_ASK), "read_only");
+    assert_eq!(preset_for_run_mode(RUN_PLAN), "read_only");
+    assert_eq!(preset_for_run_mode(RUN_DO), "standard");
+}
+
+#[test]
+fn ask_mode_hides_write_tools_on_mount() {
+    let store = fresh_store();
+    let app_data = std::env::temp_dir().join(format!(
+        "bonsai-ask-mount-{}-{}",
+        std::process::id(),
+        crate::mcp_admin::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&app_data).unwrap();
+    let conn = store.write_guard().unwrap();
+    db::session_touch(&conn, "s1", Some("hi")).unwrap();
+    conn.execute(
+        "UPDATE sessions SET run_mode = 'ask', tool_preset = 'read_only' WHERE id = 's1'",
+        [],
+    )
+    .unwrap();
+    let mut st = state();
+    st.app_data = app_data;
+    let kit = build_agent_kit(
+        &conn,
+        &st,
+        "写个文件",
+        crate::calendar::CalendarAccess::Denied,
+        true,
+        &[],
+        "s1",
+    );
+    drop(conn);
+    assert_eq!(kit.run_mode, "ask");
+    assert!(kit.catalog_all().iter().any(|d| d.name == "fs_read"));
+    assert!(!kit.catalog_all().iter().any(|d| d.name == "fs_write"));
+}
+
+#[test]
+fn plan_mode_forces_plan_intent() {
+    use crate::mount::{RUN_ASK, RUN_DO, RUN_PLAN};
+    let mut kit = AgentKit::empty();
+    kit.run_mode = RUN_PLAN.into();
+    assert!(crate::dialogue::plan_intent("随便说一句", &kit));
+    kit.run_mode = RUN_ASK.into();
+    assert!(!crate::dialogue::plan_intent("规划一下再执行", &kit));
+    kit.run_mode = RUN_DO.into();
+    assert!(crate::dialogue::plan_intent("帮我规划整理下载", &kit));
 }

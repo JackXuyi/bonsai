@@ -8,6 +8,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
+vi.mock("@/components/chat/ArtifactBar", () => ({
+  ArtifactBar: ({ taskId }: { taskId: string }) => (
+    <div data-testid="artifact-bar">{taskId}</div>
+  ),
+}));
+
 describe("MessageBubble", () => {
   it("user / bot 形态与 proactive 变体", () => {
     const user: ChatMessage = { id: 1, kind: "user", text: "在忙什么？" };
@@ -67,6 +73,17 @@ describe("MessageBubble", () => {
     expect(btn).toBeTruthy();
     btn.click();
     expect(onRetry).toHaveBeenCalledWith(11);
+  });
+
+  it("artifacts 气泡渲染产物条入口", () => {
+    const msg: ChatMessage = {
+      id: 20,
+      kind: "artifacts",
+      text: "",
+      artifactTaskId: "task-xyz",
+    };
+    const { container } = render(<MessageBubble message={msg} />);
+    expect(container.querySelector("[data-testid=artifact-bar]")).toBeTruthy();
   });
 
   it("bot 消息按 markdown 渲染，user 消息保持原文", () => {

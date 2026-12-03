@@ -154,11 +154,24 @@ interface PlanState {
   setHistory: (rows: PlanTaskRow[]) => void;
   /** 拉一次 plan_list；非 Tauri / 失败时静默降级为空面板 */
   refresh: () => Promise<void>;
+  /** 切换运行模式时清掉未确认的 live 计划条（保留历史） */
+  dismissLive: () => void;
 }
 
 export const usePlanStore = create<PlanState>((set, get) => ({
   current: null,
   history: [],
+
+  dismissLive: () => {
+    set((st) => {
+      const cur = st.current;
+      if (!cur || cur.status !== "running") {
+        return { current: st.history[0] ?? null };
+      }
+      const history = st.history.filter((p) => p.id !== cur.id);
+      return { current: history[0] ?? null, history };
+    });
+  },
 
   applyTaskEvent: (raw) => {
     const fallbackId = get().current?.id ?? null;

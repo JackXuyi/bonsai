@@ -162,6 +162,23 @@ export interface FsStatus {
   app_memory?: string | null;
 }
 
+/** plan-task-delivery M2：审计投影的文件产物（无正文）。 */
+export interface Artifact {
+  path: string;
+  op: string;
+  task_id?: string | null;
+  session_id: string;
+  created_at: string;
+  bytes?: number | null;
+}
+
+/** 当日读写工具成功次数（与产物投影同源）。 */
+export interface DayFsCounts {
+  day: string;
+  writes: number;
+  reads: number;
+}
+
 /** P3-3 Web 检索状态（src-tauri/src/webtools.rs WebStatus）。 */
 export interface WebStatus {
   enabled: boolean;

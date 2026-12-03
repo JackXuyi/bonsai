@@ -42,8 +42,15 @@ pub fn assemble(
             pinned: Vec::new(),
         }
     };
-    let preset = crate::memory::db::session_preset(conn, session_id);
-    let providers = filter_read_only(&preset, providers);
+    let run_mode = crate::memory::db::session_run_mode(conn, session_id);
+    let preset = crate::mount::preset_for_run_mode(&run_mode).to_string();
+    // Plan：保留完整 providers，靠 tool_preset + tool_specs 过滤写工具；
+    // 确认后同轮 promote 即可露出写工具（M3）。Ask 仍包 ReadOnly 硬挡。
+    let providers = if run_mode == crate::mount::RUN_PLAN {
+        providers
+    } else {
+        filter_read_only(&preset, providers)
+    };
     let gate: Box<dyn crate::agent_tools::ApprovalGate> =
         match crate::memory::db::get_setting(conn, "approval_mode")
             .ok()
@@ -90,6 +97,7 @@ pub fn assemble(
         pinned_packs: prepared.pinned,
         mcp_instructions: instructions,
         app_workspace,
+        run_mode,
     };
     if cloud && !pinned_skill_ids.is_empty() {
         let ids = prepared_ids(&kit.pinned_packs);

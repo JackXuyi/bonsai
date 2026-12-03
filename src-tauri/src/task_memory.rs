@@ -65,7 +65,8 @@ pub fn task_fs_touches(conn: &Connection, task_id: &str) -> Vec<FsTouch> {
     out
 }
 
-fn paths_from_summary(tool: &str, summary: &str) -> Vec<String> {
+/// 从 params_summary 抽出路径行（日 memory / 产物投影共用）。
+pub(crate) fn paths_from_summary(tool: &str, summary: &str) -> Vec<String> {
     match tool {
         "fs_copy" | "fs_move" => {
             let mut paths = Vec::new();
@@ -82,7 +83,10 @@ fn paths_from_summary(tool: &str, summary: &str) -> Vec<String> {
         }
         _ => {
             for line in summary.lines() {
-                if let Some(rest) = line.strip_prefix("路径：").or_else(|| line.strip_prefix("删除："))
+                if let Some(rest) = line
+                    .strip_prefix("路径：")
+                    .or_else(|| line.strip_prefix("删除："))
+                    .or_else(|| line.strip_prefix("path："))
                 {
                     let p = rest.trim();
                     if !p.is_empty() {
@@ -92,6 +96,25 @@ fn paths_from_summary(tool: &str, summary: &str) -> Vec<String> {
             }
             Vec::new()
         }
+    }
+}
+
+/// 写家族交付路径：write/edit → 目标；copy/move →「到：」；其余无。
+pub(crate) fn deliverable_path(tool: &str, summary: &str) -> Option<String> {
+    match tool {
+        "fs_write" | "fs_edit" => paths_from_summary(tool, summary).into_iter().next(),
+        "fs_copy" | "fs_move" => {
+            for line in summary.lines() {
+                if let Some(rest) = line.strip_prefix("到：") {
+                    let p = rest.trim();
+                    if !p.is_empty() {
+                        return Some(p.to_string());
+                    }
+                }
+            }
+            None
+        }
+        _ => None,
     }
 }
 

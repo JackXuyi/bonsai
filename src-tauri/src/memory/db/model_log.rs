@@ -168,3 +168,21 @@ pub fn session_preset(conn: &Connection, session_id: &str) -> String {
     )
     .unwrap_or_else(|_| "standard".into())
 }
+
+/// 会话运行模式：`ask` | `plan` | `do`（缺省 / 非法 → `do`）。
+pub fn session_run_mode(conn: &Connection, session_id: &str) -> String {
+    if session_id.is_empty() {
+        return "do".into();
+    }
+    conn.query_row(
+        "SELECT run_mode FROM sessions WHERE id = ?1",
+        params![session_id],
+        |r| r.get::<_, String>(0),
+    )
+    .ok()
+    .map(|m| match m.as_str() {
+        "ask" | "plan" | "do" => m,
+        _ => "do".into(),
+    })
+    .unwrap_or_else(|| "do".into())
+}

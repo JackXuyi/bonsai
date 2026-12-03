@@ -184,9 +184,13 @@ pub(crate) fn cancel_intent(user_text: &str) -> bool {
 /// parameters 取 descriptor.detail 解析（MCP 的 detail 就是 inputSchema JSON；
 /// 解析失败 → None = 空参数表，执行期校验兜底）。
 pub(crate) fn tool_specs(kit: &crate::mcp_admin::AgentKit) -> Vec<crate::llm::ToolSpec> {
+    let read_only = kit.tool_preset == crate::mount::PRESET_READ_ONLY;
     kit.catalog_all()
         .into_iter()
         .filter(|d| d.kind != crate::agent_tools::ToolKind::Skill)
+        .filter(|d| {
+            !read_only || d.access == crate::agent_tools::ToolAccess::Read
+        })
         .map(|d| crate::llm::ToolSpec {
             name: d.name.clone(),
             description: d.summary.clone(),

@@ -2,11 +2,21 @@
 
 // 聊天内授权条（plan-chat-agent-inline）：替代全屏 ApprovalCard。
 // 事件仍是 tool:approval_required；回执 mcp_approval_reply；等待 60s。
+// plan_confirm → PlanConfirmCard（plan-task-delivery M3）。
 import { useEffect, useRef, useState } from "react";
-import { mcpApprovalReply, type ApprovalReplyScope } from "@/lib/commands";
+import {
+  mcpApprovalReply,
+  sessionSetRunMode,
+  type ApprovalReplyScope,
+} from "@/lib/commands";
+import { parsePlanConfirmSummary } from "@/lib/planConfirm";
 import { showSessionAllow } from "@/lib/sessionPolicy";
+import { useSessionStore } from "@/lib/stores/sessionStore";
+import { useUiStore } from "@/lib/stores/uiStore";
 import { useTauriEvent } from "@/lib/tauriListen";
+import { inTauri } from "@/lib/tauriInvoke";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
+import { PlanConfirmCard } from "@/components/agent/PlanConfirmCard";
 
 /** 与 Rust `APPROVAL_WAIT` 对齐（秒）。 */
 export const APPROVAL_WAIT_SECS = 60;
@@ -71,7 +81,7 @@ export function InlineApprovalBar({
   }, [req, stale]);
 
   useEffect(() => {
-    if (!req || stale) return;
+    if (!req || stale || req.tool === "plan_confirm") return;
     allowRef.current?.focus();
   }, [req, stale]);
 
@@ -110,8 +120,89 @@ export function InlineApprovalBar({
     }
   }
 
+  async function onPlanExecute() {
+    const r = req;
+    if (!r || busy) return;
+    setBusy(true);
+    try {
+      // 先切 Do（UI 同步）；后端 confirm 通过后也会 promote 本轮 kit。
+      if (inTauri) {
+        const sid = useSessionStore.getState().currentId;
+        try {
+          await sessionSetRunMode(sid, "do");
+          await useSessionStore.getState().load();
+        } catch {
+          // 模式切换失败不阻断确认——后端仍会 promote 本轮
+        }
+      }
+      const accepted = await mcpApprovalReply(r.id, true, "once");
+      if (accepted) {
+        setReq(null);
+        setStale(false);
+      } else {
+        setStale(true);
+      }
+    } catch {
+      setStale(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onPlanRevise() {
+    const r = req;
+    if (!r || busy) return;
+    const preview = parsePlanConfirmSummary(r.argsSummary);
+    setBusy(true);
+    try {
+      const accepted = await mcpApprovalReply(r.id, false, "once");
+      if (accepted) {
+        setReq(null);
+        setStale(false);
+        useUiStore
+          .getState()
+          .setComposerPrefill(
+            `先改一下计划「${preview.goal}」：`,
+          );
+      } else {
+        setStale(true);
+      }
+    } catch {
+      setStale(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const rootClass =
     placement === "toast" ? "inline-approval inline-approval-toast" : "inline-approval";
+
+  if (req.tool === "plan_confirm") {
+    return (
+      <div
+        className={rootClass}
+        role="region"
+        aria-label="计划确认"
+        data-testid="approval-card"
+        data-placement={placement}
+        data-kind="plan_confirm"
+      >
+        <PlanConfirmCard
+          argsSummary={req.argsSummary}
+          leftSecs={leftSecs}
+          busy={busy}
+          stale={stale}
+          onExecute={() => void onPlanExecute()}
+          onRevise={() => void onPlanRevise()}
+          onCancel={() => void reply(false)}
+          onDismissStale={() => {
+            setReq(null);
+            setStale(false);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -122,9 +213,7 @@ export function InlineApprovalBar({
       data-placement={placement}
     >
       <p className="inline-approval-title">
-        {req.tool === "plan_confirm"
-          ? "确认执行该计划？"
-          : `允许调用工具「${req.tool}」？`}
+        {`允许调用工具「${req.tool}」？`}
       </p>
       <p className="inline-approval-sub">
         来源：{req.source}
@@ -163,7 +252,7 @@ export function InlineApprovalBar({
             >
               拒绝
             </button>
-            {req && showSessionAllow(req.tool) ? (
+            {showSessionAllow(req.tool) ? (
               <button
                 type="button"
                 className="btn-ghost"

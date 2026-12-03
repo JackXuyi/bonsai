@@ -6,6 +6,8 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 28（2026-12-03）：`sessions.run_mode`（ask|plan|do，
+/// plan-task-delivery M1）；`tool_preset` 由其派生同步。
 /// SCHEMA_VERSION = 27（2026-12-02）：`mcp_servers.market_id` / `market_version`
 /// （plan-capability-market/v1）。
 /// SCHEMA_VERSION = 26（2026-12-02）：`sessions.digest_secondary_upto`
@@ -71,7 +73,7 @@ use crate::memory::clock;
 /// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
 /// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
 /// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 27;
+pub(crate) const SCHEMA_VERSION: i64 = 28;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -283,6 +285,18 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // v27：能力目录来源（plan-capability-market/v1）。
     add_column_if_missing(conn, "mcp_servers", "market_id", "TEXT")?;
     add_column_if_missing(conn, "mcp_servers", "market_version", "TEXT")?;
+    // v28：个人助手运行模式（plan-task-delivery M1）。
+    add_column_if_missing(
+        conn,
+        "sessions",
+        "run_mode",
+        "TEXT NOT NULL DEFAULT 'do'",
+    )?;
+    // 存量 read_only 预设回填为 ask，避免挂载改读 run_mode 后行为回退。
+    conn.execute(
+        "UPDATE sessions SET run_mode = 'ask' WHERE tool_preset = 'read_only' AND run_mode = 'do'",
+        [],
+    )?;
 
     set_user_version_if_behind(conn)?;
     Ok(())

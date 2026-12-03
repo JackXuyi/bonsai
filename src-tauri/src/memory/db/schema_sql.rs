@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     digest_secondary_upto INTEGER,                  -- v26：C2 防抖水位
     message_count        INTEGER NOT NULL DEFAULT 0,
     workspace            TEXT,
-    tool_preset          TEXT NOT NULL DEFAULT 'standard'
+    tool_preset          TEXT NOT NULL DEFAULT 'standard',
+    run_mode             TEXT NOT NULL DEFAULT 'do'   -- v28：ask | plan | do
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_updated ON sessions(archived, updated_at DESC);
 

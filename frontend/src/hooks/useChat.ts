@@ -8,7 +8,12 @@
 // task_* → planStore；planned 任务另插 kind=plan 气泡（plan-chat-agent-inline）。
 import { useCallback, useRef, useState } from "react";
 import { Channel } from "@tauri-apps/api/core";
-import { dialogueCancel, dialogueChatStream, facePreview } from "@/lib/commands";
+import {
+  artifactListTask,
+  dialogueCancel,
+  dialogueChatStream,
+  facePreview,
+} from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { noteFor } from "@/components/face/frames";
 import { useChatStore } from "@/lib/stores/chatStore";
@@ -228,6 +233,29 @@ export function useChat() {
           ev?.event === "task_canceled"
         ) {
           void plan.refresh();
+        }
+        // M2：写成功后插产物条（只投影，无正文）；会话已切走则丢弃。
+        if (ev?.event === "task_done" && typeof ev.id === "string") {
+          const tid = ev.id;
+          void artifactListTask(tid)
+            .then((rows) => {
+              if (!rows.length) return;
+              if (useSessionStore.getState().currentId !== sessionId) return;
+              const snap = chat.getState().messages;
+              if (
+                snap.some(
+                  (m) => m.kind === "artifacts" && m.artifactTaskId === tid,
+                )
+              ) {
+                return;
+              }
+              store.add({
+                kind: "artifacts",
+                text: "",
+                artifactTaskId: tid,
+              });
+            })
+            .catch(() => {});
         }
         return;
       }

@@ -19,7 +19,8 @@ export type MessageKind =
   | "prediction"
   | "announcement"
   | "reminder"
-  | "plan";
+  | "plan"
+  | "artifacts";
 
 export interface ChatMessage {
   id: number;
@@ -41,6 +42,8 @@ export interface ChatMessage {
   reminder?: CalendarRemindPayload;
   /** kind=plan：只存 task id，进度权威在 planStore */
   planTaskId?: string;
+  /** kind=artifacts：回合产物条，列表由 artifact_list_task 投影 */
+  artifactTaskId?: string;
   /** 消息时间（ISO；实时路径发送/落库时记录，回放路径取 events.ts） */
   ts?: string;
   /** events 表 id（spec-s8）：历史回放直接带，实时路径落库后补 */

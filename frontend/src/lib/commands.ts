@@ -13,6 +13,8 @@ import type {
   ConsolidateResult,
   DialogueBubble,
   DiscoveredServer,
+  Artifact,
+  DayFsCounts,
   FsStatus,
   GrowthStatus,
   LlmConfigView,
@@ -127,6 +129,10 @@ export const sessionSetWorkspace = (sessionId: string, path: string | null) =>
   call<void>("session_set_workspace", { sessionId, path });
 export const sessionSetPreset = (sessionId: string, preset: "standard" | "read_only") =>
   call<void>("session_set_preset", { sessionId, preset });
+export const sessionSetRunMode = (
+  sessionId: string,
+  mode: "ask" | "plan" | "do",
+) => call<void>("session_set_run_mode", { sessionId, mode });
 export const shellStatus = () => call<boolean>("shell_status");
 export const shellSetEnabled = (enabledFlag: boolean) =>
   call<boolean>("shell_set_enabled", { enabledFlag });
@@ -215,6 +221,21 @@ export const fsRootRemove = (path: string) =>
 /** 系统目录选择器；null = 用户取消。拿到路径后必须再走 fsRootAdd 校验。 */
 export const fsPickDirectory = () =>
   call<string | null>("fs_pick_directory");
+
+// ---------- artifacts（plan-task-delivery M2） ----------
+export const artifactListTask = (taskId: string) =>
+  call<Artifact[]>("artifact_list_task", { taskId });
+export const artifactListSession = (sessionId: string, limit?: number) =>
+  call<Artifact[]>("artifact_list_session", {
+    sessionId,
+    ...(limit != null ? { limit } : {}),
+  });
+export const artifactDayCounts = (day?: string) =>
+  call<DayFsCounts>("artifact_day_counts", day ? { day } : {});
+export const artifactOpen = (path: string) =>
+  call<void>("artifact_open", { path });
+export const artifactReveal = (path: string) =>
+  call<void>("artifact_reveal", { path });
 
 // ---------- faceskins（表情自定义皮肤，plan-face-custom-skins.md §5.1） ----------
 export const faceSkinList = () => call<FaceSkinManifest[]>("face_skin_list");

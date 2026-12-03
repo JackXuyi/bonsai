@@ -14,5 +14,8 @@ mod tests;
 pub use assemble::assemble;
 pub use ctx::MountCtx;
 pub use inventory::settings_descriptors;
-pub use preset::{filter_read_only, parse_preset, PRESET_READ_ONLY, PRESET_STANDARD};
+pub use preset::{
+    filter_read_only, parse_preset, parse_run_mode, preset_for_run_mode, run_mode_for_preset,
+    PRESET_READ_ONLY, PRESET_STANDARD, RUN_ASK, RUN_DO, RUN_PLAN,
+};
 pub use source::MountSource;

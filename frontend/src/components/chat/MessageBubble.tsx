@@ -5,6 +5,7 @@ import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { PredictionCard } from "./PredictionCard";
 import { ReminderBubble } from "./ReminderBubble";
 import { PlanInlineBubble } from "./PlanInlineBubble";
+import { ArtifactBar } from "./ArtifactBar";
 import { MessageActions } from "./MessageActions";
 import { MarkdownText } from "./MarkdownText";
 import { StanceMark, stanceKindFromFilter } from "./StanceMark";
@@ -69,6 +70,14 @@ export function MessageBubble({
         <AssistantPresence faceState={message.faceState ?? "focused"}>
           <PlanInlineBubble planTaskId={message.planTaskId} />
         </AssistantPresence>
+      </div>
+    );
+  }
+
+  if (message.kind === "artifacts" && message.artifactTaskId) {
+    return (
+      <div className="msg-turn bot">
+        <ArtifactBar taskId={message.artifactTaskId} />
       </div>
     );
   }

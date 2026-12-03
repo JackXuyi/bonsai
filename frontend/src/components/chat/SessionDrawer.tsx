@@ -19,6 +19,7 @@ import {
   useSessionStore,
 } from "@/lib/stores/sessionStore";
 import type { SessionRow } from "@/lib/types";
+import { SessionArtifacts } from "./SessionArtifacts";
 
 interface SessionDrawerProps {
   open: boolean;
@@ -202,6 +203,8 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
             </div>
           </details>
         )}
+
+        <SessionArtifacts sessionId={currentId} active={open} />
 
         {busy && <p className="sess-hint">等它说完再切换。</p>}
       </aside>

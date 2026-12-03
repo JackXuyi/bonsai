@@ -191,7 +191,7 @@ pub fn session_set_workspace(
         .map_err(|e| e.to_string())
 }
 
-/// `standard` 或 `read_only`。非法值不写库。
+/// `standard` 或 `read_only`。非法值不写库。同步粗映射 `run_mode`（ask/do）。
 #[tauri::command]
 pub fn session_set_preset(
     state: State<'_, MemoryStore>,
@@ -202,12 +202,40 @@ pub fn session_set_preset(
         return Err("bad_session".into());
     }
     let preset = crate::mount::parse_preset(preset.trim())?;
+    let run_mode = crate::mount::run_mode_for_preset(preset);
     let n = state
         .inner()
         .with_write(|conn| {
             conn.execute(
-                "UPDATE sessions SET tool_preset = ?2 WHERE id = ?1",
-                rusqlite::params![session_id, preset],
+                "UPDATE sessions SET tool_preset = ?2, run_mode = ?3 WHERE id = ?1",
+                rusqlite::params![session_id, preset, run_mode],
+            )
+        })
+        .map_err(|e| e.to_string())?;
+    if n == 0 {
+        return Err("session_missing".into());
+    }
+    Ok(())
+}
+
+/// `ask` | `plan` | `do`。写入时同步派生 `tool_preset`（Ask/Plan→read_only，Do→standard）。
+#[tauri::command]
+pub fn session_set_run_mode(
+    state: State<'_, MemoryStore>,
+    session_id: String,
+    mode: String,
+) -> Result<(), String> {
+    if session_id.is_empty() || session_id == db::PROACTIVE_SESSION_ID {
+        return Err("bad_session".into());
+    }
+    let mode = crate::mount::parse_run_mode(mode.trim())?;
+    let preset = crate::mount::preset_for_run_mode(mode);
+    let n = state
+        .inner()
+        .with_write(|conn| {
+            conn.execute(
+                "UPDATE sessions SET run_mode = ?2, tool_preset = ?3 WHERE id = ?1",
+                rusqlite::params![session_id, mode, preset],
             )
         })
         .map_err(|e| e.to_string())?;

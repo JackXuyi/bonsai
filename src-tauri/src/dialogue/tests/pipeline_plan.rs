@@ -143,6 +143,68 @@ fn cloud_budget_hit_at_thirty_two() {
     assert!(cloud_budget_hit(0, 31), "HTTP requests+1>=32 触顶");
 }
 
+/// M3：Plan 确认后升 Do，写工具进入 tool_specs。
+#[test]
+fn promote_plan_to_do_flips_preset_and_persists() {
+    use crate::dialogue::cloud_plan::promote_plan_to_do;
+    use crate::dialogue::cloud_util::tool_specs;
+    use crate::mount::{PRESET_READ_ONLY, PRESET_STANDARD, RUN_DO, RUN_PLAN};
+
+    let s = mem();
+    {
+        let conn = s.write_guard().unwrap();
+        db::session_create(&conn, "s-plan", "p").unwrap();
+        conn.execute(
+            "UPDATE sessions SET run_mode = 'plan', tool_preset = 'read_only' WHERE id = 's-plan'",
+            [],
+        )
+        .unwrap();
+    }
+    let mut kit = dual_kit();
+    kit.session_id = "s-plan".into();
+    kit.run_mode = RUN_PLAN.into();
+    kit.tool_preset = PRESET_READ_ONLY.into();
+    // 挂一个写工具 provider，确认 tool_specs 在 read_only 下隐藏、promote 后露出
+    struct WriteProv;
+    impl crate::agent_tools::ToolProvider for WriteProv {
+        fn descriptors(&self) -> Vec<crate::agent_tools::ToolDescriptor> {
+            vec![crate::agent_tools::ToolDescriptor {
+                name: "fs_write".into(),
+                summary: "写".into(),
+                detail: "{}".into(),
+                kind: crate::agent_tools::ToolKind::Builtin,
+                access: crate::agent_tools::ToolAccess::Ask,
+                remote: false,
+            }]
+        }
+        fn execute(
+            &self,
+            _: &crate::agent_tools::ToolCall,
+        ) -> Result<crate::agent_tools::ToolOutput, String> {
+            Err("noop".into())
+        }
+    }
+    kit.providers.push(Box::new(WriteProv));
+    assert!(
+        !tool_specs(&kit).iter().any(|t| t.name == "fs_write"),
+        "确认前不应暴露写工具"
+    );
+    promote_plan_to_do(&s, &mut kit);
+    assert_eq!(kit.run_mode, RUN_DO);
+    assert_eq!(kit.tool_preset, PRESET_STANDARD);
+    assert!(tool_specs(&kit).iter().any(|t| t.name == "fs_write"));
+    let conn = s.write_guard().unwrap();
+    let (mode, preset): (String, String) = conn
+        .query_row(
+            "SELECT run_mode, tool_preset FROM sessions WHERE id = 's-plan'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(mode, RUN_DO);
+    assert_eq!(preset, PRESET_STANDARD);
+}
+
 /// D1 确认门：auto 恒放行；manual 走 ask_gate（AllowAll → 放行，无 UI → 拒绝）。
 #[test]
 fn plan_confirm_gate_auto_allows_manual_uses_ask_gate() {

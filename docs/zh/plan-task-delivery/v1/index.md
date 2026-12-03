@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-12-03 |
-| 状态 | **M0 已实施**（2026-12-03）— Q1–Q4 锁定；下一 M1 Ask/Plan/Do |
+| 状态 | **M0–M3 已实施**（2026-12-03）— 下一 M4 个人 Skill / M5 并行落点 |
 | 上游 | [`plan-planning.md`](../../plan-planning.md)；[`plan-autonomy-phase3/v1`](../../plan-autonomy-phase3/v1/index.md)；[`plan-chat-agent-inline/v1`](../../plan-chat-agent-inline/v1/index.md) / [`v2`](../../plan-chat-agent-inline/v2/index.md)；[`plan-files.md`](../../plan-files.md) / [`v2`](../../plan-files/v2/index.md) / [`v3`](../../plan-files/v3/index.md)；[`plan-app-workspace-memory/v1`](../../plan-app-workspace-memory/v1/index.md)（**并入本方案 M0**）；[`plan-jobs/v1`](../../plan-jobs/v1/index.md)；[`roadmap-agent-capabilities.md`](../../roadmap-agent-capabilities.md) G-09 / C5；WorkBuddy 对比结论（任务执行与交付差距） |
 | 定位约束 | 桌面养成系 **个人助手**（非办公工作台）；本地优先 / 云端 opt-in；本地零 `tools[]`；能力一份权威；Ask-first；Chat-first；**不**引入多 Agent / Computer Use / 云端 7×24 托管 |
 | 一句话 | **在现有「计划外壳 + `cloud_tool_loop`」上补齐「模式 → 默认落盘 → 产物验收」三层，让个人任务能交得出本地可打开的结果，而不是再造一套 WorkBuddy** |
@@ -72,7 +72,7 @@ WorkBuddy 的「任务执行与交付」差距，拆开其实是六件事。bons
 |---|---|---|
 | `cloud_tool_loop` + 计划轮 + 状态桥 + 有界恢复 | `dialogue/cloud_loop.rs` | **执行内核已有**；勿重写 |
 | `tasks.plan_json` / `plan_mode` / `confirm_mode` | schema ≥ v14；`audit.rs` | Plan 模式可挂 `confirm_mode=manual` |
-| `plan_confirm` 默认 auto；manual 接口预留未做确认 UI | `cloud_loop.rs` `plan_confirm_gate` | M1/M3 落地 manual 确认卡 |
+| `plan_confirm` 默认 auto；Plan 强制 manual | `cloud_loop.rs` `plan_confirm_gate` + `PlanConfirmCard` | M3：确认卡三按钮；确认后 promote→Do |
 | 计划进度已入聊（推翻旧 D6） | `plan-chat-agent-inline/v1`；`planStore`；`PlanStepsView` | 进度面复用；本方案加**产物面** |
 | `sessions.workspace` + `tool_preset`（standard / read_only） | schema v24/v25；`session_set_workspace` | 模式与落点的会话钩子已在 |
 | `fs_*` 用户 roots 默认空 → 常无法写 | `filetools` / `plan-files` | **交付断点**；需应用内默认 workspace |
@@ -297,3 +297,4 @@ M0 开工范围：应用 `workspace/` + `location=workspace` + 工作区写免 A
 | v1 | 2026-12-03 | 初稿：相对 WorkBuddy「任务执行与交付」差距的个人助手补齐方案；吸收 workspace 草案为 M0 |
 | v1.1 | 2026-12-03 | Q1–Q4 锁定；开始实施 M0 |
 | v1.2 | 2026-12-03 | **M0 落地**：应用 workspace 默认挂载、`location=workspace`、工作区写免 Ask、`task_finish` 日 memory、FsStatus/FileCard 文案 |
+| v1.3 | 2026-12-03 | **M1 落地**：`sessions.run_mode` + Composer 问/想/做；Ask/Plan→read_only，Plan 强制计划轮+manual 确认 |
