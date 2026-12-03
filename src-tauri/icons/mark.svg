@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">bonsai mark — assistant + growth</title>
+  <!-- Concept A: head + U-body (assistant) + up-right chevron (growth).
+       Uniform ~28px ribbon weight for Dock + 16–22pt tray. -->
+  <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <!-- U body -->
+    <path d="M72 120 V188 C72 214 92 230 118 230 C148 230 168 212 168 186 V168"/>
+    <!-- growth riser into chevron -->
+    <path d="M168 168 V120 L214 74"/>
+    <!-- arrow head -->
+    <path d="M178 74 H214 V110"/>
+  </g>
+  <!-- head as fill so it stays a solid disc at tiny sizes -->
+  <circle cx="118" cy="72" r="30" fill="#ffffff"/>
+</svg>

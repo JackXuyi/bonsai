@@ -54,6 +54,8 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
         .icon(tauri::image::Image::from_bytes(include_bytes!(
             "../../icons/tray.png"
         ))?)
+        // White glyph on transparent; macOS tints via template (menu bar light/dark).
+        .icon_as_template(true)
         .tooltip("bonsai — growing quietly")
         .menu(&menu)
         .show_menu_on_left_click(false)
