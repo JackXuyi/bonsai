@@ -5,7 +5,7 @@
 // 授权条挂在 dock 顶部（plan-chat-agent-inline）。
 // ChatPet 贴在输入框右上角（注视感）。
 import { useCallback, useEffect, useRef, useState } from "react";
-import { shouldBlockSubmit } from "@/lib/ime";
+import { isImeKey, shouldBlockSubmit } from "@/lib/ime";
 import { ModelChip } from "@/components/chat/ModelChip";
 import { ChatPet } from "@/components/chat/ChatPet";
 import { InlineApprovalBar } from "@/components/agent/InlineApprovalBar";
@@ -41,6 +41,8 @@ export function Composer({
 }) {
   const innerRef = useRef<HTMLTextAreaElement>(null);
   const ref = inputRef ?? innerRef;
+  /** WKWebView：确认候选的 Enter 可能在 compositionend 之后才到 */
+  const composingRef = useRef(false);
   const [value, setValue] = useState("");
   /** 待批时藏偷看脸，避免盖住允许/拒绝 */
   const [approvalActive, setApprovalActive] = useState(false);
@@ -178,6 +180,15 @@ export function Composer({
               onClick={(e) => {
                 slash.syncSlashFromValue(value, e.currentTarget.selectionStart);
               }}
+              onCompositionStart={() => {
+                composingRef.current = true;
+              }}
+              onCompositionEnd={() => {
+                // 让同一次回车先走完 keydown，再清组字标记
+                requestAnimationFrame(() => {
+                  composingRef.current = false;
+                });
+              }}
               onKeyUp={(e) => {
                 if (
                   e.key === "ArrowLeft" ||
@@ -189,9 +200,14 @@ export function Composer({
                 }
               }}
               onKeyDown={(e) => {
-                if (slash.onMenuKeyDown(e, value, setValue)) return;
-                if (shouldBlockSubmit(e.nativeEvent.isComposing ?? false, e.key, e.shiftKey))
+                const ime = isImeKey(
+                  composingRef.current || (e.nativeEvent.isComposing ?? false),
+                  e.nativeEvent.keyCode
+                );
+                if (slash.onMenuKeyDown(e, value, setValue, ime)) return;
+                if (shouldBlockSubmit(ime, e.key, e.shiftKey, e.nativeEvent.keyCode))
                   return;
+                if (e.repeat) return;
                 e.preventDefault();
                 submit();
               }}

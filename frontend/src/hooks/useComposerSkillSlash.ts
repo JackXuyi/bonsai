@@ -108,7 +108,8 @@ export function useComposerSkillSlash(textareaRef: React.RefObject<HTMLTextAreaE
     (
       e: React.KeyboardEvent,
       value: string,
-      setValue: (v: string) => void
+      setValue: (v: string) => void,
+      ime = false
     ): boolean => {
       if (!menuOpen) return false;
       if (e.key === "Escape") {
@@ -128,7 +129,8 @@ export function useComposerSkillSlash(textareaRef: React.RefObject<HTMLTextAreaE
         setActiveIndex((i) => (i - 1 + filtered.length) % filtered.length);
         return true;
       }
-      if (e.key === "Enter" && !e.shiftKey) {
+      // IME 回车确认候选时不要当成选技能
+      if (e.key === "Enter" && !e.shiftKey && !ime) {
         const item = filtered[activeIndex];
         if (item && !capped) {
           e.preventDefault();
