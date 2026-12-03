@@ -2,6 +2,7 @@
 
 // 目录导入表单：系统文件夹选择器（目录名即 id，含 SKILL.md）。
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { fsPickDirectory, humanizeAgentError, skillImport } from "@/lib/commands";
 
 export function SkillImportForm({ onDone }: { onDone: () => void }) {
@@ -50,15 +51,15 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
             onChange={(e) => setSource(e.target.value)}
             placeholder="/path/to/my-skill"
           />
-          <button type="button" className="btn-ghost" disabled={busy} onClick={() => void pickDir()}>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => void pickDir()}>
             选择目录
-          </button>
+          </Button>
         </div>
       </label>
       <div className="skill-dialog-foot">
-        <button type="button" className="btn" disabled={busy} onClick={() => void submit()}>
+        <Button variant="primary" size="sm" loading={busy} onClick={() => void submit()}>
           {busy ? "导入中…" : "导入"}
-        </button>
+        </Button>
       </div>
     </>
   );

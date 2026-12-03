@@ -2,6 +2,7 @@
 
 // 手写创建表单：四项必填，后端拼 frontmatter 后再跑同一套校验。
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { humanizeAgentError, skillCreate } from "@/lib/commands";
 
 export function SkillCreateForm({ onDone }: { onDone: () => void }) {
@@ -63,9 +64,9 @@ export function SkillCreateForm({ onDone }: { onDone: () => void }) {
         />
       </label>
       <div className="skill-dialog-foot">
-        <button type="button" className="btn" disabled={busy} onClick={() => void submit()}>
+        <Button variant="primary" size="sm" loading={busy} onClick={() => void submit()}>
           {busy ? "创建中…" : "创建"}
-        </button>
+        </Button>
       </div>
     </>
   );

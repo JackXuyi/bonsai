@@ -2,6 +2,7 @@
 
 // Skill 管理卡（spec-s6 §2）+ 自动提取草稿（plan-skill-auto-extract M2）。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import {
   humanizeAgentError,
   skillAutoCandidates,
@@ -18,7 +19,13 @@ import type { SkillAutoCandidate, SkillView } from "@/lib/types";
 import { SkillAddDialog } from "./SkillAddDialog";
 import { SkillPreviewDialog } from "./SkillPreviewDialog";
 
-export function SkillSection({ highlightId = null }: { highlightId?: string | null }) {
+export function SkillSection({
+  highlightId = null,
+  embedded = false,
+}: {
+  highlightId?: string | null;
+  embedded?: boolean;
+}) {
   const [rows, setRows] = useState<SkillView[]>([]);
   const [cands, setCands] = useState<SkillAutoCandidate[]>([]);
   const [autoOn, setAutoOn] = useState(false);
@@ -88,12 +95,9 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
   async function pruneDrafts() {
     setPruning(true);
     try {
-      const ids = await skillAutoPruneDrafts();
+      await skillAutoPruneDrafts();
       setError(null);
       await refresh();
-      if (ids.length === 0) {
-        setError(null);
-      }
     } catch (e) {
       setError(humanizeAgentError(e));
     } finally {
@@ -106,51 +110,54 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
 
   return (
     <div className="card agent-card" data-testid="skill-section">
-      <div className="agent-approval">
-        <p className="card-title">技能包（Skill）</p>
-        <button
-          type="button"
-          className="btn-ghost"
-          data-testid="skill-add-open"
-          onClick={() => setAddOpen(true)}
-        >
-          ＋ 添加技能
-        </button>
+      <div className="agent-section-head">
+        {embedded ? null : <p className="card-title">Skill</p>}
+        <div className="agent-section-actions">
+          <Button
+            variant="primary"
+            size="sm"
+            data-testid="skill-add-open"
+            onClick={() => setAddOpen(true)}
+          >
+            ＋ 添加技能
+          </Button>
+        </div>
       </div>
-      {error && <p className="model-error">{error}</p>}
+
+      {error ? <p className="model-error" role="alert">{error}</p> : null}
 
       <div className="agent-row" data-testid="skill-auto-toggle">
         <div className="agent-row-main">
           <span className="agent-name">自动提取</span>
           <span className="hint-line">
-            夜间从成功任务生成草稿（默认禁用）；启用后需云端对话才会注入技能
+            夜间从成功任务生成草稿（默认关）；启用后需云端对话才会注入
           </span>
         </div>
         <div className="agent-row-actions">
           {staleDrafts > 0 ? (
-            <button
-              type="button"
-              className="btn-ghost"
+            <Button
+              variant="ghost"
+              size="xs"
               data-testid="skill-auto-prune"
-              disabled={pruning}
+              loading={pruning}
               title="删除超过 14 天仍未启用的自动草稿"
               onClick={() => void pruneDrafts()}
             >
               {pruning ? "清理中…" : `清理过期草稿 (${staleDrafts})`}
-            </button>
+            </Button>
           ) : null}
-          <button
-            type="button"
-            className={autoOn ? "btn-danger" : "btn"}
+          <Button
+            variant={autoOn ? "danger" : "secondary"}
+            size="xs"
             data-testid="skill-auto-enabled"
             onClick={() => void setAuto(!autoOn)}
           >
             {autoOn ? "关闭自动" : "开启自动"}
-          </button>
+          </Button>
         </div>
       </div>
 
-      {cands.length > 0 && (
+      {cands.length > 0 ? (
         <div className="agent-list" data-testid="skill-auto-candidates">
           <p className="hint-line">待提取候选</p>
           {cands.map((c) => (
@@ -163,18 +170,18 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
                 </span>
               </div>
               <div className="agent-row-actions">
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={extracting === c.taskId}
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  loading={extracting === c.taskId}
                   data-testid={`skill-extract-${c.taskId}`}
                   onClick={() => void extract(c.taskId)}
                 >
                   {extracting === c.taskId ? "生成中…" : "立即提取"}
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={async () => {
                     try {
                       await skillAutoDismiss(c.taskId);
@@ -185,17 +192,17 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
                   }}
                 >
                   丢弃
-                </button>
+                </Button>
               </div>
             </div>
           ))}
         </div>
-      )}
+      ) : null}
 
       {rows.length === 0 ? (
         <p className="hint-line">
-          把技能包放进应用数据目录的 skills/&lt;id&gt;/（SKILL.md ≤16KB + references/*.md ≤4KB×5），
-          或点「＋ 添加技能」目录导入 / 手写创建 / 从 GitHub 等远端加载。列表实时扫描，无需手动刷新。
+          点「添加技能」目录导入 / 手写创建 / 从远端加载，或把包放进应用数据
+          skills/&lt;id&gt;/。列表实时扫描，无需手动刷新。
         </p>
       ) : (
         <div className="agent-list">
@@ -222,26 +229,26 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
               <div className="agent-row-actions">
                 {s.valid ? (
                   <>
-                    <button
-                      type="button"
-                      className="btn-ghost"
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       disabled={busyId === s.id}
                       data-testid={`skill-preview-${s.id}`}
                       onClick={() => setPreviewId(s.id)}
                     >
                       预览
-                    </button>
-                    <button
-                      type="button"
-                      className={s.enabled ? "btn-danger" : "btn"}
+                    </Button>
+                    <Button
+                      variant={s.enabled ? "danger" : "secondary"}
+                      size="xs"
                       disabled={busyId === s.id}
                       onClick={() => void toggle(s.id, !s.enabled)}
                     >
                       {s.enabled ? "停用" : "启用"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       disabled={busyId === s.id}
                       onClick={async () => {
                         try {
@@ -252,8 +259,8 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
                         }
                       }}
                     >
-                      删
-                    </button>
+                      删除
+                    </Button>
                   </>
                 ) : (
                   <span className="agent-invalid">
@@ -269,16 +276,22 @@ export function SkillSection({ highlightId = null }: { highlightId?: string | nu
           ))}
         </div>
       )}
-      <p className="hint-line" style={{ marginTop: 8 }}>
-        已启用 {enabledCount} 个 · 云端对话里只注入名称和简介，正文由 skill_load 按需读取（与人格宪法冲突时以宪法为准）。
-        本地模式不加载技能。
+
+      <p className="hint-line agent-section-foot">
+        已启用 {enabledCount} 个 · 云端对话只注入名称与简介，正文按需
+        skill_load；本地模式不加载技能。
       </p>
+
       <SkillPreviewDialog
         open={previewId !== null}
         id={previewId}
         onClose={() => setPreviewId(null)}
       />
-      <SkillAddDialog open={addOpen} onClose={() => setAddOpen(false)} onChanged={() => void refresh()} />
+      <SkillAddDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onChanged={() => void refresh()}
+      />
     </div>
   );
 }

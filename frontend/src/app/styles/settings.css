@@ -686,10 +686,9 @@ dialog.skill-dialog:not([open]) {
   gap: 8px;
   padding-top: 2px;
 }
-/* 主操作比卡片里的小按钮更有分量（仅限本弹窗，不动全局 .btn） */
-.skill-dialog-foot .btn {
-  padding: 6px 20px;
-  font-size: 12px;
+/* 主操作在弹窗脚更有分量 */
+.skill-dialog-foot .ui-btn {
+  min-width: 88px;
 }
 
 /* ── 技能详情页（SkillPreviewDialog）─────────────────────────── */

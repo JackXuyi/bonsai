@@ -17,8 +17,34 @@
 @tailwind utilities;
 
 /* ── agent 能力卡（spec-s6：MCP / Skill / 调用记录）────────────── */
-.agent-card { margin-top: 12px; }
+.agent-card { margin-top: 0; }
 .agent-card-head { display: flex; align-items: center; justify-content: space-between; }
+/* MCP / Skill 管理段顶栏：标题 + 主操作（与设置壳对齐） */
+.agent-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.agent-section-head .card-title { margin: 0; }
+.agent-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.agent-section-foot {
+  margin-top: 10px;
+}
+.agent-section-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 /* 审批模式开关（spec-s4/s6）：auto = 直接执行，ask = 每次弹卡 */
 .agent-approval {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -118,7 +144,20 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 @media (max-width: 560px) { .agent-tool-grid { grid-template-columns: 1fr; } }
-.agent-row-actions { display: flex; gap: 6px; align-items: center; }
+.agent-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.agent-row-actions .ui-btn { flex: none; }
+.settings-panel > .agent-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 12px 14px;
+}
 .agent-tools-hint { margin: 0; }
 .agent-invalid { font-size: 12px; color: #c0392b; }
 .agent-privacy {

@@ -3,6 +3,7 @@
 // 远端加载表单：GitHub 仓库/目录/raw、GitLab blob、任意 https SKILL.md。
 // 联网只在点「加载」时发生，没有后台轮询。
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { humanizeAgentError, skillLoadRemote } from "@/lib/commands";
 
 export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
@@ -58,15 +59,15 @@ export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
         />
       </label>
       <div className="skill-dialog-foot">
-        <button
-          type="button"
-          className="btn"
+        <Button
+          variant="primary"
+          size="sm"
           data-testid="skill-remote-submit"
-          disabled={busy}
+          loading={busy}
           onClick={() => void submit()}
         >
           {busy ? "加载中…" : "加载"}
-        </button>
+        </Button>
       </div>
     </>
   );

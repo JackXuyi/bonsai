@@ -36,6 +36,12 @@
   transform: none;
 }
 
+.ui-btn-xs {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: var(--font-size-xs);
+}
+
 .ui-btn-sm {
   min-height: 36px;
   padding: 0 12px;

@@ -2,6 +2,7 @@
 
 // 能力目录（plan-capability-market/v1 §6）：策展列表 + 折叠本机区。
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import {
   humanizeAgentError,
   marketCatalog,
@@ -219,7 +220,7 @@ export function MarketSection({
         </p>
       )}
 
-      <div className="agent-row-actions" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
+      <div className="agent-section-toolbar">
         <input
           className="agent-input"
           placeholder={kindFilter ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…` : "搜索能力…"}
@@ -228,25 +229,24 @@ export function MarketSection({
           aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
           style={{ flex: 1, minWidth: 140 }}
         />
-        <button type="button" className="btn-ghost" onClick={() => void reload(true)}>
+        <Button variant="ghost" size="sm" onClick={() => void reload(true)}>
           刷新目录
-        </button>
+        </Button>
       </div>
 
-      <div className="agent-row-actions" style={{ marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
+      <div className="agent-section-toolbar">
         {!kindFilter &&
           (["all", "mcp", "skill"] as const).map((k) => (
-            <button
+            <Button
               key={k}
-              type="button"
-              className={kind === k ? "btn" : "btn-ghost"}
+              variant={kind === k ? "secondary" : "ghost"}
+              size="xs"
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
             >
               {k === "all" ? "全部" : k === "mcp" ? "MCP" : "Skill"}
-            </button>
+            </Button>
           ))}
-        {!kindFilter ? <span className="hint-line">·</span> : null}
         {(
           [
             ["all", "状态·全部"],
@@ -255,15 +255,15 @@ export function MarketSection({
             ["enabled", "已启用"],
           ] as const
         ).map(([k, label]) => (
-          <button
+          <Button
             key={k}
-            type="button"
-            className={stateFilter === k ? "btn" : "btn-ghost"}
+            variant={stateFilter === k ? "secondary" : "ghost"}
+            size="xs"
             aria-pressed={stateFilter === k}
             onClick={() => setStateFilter(k)}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -280,9 +280,9 @@ export function MarketSection({
       ) : items.length === 0 ? (
         <p className="hint-line">
           没有匹配的能力。
-          <button
-            type="button"
-            className="btn-ghost"
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={() => {
               setQuery("");
               if (!kindFilter) setKind("all");
@@ -290,7 +290,7 @@ export function MarketSection({
             }}
           >
             清除筛选
-          </button>
+          </Button>
         </p>
       ) : (
         <div className="agent-list">
@@ -319,27 +319,27 @@ export function MarketSection({
                   </span>
                 </div>
                 <div className="agent-row-actions">
-                  {label && (
-                    <button
-                      type="button"
-                      className={act === "disable" ? "btn-danger" : "btn"}
-                      disabled={busyId === it.id}
+                  {label ? (
+                    <Button
+                      variant={act === "disable" ? "danger" : "secondary"}
+                      size="xs"
+                      loading={busyId === it.id}
                       onClick={() => onPrimary(it)}
                     >
                       {busyId === it.id ? "…" : label}
-                    </button>
-                  )}
-                  {it.local && (
-                    <button
-                      type="button"
-                      className="btn-ghost"
+                    </Button>
+                  ) : null}
+                  {it.local ? (
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       onClick={() =>
                         onManage(it.kind === "mcp" ? "mcp" : "skill", it.local?.id)
                       }
                     >
                       管理
-                    </button>
-                  )}
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             );
@@ -411,21 +411,21 @@ export function MarketSection({
               </p>
             )}
             <div className="mconfirm-actions">
-              <button
-                type="button"
-                className="btn-ghost"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setInstallFor(null);
                   setFieldValues({});
                 }}
               >
                 取消
-              </button>
-              <button
-                type="button"
-                className="btn"
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={busyId === installFor.id}
                 disabled={
-                  busyId === installFor.id ||
                   (installFor.install.requiresUserFields ?? []).some(
                     (k) => !(fieldValues[k] ?? "").trim(),
                   )
@@ -439,7 +439,7 @@ export function MarketSection({
                 }}
               >
                 确认安装
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -471,11 +471,11 @@ function LocalRow({
         </span>
       </div>
       <div className="agent-row-actions">
-        {!readonly && (
-          <button
-            type="button"
-            className={row.enabled ? "btn-danger" : "btn"}
-            disabled={busy}
+        {!readonly ? (
+          <Button
+            variant={row.enabled ? "danger" : "secondary"}
+            size="xs"
+            loading={busy}
             onClick={() => {
               setBusy(true);
               const run =
@@ -489,15 +489,15 @@ function LocalRow({
             }}
           >
             {row.enabled ? "停用" : "启用"}
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn-ghost"
+          </Button>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={() => onManage(row.kind === "mcp" ? "mcp" : "skill", row.id)}
         >
           {readonly ? "说明" : "管理"}
-        </button>
+        </Button>
       </div>
     </div>
   );

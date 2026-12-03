@@ -78,9 +78,9 @@ export function CapabilitySection({
       <SettingsSection title={kind === "mcp" ? "本机 MCP" : "本机 Skill"}>
         <SettingsPanel>
           {kind === "mcp" ? (
-            <McpSection highlightId={highlightId} />
+            <McpSection highlightId={highlightId} embedded />
           ) : (
-            <SkillSection highlightId={highlightId} />
+            <SkillSection highlightId={highlightId} embedded />
           )}
         </SettingsPanel>
       </SettingsSection>
