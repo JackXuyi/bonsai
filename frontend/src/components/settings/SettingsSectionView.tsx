@@ -1,12 +1,16 @@
 "use client";
 
-// 设置分区详情：按 section 组装既有卡片（plan-chat-first-ui v2）。
+// 设置分区详情：按 section 组装既有卡片（plan-chat-first-ui v2 + settings shell）。
 import { useState } from "react";
 import { SecondaryChrome } from "@/components/layout/SecondaryChrome";
 import { FaceSkinCard } from "@/components/settings/FaceSkinCard";
 import { PersonaNameField } from "@/components/settings/PersonaNameField";
 import { ThemeCard } from "@/components/settings/ThemeCard";
 import { ModelSection } from "@/components/settings/ModelSection";
+import {
+  SettingsPanel,
+  SettingsSection,
+} from "@/components/settings/SettingsShell";
 import { AgentCapabilityPanel } from "@/components/agent/AgentCapabilityPanel";
 import { LogsCard } from "@/components/settings/LogsCard";
 import { LoopsCard } from "@/components/settings/LoopsCard";
@@ -78,57 +82,36 @@ function SectionBody({
 }) {
   switch (id) {
     case "presence":
-      return (
-        <>
-          <PresenceSection />
-          <ProactiveFrequencyCard />
-        </>
-      );
+      return <PresenceSection />;
     case "persona":
       return (
-        <>
-          <PersonaCard />
-          <ProfileCard active />
-          <RelationshipCard />
-          <AbilityCard />
-        </>
+        <SettingsSection title="人格与关系">
+          <SettingsPanel>
+            <PersonaCard />
+            <ProfileCard active />
+            <RelationshipCard />
+            <AbilityCard />
+          </SettingsPanel>
+        </SettingsSection>
       );
     case "memory":
       return <MemorySection />;
     case "model":
-      return <ModelSection />;
+      return (
+        <SettingsSection title="模型来源">
+          <SettingsPanel>
+            <ModelSection embedded />
+          </SettingsPanel>
+        </SettingsSection>
+      );
     case "agent":
       return <AgentCapabilityPanel />;
     case "access":
-      return (
-        <>
-          <PermissionTiersCard />
-          <AuditNavCard />
-          <CalendarCard active />
-          <MailCard active />
-          <FileCard active />
-          <WebCard active />
-          <PerceptionCard active />
-          <BoundaryCard active />
-          <PlanProgressCard active />
-        </>
-      );
+      return <AccessSection />;
     case "audit":
       return <AuditTimeline variant="full" highlightId={highlightId} />;
     case "ops":
-      return (
-        <>
-          <PortabilityCard />
-          <JobsBusyCard />
-          <LoopsCard />
-          <ObservabilityCard />
-          <SessionStatsCard />
-          <DiagnosticsCard />
-          <LogsCard />
-          <AuditNavCard />
-          <ToolResult />
-        </>
-      );
+      return <OpsSection />;
   }
 }
 
@@ -136,14 +119,95 @@ function PresenceSection() {
   const frame = useFaceFrame();
   return (
     <>
-      <div className="presence-preview card">
+      <SettingsPanel stage className="presence-preview" data-testid="presence-preview">
         <PokeFace size="lg" frame={frame} />
         <p className="hint-line">点脸打个招呼；称呼与皮肤在下方。</p>
-      </div>
-      <PersonaNameField />
-      <FaceSkinCard />
-      <ThemeCard />
-      <PreviewPane />
+      </SettingsPanel>
+
+      <SettingsSection title="称呼">
+        <SettingsPanel>
+          <PersonaNameField embedded />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="外观">
+        <SettingsPanel>
+          <FaceSkinCard embedded />
+          <ThemeCard embedded />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="主动频率">
+        <SettingsPanel>
+          <ProactiveFrequencyCard embedded />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="表情预览">
+        <SettingsPanel>
+          <PreviewPane />
+        </SettingsPanel>
+      </SettingsSection>
+    </>
+  );
+}
+
+function AccessSection() {
+  return (
+    <>
+      <SettingsSection title="权限档位">
+        <SettingsPanel>
+          <PermissionTiersCard />
+          <AuditNavCard />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="连接器">
+        <SettingsPanel>
+          <CalendarCard active />
+          <MailCard active />
+          <FileCard active />
+          <WebCard active />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="边界与感知">
+        <SettingsPanel>
+          <PerceptionCard active />
+          <BoundaryCard active />
+          <PlanProgressCard active />
+        </SettingsPanel>
+      </SettingsSection>
+    </>
+  );
+}
+
+function OpsSection() {
+  return (
+    <>
+      <SettingsSection title="数据">
+        <SettingsPanel>
+          <PortabilityCard />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="作业与循环">
+        <SettingsPanel>
+          <JobsBusyCard />
+          <LoopsCard />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection title="观测与诊断">
+        <SettingsPanel>
+          <ObservabilityCard />
+          <SessionStatsCard />
+          <DiagnosticsCard />
+          <LogsCard />
+          <AuditNavCard />
+          <ToolResult />
+        </SettingsPanel>
+      </SettingsSection>
     </>
   );
 }
@@ -155,12 +219,16 @@ function MemorySection() {
   });
   return (
     <>
-      <ActionRow
-        onReport={(md) => {
-          setReport({ open: true, md });
-        }}
-      />
-      <MemoryOverview />
+      <SettingsSection title="记忆">
+        <SettingsPanel>
+          <ActionRow
+            onReport={(md) => {
+              setReport({ open: true, md });
+            }}
+          />
+          <MemoryOverview />
+        </SettingsPanel>
+      </SettingsSection>
       <ReportDialog
         open={report.open}
         md={report.md}

@@ -8,7 +8,11 @@ import { useLlmStore } from "@/lib/stores/llmStore";
 import { CloudSection } from "./CloudSection";
 import { LocalModelPane } from "./LocalModelPane";
 
-export function ModelSection() {
+export function ModelSection({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   useModels();
   const tab = useLlmStore((s) => s.modelTab);
   const setTab = useLlmStore((s) => s.setModelTab);
@@ -17,9 +21,9 @@ export function ModelSection() {
   const setBackgroundLocalOnly = useLlmStore((s) => s.setBackgroundLocalOnly);
 
   return (
-    <div className="card">
+    <div className={`card${embedded ? " settings-embed" : ""}`}>
       <div className="card-head">
-        <span className="card-title">模型</span>
+        {embedded ? null : <span className="card-title">模型</span>}
         <span className="card-sub">
           {provider === "cloud" ? "云端生效中 · 点卡片切换" : "点卡片即切换 · 即时生效"}
         </span>

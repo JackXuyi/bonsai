@@ -4,7 +4,11 @@
 import { useEffect, useState } from "react";
 import { THEMES, applyTheme, readStoredThemeId, type ThemeId } from "@/lib/theme";
 
-export function ThemeCard() {
+export function ThemeCard({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const [id, setId] = useState<ThemeId>(DEFAULT_SAFE);
 
   useEffect(() => {
@@ -19,9 +23,12 @@ export function ThemeCard() {
   }
 
   return (
-    <div className="card theme-card" data-testid="theme-card">
-      <h3 className="card-title">外观</h3>
-      <p className="hint-line">主题色即时切换，只改界面变量，不改表情素材。</p>
+    <div
+      className={`card theme-card${embedded ? " settings-embed" : ""}`}
+      data-testid="theme-card"
+    >
+      <h3 className="card-title">主题色</h3>
+      <p className="hint-line">即时切换，只改界面变量，不改表情素材。</p>
       <div className="theme-options" role="radiogroup" aria-label="主题色">
         {THEMES.map((t) => (
           <button

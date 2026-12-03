@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
 
-export function PersonaNameField() {
+export function PersonaNameField({
+  embedded = false,
+}: {
+  /** 置于 SettingsPanel 内时隐藏重复标题 */
+  embedded?: boolean;
+} = {}) {
   const name = usePersonaStore((s) => s.name);
   const error = usePersonaStore((s) => s.error);
   const ensureLoaded = usePersonaStore((s) => s.ensureLoaded);
@@ -37,8 +42,11 @@ export function PersonaNameField() {
   }
 
   return (
-    <div className="card persona-name-card" data-testid="persona-name-field">
-      <h3 className="card-title">称呼</h3>
+    <div
+      className={`card persona-name-card${embedded ? " settings-embed" : ""}`}
+      data-testid="persona-name-field"
+    >
+      {embedded ? null : <h3 className="card-title">称呼</h3>}
       <p className="hint-line">空态标题与头像悬停会用这个名字（1–12 个字）。</p>
       <div className="persona-name-row">
         <input

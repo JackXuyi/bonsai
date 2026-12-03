@@ -30,7 +30,11 @@ function errText(e: unknown): string {
   return idx > 0 ? raw.slice(idx + 1) : raw;
 }
 
-export function FaceSkinCard() {
+export function FaceSkinCard({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const skinId = useFaceSkinStore((s) => s.skinId);
   const customSkins = useFaceSkinStore((s) => s.customSkins);
   const baseDir = useFaceSkinStore((s) => s.baseDir);
@@ -114,7 +118,10 @@ export function FaceSkinCard() {
   }
 
   return (
-    <div className="card" data-testid="face-skin-card">
+    <div
+      className={`card${embedded ? " settings-embed" : ""}`}
+      data-testid="face-skin-card"
+    >
       <div className="card-head">
         <span className="card-title">皮肤</span>
         <span className="card-sub">选一个顺眼的样子</span>

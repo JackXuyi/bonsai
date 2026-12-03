@@ -204,30 +204,22 @@
 /* ── 设置索引 ──────────────────────────────────────────────── */
 
 .settings-index {
-  gap: 16px;
+  gap: var(--space-4, 16px);
   padding: 4px 0 20px;
 }
 
 .settings-index-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: var(--space-4, 16px);
   width: 100%;
   max-width: 920px;
   margin: 0 auto;
 }
 
-.settings-group-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 2px 8px;
-}
-
 .settings-group-label {
-  margin: 0;
-  font-size: 12px;
+  margin: 0 2px 8px;
+  font-size: var(--font-size-sm, 12.5px);
   font-weight: 650;
   letter-spacing: 0.01em;
   color: var(--muted);
@@ -249,7 +241,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3, 12px);
   min-height: var(--touch-min, 44px);
   padding: 14px 16px;
   color: var(--ink);
@@ -285,9 +277,30 @@
 }
 
 .settings-index-blurb {
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: var(--font-size-xs, 11px);
+  line-height: 1.45;
   color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.settings-index-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  max-width: 42%;
+}
+
+.settings-index-status {
+  font-size: var(--font-size-xs, 11px);
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .settings-index-chevron {
@@ -297,22 +310,75 @@
   flex: none;
 }
 
+/* ── 设置详情壳 ────────────────────────────────────────────── */
+
 .settings-section-body {
   width: 100%;
   max-width: 920px;
   margin: 0 auto;
   padding-bottom: 24px;
-  gap: 12px;
+  gap: var(--space-4, 16px);
 }
 
-.presence-preview {
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-block-title {
+  margin: 0 2px;
+  font-size: var(--font-size-sm, 12.5px);
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.settings-block-desc {
+  margin: -2px 2px 0;
+  font-size: var(--font-size-xs, 11px);
+  line-height: 1.45;
+  color: var(--faint);
+}
+
+.settings-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 18px);
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+/* 面板内压平既有 .card，避免边框套边框 */
+.settings-panel > .card,
+.settings-panel > .settings-embed {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 12px 14px;
+}
+
+.settings-panel > :not(.card):not(.settings-embed):not(.presence-preview) {
+  padding: 12px 14px;
+}
+
+.settings-panel > .card + .card,
+.settings-panel > .settings-embed + .card,
+.settings-panel > .card + .settings-embed,
+.settings-panel > .settings-embed + .settings-embed,
+.settings-panel > .card + :not(.card),
+.settings-panel > :not(.card) + .card {
+  border-top: 1px solid var(--line-soft);
+}
+
+.presence-preview,
+.settings-panel-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   padding: 20px 16px 16px;
   text-align: center;
-  border-radius: var(--radius-lg, 18px);
 }
 
 .presence-preview .face-lg {
@@ -333,10 +399,18 @@
 
 @media (max-width: 560px) {
   .secondary-desc {
-    display: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 42vw;
   }
 
   .chrome-back span {
     display: none;
+  }
+
+  .settings-index-status {
+    max-width: 72px;
   }
 }

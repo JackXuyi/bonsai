@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bonsai · Settings UI wireframe</title>
+<style>
+  :root {
+    --bg: #f3f1ea;
+    --bg-stage: #d8d2c2;
+    --card: #fffcf6;
+    --ink: #2f2c22;
+    --muted: #7d7762;
+    --faint: #a49d86;
+    --line: #ddd6c4;
+    --line-soft: rgba(47, 44, 34, 0.08);
+    --accent: #4c8c2b;
+    --accent-ink: #3a6e21;
+    --accent-wash: rgba(76, 140, 43, 0.1);
+    --warn: #b45309;
+    --radius-outer: 16px;
+    --radius-inner: 12px;
+    --radius-ctrl: 8px;
+    --touch: 44px;
+    --shadow: 0 1px 2px rgba(47, 44, 34, 0.05), 0 0 0 1px rgba(47, 44, 34, 0.04);
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font: 13px/1.45 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at top, #ebe5d6 0%, var(--bg-stage) 55%),
+      var(--bg-stage);
+    padding: 28px 20px 48px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .stage-head {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 16px;
+  }
+  .stage-head h1 {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .stage-head p {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stage-head code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(255,255,255,.45);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1px 6px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255,252,246,.7);
+    overflow: hidden;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--card);
+    color: var(--accent-ink);
+    font-weight: 600;
+    box-shadow: var(--shadow);
+  }
+
+  .frames {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .device {
+    width: var(--device-w, 400px);
+    height: 640px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: 14px;
+    box-shadow:
+      0 24px 60px rgba(40, 34, 18, 0.28),
+      0 0 0 1px rgba(60, 50, 30, 0.12);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width .2s ease;
+  }
+  body[data-width="wide"] { --device-w: 920px; }
+  body[data-width="narrow"] { --device-w: 400px; }
+
+  .chrome {
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    min-height: var(--touch);
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .chrome-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 6px 8px;
+    border-radius: var(--radius-ctrl);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    justify-self: start;
+  }
+  .chrome-back:hover { background: var(--line-soft); color: var(--ink); }
+  .chrome-back svg {
+    width: 14px; height: 14px; fill: none; stroke: currentColor;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .chrome-center { justify-self: center; text-align: center; min-width: 0; }
+  .chrome-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .chrome-desc {
+    margin: 4px 0 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  body[data-width="narrow"] .chrome-desc { display: none; }
+  .chrome-spacer { justify-self: end; width: 1px; height: 1px; }
+
+  .body {
+    flex: 1;
+    overflow: auto;
+    padding: 12px 14px 20px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .group { margin-bottom: 16px; }
+  .group-label {
+    margin: 0 2px 8px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted);
+  }
+
+  .list {
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-outer);
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: var(--touch);
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .list li:last-child .row { border-bottom: 0; }
+  .row:hover { background: var(--accent-wash); }
+  .row:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .row-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .row-label { font-size: 13.5px; font-weight: 600; }
+  .row-blurb {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+  .row-status {
+    font-size: 11px;
+    color: var(--faint);
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chevron { color: var(--faint); font-size: 18px; line-height: 1; }
+
+  .section { margin-bottom: 14px; }
+  .section-h {
+    margin: 0 2px 8px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted);
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-outer);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .panel-body { padding: 12px 14px; }
+  .panel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .panel-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .panel-row:first-child { padding-top: 0; }
+  .panel-row .lbl { font-size: 13px; font-weight: 550; }
+  .panel-row .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 14px 16px;
+    text-align: center;
+  }
+  .face {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--line);
+    background:
+      radial-gradient(circle at 35% 30%, #fff 0 8%, transparent 9%),
+      radial-gradient(circle at 65% 30%, #fff 0 8%, transparent 9%),
+      linear-gradient(180deg, #6aa846, #4c8c2b 55%, #8b5a2b 56%, #a66f38);
+    position: relative;
+  }
+  .face::after {
+    content: "";
+    position: absolute;
+    left: 38%;
+    top: 52%;
+    width: 24%;
+    height: 10px;
+    border-bottom: 2px solid rgba(255,255,255,.85);
+    border-radius: 50%;
+  }
+  .preview .hint-line {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-ctrl);
+    background: #fff;
+    padding: 8px 10px;
+    font: inherit;
+    color: var(--ink);
+  }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+  }
+  .swatch.on { border-color: var(--accent); }
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .slot {
+    aspect-ratio: 1;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-ctrl);
+    background: rgba(255,255,255,.5);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .slot.on {
+    border-style: solid;
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    background: var(--accent-wash);
+  }
+
+  .ptabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--line-soft);
+    margin-bottom: 10px;
+  }
+  .ptabs button {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .ptabs button.on {
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow);
+  }
+
+  .mgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mcard {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-inner);
+    padding: 10px;
+    text-align: left;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+  }
+  .mcard.on {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .mcard .n { font-size: 12.5px; font-weight: 600; }
+  .mcard .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .tgl {
+    width: 40px; height: 24px; border-radius: 999px;
+    background: #cfc8b4; position: relative; flex: none;
+  }
+  .tgl.on { background: var(--accent); }
+  .tgl i {
+    position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: transform .16s;
+  }
+  .tgl.on i { transform: translateX(16px); }
+
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .anno-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--warn);
+    border: 1px dashed rgba(180, 83, 9, .45);
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-bottom: 8px;
+  }
+
+  .rail {
+    position: sticky;
+    top: 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255,252,246,.88);
+    backdrop-filter: blur(8px);
+    padding: 14px 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .rail h2 {
+    font-size: 13px;
+    font-weight: 650;
+    margin-bottom: 8px;
+  }
+  .rail ol {
+    margin: 0 0 14px 18px;
+    color: var(--muted);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rail .nav-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rail .nav-mini button {
+    text-align: left;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .rail .nav-mini button[aria-current="page"] {
+    background: var(--accent-wash);
+    border-color: rgba(76,140,43,.25);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .rail .legend {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .rail .legend b { color: var(--ink); font-weight: 600; }
+
+  .wf-note {
+    margin: 0 auto;
+    width: var(--device-w, 400px);
+    font-size: 11.5px;
+    color: #6d674e;
+    text-align: center;
+  }
+
+  @media (max-width: 980px) {
+    .page { grid-template-columns: 1fr; }
+    .rail { position: static; }
+  }
+</style>
+</head>
+<body data-width="narrow" data-view="index">
+  <div class="page">
+    <div class="stage-head">
+      <div>
+        <h1>Settings UI wireframe</h1>
+        <p>方向：索引钻取 · 列表优先 · 卡片只包交互单元 · <code>P0–P2</code></p>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="窗宽">
+          <button type="button" data-width="narrow" aria-pressed="true">窄窗 400</button>
+          <button type="button" data-width="wide" aria-pressed="false">宽窗 920</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="frames">
+      <div class="device" aria-label="Companion 窗口线框">
+        <header class="chrome">
+          <button type="button" class="chrome-back" id="backBtn" data-to="index">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"></polyline></svg>
+            <span id="backLabel">返回对话</span>
+          </button>
+          <div class="chrome-center">
+            <h1 class="chrome-title" id="chromeTitle">设置</h1>
+            <p class="chrome-desc" id="chromeDesc">先调陪伴感，再调模型与权限。</p>
+          </div>
+          <span class="chrome-spacer" aria-hidden="true"></span>
+        </header>
+
+        <div class="body">
+          <!-- INDEX -->
+          <section class="view active" id="view-index" aria-label="设置索引">
+            <div class="group">
+              <h2 class="group-label">我与它</h2>
+              <ul class="list">
+                <li>
+                  <button type="button" class="row" data-to="presence">
+                    <span class="row-copy">
+                      <span class="row-label">形象</span>
+                      <span class="row-blurb">称呼、皮肤、主题与主动频率</span>
+                    </span>
+                    <span class="row-meta">
+                      <span class="row-status">春芽 · 绿</span>
+                      <span class="chevron" aria-hidden="true">›</span>
+                    </span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-to="persona">
+                    <span class="row-copy">
+                      <span class="row-label">人格与关系</span>
+                      <span class="row-blurb">人格轮廓、关系成长与能力边界</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-to="memory">
+                    <span class="row-copy">
+                      <span class="row-label">记忆</span>
+                      <span class="row-blurb">只读查看；可整理，不可偷偷改写</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="group">
+              <h2 class="group-label">智能</h2>
+              <ul class="list">
+                <li>
+                  <button type="button" class="row" data-to="model">
+                    <span class="row-copy">
+                      <span class="row-label">模型</span>
+                      <span class="row-blurb">本地与云端、路由与下载</span>
+                    </span>
+                    <span class="row-meta">
+                      <span class="row-status">本地 · qwen</span>
+                      <span class="chevron" aria-hidden="true">›</span>
+                    </span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-to="agent">
+                    <span class="row-copy">
+                      <span class="row-label">能力</span>
+                      <span class="row-blurb">目录、MCP、Skill 与扩展包</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="group">
+              <h2 class="group-label">系统</h2>
+              <ul class="list">
+                <li>
+                  <button type="button" class="row" data-to="access">
+                    <span class="row-copy">
+                      <span class="row-label">权限与工具</span>
+                      <span class="row-blurb">三档权限、Ask、日历 / 邮件 / 文件</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-to="audit">
+                    <span class="row-copy">
+                      <span class="row-label">工具审计</span>
+                      <span class="row-blurb">调用时间线与任务关联</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-to="ops">
+                    <span class="row-copy">
+                      <span class="row-label">运维</span>
+                      <span class="row-blurb">可携带、作业、诊断与日志</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- PRESENCE -->
+          <section class="view" id="view-presence" aria-label="形象详情">
+            <span class="anno-tag">detail / presence</span>
+            <div class="section">
+              <div class="panel">
+                <div class="preview">
+                  <div class="face" aria-hidden="true"></div>
+                  <p class="hint-line">点脸打个招呼；称呼与皮肤在下方。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="section">
+              <h2 class="section-h">称呼</h2>
+              <div class="panel">
+                <div class="panel-body">
+                  <input class="field" value="小盆栽" aria-label="称呼" readonly />
+                  <p class="hint" style="margin-top:8px">它怎么称呼你，出现在对话与主动招呼里。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="section">
+              <h2 class="section-h">外观</h2>
+              <div class="panel">
+                <div class="panel-body">
+                  <div class="panel-row" style="flex-direction:column;align-items:stretch">
+                    <div>
+                      <div class="lbl">皮肤</div>
+                      <div class="hint">当前槽位即时生效</div>
+                    </div>
+                    <div class="slots" style="margin-top:10px">
+                      <div class="slot on">春芽</div>
+                      <div class="slot">夏荫</div>
+                      <div class="slot">秋实</div>
+                      <div class="slot">+</div>
+                    </div>
+                  </div>
+                  <div class="panel-row" style="flex-direction:column;align-items:stretch">
+                    <div>
+                      <div class="lbl">主题色</div>
+                      <div class="hint">只改界面变量，不改表情素材</div>
+                    </div>
+                    <div class="swatches" style="margin-top:10px">
+                      <button type="button" class="swatch on" style="background:#4c8c2b" aria-label="绿"></button>
+                      <button type="button" class="swatch" style="background:#3b6ea5" aria-label="蓝"></button>
+                      <button type="button" class="swatch" style="background:#8b5a2b" aria-label="褐"></button>
+                      <button type="button" class="swatch" style="background:#6b5b95" aria-label="紫"></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section">
+              <h2 class="section-h">主动频率</h2>
+              <div class="panel">
+                <div class="panel-body">
+                  <div class="panel-row">
+                    <div>
+                      <div class="lbl">桌面打扰度</div>
+                      <div class="hint">低 · 适中 · 高</div>
+                    </div>
+                    <div class="ptabs" style="margin:0">
+                      <button type="button">低</button>
+                      <button type="button" class="on">适中</button>
+                      <button type="button">高</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- MODEL -->
+          <section class="view" id="view-model" aria-label="模型详情">
+            <span class="anno-tag">detail / model</span>
+            <div class="section">
+              <h2 class="section-h">模型来源</h2>
+              <div class="panel">
+                <div class="panel-body">
+                  <div class="ptabs" role="tablist" aria-label="模型来源">
+                    <button type="button" class="on">本地</button>
+                    <button type="button">云端</button>
+                  </div>
+                  <div class="mgrid">
+                    <button type="button" class="mcard on">
+                      <div class="n">qwen2.5</div>
+                      <div class="s">已装 · 当前</div>
+                    </button>
+                    <button type="button" class="mcard">
+                      <div class="n">llama3.2</div>
+                      <div class="s">已装</div>
+                    </button>
+                    <button type="button" class="mcard">
+                      <div class="n">phi-3</div>
+                      <div class="s">可下载</div>
+                    </button>
+                    <button type="button" class="mcard">
+                      <div class="n">+</div>
+                      <div class="s">拉取更多</div>
+                    </button>
+                  </div>
+                  <div class="panel-row" style="margin-top:8px">
+                    <div>
+                      <div class="lbl">后台任务只用本地</div>
+                      <div class="hint">夜间整理 / 总结不走云端</div>
+                    </div>
+                    <div class="tgl on" aria-hidden="true"><i></i></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ACCESS -->
+          <section class="view" id="view-access" aria-label="权限与工具">
+            <span class="anno-tag">detail / access · 分组扫读</span>
+            <div class="stack">
+              <div class="section" style="margin:0">
+                <h2 class="section-h">权限档位</h2>
+                <div class="panel">
+                  <div class="panel-body">
+                    <div class="panel-row">
+                      <div>
+                        <div class="lbl">当前 · Ask</div>
+                        <div class="hint">敏感操作先问你</div>
+                      </div>
+                      <span class="chevron" aria-hidden="true">›</span>
+                    </div>
+                    <div class="panel-row">
+                      <div>
+                        <div class="lbl">查看工具审计</div>
+                        <div class="hint">跳到完整时间线</div>
+                      </div>
+                      <span class="chevron" aria-hidden="true">›</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section" style="margin:0">
+                <h2 class="section-h">连接器</h2>
+                <div class="panel">
+                  <div class="panel-body" style="padding:0 14px">
+                    <div class="panel-row">
+                      <div><div class="lbl">日历</div><div class="hint">只读日程</div></div>
+                      <div class="tgl on"><i></i></div>
+                    </div>
+                    <div class="panel-row">
+                      <div><div class="lbl">邮件</div><div class="hint">摘要，不发信</div></div>
+                      <div class="tgl"><i></i></div>
+                    </div>
+                    <div class="panel-row">
+                      <div><div class="lbl">文件</div><div class="hint">授权工作区</div></div>
+                      <div class="tgl on"><i></i></div>
+                    </div>
+                    <div class="panel-row">
+                      <div><div class="lbl">网页</div><div class="hint">检索摘要</div></div>
+                      <div class="tgl on"><i></i></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section" style="margin:0">
+                <h2 class="section-h">边界与感知</h2>
+                <div class="panel">
+                  <div class="panel-body" style="padding:0 14px">
+                    <div class="panel-row">
+                      <div><div class="lbl">感知范围</div><div class="hint">剪贴板 / 前台应用</div></div>
+                      <span class="chevron">›</span>
+                    </div>
+                    <div class="panel-row">
+                      <div><div class="lbl">能力边界</div><div class="hint">不可代发、不可静默上传</div></div>
+                      <span class="chevron">›</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- stubs -->
+          <section class="view" id="view-persona"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">人格与关系 · 沿用既有卡片，壳层同 presence</div></div></section>
+          <section class="view" id="view-memory"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">记忆 · ActionRow + Overview</div></div></section>
+          <section class="view" id="view-agent"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">能力 · catalog / mcp / skill tabs</div></div></section>
+          <section class="view" id="view-audit"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">工具审计时间线</div></div></section>
+          <section class="view" id="view-ops"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">运维 · 分组条带同 access</div></div></section>
+        </div>
+      </div>
+      <p class="wf-note">线框：结构 / 层级 / 导航；非最终视觉。点击索引行钻取，返回走 SecondaryChrome。</p>
+    </div>
+
+    <aside class="rail">
+      <h2>画面</h2>
+      <div class="nav-mini" id="viewNav">
+        <button type="button" data-to="index" aria-current="page">01 索引</button>
+        <button type="button" data-to="presence">02 形象详情</button>
+        <button type="button" data-to="model">03 模型详情</button>
+        <button type="button" data-to="access">04 权限分组</button>
+      </div>
+
+      <h2 style="margin-top:16px">设计裁决</h2>
+      <ol>
+        <li>保留索引 → 详情钻取（窄窗 Companion）</li>
+        <li>去掉「N 项」Badge；行可带真实状态摘要</li>
+        <li>详情用 section 标题 + 单层面板，避免卡片墙</li>
+        <li>预览脸是唯一「舞台」块</li>
+        <li>长分区（access）用组标题扫读</li>
+      </ol>
+
+      <div class="legend">
+        <b>字号</b> 标题 14 / 行主 13.5 / 辅助 11.5<br />
+        <b>圆角</b> 外 16 · 内 12 · 控件 8<br />
+        <b>不做</b> 双栏、新色板、营销 hero
+      </div>
+    </aside>
+  </div>
+
+<script>
+  const META = {
+    index:    { title: "设置", desc: "先调陪伴感，再调模型与权限。", back: "返回对话", backTo: null },
+    presence: { title: "形象", desc: "称呼、皮肤、主题与主动频率。", back: "返回设置", backTo: "index" },
+    persona:  { title: "人格与关系", desc: "人格轮廓、关系成长与能力边界。", back: "返回设置", backTo: "index" },
+    memory:   { title: "记忆", desc: "只读查看它记住的事。", back: "返回设置", backTo: "index" },
+    model:    { title: "模型", desc: "本地与云端模型、路由与下载状态。", back: "返回设置", backTo: "index" },
+    agent:    { title: "能力", desc: "目录、MCP、Skill 与可扩展能力包。", back: "返回设置", backTo: "index" },
+    access:   { title: "权限与工具", desc: "三档权限、Ask 与工具范围。", back: "返回设置", backTo: "index" },
+    audit:    { title: "工具审计", desc: "工具调用时间线。", back: "返回设置", backTo: "index" },
+    ops:      { title: "运维", desc: "可携带、作业、诊断与日志。", back: "返回设置", backTo: "index" },
+  };
+
+  function go(id) {
+    if (!META[id]) return;
+    document.body.dataset.view = id;
+    document.querySelectorAll(".view").forEach((el) => {
+      el.classList.toggle("active", el.id === "view-" + id);
+    });
+    const m = META[id];
+    document.getElementById("chromeTitle").textContent = m.title;
+    document.getElementById("chromeDesc").textContent = m.desc;
+    document.getElementById("backLabel").textContent = m.back;
+    const backBtn = document.getElementById("backBtn");
+    backBtn.dataset.to = m.backTo || "";
+    backBtn.style.visibility = "visible";
+
+    document.querySelectorAll("#viewNav button").forEach((btn) => {
+      btn.setAttribute("aria-current", btn.dataset.to === id ? "page" : "false");
+    });
+  }
+
+  document.querySelectorAll("[data-to]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const to = el.dataset.to;
+      if (!to) return;
+      go(to);
+    });
+  });
+
+  document.querySelectorAll(".seg [data-width]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const w = btn.dataset.width;
+      document.body.dataset.width = w;
+      document.querySelectorAll(".seg [data-width]").forEach((b) => {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+    });
+  });
+
+  go("index");
+</script>
+</body>
+</html>

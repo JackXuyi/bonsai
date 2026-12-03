@@ -4,25 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLlmStore } from "@/lib/stores/llmStore";
+import { modelShortLabel } from "@/lib/modelLabel";
 import { settingsHref } from "@/lib/settingsSections";
-
-function shortLabel(
-  loaded: boolean,
-  provider: string,
-  localModel: string,
-  activeId: string,
-  cloudEntries: { id: string; name: string }[]
-): string {
-  if (!loaded) return "连接中…";
-  if (provider === "cloud") {
-    const entry = cloudEntries.find((e) => `cloud:${e.id}` === activeId);
-    return entry?.name ?? "未选择";
-  }
-  // ollama:qwen3.5:2b → 取 tag 末段缩短
-  const tag = localModel || activeId.replace(/^ollama:/, "");
-  if (tag.length <= 14) return tag;
-  return `${tag.slice(0, 12)}…`;
-}
 
 export function ModelChip() {
   const router = useRouter();
@@ -37,7 +20,13 @@ export function ModelChip() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const label = shortLabel(loaded, provider, localModel, activeId, cloudEntries);
+  const label = modelShortLabel(
+    loaded,
+    provider,
+    localModel,
+    activeId,
+    cloudEntries
+  );
   const busy = !!testingId;
 
   useEffect(() => {

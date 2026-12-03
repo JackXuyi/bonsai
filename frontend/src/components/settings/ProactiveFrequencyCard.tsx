@@ -17,7 +17,11 @@ const OPTIONS: { value: ProactiveFrequency; label: string; hint: string }[] = [
   { value: "high", label: "多", hint: "每天最多两条" },
 ];
 
-export function ProactiveFrequencyCard() {
+export function ProactiveFrequencyCard({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const [value, setValue] = useState<ProactiveFrequency>("default");
   const [loading, setLoading] = useState(true);
 
@@ -54,13 +58,18 @@ export function ProactiveFrequencyCard() {
   }
 
   return (
-    <section className="card" data-testid="proactive-frequency-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <span className="card-title">主动频率</span>
-          <span className="card-sub">它多久会先开口 · 可随时拧</span>
+    <section
+      className={`card${embedded ? " settings-embed" : ""}`}
+      data-testid="proactive-frequency-card"
+    >
+      {embedded ? null : (
+        <div className="card-head">
+          <div className="card-titles">
+            <span className="card-title">主动频率</span>
+            <span className="card-sub">它多久会先开口 · 可随时拧</span>
+          </div>
         </div>
-      </div>
+      )}
       <p className="hint-line">
         管的是打扰配额，不是亲密度。气泡上点「别烦我」会再降三天。
       </p>
