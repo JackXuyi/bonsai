@@ -293,6 +293,31 @@ pub struct TurnTraceRow {
     pub duration_ms: Option<i64>,
     pub user_text: Option<String>,
     pub reply_text: Option<String>,
+    /// plan-llm-call-trace P1：已落库观测列（缺则 UI 隐藏）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt_tokens_est: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt_tokens_actual: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub completion_tokens: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_read_tokens: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_write_tokens: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ttft_ms: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ttft_steps: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decode_ms: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decode_tokens: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dropped_turns: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_kind: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attempts: Option<i64>,
     pub ts: String,
     pub steps: Vec<TraceStepRow>,
 }
@@ -376,7 +401,11 @@ pub fn turn_trace_get(conn: &Connection, turn_id: i64) -> rusqlite::Result<Optio
         .query_row(
             "SELECT id, session_id, user_event_id, assistant_event_id, kind,
                     model_used, tool_label, filter_report, duration_ms,
-                    user_text, reply_text, ts
+                    user_text, reply_text, ts,
+                    prompt_tokens_est, prompt_tokens_actual, completion_tokens,
+                    cache_read_tokens, cache_write_tokens,
+                    ttft_ms, ttft_steps, decode_ms, decode_tokens,
+                    dropped_turns, error_kind, attempts
              FROM turn_trace WHERE id = ?1",
             params![turn_id],
             |r| {
@@ -393,6 +422,18 @@ pub fn turn_trace_get(conn: &Connection, turn_id: i64) -> rusqlite::Result<Optio
                     user_text: r.get(9)?,
                     reply_text: r.get(10)?,
                     ts: r.get(11)?,
+                    prompt_tokens_est: r.get(12)?,
+                    prompt_tokens_actual: r.get(13)?,
+                    completion_tokens: r.get(14)?,
+                    cache_read_tokens: r.get(15)?,
+                    cache_write_tokens: r.get(16)?,
+                    ttft_ms: r.get(17)?,
+                    ttft_steps: r.get(18)?,
+                    decode_ms: r.get(19)?,
+                    decode_tokens: r.get(20)?,
+                    dropped_turns: r.get(21)?,
+                    error_kind: r.get(22)?,
+                    attempts: r.get(23)?,
                     steps: Vec::new(),
                 })
             },

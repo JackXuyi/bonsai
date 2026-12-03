@@ -73,6 +73,40 @@ describe("TraceView（spec-s8 追踪页）", () => {
     expect(findMock).not.toHaveBeenCalled();
   });
 
+  it("有 usage/TTFT 时摘要卡显示观测 pills；失败徽标", async () => {
+    getMock.mockResolvedValue(
+      trace({
+        promptTokensActual: 12400,
+        completionTokens: 386,
+        cacheReadTokens: 5000,
+        cacheWriteTokens: 0,
+        ttftMs: 840,
+        ttftSteps: 2,
+        decodeMs: 2000,
+        decodeTokens: 80,
+        droppedTurns: 2,
+        errorKind: "Auth",
+        attempts: 3,
+      })
+    );
+    render(<TraceView turnId={412} />);
+    await screen.findByText(/入 12.4k/);
+    expect(screen.getByText(/出 386/)).toBeTruthy();
+    expect(screen.getByText(/缓存命中/)).toBeTruthy();
+    expect(screen.getByText(/首 token 均 420ms/)).toBeTruthy();
+    expect(screen.getByText(/tok\/s/)).toBeTruthy();
+    expect(screen.getByText(/丢 2 轮/)).toBeTruthy();
+    expect(screen.getByText(/失败 Auth ×3/)).toBeTruthy();
+  });
+
+  it("无 usage 时不装 token pills", async () => {
+    getMock.mockResolvedValue(trace({ ttftMs: 210, ttftSteps: 1 }));
+    render(<TraceView turnId={412} />);
+    await screen.findByText(/首 token 均 210ms/);
+    expect(screen.queryByText(/^入 /)).toBeNull();
+    expect(screen.queryByText(/^出 /)).toBeNull();
+  });
+
   it("查不到 trace → 空态文案", async () => {
     getMock.mockResolvedValue(null);
     render(<TraceView turnId={1} />);
@@ -95,8 +129,9 @@ describe("TraceView（spec-s8 追踪页）", () => {
     await screen.findByText(/输出：\{"candidates"/);
     expect(screen.queryByText("SYS PROMPT 全文")).toBeNull();
 
-    // 展开 LLM 轮
+    // 展开 LLM 轮：D3 正文优先；Prompt 在 details 内仍可读
     fireEvent.click(screen.getByText(/第 1 轮 · 能力候选/));
+    expect(screen.getByText("Output")).toBeTruthy();
     expect(screen.getByText("SYS PROMPT 全文")).toBeTruthy();
     // 当前输入（user message 不在 system prompt 里，v11 起每步自带）
     expect(screen.getByText(/当前输入（user message/)).toBeTruthy();

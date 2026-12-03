@@ -161,12 +161,24 @@ pub(crate) fn summarize_tool_result(
     // prose. Streaming deltas are IRRETRACTABLE, so the sink
     // gates on the first non-whitespace char: `{` mutes the
     // whole stream (nothing reaches the UI) and triggers one
-    // non-streamed prose retry.
+    // non-streamed prose retry. Usage/TTFT still seal via LlmCall.
+    let _ = backend.take_failure();
+    let _ = backend.take_usage();
     let t3 = std::time::Instant::now();
+    let title = format!("第 3 轮 · 解读 {name} 结果");
+    let mut first_token_at = None;
+    let mut last_token_at = None;
     let (raw3, json_out) = match on_delta.as_deref_mut() {
         Some(cb) => {
             let verdict = std::cell::RefCell::new(None::<bool>); // None=undecided, Some(true)=json
             let mut sink = |d: &str| {
+                if !d.is_empty() {
+                    let elapsed = t3.elapsed();
+                    if first_token_at.is_none() {
+                        first_token_at = Some(elapsed);
+                    }
+                    last_token_at = Some(elapsed);
+                }
                 let is_json = {
                     let mut g = verdict.borrow_mut();
                     match *g {
@@ -199,12 +211,15 @@ pub(crate) fn summarize_tool_result(
             (raw3, json_out)
         }
     };
-    rec.llm_round(
-        &format!("第 3 轮 · 解读 {name} 结果"),
+    let _ = super::llm_call::seal_plain(
+        backend,
+        &title,
         &sys2,
         &raw3,
-        "answered",
-        t3.elapsed(),
+        t3,
+        first_token_at,
+        last_token_at,
+        rec,
     );
     if raw3.trim().is_empty() {
         Ok((
@@ -225,7 +240,13 @@ pub(crate) fn summarize_tool_result(
                 ""
             }
         );
+        let _ = backend.take_failure();
+        let _ = backend.take_usage();
         let retry = backend.reply(&sys3, history, user_text, CHAT_TEMPERATURE);
+        if let Some(u) = backend.take_usage() {
+            rec.add_usage(&u);
+        }
+        let _ = backend.take_failure();
         rec.simple("json_retry", "JSON 泄漏 · 重问直答", "ok", Some(&retry));
         if !retry.trim().is_empty() && !retry.trim_start().starts_with('{') {
             Ok((retry, label, false))

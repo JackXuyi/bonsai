@@ -124,72 +124,28 @@ pub fn chat_turn_streaming_with_kit(
     )
 }
 
-/// 直答的唯一调用点（plan-retry §5.1）：调 `reply*`，把 `take_failure` 的
-/// 结果写进 trace **并交回给轮层**。成功记 `answered`；流式中途断（正文
-/// 非空 + 失败）记 `interrupted`；全失败记 `error`，output 从空串变成
-/// `kind=… attempts=… detail…`——401 与 502 从此可区分。
+/// 直答的唯一调用点（plan-retry §5.1 / plan-llm-call-trace）：薄包装
+/// [`super::llm_call::plain`]，标题固定「直接对话」。
 pub(crate) fn call_backend_with_trace(
     backend: &mut dyn DialogueBackend,
     system: &str,
     history: &[crate::persona::eval::Turn],
     user_text: &str,
     temperature: f64,
-    mut on_delta: Option<&mut dyn FnMut(&str)>,
+    on_delta: Option<&mut dyn FnMut(&str)>,
     rec: &mut TraceRecorder,
 ) -> (String, Option<crate::failure::Failure>) {
-    // 防御：规则路由 / 总结路径留下的失败不许串到这一轮（§11 风险矩阵）。
-    let _ = backend.take_failure();
-    let _ = backend.take_usage();
-    let t = std::time::Instant::now();
-    let mut first_token_at: Option<std::time::Duration> = None;
-    let mut last_token_at: Option<std::time::Duration> = None;
-    let raw = match on_delta.as_deref_mut() {
-        Some(cb) => {
-            let mut wrap = |d: &str| {
-                if !d.is_empty() {
-                    let elapsed = t.elapsed();
-                    if first_token_at.is_none() {
-                        first_token_at = Some(elapsed);
-                    }
-                    last_token_at = Some(elapsed);
-                }
-                cb(d);
-            };
-            backend.reply_streaming(system, history, user_text, temperature, &mut wrap)
-        }
-        None => backend.reply(system, history, user_text, temperature),
-    };
-    let usage = backend.take_usage();
-    if let Some(ref u) = usage {
-        rec.add_usage(u);
-    }
-    let ttft = first_token_at.map(|d| d.as_millis() as i64);
-    let decode = match (first_token_at, last_token_at) {
-        (Some(f), Some(l)) if l > f => Some((l - f).as_millis() as i64),
-        _ => None,
-    };
-    rec.add_stream_timing(
-        ttft,
-        decode,
-        usage.as_ref().and_then(|u| u.completion_tokens),
-    );
-    let f = backend.take_failure();
-    let outcome = match &f {
-        Some(_) if !raw.trim().is_empty() => "interrupted",
-        Some(_) => "error",
-        None => "answered",
-    };
-    let output = match &f {
-        Some(x) => format!(
-            "kind={} attempts={} {}",
-            x.kind.as_str(),
-            x.attempts,
-            x.detail
-        ),
-        None => raw.clone(),
-    };
-    rec.llm_round("直接对话", system, &output, outcome, t.elapsed());
-    (raw, f)
+    let mut on_delta = on_delta;
+    super::llm_call::plain(
+        backend,
+        "直接对话",
+        system,
+        history,
+        user_text,
+        temperature,
+        &mut on_delta,
+        rec,
+    )
 }
 
 pub(crate) fn chat_turn_inner(

@@ -93,7 +93,8 @@ pub fn session_stats_get(conn: &Connection, session_id: &str) -> rusqlite::Resul
         "SELECT
             COUNT(DISTINCT t.id),
             COUNT(s.id),
-            COALESCE(SUM(CASE WHEN s.step_kind = 'llm_round' THEN s.duration_ms END), 0),
+            COALESCE(SUM(CASE WHEN s.step_kind IN ('llm_round','plan_submit','router_domains')
+                         THEN s.duration_ms END), 0),
             COALESCE(SUM(CASE WHEN s.step_kind = 'tool_call' THEN s.duration_ms END), 0)
          FROM turn_trace t
          INNER JOIN trace_steps s ON s.turn_id = t.id
@@ -313,6 +314,28 @@ mod tests {
         assert_eq!(s.context_pct, Some(25.0));
         assert!(s.tps.is_none());
         assert!(s.cache_hit_rate.is_none());
+    }
+
+    #[test]
+    fn llm_ms_includes_plan_and_router_legs() {
+        // plan-llm-call-trace D1
+        let conn = mem();
+        trace_turn_persist(
+            &conn,
+            &draft(
+                "s1",
+                vec![
+                    step("plan_submit", Some(600), Some("submitted")),
+                    step("router_domains", Some(180), Some("ok")),
+                    step("llm_round", Some(900), Some("hi")),
+                ],
+            ),
+            None,
+            None,
+        )
+        .unwrap();
+        let s = session_stats_get(&conn, "s1").unwrap();
+        assert_eq!(s.llm_ms, 600 + 180 + 900);
     }
 
     #[test]

@@ -44,6 +44,43 @@
   background: #faeeda;
 }
 
+.trace-badge.bad {
+  color: #a32d2d;
+  background: #fcebeb;
+}
+
+.trace-obs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.trace-obs-pill {
+  font-size: 11px;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.trace-fold {
+  margin: 6px 0;
+}
+
+.trace-fold-sum {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--muted);
+  user-select: none;
+}
+
+.trace-fold-sum:hover,
+.trace-fold-sum:focus-visible {
+  color: var(--ink);
+}
+
 .trace-line {
   margin: 2px 0;
   font-size: 12.5px;

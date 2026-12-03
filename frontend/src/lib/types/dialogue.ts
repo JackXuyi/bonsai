@@ -54,7 +54,11 @@ export interface TraceStep {
     | "filter"
     | "plan_submit"
     | "step_state"
-    | "retry";
+    | "retry"
+    | "closing"
+    | "fallback"
+    | "task_resume"
+    | "router_domains";
   title: string;
   prompt?: string | null;
   output?: string | null;
@@ -81,6 +85,19 @@ export interface TurnTrace {
   /** 用户原文 / 最终回复（摘要卡显示；proactive 无 userText） */
   userText?: string | null;
   replyText?: string | null;
+  /** plan-llm-call-trace P1：缺则 UI 隐藏 */
+  promptTokensEst?: number | null;
+  promptTokensActual?: number | null;
+  completionTokens?: number | null;
+  cacheReadTokens?: number | null;
+  cacheWriteTokens?: number | null;
+  ttftMs?: number | null;
+  ttftSteps?: number | null;
+  decodeMs?: number | null;
+  decodeTokens?: number | null;
+  droppedTurns?: number | null;
+  errorKind?: string | null;
+  attempts?: number | null;
   ts: string;
   steps: TraceStep[];
 }

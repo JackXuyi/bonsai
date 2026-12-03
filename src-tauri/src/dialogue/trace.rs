@@ -154,8 +154,9 @@ impl TraceRecorder {
     }
 
     fn push_step(&mut self, step: db::TraceStepDraft) {
+        // plan-llm-call-trace D1：凡真实 HTTP 模型腿都计入 llm_ms。
         match step.step_kind.as_str() {
-            "llm_round" => {
+            "llm_round" | "plan_submit" | "router_domains" => {
                 self.llm_ms = self.llm_ms.saturating_add(step.duration_ms.unwrap_or(0));
             }
             "tool_call" => {
@@ -175,6 +176,19 @@ impl TraceRecorder {
         outcome: &str,
         dur: std::time::Duration,
     ) {
+        self.llm_round_full(title, prompt, output, outcome, dur, None);
+    }
+
+    /// D3：可选 `summary`（云端 tools 成功且有正文时挂 tool_calls JSON）。
+    pub(crate) fn llm_round_full(
+        &mut self,
+        title: &str,
+        prompt: &str,
+        output: &str,
+        outcome: &str,
+        dur: std::time::Duration,
+        summary: Option<&str>,
+    ) {
         if outcome == "error" {
             // v17：error 轮的 output 形如 "kind=… attempts=… detail…"——
             // 解析出来落 turn_trace 两列（解析失败只丢观测，不丢正文）。
@@ -193,7 +207,7 @@ impl TraceRecorder {
             prompt: Some(prompt.into()),
             output: Some(output.into()),
             args_json: None,
-            summary: None,
+            summary: summary.map(Into::into),
             outcome: Some(outcome.into()),
             duration_ms: Some(dur.as_millis() as i64),
             user_text: self.user_text.clone(),

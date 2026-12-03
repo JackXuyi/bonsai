@@ -62,22 +62,27 @@ pub(crate) fn summary_turn(
         (d, s, u)
     };
 
-    let mut model_used = false;
-    let text = if digest.is_empty() {
-        crate::summary::empty_text(kind)
+    let (text, model_used) = if digest.is_empty() {
+        (crate::summary::empty_text(kind), false)
     } else {
-        let t = std::time::Instant::now();
-        let raw = match on_delta.as_deref_mut() {
-            Some(cb) => backend.reply_streaming(&system, &[], &prompt, SUMMARY_TEMPERATURE, cb),
-            None => backend.reply(&system, &[], &prompt, SUMMARY_TEMPERATURE),
-        };
-        rec.llm_round("总结成文", &system, &raw, "answered", t.elapsed());
-        model_used = !raw.trim().is_empty();
-        if model_used {
+        // 块内结束对 on_delta 的借用，后面空回复补发还能再借一次。
+        let (raw, _) = super::llm_call::plain(
+            backend,
+            "总结成文",
+            &system,
+            &[],
+            &prompt,
+            SUMMARY_TEMPERATURE,
+            &mut on_delta,
+            rec,
+        );
+        let used = !raw.trim().is_empty();
+        let body = if used {
             raw.trim().to_string()
         } else {
             crate::summary::fallback(&digest)
-        }
+        };
+        (body, used)
     };
     // 流式路径下模型可能什么都没吐（挂了）——回落文本要补发一次，否则
     // 气泡一直是空的。

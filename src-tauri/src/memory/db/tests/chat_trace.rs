@@ -37,16 +37,16 @@ fn trace_turn_persist_get_and_find_by_event_roundtrip() {
         model_used: true,
         error_kind: None,
         attempts: None,
-        prompt_tokens_est: None,
-        prompt_tokens_actual: None,
-        dropped_turns: None,
-        completion_tokens: None,
-        cache_read_tokens: None,
-        cache_write_tokens: None,
-        ttft_ms: None,
-        ttft_steps: None,
-        decode_ms: None,
-        decode_tokens: None,
+        prompt_tokens_est: Some(800),
+        prompt_tokens_actual: Some(1200),
+        dropped_turns: Some(2),
+        completion_tokens: Some(40),
+        cache_read_tokens: Some(100),
+        cache_write_tokens: Some(0),
+        ttft_ms: Some(420),
+        ttft_steps: Some(1),
+        decode_ms: Some(900),
+        decode_tokens: Some(40),
         tool_label: Some("builtin:memory_search".into()),
         filter_report: Some(r#"{"explicit":false,"hedged":false}"#.into()),
         duration_ms: Some(1234),
@@ -89,6 +89,10 @@ fn trace_turn_persist_get_and_find_by_event_roundtrip() {
     assert!(trace.model_used);
     assert_eq!(trace.user_event_id, Some(uid));
     assert_eq!(trace.assistant_event_id, Some(aid));
+    assert_eq!(trace.prompt_tokens_actual, Some(1200));
+    assert_eq!(trace.completion_tokens, Some(40));
+    assert_eq!(trace.ttft_ms, Some(420));
+    assert_eq!(trace.dropped_turns, Some(2));
     assert_eq!(trace.steps.len(), 2);
     assert_eq!(trace.steps[0].seq, 1);
     assert_eq!(trace.steps[0].step_kind, "crisis_check");

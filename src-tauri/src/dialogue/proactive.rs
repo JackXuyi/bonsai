@@ -68,16 +68,23 @@ pub fn proactive_text(
     let user = format!(
         "（系统注入的一次性指令：这是你今天唯一的主动搭话。基于下面的观察说一句自然、简短的话，像随口聊一句。不要列表，不要复述细节。实在没什么可说，就关心一句用户今天过得怎么样。）\n\n今日观察：{obs}"
     );
-    // zero-lock model round
+    // zero-lock model round（usage / failure 经 LlmCall 收口）
     let mut rec = TraceRecorder::with_user(&user);
-    let t = std::time::Instant::now();
-    let reply = backend.reply(&system, &[], &user, CHAT_TEMPERATURE);
-    let dur = t.elapsed();
-    let reply = reply.trim();
+    let mut no_delta: Option<&mut dyn FnMut(&str)> = None;
+    let (raw, _) = super::llm_call::plain(
+        backend,
+        "主动搭话 · 今日观察",
+        &system,
+        &[],
+        &user,
+        CHAT_TEMPERATURE,
+        &mut no_delta,
+        &mut rec,
+    );
+    let reply = raw.trim();
     if reply.is_empty() {
         return Ok(None); // model down → silence, not a canned line
     }
-    rec.llm_round("主动搭话 · 今日观察", &system, reply, "answered", dur);
     let conn = store.write_guard()?;
     let asst_id = db::add_event_meta(
         &conn,

@@ -13,22 +13,9 @@ use super::cloud_plan::{
 };
 use super::cloud_router;
 use super::cloud_util;
+use super::llm_call::{invoke_tools, record_llm_tools_error, record_llm_tools_round};
 use super::trace::TraceRecorder;
 use super::types::{TaskCard, TaskStep, CHAT_TEMPERATURE};
-
-fn note_usage_tick(
-    rec: &mut TraceRecorder,
-    usage: Option<&crate::llm::LlmUsage>,
-    on_stats: &mut Option<&mut dyn FnMut(serde_json::Value)>,
-    baseline: &db::SessionStats,
-) {
-    if let Some(u) = usage {
-        rec.add_usage(u);
-    }
-    if let Some(cb) = on_stats.as_mut() {
-        cb(rec.stats_tick_value(baseline));
-    }
-}
 
 // Re-export helpers historically imported via `cloud_loop` / `dialogue::*`.
 pub(crate) use super::cloud_plan::*;
@@ -222,13 +209,17 @@ pub(crate) fn cloud_tool_loop(
             "（系统指令：这是一个多步骤目标。请只调用 submit_plan 提交执行计划，不要调用其它工具；计划提交后系统会开始执行。）",
         ));
         let plan_specs = vec![submit_plan_spec()];
-        let plan_out = client.chat_with_tools(
+        // 计划轮也计入 HTTP 预算（§7：计划不放大预算）；usage 走 LlmCall。
+        let plan_out = invoke_tools(
+            client.as_ref(),
             &plan_msgs,
             &plan_specs,
             CHAT_TEMPERATURE,
             crate::llm::CHAT_TIMEOUT_SECS,
+            rec,
+            &mut on_stats,
+            Some(stats_baseline),
         );
-        // 计划轮也计入 HTTP 预算（§7：计划不放大预算）。
         requests += 1;
         let plan_log = serde_json::to_string(&plan_msgs).unwrap_or_default();
         match plan_out {
@@ -304,7 +295,20 @@ pub(crate) fn cloud_tool_loop(
                     None => rec.plan_round(&plan_log, "", "degraded", t_plan.elapsed()),
                 }
             }
-            Err(_) => rec.plan_round(&plan_log, "", "error", t_plan.elapsed()),
+            Err(e) => {
+                let f = crate::failure::Failure::from_llm(&e);
+                rec.plan_round(
+                    &plan_log,
+                    &format!(
+                        "kind={} attempts={} {}",
+                        f.kind.as_str(),
+                        f.attempts,
+                        f.detail
+                    ),
+                    "error",
+                    t_plan.elapsed(),
+                );
+            }
         }
         kit.trace("plan:round-done".into());
     }
@@ -354,44 +358,37 @@ pub(crate) fn cloud_tool_loop(
             msgs.push(crate::llm::ToolMsg::user(note));
         }
         let t = std::time::Instant::now();
-        let mut out = if force_answer {
-            client.chat_with_tools(&msgs, &[], CHAT_TEMPERATURE, crate::llm::CHAT_TIMEOUT_SECS)
-        } else {
-            client.chat_with_tools(
-                &msgs,
-                &tools,
-                CHAT_TEMPERATURE,
-                crate::llm::CHAT_TIMEOUT_SECS,
-            )
-        };
+        let round_tools: &[crate::llm::ToolSpec] = if force_answer { &[] } else { &tools };
+        let mut out = invoke_tools(
+            client.as_ref(),
+            &msgs,
+            round_tools,
+            CHAT_TEMPERATURE,
+            crate::llm::CHAT_TIMEOUT_SECS,
+            rec,
+            &mut on_stats,
+            Some(stats_baseline),
+        );
         requests += 1;
-        if let Ok(ref reply) = out {
-            note_usage_tick(rec, reply.usage.as_ref(), &mut on_stats, stats_baseline);
-        }
+        let title = format!("云端工具轮 #{requests}");
         // T3 §5.2 三段式恢复：失败不是整轮放弃——已跑过的工具成果不许丢。
         let mut recovered_by_closing = false;
         if let Err(first) = &out {
             let f = crate::failure::Failure::from_llm(first);
-            rec.llm_round(
-                &format!("云端工具轮 #{requests}"),
-                &serde_json::to_string(&msgs).unwrap_or_default(),
-                &format!("kind={} attempts={}", f.kind.as_str(), requests),
-                "error",
-                t.elapsed(),
-            );
+            record_llm_tools_error(rec, &title, &msgs, &f, requests as u32, t.elapsed());
             if f.retryable && requests < cloud_util::CLOUD_REQUEST_CAP {
                 rec.simple("retry", "轮层重发", "pending", Some(f.kind.as_str()));
-                out = client.chat_with_tools(
+                out = invoke_tools(
+                    client.as_ref(),
                     &msgs,
                     &tools,
                     CHAT_TEMPERATURE,
                     crate::llm::CHAT_TIMEOUT_SECS,
+                    rec,
+                    &mut on_stats,
+                    Some(stats_baseline),
                 );
                 requests += 1;
-                if let Ok(ref reply) = out {
-                    note_usage_tick(rec, reply.usage.as_ref(), &mut on_stats, stats_baseline);
-                }
-
                 rec.simple(
                     "retry",
                     "轮层重发",
@@ -409,17 +406,17 @@ pub(crate) fn cloud_tool_loop(
                 msgs.push(crate::llm::ToolMsg::user(
                     "（系统注入的一次性指令：刚才的请求失败了。请只根据上面已经拿到的工具结果，用一两句话告诉用户做到了什么、还没做完什么；不要再调用工具。）",
                 ));
-                out = client.chat_with_tools(
+                out = invoke_tools(
+                    client.as_ref(),
                     &msgs,
                     &[],
                     CHAT_TEMPERATURE,
                     crate::llm::CHAT_TIMEOUT_SECS,
+                    rec,
+                    &mut on_stats,
+                    Some(stats_baseline),
                 );
                 requests += 1;
-                if let Ok(ref reply) = out {
-                    note_usage_tick(rec, reply.usage.as_ref(), &mut on_stats, stats_baseline);
-                }
-
                 recovered_by_closing = true;
             }
             if out.is_err() {
@@ -451,28 +448,7 @@ pub(crate) fn cloud_tool_loop(
             }
         }
         let reply_text = out.unwrap();
-        rec.llm_round(
-            &format!("云端工具轮 #{requests}"),
-            &serde_json::to_string(&msgs).unwrap_or_default(),
-            &serde_json::to_string(
-                &reply_text
-                    .tool_calls
-                    .iter()
-                    .map(|c| {
-                        serde_json::json!({
-                            "tool": c.name, "args": c.arguments,
-                        })
-                    })
-                    .collect::<Vec<_>>(),
-            )
-            .unwrap_or_default(),
-            if reply_text.tool_calls.is_empty() {
-                "answered"
-            } else {
-                "tool_calls"
-            },
-            t.elapsed(),
-        );
+        record_llm_tools_round(rec, &title, &msgs, &reply_text, t.elapsed());
 
         if reply_text.tool_calls.is_empty() || force_answer {
             reply = reply_text.content.unwrap_or_default();

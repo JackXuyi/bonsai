@@ -1,11 +1,10 @@
 "use client";
 
-// 链路追踪时间线（spec-s8 S8-d）：trace_steps 按 seq 渲染垂直时间线。
-// 节点色按 step_kind 分组；llm_round / tool_call 可展开看全文。
-// prompt 数组结构化渲染（2026-11-22）：云端循环的 prompt 是 JSON 序列化的
-// ToolMsg[]，按角色分段 + markdown 渲染；本地路径纯文本 / 坏 JSON 回落原样。
+// 链路追踪时间线（spec-s8 S8-d + plan-llm-call-trace）：
+// 节点色按 step_kind 分组；llm_round 展开正文优先（D3）。
 import { useState } from "react";
 import { renderMarkdown } from "@/lib/markdown";
+import { toast } from "@/lib/stores/uiStore";
 import type { TraceStep } from "@/lib/types";
 import { TraceStepCard } from "./TraceStepCard";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
@@ -25,6 +24,10 @@ const STEP_TONE: Record<TraceStep["stepKind"], string> = {
   plan_submit: "tone-plan",
   step_state: "tone-plan",
   retry: "tone-warn",
+  closing: "tone-warn",
+  fallback: "tone-warn",
+  task_resume: "tone-ok",
+  router_domains: "tone-plan",
 };
 
 /** 失败/重试类 outcome 覆盖默认节点色（denied/error → 红）。 */
@@ -40,6 +43,15 @@ function outcomeText(step: TraceStep): string {
     miss: "未命中",
     pass: "通过",
     answered: "有输出",
+    tool_calls: "有工具调用",
+    submitted: "已提交",
+    blocked: "已拦截",
+    degraded: "已降级",
+    skipped: "已跳过",
+    pending: "进行中",
+    ready: "就绪",
+    empty: "空",
+    interrupted: "中断",
     direct: "直答",
     none: "无输出",
     trimmed: "已压缩",
@@ -68,10 +80,14 @@ function TraceNode({ step }: { step: TraceStep }) {
     step.stepKind === "plan_submit" ||
     step.stepKind === "step_state" ||
     step.stepKind === "context_budget" ||
+    step.stepKind === "router_domains" ||
     Boolean(
       (step.stepKind === "json_retry" ||
         step.stepKind === "prose_retry" ||
-        step.stepKind === "retry") &&
+        step.stepKind === "retry" ||
+        step.stepKind === "closing" ||
+        step.stepKind === "fallback" ||
+        step.stepKind === "task_resume") &&
         step.output
     );
 
@@ -92,10 +108,12 @@ function TraceNode({ step }: { step: TraceStep }) {
   );
 }
 
-/** 展开区：user_input 看输入全文；llm_round 看 prompt/output 全文；
- * tool_call 看参数与返回摘要；plan_submit / step_state 看计划卡。 */
+/** 展开区：llm_round 正文优先（D3）；其余保持原语义。 */
 function TraceStepDetail({ step }: { step: TraceStep }) {
   const isPlan = step.stepKind === "plan_submit" || step.stepKind === "step_state";
+  const isLlm = step.stepKind === "llm_round";
+  const toolCallsSummary =
+    isLlm && step.summary && looksLikeToolCallsJson(step.summary) ? step.summary : null;
   return (
     <div className="trace-detail">
       {step.userText && step.stepKind !== "user_input" && (
@@ -104,7 +122,15 @@ function TraceStepDetail({ step }: { step: TraceStep }) {
       {step.stepKind === "user_input" && step.output && (
         <PreBlock label="对话输入全文" text={step.output} />
       )}
-      {step.prompt && <PromptBlock label="本轮 prompt（全文）" text={step.prompt} />}
+      {isLlm && step.output && <PreBlock label="Output" text={step.output} />}
+      {isLlm && step.prompt && (
+        <details className="trace-fold">
+          <summary className="trace-fold-sum">Prompt（ToolMsg[] / 系统提示）</summary>
+          <PromptBlock label="本轮 prompt（全文）" text={step.prompt} />
+        </details>
+      )}
+      {toolCallsSummary && <PreBlock label="本跳工具调用" text={prettyJson(toolCallsSummary)} />}
+      {!isLlm && step.prompt && <PromptBlock label="本轮 prompt（全文）" text={step.prompt} />}
       {step.stepKind === "plan_submit" && step.output && (
         <PlanSubmitBlock text={step.output} />
       )}
@@ -114,9 +140,13 @@ function TraceStepDetail({ step }: { step: TraceStep }) {
       {step.stepKind === "context_budget" && step.output && (
         <PreBlock label="本轮预算（估算 / 可用 / 窗口 / 丢弃轮数）" text={step.output} />
       )}
-      {step.output && !isPlan && step.stepKind !== "user_input" && step.stepKind !== "context_budget" && (
-        <PreBlock label="模型原始输出" text={step.output} />
-      )}
+      {step.output &&
+        !isPlan &&
+        !isLlm &&
+        step.stepKind !== "user_input" &&
+        step.stepKind !== "context_budget" && (
+          <PreBlock label="模型原始输出" text={step.output} />
+        )}
       {step.argsJson && (
         <div className="trace-pre-block">
           <p className="trace-pre-label">工具请求参数</p>
@@ -124,9 +154,28 @@ function TraceStepDetail({ step }: { step: TraceStep }) {
         </div>
       )}
       {step.summary && step.stepKind === "tool_call" && <ToolResultBlock text={step.summary} />}
-      {step.summary && step.stepKind !== "tool_call" && <PreBlock label="工具返回摘要" text={step.summary} />}
+      {step.summary && step.stepKind !== "tool_call" && !toolCallsSummary && (
+        <PreBlock label="工具返回摘要" text={step.summary} />
+      )}
     </div>
   );
+}
+
+function looksLikeToolCallsJson(text: string): boolean {
+  try {
+    const j = JSON.parse(text) as unknown;
+    return Array.isArray(j);
+  } catch {
+    return false;
+  }
+}
+
+function prettyJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
 }
 
 // ---------------------------------------------------------------- 工具返回结构化渲染
@@ -223,11 +272,12 @@ function MemoryResultCard({ data }: { data: MemoryResultData }) {
 
 function PreBlock({ label, text }: { label: string; text: string }) {
   const copy = () => {
+    const ok = () => toast("已复制");
+    const fail = () => toast("复制失败");
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(
-        () => {},
-        () => {}
-      );
+      navigator.clipboard.writeText(text).then(ok, fail);
+    } else {
+      fail();
     }
   };
   return (

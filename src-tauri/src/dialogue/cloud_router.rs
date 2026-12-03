@@ -151,11 +151,16 @@ pub(crate) fn maybe_run_router(
         "（系统指令：请只调用 route_domains 选择本轮需要的能力域（recall=记忆检索，perceive=感知检索，act=行动工具目录）。不要调用其它工具；若无需检索可返回空 domains。）",
     ));
     let specs = vec![route_domains_spec()];
-    let out = client.chat_with_tools(
+    let mut no_stats: Option<&mut dyn FnMut(serde_json::Value)> = None;
+    let out = super::llm_call::invoke_tools(
+        client,
         &route_msgs,
         &specs,
         CHAT_TEMPERATURE,
         crate::llm::CHAT_TIMEOUT_SECS,
+        rec,
+        &mut no_stats,
+        None,
     );
     *requests += 1;
     let prompt_log = serde_json::to_string(&route_msgs).unwrap_or_default();
@@ -211,8 +216,18 @@ pub(crate) fn maybe_run_router(
         }
         Err(e) => {
             kit.trace("cloud:router:error".into());
-            let msg = crate::agent_tools::clip_chars(&e.to_string(), 120);
-            rec.router_round(&prompt_log, &msg, "error", t0.elapsed());
+            let f = crate::failure::Failure::from_llm(&e);
+            rec.router_round(
+                &prompt_log,
+                &format!(
+                    "kind={} attempts={} {}",
+                    f.kind.as_str(),
+                    f.attempts,
+                    f.detail
+                ),
+                "error",
+                t0.elapsed(),
+            );
         }
     }
 }

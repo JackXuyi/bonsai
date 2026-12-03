@@ -1,7 +1,7 @@
 "use client";
 
-// 链路追踪视图（spec-s8 S8-d）：数据获取 + 回合摘要卡 + 时间线。
-// /trace/[turnId] 直取；/trace?event=… 先反查（历史气泡的懒查入口）。
+// 链路追踪视图（spec-s8 S8-d + plan-llm-call-trace P1）：
+// 数据获取 + 回合摘要卡（含 token/TTFT pills）+ 时间线。
 import { useEffect, useState } from "react";
 import { turnTraceFindByEvent, turnTraceGet } from "@/lib/commands";
 import { formatWhen } from "@/lib/format";
@@ -16,6 +16,40 @@ const KIND_LABEL: Record<TurnTrace["kind"], string> = {
 };
 
 type LoadState = "loading" | "missing" | "error" | "ready";
+
+function formatTok(n: number): string {
+  if (n >= 10_000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
+
+function cacheHitRate(trace: TurnTrace): number | null {
+  const read = trace.cacheReadTokens;
+  const write = trace.cacheWriteTokens ?? 0;
+  const prompt = trace.promptTokensActual;
+  if (read == null || prompt == null) return null;
+  const uncached = Math.max(0, prompt - read);
+  const denom = uncached + read + write;
+  if (denom <= 0) return null;
+  return read / denom;
+}
+
+function avgTtftLabel(trace: TurnTrace): string | null {
+  const ms = trace.ttftMs;
+  const steps = trace.ttftSteps;
+  if (ms == null || ms < 0) return null;
+  const n = steps != null && steps > 0 ? steps : 1;
+  const avg = Math.round(ms / n);
+  return avg >= 1000 ? `首 token 均 ${(avg / 1000).toFixed(1)}s` : `首 token 均 ${avg}ms`;
+}
+
+function tpsLabel(trace: TurnTrace): string | null {
+  const dec = trace.decodeMs;
+  const tok = trace.decodeTokens;
+  if (dec == null || tok == null || dec < 200 || tok <= 0) return null;
+  const tps = (tok / dec) * 1000;
+  return `${tps >= 10 ? Math.round(tps) : tps.toFixed(1)} tok/s`;
+}
 
 export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: number }) {
   const [trace, setTrace] = useState<TurnTrace | null>(null);
@@ -62,6 +96,14 @@ export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: numb
   }
   if (!trace) return null;
 
+  const hit = cacheHitRate(trace);
+  const ttft = avgTtftLabel(trace);
+  const tps = tpsLabel(trace);
+  const inTok = trace.promptTokensActual ?? null;
+  const outTok = trace.completionTokens ?? null;
+  const estOnly =
+    inTok == null && trace.promptTokensEst != null ? trace.promptTokensEst : null;
+
   return (
     <div className="trace-view">
       <div className="trace-summary card">
@@ -72,7 +114,36 @@ export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: numb
             <span className="trace-badge">总耗时 {Math.max(1, Math.round(trace.durationMs))}ms</span>
           )}
           {trace.filterReport && <FilterBadge report={trace.filterReport} />}
+          {trace.errorKind && (
+            <span className="trace-badge bad">
+              失败 {trace.errorKind}
+              {trace.attempts != null ? ` ×${trace.attempts}` : ""}
+            </span>
+          )}
         </div>
+        {(inTok != null ||
+          outTok != null ||
+          estOnly != null ||
+          hit != null ||
+          ttft ||
+          tps ||
+          (trace.droppedTurns != null && trace.droppedTurns > 0)) && (
+          <div className="trace-obs" aria-label="本轮观测">
+            {inTok != null && <span className="trace-obs-pill">入 {formatTok(inTok)}</span>}
+            {outTok != null && <span className="trace-obs-pill">出 {formatTok(outTok)}</span>}
+            {estOnly != null && (
+              <span className="trace-obs-pill">估 {formatTok(estOnly)} tok</span>
+            )}
+            {hit != null && (
+              <span className="trace-obs-pill">缓存命中 {Math.round(hit * 100)}%</span>
+            )}
+            {ttft && <span className="trace-obs-pill">{ttft}</span>}
+            {tps && <span className="trace-obs-pill">{tps}</span>}
+            {trace.droppedTurns != null && trace.droppedTurns > 0 && (
+              <span className="trace-obs-pill">丢 {trace.droppedTurns} 轮</span>
+            )}
+          </div>
+        )}
         {trace.userText && <p className="trace-line user-line">用户：{trace.userText}</p>}
         {trace.replyText && <p className="trace-line">回复：{trace.replyText}</p>}
         <p className="trace-hint-line">

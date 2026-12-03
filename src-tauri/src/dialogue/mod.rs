@@ -13,6 +13,7 @@ mod skill_preload;
 /// Tauri commands live in a **public** submodule so `generate_handler!`
 /// can see the inventory macros (`__cmd__*`) next to the fn items.
 pub mod commands;
+mod llm_call;
 mod local_legs;
 mod persist;
 mod proactive;
