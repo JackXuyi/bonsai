@@ -616,6 +616,10 @@ pub(crate) fn cloud_tool_loop(
         let task_id = t.id.clone();
         let conn = store.write_guard()?;
         let _ = db::task_finish(&conn, &task_id, status, executed as i64, Some(&reply));
+        // plan-task-delivery M0：引擎投影日 memory（与 skill_auto 并列，互不依赖）。
+        if let Some(app) = kit.app_workspace.as_ref().and_then(|ws| ws.parent()) {
+            crate::task_memory::append_day_memory(app, &conn, &task_id, status, &reply);
+        }
         if status == "done" {
             let _ = crate::skill_auto::enqueue_candidate(&conn, &task_id);
         }

@@ -257,6 +257,7 @@ fn kit_gates_memory_tool_by_recall_signal() {
     let s = mem();
     let state = crate::mcp_admin::AgentState {
         manager: crate::mcp::McpManager::default(),
+        app_data: std::env::temp_dir(),
         skills_dir: std::env::temp_dir(),
         approvals: std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
         session_allow: std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),

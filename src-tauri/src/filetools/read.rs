@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::agent_tools::ToolOutput;
 
+use super::app_workspace::{resolve_fs_path, PathIntent};
 use super::caps::*;
 use super::error::FileError;
 use super::path::resolve_in_roots;
@@ -301,15 +302,20 @@ fn dir_entries(dir: &Path) -> Result<Vec<ListEntry>, FileError> {
 /// - `.pdf`：文本层抽取后走同一分段管线；其它二进制仍拒绝。
 pub(crate) fn fs_read(
     roots: &[PathBuf],
+    workspace: &Path,
+    memory: Option<&Path>,
+    readonly_roots: &[PathBuf],
     cloud_read: bool,
     args: &serde_json::Value,
 ) -> Result<ToolOutput, FileError> {
-    let path = args
-        .get("path")
-        .and_then(|v| v.as_str())
-        .filter(|p| !p.is_empty())
-        .ok_or_else(|| FileError::new("fs_bad_path", "缺少要读取的文件路径 path"))?;
-    let (_, resolved) = resolve_in_roots(roots, path)?;
+    let (_, resolved) = resolve_fs_path(
+        roots,
+        workspace,
+        memory,
+        readonly_roots,
+        args,
+        PathIntent::Read,
+    )?;
     let meta = std::fs::metadata(&resolved).map_err(|_| FileError::not_found())?;
     if meta.is_dir() {
         return Err(FileError::new("fs_is_dir", "这是一个目录，用 fs_list 查看"));

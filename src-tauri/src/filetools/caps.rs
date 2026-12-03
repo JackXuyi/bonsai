@@ -72,7 +72,8 @@ pub(crate) const SETTING_ROOTS: &str = "tools.fs.roots";
 pub(crate) const SETTING_CLOUD_READ: &str = "tools.fs.cloud_read";
 
 pub(crate) fn fs_enabled(conn: &Connection) -> bool {
-    db_flag(conn, SETTING_ENABLED, false)
+    // plan-task-delivery M0：默认开，至少挂应用 workspace；用户可显式关。
+    db_flag(conn, SETTING_ENABLED, true)
 }
 
 pub(crate) fn cloud_read_enabled(conn: &Connection) -> bool {

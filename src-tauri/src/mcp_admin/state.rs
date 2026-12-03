@@ -10,6 +10,8 @@ use super::approval::ApprovalBroker;
 
 pub struct AgentState {
     pub manager: McpManager,
+    /// Tauri `app_data_dir`（workspace / memory / skills 的父目录）。
+    pub app_data: PathBuf,
     pub skills_dir: PathBuf,
     /// `approval_mode=ask` handshake slots (spec-s4). Separate from the DB
     /// on purpose: the chat turn holds the store mutex while it waits.

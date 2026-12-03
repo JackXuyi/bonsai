@@ -151,11 +151,15 @@ export interface CalendarRemindPayload {
   minutes_left: number;
 }
 
-/** P3-2 文件工具状态（src-tauri/src/filetools.rs FsStatus）。 */
+/** P3-2 + task-delivery M0 文件工具状态。 */
 export interface FsStatus {
   enabled: boolean;
   roots: string[];
   cloud_read: boolean;
+  /** 应用内默认工作区（始终可写沙箱）。 */
+  app_workspace?: string | null;
+  /** 任务日记忆目录（只读投影）。 */
+  app_memory?: string | null;
 }
 
 /** P3-3 Web 检索状态（src-tauri/src/webtools.rs WebStatus）。 */

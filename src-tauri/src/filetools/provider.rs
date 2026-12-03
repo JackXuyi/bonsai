@@ -7,6 +7,7 @@ use crate::agent_tools::{
     ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
 };
 
+use super::app_workspace::{self, ensure_app_dirs, memory_dir, workspace_dir};
 use super::caps::*;
 use super::mutate::{fs_copy, fs_delete, fs_move, fs_write};
 use super::read::{fs_list, fs_read, fs_search};
@@ -21,6 +22,18 @@ fn read_schema(extra: &str) -> String {
 
 /// 设置页「内置工具」清单与模型视图共用的单源（plan §3.5：不漂移）。
 pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
+    descriptors_for_workspace(None)
+}
+
+fn descriptors_for_workspace(workspace: Option<&Path>) -> Vec<ToolDescriptor> {
+    let ws_hint = workspace
+        .map(|p| format!("默认工作区 {}；", p.display()))
+        .unwrap_or_default();
+    let write_path_desc = if workspace.is_some() {
+        "相对路径（配合 location=workspace）或用户授权目录内的绝对路径"
+    } else {
+        "新文件的绝对路径（父目录必须已存在）"
+    };
     vec![
         ToolDescriptor {
             name: "fs_search".into(),
@@ -40,16 +53,22 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "fs_read".into(),
-            summary: "读授权目录内文本/PDF 文本层（本地文件，不是网页；长文用 offset 续读）".into(),
-            detail: r#"{"type":"object","properties":{"path":{"type":"string","description":"要读取的文件的绝对路径（文本或 .pdf）"},"offset":{"type":"integer","description":"可选，从第 N 个字符开始读（首次读省略；文件较长时按返回提示传 offset 继续读）"},"max_chars":{"type":"integer","description":"可选，本次最多返回的字符数（默认 2000，上限 2400）"}},"required":["path"]}"#.into(),
+            summary: format!(
+                "读授权目录内文本/PDF 文本层（{ws_hint}长文用 offset 续读）"
+            ),
+            detail: r#"{"type":"object","properties":{"path":{"type":"string","description":"绝对路径，或 location=workspace/memory 时的相对路径"},"location":{"type":"string","description":"可选：workspace（应用工作区）或 memory（任务日记忆，只读）"},"offset":{"type":"integer","description":"可选，从第 N 个字符开始读"},"max_chars":{"type":"integer","description":"可选，本次最多返回的字符数（默认 2000，上限 2400）"}},"required":["path"]}"#.into(),
             kind: ToolKind::Builtin,
             remote: false,
             access: ToolAccess::Read,
         },
         ToolDescriptor {
             name: "fs_write".into(),
-            summary: "在授权目录内新建文本文件（不覆盖已有文件，每次写入前会询问）".into(),
-            detail: r#"{"type":"object","properties":{"path":{"type":"string","description":"新文件的绝对路径（父目录必须已存在）"},"content":{"type":"string","description":"要写入的 UTF-8 文本，≤512KB"}},"required":["path","content"]}"#.into(),
+            summary: format!(
+                "新建文本文件（{ws_hint}工作区内直接写入；用户授权目录每次询问；不覆盖）"
+            ),
+            detail: format!(
+                r#"{{"type":"object","properties":{{"path":{{"type":"string","description":"{write_path_desc}"}},"location":{{"type":"string","description":"写到应用工作区时传 workspace，path 用相对路径如 notes/a.md"}},"content":{{"type":"string","description":"要写入的 UTF-8 文本，≤512KB"}}}},"required":["path","content"]}}"#
+            ),
             kind: ToolKind::Builtin,
             remote: false,
             access: ToolAccess::Ask,
@@ -84,35 +103,86 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
 
 // ---------------------------------------------------------------- provider
 
-/// 挂载条件（build_agent_kit）：总开关开 && roots 非空。roots 是构建时的
-/// settings 快照——用户移除目录后下一轮生效，无需失效机制。
+/// 挂载条件（build_agent_kit）：总开关开。默认至少挂应用 workspace；
+/// 用户 roots 可叠加。roots 是构建时快照。
 pub struct FileToolsProvider {
     roots: Vec<PathBuf>,
+    readonly_roots: Vec<PathBuf>,
+    workspace: PathBuf,
+    memory: PathBuf,
     cloud_read: bool,
 }
 
 impl FileToolsProvider {
+    /// 测试与兼容：仅用户 roots，无应用工作区糖。
     pub fn new(roots: Vec<PathBuf>, cloud_read: bool) -> Self {
-        Self { roots, cloud_read }
+        Self {
+            roots,
+            readonly_roots: Vec::new(),
+            workspace: PathBuf::new(),
+            memory: PathBuf::new(),
+            cloud_read,
+        }
+    }
+
+    pub fn with_app_dirs(
+        mut user_roots: Vec<PathBuf>,
+        workspace: PathBuf,
+        memory: PathBuf,
+        cloud_read: bool,
+    ) -> Self {
+        let mut roots = Vec::with_capacity(user_roots.len() + 2);
+        roots.push(workspace.clone());
+        roots.append(&mut user_roots);
+        roots.push(memory.clone());
+        Self {
+            roots,
+            readonly_roots: vec![memory.clone()],
+            workspace,
+            memory,
+            cloud_read,
+        }
     }
 }
 
 impl ToolProvider for FileToolsProvider {
     fn descriptors(&self) -> Vec<ToolDescriptor> {
-        builtin_descriptors()
+        let ws = (!self.workspace.as_os_str().is_empty()).then_some(self.workspace.as_path());
+        descriptors_for_workspace(ws)
     }
 
     fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String> {
+        let ws = self.workspace.as_path();
+        let mem = (!self.memory.as_os_str().is_empty()).then_some(self.memory.as_path());
         match call.name.as_str() {
             "fs_search" => fs_search(&self.roots, &call.args).map_err(|e| e.to_string()),
             "fs_list" => fs_list(&self.roots, &call.args).map_err(|e| e.to_string()),
-            "fs_read" => {
-                fs_read(&self.roots, self.cloud_read, &call.args).map_err(|e| e.to_string())
+            "fs_read" => fs_read(
+                &self.roots,
+                ws,
+                mem,
+                &self.readonly_roots,
+                self.cloud_read,
+                &call.args,
+            )
+            .map_err(|e| e.to_string()),
+            "fs_write" => fs_write(
+                &self.roots,
+                ws,
+                mem,
+                &self.readonly_roots,
+                &call.args,
+            )
+            .map_err(|e| e.to_string()),
+            "fs_copy" => {
+                fs_copy(&self.roots, &self.readonly_roots, &call.args).map_err(|e| e.to_string())
             }
-            "fs_write" => fs_write(&self.roots, &call.args).map_err(|e| e.to_string()),
-            "fs_copy" => fs_copy(&self.roots, &call.args).map_err(|e| e.to_string()),
-            "fs_move" => fs_move(&self.roots, &call.args).map_err(|e| e.to_string()),
-            "fs_delete" => fs_delete(&self.roots, &call.args).map_err(|e| e.to_string()),
+            "fs_move" => {
+                fs_move(&self.roots, &self.readonly_roots, &call.args).map_err(|e| e.to_string())
+            }
+            "fs_delete" => {
+                fs_delete(&self.roots, &self.readonly_roots, &call.args).map_err(|e| e.to_string())
+            }
             "fs_edit" => super::edit::fs_edit(&self.roots, &call.args).map_err(|e| e.to_string()),
             _ => Err("unsupported".into()),
         }
@@ -126,9 +196,21 @@ pub struct FsStatus {
     pub enabled: bool,
     pub roots: Vec<String>,
     pub cloud_read: bool,
+    pub app_workspace: Option<String>,
+    pub app_memory: Option<String>,
 }
 
-fn status(conn: &Connection) -> FsStatus {
+fn status(conn: &Connection, app_data: Option<&Path>) -> FsStatus {
+    let (app_workspace, app_memory) = match app_data {
+        Some(dir) => {
+            let _ = ensure_app_dirs(dir);
+            (
+                Some(workspace_dir(dir).display().to_string()),
+                Some(memory_dir(dir).display().to_string()),
+            )
+        }
+        None => (None, None),
+    };
     FsStatus {
         enabled: fs_enabled(conn),
         roots: load_roots(conn)
@@ -136,6 +218,8 @@ fn status(conn: &Connection) -> FsStatus {
             .map(|p| p.display().to_string())
             .collect(),
         cloud_read: cloud_read_enabled(conn),
+        app_workspace,
+        app_memory,
     }
 }
 
@@ -144,15 +228,23 @@ pub(crate) fn set_flag(conn: &Connection, key: &str, value: bool) -> Result<(), 
         .map_err(|e| e.to_string())
 }
 
+fn app_data_from_agent(agent: &crate::mcp_admin::AgentState) -> PathBuf {
+    agent.app_data.clone()
+}
+
 #[tauri::command]
-pub fn fs_status(store: tauri::State<'_, crate::memory::MemoryStore>) -> Result<FsStatus, String> {
+pub fn fs_status(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
+) -> Result<FsStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    Ok(status(&conn))
+    Ok(status(&conn, Some(&app_data_from_agent(&agent))))
 }
 
 #[tauri::command]
 pub fn fs_set_config(
     store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
     enabled: Option<bool>,
     cloud_read: Option<bool>,
 ) -> Result<FsStatus, String> {
@@ -163,17 +255,18 @@ pub fn fs_set_config(
     if let Some(v) = cloud_read {
         set_flag(&conn, SETTING_CLOUD_READ, v)?;
     }
-    Ok(status(&conn))
+    Ok(status(&conn, Some(&app_data_from_agent(&agent))))
 }
 
 #[tauri::command]
 pub fn fs_root_add(
     store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
     path: String,
 ) -> Result<FsStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
     fs_root_add_inner(&conn, &path)?;
-    Ok(status(&conn))
+    Ok(status(&conn, Some(&app_data_from_agent(&agent))))
 }
 
 /// conn 级实现（单测直调，不经过 tauri State）。
@@ -205,11 +298,12 @@ pub(crate) fn fs_root_add_inner(conn: &Connection, path: &str) -> Result<(), Str
 #[tauri::command]
 pub fn fs_root_remove(
     store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
     path: String,
 ) -> Result<FsStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
     fs_root_remove_inner(&conn, &path)?;
-    Ok(status(&conn))
+    Ok(status(&conn, Some(&app_data_from_agent(&agent))))
 }
 
 pub(crate) fn fs_root_remove_inner(conn: &Connection, path: &str) -> Result<(), String> {
@@ -247,3 +341,5 @@ pub async fn fs_pick_directory() -> Result<Option<String>, String> {
         .map(|handle| handle.path().display().to_string());
     Ok(picked)
 }
+
+pub use app_workspace::write_skips_ask;

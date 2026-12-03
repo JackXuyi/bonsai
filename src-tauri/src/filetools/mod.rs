@@ -1,10 +1,9 @@
-//! Built-in file tools (P3-2 + v2 copy/move + v3 delete, docs/zh/plan-files.md +
-//! docs/zh/plan-files/v2 + docs/zh/plan-files/v3, roadmap G-05).
+//! Built-in file tools (P3-2 + v2/v3 + plan-task-delivery M0).
 //!
-//! One provider, seven tools, all scoped to directories the user explicitly
-//! added in the tools pane (`tools.fs.roots` settings key, default empty =
-//! not mounted at all). The safety story rests on ONE kernel —
-//! [`resolve_in_roots`] — that every tool call must pass before any I/O:
+//! One provider scoped to the app workspace (default) plus directories the user
+//! explicitly added (`tools.fs.roots`). Empty user roots still mounts the app
+//! sandbox. The safety story rests on ONE kernel — [`resolve_in_roots`] —
+//! that every tool call must pass before any I/O:
 //!
 //! 1. absolute paths only (the model must list/search first, never guess);
 //! 2. canonicalize (expands symlinks — an in-root link pointing at
@@ -26,6 +25,7 @@
 //! File split (plan-line-budget-split A2, AGENTS §12): behavior unchanged;
 //! `crate::filetools::*` re-exports keep stable paths.
 
+mod app_workspace;
 mod caps;
 mod edit;
 mod error;
@@ -42,9 +42,11 @@ pub use error::FileError;
 pub use path::resolve_in_roots;
 pub use provider::{
     builtin_descriptors, fs_pick_directory, fs_root_add, fs_root_remove, fs_set_config, fs_status,
-    FileToolsProvider, FsStatus,
+    write_skips_ask, FileToolsProvider, FsStatus,
 };
 
+pub(crate) use app_workspace::{ensure_app_dirs, memory_dir};
+pub use app_workspace::workspace_dir;
 pub(crate) use caps::{cloud_read_enabled, fs_enabled, load_roots};
 
 #[cfg(test)]

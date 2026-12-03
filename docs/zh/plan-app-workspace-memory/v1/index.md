@@ -4,10 +4,11 @@
 |---|---|
 | 版本 | v1（草案，待确认） |
 | 日期 | 2026-11-25 |
-| 状态 | **草案** — 先对齐裁决再动代码 |
+| 状态 | **草案（已吸收）** — 后继权威见 [`plan-task-delivery/v1`](../plan-task-delivery/v1/index.md)（M0）；本文保留作设计过程 |
 | 上游 | `docs/zh/plan-files.md`（T0–T4 已实施）；`docs/zh/plan-memory.md`；`docs/zh/plan-skill-auto-extract.md`；`report.rs` / `summary.rs` 日/周报告落盘先例 |
 | 定位约束 | 信任边界在 Rust；能力一份权威（`filetools` / `tasks`）；本地零工具调用；外部/用户文件正文不直写 facts（G-12）；SCHEMA 尽量不 bump |
 | 一句话 | **应用自带沙箱工作区作默认读写落点 + 从审计派生「本任务读写清单」+ 任务结束引擎落盘按日 memory，SQLite 仍是权威** |
+| 后继 | 2026-12-03 起实施与裁决以 [`plan-task-delivery/v1`](../plan-task-delivery/v1/index.md) 为准（工作区写直行、默认启用、产物条、Ask/Plan/Do） |
 
 ---
 

@@ -400,6 +400,7 @@ fn reconnect_enabled_servers_skips_dead_and_disabled() {
     .unwrap();
     let agent = AgentState {
         manager: crate::mcp::McpManager::default(),
+        app_data: std::env::temp_dir(),
         skills_dir: std::env::temp_dir(),
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),
@@ -475,6 +476,7 @@ fn ask_mode_gate_denies_when_no_ui_is_attached() {
     });
     let state = AgentState {
         manager: crate::mcp::McpManager::default(),
+        app_data: std::env::temp_dir(),
         skills_dir: std::env::temp_dir(),
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),

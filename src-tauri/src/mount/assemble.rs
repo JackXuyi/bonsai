@@ -68,6 +68,13 @@ pub fn assemble(
         String::new()
     };
     let engine_skills = crate::skill::load_engine_packs(&state.skills_dir);
+    let app_workspace = if cloud && crate::filetools::fs_enabled(conn) {
+        crate::filetools::ensure_app_dirs(&state.app_data)
+            .ok()
+            .map(|(ws, _)| ws)
+    } else {
+        None
+    };
     let kit = AgentKit {
         providers,
         gate,
@@ -82,6 +89,7 @@ pub fn assemble(
         tool_preset: preset,
         pinned_packs: prepared.pinned,
         mcp_instructions: instructions,
+        app_workspace,
     };
     if cloud && !pinned_skill_ids.is_empty() {
         let ids = prepared_ids(&kit.pinned_packs);

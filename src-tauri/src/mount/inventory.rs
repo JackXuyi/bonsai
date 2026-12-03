@@ -92,19 +92,16 @@ impl MountSource for FileSource {
         if !ctx.cloud || !crate::filetools::fs_enabled(ctx.conn) {
             return Vec::new();
         }
-        let mut roots = crate::filetools::load_roots(ctx.conn);
-        if roots.is_empty() {
+        let Ok((app_ws, app_mem)) = crate::filetools::ensure_app_dirs(&ctx.state.app_data) else {
             return Vec::new();
-        }
+        };
+        let mut user_roots = crate::filetools::load_roots(ctx.conn);
         if let Some(ws) = crate::memory::db::session_workspace(ctx.conn, ctx.session_id) {
-            roots.retain(|r| r == &ws);
-            if roots.is_empty() {
-                return Vec::new();
-            }
+            user_roots.retain(|r| r == &ws);
         }
         let cloud_read = crate::filetools::cloud_read_enabled(ctx.conn);
-        vec![Box::new(crate::filetools::FileToolsProvider::new(
-            roots, cloud_read,
+        vec![Box::new(crate::filetools::FileToolsProvider::with_app_dirs(
+            user_roots, app_ws, app_mem, cloud_read,
         ))]
     }
 }

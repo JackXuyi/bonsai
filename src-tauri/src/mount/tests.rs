@@ -16,6 +16,7 @@ fn fresh_store() -> crate::memory::MemoryStore {
 fn state() -> AgentState {
     AgentState {
         manager: crate::mcp::McpManager::default(),
+        app_data: std::env::temp_dir(),
         skills_dir: std::env::temp_dir(),
         approvals: std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
         session_allow: std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
@@ -112,6 +113,35 @@ fn read_only_hides_ask_tools() {
     )
     .unwrap_err();
     assert!(err == "unknown_tool" || err == "forbidden", "{err}");
+}
+
+#[test]
+fn cloud_fs_mounts_app_workspace_without_user_roots() {
+    let store = fresh_store();
+    let app_data = std::env::temp_dir().join(format!(
+        "bonsai-ws-mount-{}-{}",
+        std::process::id(),
+        crate::mcp_admin::servers::SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&app_data).unwrap();
+    let conn = store.write_guard().unwrap();
+    // 默认 enabled；不写 tools.fs.roots
+    let mut st = state();
+    st.app_data = app_data.clone();
+    let kit = build_agent_kit(
+        &conn,
+        &st,
+        "写一份笔记",
+        crate::calendar::CalendarAccess::Denied,
+        true,
+        &[],
+        "s1",
+    );
+    drop(conn);
+    assert!(kit.catalog_all().iter().any(|d| d.name == "fs_write"));
+    assert!(kit.app_workspace.is_some());
+    assert!(app_data.join("workspace").is_dir());
+    assert!(app_data.join("memory").is_dir());
 }
 
 #[test]

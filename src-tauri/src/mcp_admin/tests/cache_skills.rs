@@ -149,6 +149,7 @@ fn mail_provider_mounts_only_when_enabled() {
     let s = mem_store();
     let state = AgentState {
         manager: crate::mcp::McpManager::default(),
+        app_data: std::env::temp_dir(),
         skills_dir: std::env::temp_dir(),
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),
@@ -243,6 +244,7 @@ fn pinned_skills_preload_without_narrowing_catalog() {
     });
     let state = AgentState {
         manager: crate::mcp::McpManager::default(),
+        app_data: std::env::temp_dir(),
         skills_dir: root,
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),

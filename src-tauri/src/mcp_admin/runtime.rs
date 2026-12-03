@@ -50,6 +50,8 @@ pub struct AgentKit {
     pub pinned_packs: Vec<crate::skill::SkillPack>,
     /// 已连接 MCP 服务器的 instructions，已截断并包上 untrusted。
     pub mcp_instructions: String,
+    /// 本轮应用工作区根（plan-task-delivery M0）；用于 fs_write 免 Ask。
+    pub app_workspace: Option<std::path::PathBuf>,
 }
 
 /// T4 取消注册表：task_id → 取消标志。命令与执行循环跨线程共享同一个
@@ -114,6 +116,7 @@ impl AgentKit {
             tool_preset: "standard".into(),
             pinned_packs: Vec::new(),
             mcp_instructions: String::new(),
+            app_workspace: None,
         }
     }
 
@@ -324,7 +327,15 @@ pub fn execute_audited(
         );
         return Err("forbidden".into());
     }
-    let gate: &dyn ApprovalGate = match descriptor.access {
+    // plan-task-delivery M0：应用工作区内 fs_write 新建免 Ask；用户 root 仍 Ask。
+    let effective_access = if descriptor.name == "fs_write"
+        && crate::filetools::write_skips_ask(kit.app_workspace.as_deref(), &call.args)
+    {
+        crate::agent_tools::ToolAccess::Read
+    } else {
+        descriptor.access
+    };
+    let gate: &dyn ApprovalGate = match effective_access {
         crate::agent_tools::ToolAccess::Ask => kit.ask_gate.as_ref(),
         _ => kit.gate.as_ref(),
     };
@@ -344,7 +355,7 @@ pub fn execute_audited(
         );
         return Err("denied".into());
     }
-    let gate_status = if descriptor.access == crate::agent_tools::ToolAccess::Ask {
+    let gate_status = if effective_access == crate::agent_tools::ToolAccess::Ask {
         "asked_allowed"
     } else if descriptor.remote {
         "auto_allowed_remote"
@@ -354,7 +365,7 @@ pub fn execute_audited(
     // 轮内缓存（plan-tool-cache v2）：Read 档在 gate 照常通过后查本轮
     // 记忆——同 (tool, args) 的第二次调用不再真执行，但 gate/审批语义
     // 零绕过。Ask/Forbidden 永不读缓存（每次执行都要见 gate）。
-    if descriptor.access == crate::agent_tools::ToolAccess::Read {
+    if effective_access == crate::agent_tools::ToolAccess::Read {
         if let Some(out) = kit.tool_cache.get(name, &call.args) {
             audit_log(
                 store,
@@ -373,7 +384,7 @@ pub fn execute_audited(
         }
     }
     if kit.tool_preset == crate::mount::PRESET_READ_ONLY
-        && descriptor.access != crate::agent_tools::ToolAccess::Read
+        && effective_access != crate::agent_tools::ToolAccess::Read
     {
         return Err("forbidden".into());
     }

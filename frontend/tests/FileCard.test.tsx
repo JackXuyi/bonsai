@@ -18,6 +18,7 @@ const rootAddMock = vi.fn();
 const rootRemoveMock = vi.fn();
 const pickMock = vi.fn();
 const toastMock = vi.fn();
+const shellStatusMock = vi.fn(async () => false);
 
 vi.mock("@/lib/commands", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/commands")>();
@@ -29,6 +30,9 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     fsRootAdd: (path: string) => rootAddMock(path),
     fsRootRemove: (path: string) => rootRemoveMock(path),
     fsPickDirectory: () => pickMock(),
+    shellStatus: () => shellStatusMock(),
+    shellSetEnabled: async () => undefined,
+    sessionSetWorkspace: async () => undefined,
   };
 });
 
@@ -60,30 +64,40 @@ beforeEach(() => {
 });
 
 describe("FileCard", () => {
-  it("默认零授权：未开启提示 + 不渲染目录行", async () => {
+  it("关闭时提示已关闭且不渲染添加目录", async () => {
     render(<FileCard active />);
     await waitFor(() => expect(statusMock).toHaveBeenCalled());
     const card = screen.getByTestId("file-card");
-    await waitFor(() =>
-      expect(card.textContent).toContain("文件工具未开启（默认关闭）")
-    );
+    await waitFor(() => expect(card.textContent).toContain("文件工具已关闭"));
     expect(screen.queryByTestId("add-root")).toBeNull();
   });
 
-  it("开启但零授权 → 引导文案；有授权目录时逐行列出并可移除", async () => {
-    statusMock.mockResolvedValue(fixture({ enabled: true }));
-    const { unmount } = render(<FileCard active />);
-    await screen.findByTestId("add-root");
-    expect(screen.getByTestId("file-card").textContent).toContain("还没授权任何目录");
-    unmount();
-
-    statusMock.mockResolvedValue(fixture({ enabled: true, roots: ["/Users/xuyi/Docs"] }));
+  it("开启无用户目录 → 工作区文案", async () => {
+    statusMock.mockResolvedValue(
+      fixture({ enabled: true, app_workspace: "/tmp/workspace" })
+    );
     render(<FileCard active />);
-    await screen.findByText("/Users/xuyi/Docs");
-    const card = screen.getByTestId("file-card");
-    expect(card.textContent).toContain("已授权 1 个目录");
+    await screen.findByTestId("add-root");
+    expect(screen.getByTestId("file-card").textContent).toContain("应用工作区已就绪");
+    expect(screen.getByTestId("file-card").textContent).toContain("未另授权用户目录");
+  });
 
-    rootRemoveMock.mockResolvedValue(fixture({ enabled: true, roots: [] }));
+  it("有授权目录时逐行列出并可移除", async () => {
+    statusMock.mockResolvedValue(
+      fixture({
+        enabled: true,
+        roots: ["/Users/xuyi/Docs"],
+        app_workspace: "/tmp/workspace",
+      })
+    );
+    render(<FileCard active />);
+    const card = await screen.findByTestId("file-card");
+    await waitFor(() => expect(card.textContent).toContain("/Users/xuyi/Docs"));
+    expect(card.textContent).toContain("另授权 1 个目录");
+
+    rootRemoveMock.mockResolvedValue(
+      fixture({ enabled: true, roots: [], app_workspace: "/tmp/workspace" })
+    );
     fireEvent.click(screen.getByTestId("remove-root-0"));
     await waitFor(() => expect(rootRemoveMock).toHaveBeenCalledWith("/Users/xuyi/Docs"));
   });

@@ -1,8 +1,7 @@
 "use client";
 
-// 文件卡（P3-2 + v2/v3）：授权目录逐个添加（系统选择器，禁手输），
-// 默认零授权——roots 为空时 provider 不挂载，模型根本看不到 fs 工具。
-// 写/复制/移动/删文件走 ask 档每次弹卡；cloud_read 关则正文不出机器。
+// 文件卡（P3-2 + v2/v3 + task-delivery M0）：默认开启，至少挂应用工作区；
+// 用户目录仍逐个添加（系统选择器）。工作区新建免问；用户目录写/删/改走 Ask。
 import { useCallback, useEffect, useState } from "react";
 import {
   fsPickDirectory,
@@ -54,15 +53,16 @@ export function FileCard({ active }: { active: boolean }) {
   useEffect(() => {
     if (!st) return;
     if (!st.enabled) {
-      setLine("文件工具未开启（默认关闭）");
+      setLine("文件工具已关闭");
       return;
     }
+    const ws = st.app_workspace ? "应用工作区已就绪" : "应用工作区";
     if (st.roots.length === 0) {
-      setLine("还没授权任何目录——点「添加目录」开始");
+      setLine(`${ws} · 未另授权用户目录（可选添加）`);
       return;
     }
     setLine(
-      `已授权 ${st.roots.length} 个目录 · 写/复制/移动只新建不覆盖 · 变更前询问`
+      `${ws} · 另授权 ${st.roots.length} 个目录 · 用户目录变更前询问`
     );
   }, [st]);
 
@@ -123,7 +123,7 @@ export function FileCard({ active }: { active: boolean }) {
       <div className="card-head">
         <div className="card-titles">
           <p className="card-title">文件</p>
-          <p className="card-sub">只在授权目录内找/读/写/复制/移动/删文件 · 可读 PDF 文本层 · 删目录不做 · 删文件每次询问</p>
+          <p className="card-sub">默认应用工作区可写；用户目录需授权 · 可读 PDF 文本层 · 删目录不做 · 用户目录变更每次询问</p>
         </div>
         <label className="tgl tgl-master" title="总开关">
           <span className="master-label">总开关</span>

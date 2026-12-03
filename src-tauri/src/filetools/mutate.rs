@@ -3,9 +3,10 @@ use std::path::{Path, PathBuf};
 
 use crate::agent_tools::ToolOutput;
 
+use super::app_workspace::{resolve_fs_path, PathIntent};
 use super::caps::MAX_TRANSFER_BYTES;
 use super::error::FileError;
-use super::path::resolve_in_roots;
+use super::path::{resolve_in_roots, within_root};
 
 // ---------------------------------------------------------------- write
 
@@ -13,12 +14,13 @@ pub(crate) const MAX_WRITE_BYTES: usize = 512 * 1024;
 /// 同目录临时文件前缀（rename 原子落盘；崩溃残留由下次写入顺手清理）。
 pub(crate) const TEMP_PREFIX: &str = ".bonsai-tmp-";
 
-pub(crate) fn fs_write(roots: &[PathBuf], args: &serde_json::Value) -> Result<ToolOutput, FileError> {
-    let path = args
-        .get("path")
-        .and_then(|v| v.as_str())
-        .filter(|p| !p.is_empty())
-        .ok_or_else(|| FileError::new("fs_bad_path", "缺少新文件路径 path"))?;
+pub(crate) fn fs_write(
+    roots: &[PathBuf],
+    workspace: &Path,
+    memory: Option<&Path>,
+    readonly_roots: &[PathBuf],
+    args: &serde_json::Value,
+) -> Result<ToolOutput, FileError> {
     let content = args
         .get("content")
         .and_then(|v| v.as_str())
@@ -26,7 +28,14 @@ pub(crate) fn fs_write(roots: &[PathBuf], args: &serde_json::Value) -> Result<To
     if content.len() > MAX_WRITE_BYTES {
         return Err(FileError::too_large(MAX_WRITE_BYTES));
     }
-    let (_, resolved) = resolve_in_roots(roots, path)?;
+    let (_, resolved) = resolve_fs_path(
+        roots,
+        workspace,
+        memory,
+        readonly_roots,
+        args,
+        PathIntent::Write,
+    )?;
     if resolved.is_dir() {
         return Err(FileError::new("fs_is_dir", "目标是目录，不能写入"));
     }
@@ -72,8 +81,24 @@ pub(crate) fn fs_write(roots: &[PathBuf], args: &serde_json::Value) -> Result<To
 
 /// 解析 from/to：双路径均过 [`resolve_in_roots`]；源须为已存在文件；
 /// 目标不得已存在；目标父目录须存在；不代建嵌套目录。
+fn reject_readonly(resolved: &Path, readonly_roots: &[PathBuf]) -> Result<(), FileError> {
+    for r in readonly_roots {
+        let Ok(cr) = r.canonicalize() else {
+            continue;
+        };
+        if within_root(resolved, &cr) {
+            return Err(FileError::new(
+                "fs_memory_readonly",
+                "任务记忆目录只读，不能写入或删除",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn resolve_transfer(
     roots: &[PathBuf],
+    readonly_roots: &[PathBuf],
     args: &serde_json::Value,
 ) -> Result<(PathBuf, PathBuf), FileError> {
     let from = args
@@ -88,6 +113,8 @@ fn resolve_transfer(
         .ok_or_else(|| FileError::new("fs_bad_path", "缺少目标路径 to"))?;
     let (_, src) = resolve_in_roots(roots, from)?;
     let (_, dst) = resolve_in_roots(roots, to)?;
+    reject_readonly(&src, readonly_roots)?;
+    reject_readonly(&dst, readonly_roots)?;
     if src == dst {
         return Err(FileError::same_path());
     }
@@ -130,8 +157,12 @@ fn is_cross_device(e: &std::io::Error) -> bool {
     }
 }
 
-pub(crate) fn fs_copy(roots: &[PathBuf], args: &serde_json::Value) -> Result<ToolOutput, FileError> {
-    let (src, dst) = resolve_transfer(roots, args)?;
+pub(crate) fn fs_copy(
+    roots: &[PathBuf],
+    readonly_roots: &[PathBuf],
+    args: &serde_json::Value,
+) -> Result<ToolOutput, FileError> {
+    let (src, dst) = resolve_transfer(roots, readonly_roots, args)?;
     let len = transfer_size_ok(&src)?;
     std::fs::copy(&src, &dst).map_err(FileError::io)?;
     Ok(ToolOutput {
@@ -145,8 +176,12 @@ pub(crate) fn fs_copy(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
     })
 }
 
-pub(crate) fn fs_move(roots: &[PathBuf], args: &serde_json::Value) -> Result<ToolOutput, FileError> {
-    let (src, dst) = resolve_transfer(roots, args)?;
+pub(crate) fn fs_move(
+    roots: &[PathBuf],
+    readonly_roots: &[PathBuf],
+    args: &serde_json::Value,
+) -> Result<ToolOutput, FileError> {
+    let (src, dst) = resolve_transfer(roots, readonly_roots, args)?;
     let len = transfer_size_ok(&src)?;
     match std::fs::rename(&src, &dst) {
         Ok(()) => {}
@@ -173,13 +208,18 @@ pub(crate) fn fs_move(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
 
 // ---------------------------------------------------------------- delete (plan-files/v3)
 
-pub(crate) fn fs_delete(roots: &[PathBuf], args: &serde_json::Value) -> Result<ToolOutput, FileError> {
+pub(crate) fn fs_delete(
+    roots: &[PathBuf],
+    readonly_roots: &[PathBuf],
+    args: &serde_json::Value,
+) -> Result<ToolOutput, FileError> {
     let path = args
         .get("path")
         .and_then(|v| v.as_str())
         .filter(|p| !p.is_empty())
         .ok_or_else(|| FileError::new("fs_bad_path", "缺少要删除的文件路径 path"))?;
     let (_, resolved) = resolve_in_roots(roots, path)?;
+    reject_readonly(&resolved, readonly_roots)?;
     if !resolved.exists() {
         return Err(FileError::not_found());
     }

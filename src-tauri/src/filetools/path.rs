@@ -21,7 +21,7 @@ fn canonicalize_longest(path: &Path) -> Result<PathBuf, FileError> {
 /// Component-wise containment: does `target` live inside `root` (or equal
 /// it)? Component comparison, never string prefixes — `/a/b-evil` is NOT
 /// inside root `/a/b`.
-fn within_root(target: &Path, root: &Path) -> bool {
+pub(crate) fn within_root(target: &Path, root: &Path) -> bool {
     let t: Vec<Component> = target.components().collect();
     let r: Vec<Component> = root.components().collect();
     t.len() >= r.len() && t[..r.len()] == r[..]

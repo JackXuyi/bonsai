@@ -7,6 +7,7 @@ use crate::agent_tools::ToolCall;
 mod core;
 mod edit;
 mod pdf;
+mod workspace;
 
 fn temp_root(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(

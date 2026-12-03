@@ -57,6 +57,7 @@ pub mod skill_auto;
 pub mod skill_pin;
 pub mod skill_remote;
 pub mod summary;
+pub mod task_memory;
 pub mod task_recovery;
 pub mod tool_cache;
 pub mod tool_paging;
@@ -203,8 +204,12 @@ pub fn run() {
                 }
             }
 
+            // plan-task-delivery M0：确保应用工作区与日 memory 目录存在。
+            let _ = filetools::ensure_app_dirs(&data_dir);
+
             app.manage(mcp_admin::AgentState {
                 manager: mcp::McpManager::default(),
+                app_data: data_dir.clone(),
                 skills_dir,
                 approvals: std::sync::Arc::new(mcp_admin::ApprovalBroker::default()),
                 session_allow: std::sync::Arc::new(mcp_admin::SessionToolAllow::default()),

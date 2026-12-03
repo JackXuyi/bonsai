@@ -615,8 +615,8 @@ fn roots_roundtrip_caps_and_nesting() {
         )))
     .unwrap();
 
-    assert!(load_roots(&conn).is_empty(), "默认零授权");
-    assert!(!fs_enabled(&conn), "默认关");
+    assert!(load_roots(&conn).is_empty(), "默认无用户授权目录");
+    assert!(fs_enabled(&conn), "默认开（应用工作区）");
     assert!(cloud_read_enabled(&conn), "cloud_read 默认开");
 
     let a = temp_root("rt-a");
