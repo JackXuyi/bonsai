@@ -33,7 +33,7 @@
 | 行数预算合规拆分 | [`plan-line-budget-split/v1`](plan-line-budget-split/v1/index.md)（已实施；AGENTS §12） |
 | 权限分级 + 审计 UI | 设置分区 `access` / `audit`（P4-2 成品化；权威见 [`roadmap-agent-capabilities`](roadmap-agent-capabilities.md) P4-2） |
 | Agent 扩展缝 | [`plan-agent-seams/v1`](plan-agent-seams/v1/index.md)（**已落地** M0–M5：注册 / 会话日志 / 执行世界 / skill / MCP / 权限预设） |
-| MCP / Skill 能力目录 | [`plan-capability-market/v1`](plan-capability-market/v1/index.md)（**已实施**：策展目录 + 本机 join + Ask 安装；侧栏不钉能力） |
+| MCP / Skill 能力目录 | [`plan-capability-market/v2`](plan-capability-market/v2/index.md)（设置索引拆 MCP/Skill；目录嵌页内；[v1](plan-capability-market/v1/index.md) 数据面/Ask） |
 | 记忆分层 + 会话压缩 | [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md)（**已实施** M0–M4；X/Y/Z + C0/C1/C2） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案）等 |
 

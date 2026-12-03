@@ -93,4 +93,13 @@ describe("MarketSection", () => {
     expect(details).not.toBeNull();
     expect(details?.open).toBe(false);
   });
+
+  it("kindFilter 只展示对应 kind 且隐藏 kind 切换", async () => {
+    render(<MarketSection onManage={vi.fn()} kindFilter="mcp" />);
+    expect(await screen.findByText("MCP 目录")).toBeTruthy();
+    expect(await screen.findByText("Time")).toBeTruthy();
+    expect(screen.queryByText("笔记口径")).toBeNull();
+    expect(screen.queryByRole("button", { name: "全部" })).toBeNull();
+    expect(screen.queryByText(/本机另有/)).toBeNull();
+  });
 });

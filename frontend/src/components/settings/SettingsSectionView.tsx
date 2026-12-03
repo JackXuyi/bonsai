@@ -11,7 +11,7 @@ import {
   SettingsPanel,
   SettingsSection,
 } from "@/components/settings/SettingsShell";
-import { AgentCapabilityPanel } from "@/components/agent/AgentCapabilityPanel";
+import { CapabilitySection } from "@/components/settings/CapabilitySection";
 import { LogsCard } from "@/components/settings/LogsCard";
 import { LoopsCard } from "@/components/settings/LoopsCard";
 import { DiagnosticsCard } from "@/components/settings/DiagnosticsCard";
@@ -50,9 +50,15 @@ import {
 export function SettingsSectionView({
   sectionId,
   highlightId = null,
+  capabilityHighlight = null,
+  openCatalog = false,
 }: {
   sectionId: string;
+  /** 审计时间线数字 id */
   highlightId?: number | null;
+  /** MCP / Skill 本机条目 id */
+  capabilityHighlight?: string | null;
+  openCatalog?: boolean;
 }) {
   const def = sectionById(sectionId);
   const title = def?.label ?? "设置";
@@ -67,7 +73,12 @@ export function SettingsSectionView({
         backLabel="返回设置"
       />
       <div className="tab-body settings-section-body">
-        <SectionBody id={id} highlightId={highlightId} />
+        <SectionBody
+          id={id}
+          highlightId={highlightId}
+          capabilityHighlight={capabilityHighlight}
+          openCatalog={openCatalog}
+        />
       </div>
     </>
   );
@@ -76,9 +87,13 @@ export function SettingsSectionView({
 function SectionBody({
   id,
   highlightId,
+  capabilityHighlight,
+  openCatalog,
 }: {
   id: SettingsSectionId;
   highlightId: number | null;
+  capabilityHighlight: string | null;
+  openCatalog: boolean;
 }) {
   switch (id) {
     case "presence":
@@ -104,8 +119,22 @@ function SectionBody({
           </SettingsPanel>
         </SettingsSection>
       );
-    case "agent":
-      return <AgentCapabilityPanel />;
+    case "mcp":
+      return (
+        <CapabilitySection
+          kind="mcp"
+          highlightId={capabilityHighlight}
+          openCatalog={openCatalog}
+        />
+      );
+    case "skill":
+      return (
+        <CapabilitySection
+          kind="skill"
+          highlightId={capabilityHighlight}
+          openCatalog={openCatalog}
+        />
+      );
     case "access":
       return <AccessSection />;
     case "audit":

@@ -16,7 +16,7 @@ import type {
   MarketMergedItem,
 } from "@/lib/types";
 
-export type AgentCapabilityTab = "catalog" | "mcp" | "skill";
+export type CapabilityMarketKind = "mcp" | "skill";
 
 function stateLabel(s: MarketInstallState): string {
   switch (s) {
@@ -72,14 +72,17 @@ function primaryAction(item: MarketMergedItem): "install" | "enable" | "disable"
 
 export function MarketSection({
   onManage,
+  kindFilter,
 }: {
-  onManage: (tab: "mcp" | "skill", localId?: string) => void;
+  onManage: (tab: CapabilityMarketKind, localId?: string) => void;
+  /** 嵌在 MCP/Skill 页时锁定 kind，并隐藏「全部/MCP/Skill」切换 */
+  kindFilter?: CapabilityMarketKind;
 }) {
   const [view, setView] = useState<MarketCatalogView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<"all" | "mcp" | "skill">("all");
+  const [kind, setKind] = useState<"all" | "mcp" | "skill">(kindFilter ?? "all");
   const [stateFilter, setStateFilter] = useState<"all" | "not_installed" | "installed" | "enabled">(
     "all",
   );
@@ -87,6 +90,10 @@ export function MarketSection({
   const [localOpen, setLocalOpen] = useState(false);
   const [installFor, setInstallFor] = useState<MarketMergedItem | null>(null);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (kindFilter) setKind(kindFilter);
+  }, [kindFilter]);
 
   const reload = useCallback(async (force = false) => {
     setError(null);
@@ -105,11 +112,13 @@ export function MarketSection({
     void reload(false);
   }, [reload]);
 
+  const effectiveKind = kindFilter ?? kind;
+
   const items = useMemo(() => {
     if (!view) return [];
     const q = query.trim().toLowerCase();
     return view.catalogItems.filter((it) => {
-      if (kind !== "all" && it.kind !== kind) return false;
+      if (effectiveKind !== "all" && it.kind !== effectiveKind) return false;
       if (stateFilter === "not_installed" && it.state !== "not_installed") return false;
       if (
         stateFilter === "installed" &&
@@ -127,9 +136,11 @@ export function MarketSection({
         it.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [view, query, kind, stateFilter]);
+  }, [view, query, effectiveKind, stateFilter]);
 
-  const localOnly = view?.localOnly ?? [];
+  const localOnly = (view?.localOnly ?? []).filter((row) =>
+    effectiveKind === "all" ? true : row.kind === effectiveKind
+  );
 
   async function doInstall(item: MarketMergedItem, fields?: Record<string, string>) {
     setBusyId(item.id);
@@ -184,12 +195,23 @@ export function MarketSection({
     if (act === "disable") void toggleLocal(item, false);
   }
 
+  const title =
+    kindFilter === "mcp"
+      ? "MCP 目录"
+      : kindFilter === "skill"
+        ? "Skill 目录"
+        : "能力目录";
+  const blurb =
+    kindFilter === "mcp"
+      ? "发现并安装策展 MCP。安装后默认停用，启用才会进入云端对话。"
+      : kindFilter === "skill"
+        ? "发现并安装策展 Skill。安装后默认停用，启用才会进入云端对话。"
+        : "发现并安装策展 MCP / Skill。安装后默认停用，启用才会进入云端对话。";
+
   return (
     <div className="card agent-card" data-testid="market-section">
-      <p className="card-title">能力目录</p>
-      <p className="hint-line">
-        发现并安装策展 MCP / Skill。安装后默认停用，启用才会进入云端对话。
-      </p>
+      <p className="card-title">{title}</p>
+      <p className="hint-line">{blurb}</p>
       {error && <p className="model-error">{error}</p>}
       {statusMsg && (
         <p className="hint-line" role="status" aria-atomic="true">
@@ -200,10 +222,10 @@ export function MarketSection({
       <div className="agent-row-actions" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
         <input
           className="agent-input"
-          placeholder="搜索能力…"
+          placeholder={kindFilter ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…` : "搜索能力…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="搜索能力"
+          aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
           style={{ flex: 1, minWidth: 140 }}
         />
         <button type="button" className="btn-ghost" onClick={() => void reload(true)}>
@@ -212,18 +234,19 @@ export function MarketSection({
       </div>
 
       <div className="agent-row-actions" style={{ marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-        {(["all", "mcp", "skill"] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={kind === k ? "btn" : "btn-ghost"}
-            aria-pressed={kind === k}
-            onClick={() => setKind(k)}
-          >
-            {k === "all" ? "全部" : k === "mcp" ? "MCP" : "Skill"}
-          </button>
-        ))}
-        <span className="hint-line">·</span>
+        {!kindFilter &&
+          (["all", "mcp", "skill"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={kind === k ? "btn" : "btn-ghost"}
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+            >
+              {k === "all" ? "全部" : k === "mcp" ? "MCP" : "Skill"}
+            </button>
+          ))}
+        {!kindFilter ? <span className="hint-line">·</span> : null}
         {(
           [
             ["all", "状态·全部"],
@@ -257,7 +280,15 @@ export function MarketSection({
       ) : items.length === 0 ? (
         <p className="hint-line">
           没有匹配的能力。
-          <button type="button" className="btn-ghost" onClick={() => { setQuery(""); setKind("all"); setStateFilter("all"); }}>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => {
+              setQuery("");
+              if (!kindFilter) setKind("all");
+              setStateFilter("all");
+            }}
+          >
             清除筛选
           </button>
         </p>
@@ -423,7 +454,7 @@ function LocalRow({
   reload,
 }: {
   row: MarketLocalCapability;
-  onManage: (tab: "mcp" | "skill", localId?: string) => void;
+  onManage: (tab: CapabilityMarketKind, localId?: string) => void;
   reload: () => void;
 }) {
   const [busy, setBusy] = useState(false);

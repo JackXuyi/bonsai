@@ -569,10 +569,19 @@
                   </button>
                 </li>
                 <li>
-                  <button type="button" class="row" data-to="agent">
+                  <button type="button" class="row" data-to="mcp">
                     <span class="row-copy">
-                      <span class="row-label">能力</span>
-                      <span class="row-blurb">目录、MCP、Skill 与扩展包</span>
+                      <span class="row-label">MCP</span>
+                      <span class="row-blurb">接入、扫描、启用与测试本机 MCP</span>
+                    </span>
+                    <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-to="skill">
+                    <span class="row-copy">
+                      <span class="row-label">Skill</span>
+                      <span class="row-blurb">添加、提取、启用与编辑本机 Skill</span>
                     </span>
                     <span class="row-meta"><span class="chevron" aria-hidden="true">›</span></span>
                   </button>
@@ -800,7 +809,8 @@
           <!-- stubs -->
           <section class="view" id="view-persona"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">人格与关系 · 沿用既有卡片，壳层同 presence</div></div></section>
           <section class="view" id="view-memory"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">记忆 · ActionRow + Overview</div></div></section>
-          <section class="view" id="view-agent"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">能力 · catalog / mcp / skill tabs</div></div></section>
+          <section class="view" id="view-mcp"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">MCP · 目录(kind=mcp) + 本机管理</div></div></section>
+          <section class="view" id="view-skill"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">Skill · 目录(kind=skill) + 本机管理</div></div></section>
           <section class="view" id="view-audit"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">工具审计时间线</div></div></section>
           <section class="view" id="view-ops"><span class="anno-tag">stub</span><div class="panel"><div class="panel-body hint">运维 · 分组条带同 access</div></div></section>
         </div>
@@ -841,7 +851,8 @@
     persona:  { title: "人格与关系", desc: "人格轮廓、关系成长与能力边界。", back: "返回设置", backTo: "index" },
     memory:   { title: "记忆", desc: "只读查看它记住的事。", back: "返回设置", backTo: "index" },
     model:    { title: "模型", desc: "本地与云端模型、路由与下载状态。", back: "返回设置", backTo: "index" },
-    agent:    { title: "能力", desc: "目录、MCP、Skill 与可扩展能力包。", back: "返回设置", backTo: "index" },
+    mcp:      { title: "MCP", desc: "接入、扫描、启用与测试本机 MCP。", back: "返回设置", backTo: "index" },
+    skill:    { title: "Skill", desc: "添加、提取、启用与编辑本机 Skill。", back: "返回设置", backTo: "index" },
     access:   { title: "权限与工具", desc: "三档权限、Ask 与工具范围。", back: "返回设置", backTo: "index" },
     audit:    { title: "工具审计", desc: "工具调用时间线。", back: "返回设置", backTo: "index" },
     ops:      { title: "运维", desc: "可携带、作业、诊断与日志。", back: "返回设置", backTo: "index" },

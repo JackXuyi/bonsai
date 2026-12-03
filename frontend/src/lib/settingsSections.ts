@@ -1,4 +1,4 @@
-// 设置分区元数据（plan-chat-first-ui v2）：索引行 + 旧路由深链映射。
+// 设置分区元数据（plan-chat-first-ui v2 + plan-capability-market v2）。
 // 纯函数，无 React 依赖，单测直接覆盖。
 
 export type SettingsSectionId =
@@ -6,10 +6,13 @@ export type SettingsSectionId =
   | "persona"
   | "memory"
   | "model"
-  | "agent"
+  | "mcp"
+  | "skill"
   | "access"
   | "audit"
   | "ops";
+
+export type CapabilityKind = "mcp" | "skill";
 
 export interface SettingsSectionDef {
   id: SettingsSectionId;
@@ -47,10 +50,16 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     blurb: "本地与云端模型、路由与下载状态。",
   },
   {
-    id: "agent",
-    label: "能力",
+    id: "mcp",
+    label: "MCP",
     group: "智能",
-    blurb: "能力目录、MCP、Skill 与可扩展能力包。",
+    blurb: "接入、扫描、启用与测试本机 MCP。",
+  },
+  {
+    id: "skill",
+    label: "Skill",
+    group: "智能",
+    blurb: "添加、提取、启用与编辑本机 Skill。",
   },
   {
     id: "access",
@@ -88,6 +97,45 @@ export function sectionById(id: string | null | undefined): SettingsSectionDef |
 
 export function settingsHref(section?: SettingsSectionId): string {
   return section ? `/settings?section=${section}` : "/settings";
+}
+
+/** MCP / Skill 深链；可选 highlight 与展开目录。 */
+export function settingsCapabilityHref(
+  kind: CapabilityKind,
+  opts?: { highlight?: string; catalog?: boolean }
+): string {
+  const q = new URLSearchParams();
+  q.set("section", kind);
+  if (opts?.highlight) q.set("highlight", opts.highlight);
+  if (opts?.catalog) q.set("catalog", "1");
+  return `/settings?${q.toString()}`;
+}
+
+/**
+ * 旧 `section=agent&tab=*` → 新分区 URL（plan-capability-market v2）。
+ * 无 tab 默认 mcp；catalog → mcp&catalog=1。
+ */
+export function resolveAgentLegacyHref(
+  section: string | null | undefined,
+  tab: string | null | undefined,
+  highlight: string | null | undefined
+): string | null {
+  if (section !== "agent") return null;
+  if (tab === "skill") {
+    return settingsCapabilityHref("skill", {
+      highlight: highlight || undefined,
+    });
+  }
+  if (tab === "catalog") {
+    return settingsCapabilityHref("mcp", {
+      highlight: highlight || undefined,
+      catalog: true,
+    });
+  }
+  // tab=mcp 或缺失 → mcp
+  return settingsCapabilityHref("mcp", {
+    highlight: highlight || undefined,
+  });
 }
 
 /** 审计完整页；可选高亮某一行 id。 */

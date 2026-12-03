@@ -144,8 +144,8 @@ export function PermissionTiersCard() {
       {enabledMcp.length === 0 ? (
         <p className="hint-line agent-block-gap" data-testid="mcp-access-empty">
           当前没有启用的 MCP。接入与启停在{" "}
-          <Link href={settingsHref("agent")} className="agent-audit-link">
-            设置 · 能力
+          <Link href={settingsHref("mcp")} className="agent-audit-link">
+            设置 · MCP
           </Link>
           。
         </p>
@@ -178,7 +178,7 @@ export function PermissionTiersCard() {
                     {toolsLoading && !tools ? (
                       <p className="hint-line">加载工具清单…</p>
                     ) : !tools || tools.length === 0 ? (
-                      <p className="hint-line">暂无缓存工具；可在「能力」里测试连接刷新。</p>
+                      <p className="hint-line">暂无缓存工具；可在「MCP」里测试连接刷新。</p>
                     ) : (
                       tools.map((t) => (
                         <div key={t.name} className="agent-row" data-testid="mcp-access-tool">
