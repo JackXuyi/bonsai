@@ -2,6 +2,7 @@
 
 // 已装模型 grid（spec-m1 §3）：点卡片即切换；sidecar 不可达时展示静态
 // fallback（目录 recommended 项，只读灰显——不冒充「已装」）。
+import { StatePanel } from "@/components/ui/StatePanel";
 import { ModelCard } from "./ModelCard";
 import type { CatalogRow, OllamaModelRow } from "@/lib/types";
 
@@ -28,6 +29,15 @@ export function InstalledModelGrid({
 
   if (fallback) {
     const rows = catalog.filter((c) => c.recommended);
+    if (rows.length === 0) {
+      return (
+        <StatePanel
+          kind="empty"
+          title="推荐目录为空"
+          description="本地服务起来后可在此下载模型。"
+        />
+      );
+    }
     return (
       <div className="mgrid">
         {rows.map((c) => (
@@ -46,8 +56,20 @@ export function InstalledModelGrid({
     );
   }
 
+  if (installed.length === 0) {
+    return (
+      <div data-testid="installed-models-empty">
+        <StatePanel
+          kind="empty"
+          title="还没有已装模型"
+          description="从下方目录下载一个，装好后点卡片即可切换。"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="mgrid">
+    <div className="mgrid" data-testid="installed-models-grid">
       {installed.map((row) => (
         <ModelCard
           key={row.name}

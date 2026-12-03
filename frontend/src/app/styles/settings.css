@@ -339,6 +339,7 @@
 
 .ptabs button {
   flex: 1;
+  min-height: var(--touch-min, 44px);
   padding: 5px 0;
   border: 0;
   border-radius: 7px;
@@ -359,6 +360,11 @@
   color: var(--ink);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(40, 36, 24, 0.1);
+}
+
+.ptabs button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
 }
 
 /* ── 云端清单 ──────────────────────────────────────────────── */
@@ -991,6 +997,7 @@ dialog.skill-dialog:not([open]) {
 .persona-name-input {
   flex: 1;
   min-width: 0;
+  min-height: var(--touch-min, 44px);
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -999,8 +1006,15 @@ dialog.skill-dialog:not([open]) {
   font: inherit;
 }
 
+.persona-name-input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
+  border-color: var(--accent);
+}
+
 .persona-name-save {
   flex: none;
+  min-height: var(--touch-min, 44px);
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1010,6 +1024,11 @@ dialog.skill-dialog:not([open]) {
   cursor: pointer;
 }
 
+.persona-name-save:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
+}
+
 .persona-name-save:disabled {
   opacity: 0.45;
   cursor: default;
@@ -1017,6 +1036,19 @@ dialog.skill-dialog:not([open]) {
 
 .persona-name-error {
   color: var(--danger);
+}
+
+.settings-inline-retry {
+  margin-left: 8px;
+  vertical-align: baseline;
+}
+
+.cloud-pane-lead {
+  margin: 8px 0;
+}
+
+.cloud-pane-foot {
+  margin-top: 8px;
 }
 
 .theme-options {
@@ -1030,7 +1062,8 @@ dialog.skill-dialog:not([open]) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  min-height: var(--touch-min, 44px);
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
@@ -1043,6 +1076,26 @@ dialog.skill-dialog:not([open]) {
 .theme-option.on {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-wash);
+}
+
+.theme-option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
+}
+
+.mcard:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
+}
+
+.settings-section-body .predict-row .chip {
+  min-height: var(--touch-min, 44px);
+}
+
+.settings-section-body .predict-row .chip:focus-visible,
+.settings-section-body .cloud-add:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
 }
 
 .theme-swatch {

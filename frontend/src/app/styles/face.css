@@ -285,6 +285,7 @@ svg[data-dormant="true"] .flower {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--touch-min, 44px);
   padding: 8px 12px;
   border: 1px solid var(--line, #e3e6ee);
   border-radius: 12px;
@@ -295,6 +296,10 @@ svg[data-dormant="true"] .flower {
 .skin-option.on {
   border-color: var(--leaf, #4c8c2b);
   background: rgba(76, 140, 43, 0.06);
+}
+.skin-option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
 }
 .skin-preview {
   display: inline-flex;

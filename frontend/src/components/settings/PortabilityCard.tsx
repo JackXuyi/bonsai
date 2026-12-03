@@ -80,7 +80,11 @@ export function PortabilityCard() {
   }
 
   return (
-    <section className="card" data-testid="portability-card">
+    <section
+      className="card"
+      data-testid="portability-card"
+      aria-busy={busy !== null || undefined}
+    >
       <div className="card-head">
         <div className="card-titles">
           <span className="card-title">数据可携带</span>
@@ -91,7 +95,11 @@ export function PortabilityCard() {
         带走记忆、边界与人格称呼。云端 API Key 与 MCP 密钥永不导出。
       </p>
       {pending ? (
-        <p className="hint-line" data-testid="portability-pending">
+        <p
+          className="hint-line"
+          data-testid="portability-pending"
+          role="status"
+        >
           已有待应用的替换包——请完全退出后重新打开应用。
         </p>
       ) : null}
@@ -101,6 +109,7 @@ export function PortabilityCard() {
           checked={scores}
           onChange={(e) => setScores(e.target.checked)}
           data-testid="portability-scores"
+          disabled={busy !== null}
         />
         <span className="master-label">导出时包含关系逐日分（二次确认）</span>
       </label>
@@ -109,6 +118,7 @@ export function PortabilityCard() {
           type="button"
           className="chip"
           disabled={busy !== null}
+          aria-busy={busy === "export" || undefined}
           onClick={() => void onExport()}
           data-testid="portability-export"
         >
@@ -118,6 +128,7 @@ export function PortabilityCard() {
           type="button"
           className="chip"
           disabled={busy !== null}
+          aria-busy={busy === "replace" || undefined}
           onClick={() => void onImport("replace")}
           data-testid="portability-replace"
         >
@@ -127,6 +138,7 @@ export function PortabilityCard() {
           type="button"
           className="chip"
           disabled={busy !== null}
+          aria-busy={busy === "merge" || undefined}
           onClick={() => void onImport("merge")}
           data-testid="portability-merge"
         >

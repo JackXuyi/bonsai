@@ -2,7 +2,9 @@
 
 // 云端 pane（spec-m2 §3）：已配置清单 + 添加按钮；点卡片选中（首次弹 opt-in），
 // 编辑 / 删除复用同一套弹窗。
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useUiStore } from "@/lib/stores/uiStore";
 import type { CloudEntryView } from "@/lib/types";
@@ -23,9 +25,13 @@ export function CloudSection() {
   const ack = useUiStore((s) => s.ackCloudOptin);
 
   /** null = 关闭；`{}` = 添加；含 entry = 编辑 */
-  const [form, setForm] = useState<CloudEntryView | Record<string, never> | null>(null);
+  const [form, setForm] = useState<CloudEntryView | Record<string, never> | null>(
+    null
+  );
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const closeConfirm = useCallback(() => setConfirmId(null), []);
+  useEscapeKey(!!confirmId, closeConfirm);
 
   function pick(id: string) {
     if (!acked) {
@@ -39,14 +45,24 @@ export function CloudSection() {
 
   return (
     <>
-      <p className="hint-line" style={{ margin: "8px 0" }}>
+      <p className="hint-line cloud-pane-lead">
         已配置的云端模型（点卡片选中生效 · 右上角可编辑 / 删除）
       </p>
 
-      {lastError && <p className="model-error">{lastError}</p>}
+      {lastError ? (
+        <p className="model-error" role="alert" data-testid="cloud-model-error">
+          {lastError}
+        </p>
+      ) : null}
 
       {cloudEntries.length === 0 ? (
-        <p className="hint-line cloud-empty">还没有配置，点下面「＋ 添加模型」</p>
+        <div data-testid="cloud-empty">
+          <StatePanel
+            kind="empty"
+            title="还没有云端配置"
+            description="点下方「添加模型」接入 OpenAI 兼容或官方端点。"
+          />
+        </div>
       ) : (
         <div className="clist">
           {cloudEntries.map((entry) => (
@@ -66,9 +82,9 @@ export function CloudSection() {
       <button type="button" className="btn cloud-add" onClick={() => setForm({})}>
         ＋ 添加模型
       </button>
-      <p className="hint-line" style={{ marginTop: 8 }}>
-        支持 OpenAI 兼容端点（DeepSeek / Moonshot / GLM / Qwen 兼容模式 / OpenRouter）、
-        OpenAI 官方与 Claude 官方。首次选中任一云端条目会弹出授权警示。
+      <p className="hint-line cloud-pane-foot">
+        支持 OpenAI 兼容端点（DeepSeek / Moonshot / GLM / Qwen 兼容模式 /
+        OpenRouter）、OpenAI 官方与 Claude 官方。首次选中任一云端条目会弹出授权警示。
       </p>
 
       {pendingId && (
@@ -93,16 +109,23 @@ export function CloudSection() {
       )}
 
       {confirmTarget && (
-        <div className="mconfirm" role="dialog" aria-modal="true">
+        <div
+          className="mconfirm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cloud-remove-title"
+        >
           <div className="mconfirm-box">
-            <p className="mconfirm-title">删除「{confirmTarget.name}」？</p>
+            <p className="mconfirm-title" id="cloud-remove-title">
+              删除「{confirmTarget.name}」？
+            </p>
             <p className="mconfirm-sub">
               {activeId === `cloud:${confirmTarget.id}`
                 ? "这是当前生效的条目，删除后会回落到本地默认模型。"
                 : "只删配置，不影响本机模型。"}
             </p>
             <div className="mconfirm-actions">
-              <button type="button" className="btn-ghost" onClick={() => setConfirmId(null)}>
+              <button type="button" className="btn-ghost" onClick={closeConfirm}>
                 算了
               </button>
               <button

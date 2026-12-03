@@ -4,6 +4,7 @@
 // + 内联「测试连接」。官方 OpenAI 与 Claude 锁定端点（spec-m2.1 §1）；
 // 编辑态 key 留空 = 保持原 key。
 import { useState } from "react";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import type {
   CloudEntryInput,
   CloudEntryKind,
@@ -58,6 +59,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
   const [test, setTest] = useState<TestState>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  useEscapeKey(true, onClose);
 
   const official = officialBase(kind);
 
@@ -111,9 +113,16 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
   }
 
   return (
-    <div className="mconfirm" role="dialog" aria-modal="true" aria-label="云端模型配置">
+    <div
+      className="mconfirm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cloud-form-title"
+    >
       <div className="mconfirm-box form">
-        <p className="mconfirm-title">{entry ? "编辑云端模型" : "添加云端模型"}</p>
+        <p className="mconfirm-title" id="cloud-form-title">
+          {entry ? "编辑云端模型" : "添加云端模型"}
+        </p>
 
         <label className="field">
           <span>名称</span>

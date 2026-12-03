@@ -24,16 +24,21 @@ export function ProactiveFrequencyCard({
 } = {}) {
   const [value, setValue] = useState<ProactiveFrequency>("default");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!inTauri) {
       setLoading(false);
+      setLoadError(false);
       return;
     }
+    setLoading(true);
+    setLoadError(false);
     try {
       const v = await proactiveFrequencyGet();
       if (v === "low" || v === "default" || v === "high") setValue(v);
     } catch {
+      setLoadError(true);
       toast("主动频率读不到");
     } finally {
       setLoading(false);
@@ -45,6 +50,7 @@ export function ProactiveFrequencyCard({
   }, [refresh]);
 
   async function pick(next: ProactiveFrequency) {
+    if (loading) return;
     const prev = value;
     setValue(next);
     if (!inTauri) return;
@@ -61,6 +67,7 @@ export function ProactiveFrequencyCard({
     <section
       className={`card${embedded ? " settings-embed" : ""}`}
       data-testid="proactive-frequency-card"
+      aria-busy={loading || undefined}
     >
       {embedded ? null : (
         <div className="card-head">
@@ -73,27 +80,45 @@ export function ProactiveFrequencyCard({
       <p className="hint-line">
         管的是打扰配额，不是亲密度。气泡上点「别烦我」会再降三天。
       </p>
+      {loadError ? (
+        <p className="hint-line persona-name-error" role="alert">
+          读不到当前频率。
+          <button
+            type="button"
+            className="btn-ghost settings-inline-retry"
+            onClick={() => void refresh()}
+          >
+            重试
+          </button>
+        </p>
+      ) : null}
+      <div
+        className="predict-row"
+        role="radiogroup"
+        aria-label="主动频率"
+        aria-disabled={loading || undefined}
+      >
+        {OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            className={`chip${value === o.value ? " on" : ""}`}
+            aria-checked={value === o.value}
+            role="radio"
+            title={o.hint}
+            disabled={loading}
+            onClick={() => void pick(o.value)}
+            data-testid={`proactive-freq-${o.value}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
       {loading ? (
-        <p className="hint-line">读取中…</p>
-      ) : (
-        <div className="predict-row" role="radiogroup" aria-label="主动频率">
-          {OPTIONS.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              className={`chip${value === o.value ? " on" : ""}`}
-              aria-checked={value === o.value}
-              aria-pressed={value === o.value}
-              role="radio"
-              title={o.hint}
-              onClick={() => void pick(o.value)}
-              data-testid={`proactive-freq-${o.value}`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      )}
+        <p className="hint-line" role="status">
+          读取中…
+        </p>
+      ) : null}
     </section>
   );
 }
