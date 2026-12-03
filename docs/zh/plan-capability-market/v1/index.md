@@ -641,3 +641,4 @@ InstallState =
 | v1 | 2026-12-02 | 拍板 Q1–Q6；D9 本机合并展示；§6 wireframe |
 | v1 | 2026-12-02 | UX 优化回写：§6.0 U1–U8；D10；折叠本机、一行一主按钮、装完就地启用 |
 | v1 | 2026-12-02 | **实施**：`market/`、schema v27、种子 6 MCP+5 Skill、设置三页签、云端 `market_*` 工具 |
+| v1 | 2026-12-03 | **策展扩充**：对照 GitHub MCP Registry / anthropics/skills / obra/superpowers，种子约 17 MCP + 20 Skill；安装对话框支持通用 `requiresUserFields`（含 `databaseUrl`） |

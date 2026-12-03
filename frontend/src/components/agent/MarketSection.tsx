@@ -86,7 +86,7 @@ export function MarketSection({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [localOpen, setLocalOpen] = useState(false);
   const [installFor, setInstallFor] = useState<MarketMergedItem | null>(null);
-  const [roots, setRoots] = useState("");
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
 
   const reload = useCallback(async (force = false) => {
     setError(null);
@@ -138,7 +138,7 @@ export function MarketSection({
     try {
       await marketInstall(item.id, fields);
       setInstallFor(null);
-      setRoots("");
+      setFieldValues({});
       setStatusMsg(`已安装 ${item.name}，仍为停用。`);
       await reload(false);
     } catch (e) {
@@ -171,7 +171,9 @@ export function MarketSection({
       return;
     }
     if (act === "install") {
-      if ((item.install.requiresUserFields ?? []).includes("roots")) {
+      const need = item.install.requiresUserFields ?? [];
+      if (need.length > 0) {
+        setFieldValues(Object.fromEntries(need.map((k) => [k, ""])));
         setInstallFor(item);
         return;
       }
@@ -341,32 +343,69 @@ export function MarketSection({
               {installFor.kind.toUpperCase()} · {installFor.publisher} · v{installFor.version}
             </p>
             <p className="hint-line">将写入本机并保持停用，启用前不会调用。</p>
-            {(installFor.install.requiresUserFields ?? []).includes("roots") && (
-              <label className="agent-field">
-                授权目录 roots
+            {(installFor.install.envKeys ?? []).length > 0 && (
+              <p className="hint-line">
+                安装后请到 MCP 页填写环境变量：
+                {(installFor.install.envKeys ?? []).join("、")}
+              </p>
+            )}
+            {(installFor.install.requiresUserFields ?? []).map((key, idx) => (
+              <label key={key} className="agent-field">
+                {key === "roots"
+                  ? "授权目录 roots"
+                  : key === "databaseUrl"
+                    ? "数据库连接串 databaseUrl"
+                    : key}
                 <input
                   className="agent-input"
-                  value={roots}
-                  onChange={(e) => setRoots(e.target.value)}
-                  placeholder="/Users/you/Projects"
-                  autoFocus
+                  value={fieldValues[key] ?? ""}
+                  onChange={(e) =>
+                    setFieldValues((prev) => ({ ...prev, [key]: e.target.value }))
+                  }
+                  placeholder={
+                    key === "roots"
+                      ? "/Users/you/Projects"
+                      : key === "databaseUrl"
+                        ? "postgresql://user:pass@localhost/db"
+                        : key
+                  }
+                  autoFocus={idx === 0}
                 />
               </label>
-            )}
-            {installFor.install.transport === "http" && (
+            ))}
+            {(installFor.install.transport === "http" ||
+              (installFor.risk === "remote" && installFor.kind === "mcp")) && (
               <p className="model-error">
-                该工具由外部服务处理，对话参数会发往远端。
+                该工具可能把对话参数发往外部服务；启用前请确认隐私提示。
               </p>
             )}
             <div className="mconfirm-actions">
-              <button type="button" className="btn-ghost" onClick={() => setInstallFor(null)}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  setInstallFor(null);
+                  setFieldValues({});
+                }}
+              >
                 取消
               </button>
               <button
                 type="button"
                 className="btn"
-                disabled={busyId === installFor.id || !roots.trim()}
-                onClick={() => void doInstall(installFor, { roots: roots.trim() })}
+                disabled={
+                  busyId === installFor.id ||
+                  (installFor.install.requiresUserFields ?? []).some(
+                    (k) => !(fieldValues[k] ?? "").trim(),
+                  )
+                }
+                onClick={() => {
+                  const fields: Record<string, string> = {};
+                  for (const [k, v] of Object.entries(fieldValues)) {
+                    fields[k] = v.trim();
+                  }
+                  void doInstall(installFor, fields);
+                }}
               >
                 确认安装
               </button>

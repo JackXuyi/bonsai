@@ -26,7 +26,27 @@ fn seed_parses_and_has_mcp_and_skill() {
     assert_eq!(cat.schema, 1);
     assert!(cat.items.iter().any(|i| i.kind == "mcp"));
     assert!(cat.items.iter().any(|i| i.kind == "skill"));
-    assert!(cat.items.len() >= 10);
+    assert!(cat.items.len() >= 30);
+    assert!(cat.items.iter().any(|i| i.id == "mcp.playwright"));
+    assert!(cat.items.iter().any(|i| i.id == "mcp.chrome-devtools"));
+    assert!(cat.items.iter().any(|i| i.id == "skill.frontend-design"));
+    assert!(cat.items.iter().any(|i| i.id == "skill.canvas-design"));
+}
+
+#[test]
+fn install_postgres_needs_database_url() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat.items.iter().find(|i| i.id == "mcp.postgres").unwrap();
+    let err = install_item(&conn, &skills, item, &HashMap::new()).unwrap_err();
+    assert!(err.contains("databaseUrl") || err.starts_with("market_needs_fields"));
+    let mut fields = HashMap::new();
+    fields.insert("databaseUrl".into(), "postgresql://localhost/db".into());
+    let r = install_item(&conn, &skills, item, &fields).unwrap();
+    assert!(!r.enabled);
+    assert_eq!(r.market_id, "mcp.postgres");
 }
 
 #[test]

@@ -1,31 +1,95 @@
 {
   "schema": 1,
+  "updatedAt": "2026-12-03T08:00:00Z",
   "items": [
     {
       "id": "mcp.filesystem",
       "kind": "mcp",
       "name": "Filesystem",
-      "summary": "读写用户授权目录",
-      "tags": [
-        "files",
-        "local"
-      ],
+      "summary": "读写用户授权目录（MCP 官方参考实现）",
+      "tags": ["files", "local", "official"],
       "risk": "ask_write",
-      "version": "1.2.3",
-      "publisher": "bonsai-curated",
+      "version": "2025.7.29",
+      "publisher": "modelcontextprotocol",
       "homepage": "https://github.com/modelcontextprotocol/servers",
       "install": {
         "transport": "stdio",
         "command": "npx",
-        "args": [
-          "-y",
-          "@modelcontextprotocol/server-filesystem@2025.7.29",
-          "{{roots}}"
-        ],
+        "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.7.29", "{{roots}}"],
         "envKeys": [],
-        "requiresUserFields": [
-          "roots"
-        ]
+        "requiresUserFields": ["roots"]
+      }
+    },
+    {
+      "id": "mcp.github",
+      "kind": "mcp",
+      "name": "GitHub",
+      "summary": "仓库、issue、PR 与 Actions（GitHub MCP Registry 热门）",
+      "tags": ["dev", "remote", "github-registry"],
+      "risk": "remote",
+      "version": "2025.4.8",
+      "publisher": "modelcontextprotocol",
+      "homepage": "https://github.com/mcp",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github@2025.4.8"],
+        "envKeys": ["GITHUB_PERSONAL_ACCESS_TOKEN"],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.playwright",
+      "kind": "mcp",
+      "name": "Playwright",
+      "summary": "浏览器自动化：导航、点击、快照（GitHub MCP Registry）",
+      "tags": ["browser", "testing", "github-registry"],
+      "risk": "ask_write",
+      "version": "0.0.86",
+      "publisher": "microsoft",
+      "homepage": "https://github.com/microsoft/playwright-mcp",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@playwright/mcp@0.0.86"],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.context7",
+      "kind": "mcp",
+      "name": "Context7",
+      "summary": "拉取库的最新版本文档与示例进提示（Registry 高星）",
+      "tags": ["docs", "remote", "github-registry"],
+      "risk": "remote",
+      "version": "4.9.2",
+      "publisher": "upstash",
+      "homepage": "https://github.com/upstash/context7",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@upstash/context7-mcp@4.9.2"],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.sequential-thinking",
+      "kind": "mcp",
+      "name": "Sequential Thinking",
+      "summary": "分步推理与问题拆解（MCP 官方）",
+      "tags": ["reasoning", "local", "official"],
+      "risk": "prompt_only",
+      "version": "2.2.0",
+      "publisher": "modelcontextprotocol",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-sequential-thinking@2.2.0"],
+        "envKeys": [],
+        "requiresUserFields": []
       }
     },
     {
@@ -33,21 +97,15 @@
       "kind": "mcp",
       "name": "Memory",
       "summary": "本地知识图谱记忆（MCP 官方）",
-      "tags": [
-        "memory",
-        "local"
-      ],
+      "tags": ["memory", "local", "official"],
       "risk": "ask_write",
-      "version": "0.6.3",
-      "publisher": "bonsai-curated",
+      "version": "2025.7.29",
+      "publisher": "modelcontextprotocol",
       "homepage": "https://github.com/modelcontextprotocol/servers",
       "install": {
         "transport": "stdio",
         "command": "npx",
-        "args": [
-          "-y",
-          "@modelcontextprotocol/server-memory@2025.7.29"
-        ],
+        "args": ["-y", "@modelcontextprotocol/server-memory@2025.7.29"],
         "envKeys": [],
         "requiresUserFields": []
       }
@@ -57,48 +115,70 @@
       "kind": "mcp",
       "name": "Fetch",
       "summary": "抓取网页正文供模型阅读",
-      "tags": [
-        "web",
-        "remote"
-      ],
+      "tags": ["web", "remote", "official"],
       "risk": "remote",
-      "version": "0.6.3",
-      "publisher": "bonsai-curated",
+      "version": "2025.7.29",
+      "publisher": "modelcontextprotocol",
       "homepage": "https://github.com/modelcontextprotocol/servers",
       "install": {
         "transport": "stdio",
         "command": "npx",
-        "args": [
-          "-y",
-          "@modelcontextprotocol/server-fetch@2025.7.29"
-        ],
+        "args": ["-y", "@modelcontextprotocol/server-fetch@2025.7.29"],
         "envKeys": [],
         "requiresUserFields": []
       }
     },
     {
-      "id": "mcp.github",
+      "id": "mcp.brave-search",
       "kind": "mcp",
-      "name": "GitHub",
-      "summary": "仓库、issue 与 PR 操作",
-      "tags": [
-        "dev",
-        "remote"
-      ],
+      "name": "Brave Search",
+      "summary": "网页检索（需 Brave Search API Key）",
+      "tags": ["web", "search", "remote", "official"],
       "risk": "remote",
       "version": "0.6.2",
-      "publisher": "bonsai-curated",
+      "publisher": "modelcontextprotocol",
       "homepage": "https://github.com/modelcontextprotocol/servers",
       "install": {
         "transport": "stdio",
         "command": "npx",
-        "args": [
-          "-y",
-          "@modelcontextprotocol/server-github@2025.4.8"
-        ],
-        "envKeys": [
-          "GITHUB_PERSONAL_ACCESS_TOKEN"
-        ],
+        "args": ["-y", "@modelcontextprotocol/server-brave-search@0.6.2"],
+        "envKeys": ["BRAVE_API_KEY"],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.postgres",
+      "kind": "mcp",
+      "name": "Postgres",
+      "summary": "只读查询 PostgreSQL（连接串安装时填写）",
+      "tags": ["database", "remote", "official"],
+      "risk": "remote",
+      "version": "0.6.2",
+      "publisher": "modelcontextprotocol",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-postgres@0.6.2", "{{databaseUrl}}"],
+        "envKeys": [],
+        "requiresUserFields": ["databaseUrl"]
+      }
+    },
+    {
+      "id": "mcp.puppeteer",
+      "kind": "mcp",
+      "name": "Puppeteer",
+      "summary": "无头 Chrome 导航与截图（MCP 官方）",
+      "tags": ["browser", "local", "official"],
+      "risk": "ask_write",
+      "version": "2025.5.12",
+      "publisher": "modelcontextprotocol",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-puppeteer@2025.5.12"],
+        "envKeys": [],
         "requiresUserFields": []
       }
     },
@@ -107,21 +187,105 @@
       "kind": "mcp",
       "name": "Time",
       "summary": "时区与时间换算",
-      "tags": [
-        "utility",
-        "local"
-      ],
+      "tags": ["utility", "local", "official"],
       "risk": "prompt_only",
-      "version": "0.6.2",
-      "publisher": "bonsai-curated",
+      "version": "2025.7.29",
+      "publisher": "modelcontextprotocol",
       "homepage": "https://github.com/modelcontextprotocol/servers",
       "install": {
         "transport": "stdio",
         "command": "npx",
-        "args": [
-          "-y",
-          "@modelcontextprotocol/server-time@2025.7.29"
-        ],
+        "args": ["-y", "@modelcontextprotocol/server-time@2025.7.29"],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.notion",
+      "kind": "mcp",
+      "name": "Notion",
+      "summary": "搜索与编辑 Notion 页面/数据库（Registry 合作方）",
+      "tags": ["productivity", "remote", "github-registry"],
+      "risk": "remote",
+      "version": "2.6.1",
+      "publisher": "notionhq",
+      "homepage": "https://github.com/makenotion/notion-mcp-server",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@notionhq/notion-mcp-server@2.6.1"],
+        "envKeys": ["NOTION_TOKEN"],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.slack",
+      "kind": "mcp",
+      "name": "Slack",
+      "summary": "读频道与发消息（需 Bot Token）",
+      "tags": ["comms", "remote", "official"],
+      "risk": "remote",
+      "version": "2025.4.25",
+      "publisher": "modelcontextprotocol",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-slack@2025.4.25"],
+        "envKeys": ["SLACK_BOT_TOKEN", "SLACK_TEAM_ID"],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.firecrawl",
+      "kind": "mcp",
+      "name": "Firecrawl",
+      "summary": "网页抓取与站点地图（GitHub MCP Registry）",
+      "tags": ["web", "remote", "github-registry"],
+      "risk": "remote",
+      "version": "3.42.0",
+      "publisher": "firecrawl",
+      "homepage": "https://github.com/firecrawl/firecrawl-mcp-server",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "firecrawl-mcp@3.42.0"],
+        "envKeys": ["FIRECRAWL_API_KEY"],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.gdrive",
+      "kind": "mcp",
+      "name": "Google Drive",
+      "summary": "搜索与读取 Google Drive 文件（需 OAuth 凭据）",
+      "tags": ["files", "remote", "official"],
+      "risk": "remote",
+      "version": "2025.1.14",
+      "publisher": "modelcontextprotocol",
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-gdrive@2025.1.14"],
+        "envKeys": ["GDRIVE_CREDENTIALS_PATH"],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.chrome-devtools",
+      "kind": "mcp",
+      "name": "Chrome DevTools",
+      "summary": "控制/调试 Chrome：性能追踪、网络与截图（Registry 高星）",
+      "tags": ["browser", "debug", "github-registry"],
+      "risk": "ask_write",
+      "version": "1.15.0",
+      "publisher": "ChromeDevTools",
+      "homepage": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "install": {
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "chrome-devtools-mcp@1.15.0", "--no-usage-statistics"],
         "envKeys": [],
         "requiresUserFields": []
       }
@@ -131,10 +295,7 @@
       "kind": "mcp",
       "name": "本机已有 MCP",
       "summary": "从 Cursor / Claude / VS Code 配置扫描导入",
-      "tags": [
-        "discover",
-        "local"
-      ],
+      "tags": ["discover", "local"],
       "risk": "ask_write",
       "version": "1.0.0",
       "publisher": "bonsai-curated",
@@ -144,14 +305,221 @@
       }
     },
     {
+      "id": "skill.frontend-design",
+      "kind": "skill",
+      "name": "Frontend Design",
+      "summary": "有辨识度的前端界面设计口径（anthropics/skills）",
+      "tags": ["design", "frontend", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/frontend-design",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/frontend-design"
+      }
+    },
+    {
+      "id": "skill.doc-coauthoring",
+      "kind": "skill",
+      "name": "Doc Co-authoring",
+      "summary": "与用户共创长文的协作流程（anthropics/skills）",
+      "tags": ["writing", "docs", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring"
+      }
+    },
+    {
+      "id": "skill.brand-guidelines",
+      "kind": "skill",
+      "name": "Brand Guidelines",
+      "summary": "按品牌色与语气约束输出（anthropics/skills）",
+      "tags": ["brand", "writing", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/brand-guidelines",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/brand-guidelines"
+      }
+    },
+    {
+      "id": "skill.internal-comms",
+      "kind": "skill",
+      "name": "Internal Comms",
+      "summary": "内部沟通：状态更新、公告与纪要（anthropics/skills）",
+      "tags": ["comms", "writing", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/internal-comms",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/internal-comms"
+      }
+    },
+    {
+      "id": "skill.webapp-testing",
+      "kind": "skill",
+      "name": "Webapp Testing",
+      "summary": "用 Playwright 思路测 Web 应用（anthropics/skills）",
+      "tags": ["testing", "frontend", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/webapp-testing",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/webapp-testing"
+      }
+    },
+    {
+      "id": "skill.mcp-builder",
+      "kind": "skill",
+      "name": "MCP Builder",
+      "summary": "设计与实现高质量 MCP server 的指引（anthropics/skills）",
+      "tags": ["mcp", "dev", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/mcp-builder",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/mcp-builder"
+      }
+    },
+    {
+      "id": "skill.canvas-design",
+      "kind": "skill",
+      "name": "Canvas Design",
+      "summary": "先写设计哲学再落到视觉画布（anthropics/skills）",
+      "tags": ["design", "visual", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/canvas-design",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/canvas-design"
+      }
+    },
+    {
+      "id": "skill.theme-factory",
+      "kind": "skill",
+      "name": "Theme Factory",
+      "summary": "为幻灯片/文档套用或生成配色字体主题（anthropics/skills）",
+      "tags": ["design", "brand", "anthropic"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "anthropics",
+      "homepage": "https://github.com/anthropics/skills/tree/main/skills/theme-factory",
+      "install": {
+        "url": "https://github.com/anthropics/skills/tree/main/skills/theme-factory"
+      }
+    },
+    {
+      "id": "skill.systematic-debugging",
+      "kind": "skill",
+      "name": "Systematic Debugging",
+      "summary": "先复现再假设、再验证的调试纪律（obra/superpowers）",
+      "tags": ["debug", "dev", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/systematic-debugging",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/systematic-debugging"
+      }
+    },
+    {
+      "id": "skill.test-driven-development",
+      "kind": "skill",
+      "name": "Test-Driven Development",
+      "summary": "红-绿-重构的 TDD 流程（obra/superpowers）",
+      "tags": ["testing", "dev", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/test-driven-development",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/test-driven-development"
+      }
+    },
+    {
+      "id": "skill.writing-plans",
+      "kind": "skill",
+      "name": "Writing Plans",
+      "summary": "把需求写成可执行实施计划（obra/superpowers）",
+      "tags": ["planning", "dev", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/writing-plans",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/writing-plans"
+      }
+    },
+    {
+      "id": "skill.brainstorming",
+      "kind": "skill",
+      "name": "Brainstorming",
+      "summary": "设计前先澄清意图与约束（obra/superpowers）",
+      "tags": ["planning", "product", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/brainstorming",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/brainstorming"
+      }
+    },
+    {
+      "id": "skill.verification-before-completion",
+      "kind": "skill",
+      "name": "Verification Before Completion",
+      "summary": "宣称完成前先跑验证（obra/superpowers）",
+      "tags": ["qa", "dev", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/verification-before-completion",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/verification-before-completion"
+      }
+    },
+    {
+      "id": "skill.receiving-code-review",
+      "kind": "skill",
+      "name": "Receiving Code Review",
+      "summary": "消化代码评审意见、区分必须与建议（obra/superpowers）",
+      "tags": ["review", "dev", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/receiving-code-review",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/receiving-code-review"
+      }
+    },
+    {
+      "id": "skill.requesting-code-review",
+      "kind": "skill",
+      "name": "Requesting Code Review",
+      "summary": "完成任务后派评审、整理可行动反馈（obra/superpowers）",
+      "tags": ["review", "dev", "superpowers"],
+      "risk": "prompt_only",
+      "version": "2026.12.03",
+      "publisher": "obra",
+      "homepage": "https://github.com/obra/superpowers/tree/main/skills/requesting-code-review",
+      "install": {
+        "url": "https://github.com/obra/superpowers/tree/main/skills/requesting-code-review"
+      }
+    },
+    {
       "id": "skill.note-style",
       "kind": "skill",
       "name": "笔记口径",
       "summary": "把对话整理成短笔记的结构与语气",
-      "tags": [
-        "writing",
-        "notes"
-      ],
+      "tags": ["writing", "notes", "bonsai"],
       "risk": "prompt_only",
       "version": "2026.12.02",
       "publisher": "bonsai-curated",
@@ -165,10 +533,7 @@
       "kind": "skill",
       "name": "会议纪要",
       "summary": "会议要点、决议与待办的纪要模板",
-      "tags": [
-        "writing",
-        "meeting"
-      ],
+      "tags": ["writing", "meeting", "bonsai"],
       "risk": "prompt_only",
       "version": "2026.12.02",
       "publisher": "bonsai-curated",
@@ -182,10 +547,7 @@
       "kind": "skill",
       "name": "轻量代码审阅",
       "summary": "按风险与可测性审阅补丁，不替你下结论",
-      "tags": [
-        "dev",
-        "review"
-      ],
+      "tags": ["dev", "review", "bonsai"],
       "risk": "prompt_only",
       "version": "2026.12.02",
       "publisher": "bonsai-curated",
@@ -199,9 +561,7 @@
       "kind": "skill",
       "name": "表达澄清",
       "summary": "把绕口段落改写成短句，保留原意",
-      "tags": [
-        "writing"
-      ],
+      "tags": ["writing", "bonsai"],
       "risk": "prompt_only",
       "version": "2026.12.02",
       "publisher": "bonsai-curated",
@@ -215,9 +575,7 @@
       "kind": "skill",
       "name": "调研摘要",
       "summary": "多来源材料收成主张 / 证据 / 缺口",
-      "tags": [
-        "research"
-      ],
+      "tags": ["research", "bonsai"],
       "risk": "prompt_only",
       "version": "2026.12.02",
       "publisher": "bonsai-curated",
@@ -226,6 +584,5 @@
         "url": "seed://research-digest"
       }
     }
-  ],
-  "updatedAt": "2026-12-02T00:00:00Z"
+  ]
 }
