@@ -85,6 +85,31 @@ fn install_mcp_disabled_with_market_id() {
 }
 
 #[test]
+fn install_filesystem_expands_home_roots() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat.items.iter().find(|i| i.id == "mcp.filesystem").unwrap();
+    let mut fields = HashMap::new();
+    fields.insert("roots".into(), "~/Desktop/Agent 应用".into());
+    let r = install_item(&conn, &skills, item, &fields).unwrap();
+    let args_json: String = conn
+        .query_row(
+            "SELECT args_json FROM mcp_servers WHERE id=?1",
+            [&r.local_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let home = std::env::var("HOME").expect("HOME");
+    assert!(
+        args_json.contains(&format!("{home}/Desktop/Agent 应用")),
+        "roots must expand in args_json: {args_json}"
+    );
+    assert!(!args_json.contains("~/Desktop"));
+}
+
+#[test]
 fn install_mcp_blocks_bad_command() {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
     db::init_schema_for_test(&conn).unwrap();

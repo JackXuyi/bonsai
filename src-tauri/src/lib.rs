@@ -34,6 +34,7 @@ pub mod llm_pull;
 pub mod mail;
 pub mod market;
 pub mod mcp;
+pub mod mcp_stdio;
 pub mod mcp_admin;
 pub mod mcp_discover;
 pub mod mcp_proto;

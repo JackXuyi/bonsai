@@ -203,7 +203,8 @@ fn substitute_args(args: &[String], fields: &InstallFields) -> Result<Vec<String
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| format!("{ERR_NEEDS_FIELDS}:{name}"))?;
-            out.push(v);
+            // roots 等路径字段常写 `~/...`；落库前展开，避免 stdio 子进程收到字面量。
+            out.push(crate::mcp_stdio::expand_stdio_arg(&v));
         } else {
             out.push(a.clone());
         }
