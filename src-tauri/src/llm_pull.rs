@@ -1,5 +1,9 @@
-//! 模型下载（`ollama pull` 子进程 + NDJSON 进度事件，spec-m1 §1.2，拆自
+//! 模型下载（sidecar `POST /api/pull` NDJSON 进度事件，spec-m1 §1.2，拆自
 //! `llm_admin.rs`）。
+//!
+//! Ollama 0.40+ 的 `ollama pull` CLI 把进度画在 stderr（TTY spinner），stdout
+//! 为空；真源是 HTTP `/api/pull` 的 NDJSON。这里用 `curl -N` 拉流：cancel /
+//! 应用退出时 kill 子进程即可断开连接（ureq 同步读无法从另一线程强制打断）。
 //!
 //! 并发上限 1：第二个下载直接被拒（前端也拦，这里是硬闸）。
 //! 磁盘不足只预警不拦截（plan §5.6 裁决）。
@@ -13,7 +17,7 @@ use serde::Serialize;
 use tauri::Manager;
 
 use crate::llm::serve;
-use crate::llm_models::catalog;
+use crate::llm_models::{base_url, catalog};
 
 /// 下载子进程 + 并发闸（上限 1）。exit 时随 ServerHandle 一并 kill。
 #[derive(Default)]
@@ -133,7 +137,6 @@ pub fn start_pull(app: tauri::AppHandle, tag: String) -> Result<(), String> {
         }
         state.cancelled.store(false, Ordering::SeqCst);
     }
-    let bin = serve::sidecar_path().ok_or_else(|| "sidecar_missing".to_string())?;
 
     // 磁盘预警：不拦截（plan §5.6 裁决），先发一条 warn_disk 让前端提示。
     if let Some(row) = catalog().iter().find(|r| r.tag == tag) {
@@ -155,10 +158,18 @@ pub fn start_pull(app: tauri::AppHandle, tag: String) -> Result<(), String> {
         }
     }
 
-    let mut child = Command::new(&bin)
-        .arg("pull")
-        .arg(&tag)
-        .env("OLLAMA_HOST", format!("127.0.0.1:{}", serve::PORT))
+    let url = format!("{}/api/pull", base_url());
+    let body = serde_json::json!({ "name": tag }).to_string();
+    let mut child = Command::new("curl")
+        .args([
+            "-sS",
+            "-N",
+            "-H",
+            "Content-Type: application/json",
+            "-d",
+            &body,
+            &url,
+        ])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
@@ -179,6 +190,9 @@ pub fn start_pull(app: tauri::AppHandle, tag: String) -> Result<(), String> {
         let mut percent = 0u8;
         let mut completed = 0u64;
         let mut total = 0u64;
+        // 终态以 NDJSON 为准（/api/pull 即使失败也常返回 HTTP 200）。
+        let mut succeeded = false;
+        let mut failed: Option<String> = None;
         for line in BufReader::new(stdout).lines() {
             let Ok(line) = line else { break };
             match parse_pull_line(&line) {
@@ -202,40 +216,35 @@ pub fn start_pull(app: tauri::AppHandle, tag: String) -> Result<(), String> {
                         },
                     );
                 }
-                Some(PullLine::Done) => percent = 100,
+                Some(PullLine::Done) => {
+                    percent = 100;
+                    succeeded = true;
+                }
                 Some(PullLine::Failed(e)) => {
-                    emit(
-                        &app2,
-                        PullProgress {
-                            tag: tag.clone(),
-                            status: "error".into(),
-                            percent,
-                            completed,
-                            total,
-                            error: Some(e),
-                        },
-                    );
+                    failed = Some(e);
+                    break;
                 }
                 Some(PullLine::StatusOnly) | None => {}
             }
         }
 
         let state = app2.state::<PullState>();
-        let ok = {
+        {
             let mut g = state.child.lock().unwrap_or_else(|e| e.into_inner());
-            match g.take() {
-                Some(mut c) => c.wait().map(|s| s.success()).unwrap_or(false),
-                None => false,
+            if let Some(mut c) = g.take() {
+                let _ = c.wait();
             }
-        };
+        }
         if let Ok(mut t) = state.tag.lock() {
             *t = None;
         }
         let cancelled = state.cancelled.swap(false, Ordering::SeqCst);
         let (status, error) = if cancelled {
             ("cancelled", None)
-        } else if ok || percent >= 100 {
+        } else if succeeded {
             ("done", None)
+        } else if let Some(e) = failed {
+            ("error", Some(e))
         } else {
             ("error", Some("pull_failed".to_string()))
         };
