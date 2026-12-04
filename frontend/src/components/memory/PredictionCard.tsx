@@ -2,6 +2,7 @@
 
 // 最近一次预测（spec-m3 §2）：只读形态——反馈按钮只在对话页出现，
 // 记忆页看到的是「它猜了什么、结果如何」，不是让你在这里改判。
+import { CardHead } from "@/components/ui/CardHead";
 import type { MemoryPredictionRow } from "@/lib/types";
 
 const FEEDBACK_LABEL: Record<string, string> = {
@@ -27,10 +28,7 @@ export function predictionStatus(row: MemoryPredictionRow): string {
 export function PredictionCard({ row }: { row: MemoryPredictionRow | null }) {
   return (
     <div className="card">
-      <div className="card-head">
-        <span className="card-title">最近一次预测</span>
-        <span className="card-sub">预测-验证循环</span>
-      </div>
+      <CardHead title="最近一次预测" sub="预测-验证循环" />
       {row === null ? (
         <p className="mem-empty">还没有预测。它还在学你的作息。</p>
       ) : (

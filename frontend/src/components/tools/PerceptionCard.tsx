@@ -2,6 +2,8 @@
 
 // 感知层卡：总开关 + 子源 + P2-4 窗口标题白名单 / 教名词。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import { perceptionGetConfig, perceptionSetConfig, perceptionStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
@@ -155,20 +157,20 @@ export function PerceptionCard({ active }: { active: boolean }) {
 
   return (
     <section className="card" data-testid="perception-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">感知层</p>
-          <p className="card-sub">默认关闭 · 原文不出机器</p>
-        </div>
-        <label className="tgl tgl-master" title="总开关">
-          <span className="master-label">总开关</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="感知层"
+        sub="默认关闭 · 原文不出机器"
+        action={
+          <Toggle
+            variant="master"
+            title="总开关"
+            label="总开关"
+            srLabel="开启感知层"
             checked={enabled}
-            onChange={(e) =>
+            onCheckedChange={(on) =>
               save(
                 {
-                  enabled: e.target.checked,
+                  enabled: on,
                   clipboard: !!cfg?.clipboard,
                   active_app: !!cfg?.active_app,
                   downloads: !!cfg?.downloads,
@@ -176,84 +178,48 @@ export function PerceptionCard({ active }: { active: boolean }) {
                   title_allowlist: allowlist,
                   taught_nouns: nouns,
                 },
-                e.target.checked
+                on
               )
             }
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-          <span className="sr-only">开启感知层</span>
-        </label>
-      </div>
+        }
+      />
 
       <div className={`subs${off ? " off" : ""}`}>
         <label className="row">
           <span className="row-label">剪贴板</span>
-          <span className="tgl">
-            <input
-              type="checkbox"
-              checked={!!cfg?.clipboard}
-              disabled={off}
-              onChange={(e) =>
-                cfg && save({ ...cfg, clipboard: e.target.checked })
-              }
-            />
-            <span className="track">
-              <span className="knob" />
-            </span>
-          </span>
+          <Toggle
+            checked={!!cfg?.clipboard}
+            disabled={off}
+            onCheckedChange={(on) => cfg && save({ ...cfg, clipboard: on })}
+          />
         </label>
 
         <label className="row">
           <span className="row-label">前台应用</span>
-          <span className="tgl">
-            <input
-              type="checkbox"
-              checked={!!cfg?.active_app}
-              disabled={off}
-              onChange={(e) =>
-                cfg && save({ ...cfg, active_app: e.target.checked })
-              }
-            />
-            <span className="track">
-              <span className="knob" />
-            </span>
-          </span>
+          <Toggle
+            checked={!!cfg?.active_app}
+            disabled={off}
+            onCheckedChange={(on) => cfg && save({ ...cfg, active_app: on })}
+          />
         </label>
 
         <label className="row">
           <span className="row-label">下载目录</span>
-          <span className="tgl">
-            <input
-              type="checkbox"
-              checked={!!cfg?.downloads}
-              disabled={off}
-              onChange={(e) =>
-                cfg && save({ ...cfg, downloads: e.target.checked })
-              }
-            />
-            <span className="track">
-              <span className="knob" />
-            </span>
-          </span>
+          <Toggle
+            checked={!!cfg?.downloads}
+            disabled={off}
+            onCheckedChange={(on) => cfg && save({ ...cfg, downloads: on })}
+          />
         </label>
 
         <label className="row">
           <span className="row-label">窗口标题（白名单）</span>
-          <span className="tgl">
-            <input
-              type="checkbox"
-              checked={windowOn}
-              disabled={off}
-              onChange={(e) =>
-                cfg && save({ ...cfg, window_title: e.target.checked })
-              }
-            />
-            <span className="track">
-              <span className="knob" />
-            </span>
-          </span>
+          <Toggle
+            checked={windowOn}
+            disabled={off}
+            onCheckedChange={(on) => cfg && save({ ...cfg, window_title: on })}
+          />
         </label>
 
         {windowOn && !off && (

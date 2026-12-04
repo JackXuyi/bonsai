@@ -4,12 +4,13 @@
 // 原则：只展示，不提供编辑——记忆可看是信任，可改是作弊。
 import { formatWhen } from "@/lib/format";
 import { useMemoryOverview } from "@/hooks/useMemoryOverview";
+import { CardHead } from "@/components/ui/CardHead";
+import { StatePanel } from "@/components/ui/StatePanel";
 import { CountBadges } from "./CountBadges";
 import { EventList } from "./EventList";
 import { FactsPrefsList } from "./FactsPrefsList";
 import { MemoryActions } from "./MemoryActions";
 import { PredictionCard } from "./PredictionCard";
-import { StatePanel } from "@/components/ui/StatePanel";
 
 export function MemoryOverview() {
   const { data, boundaries, loading, error, refresh } = useMemoryOverview();
@@ -60,10 +61,7 @@ export function MemoryOverview() {
       <PredictionCard row={data.recentPredictions[0] ?? null} />
 
       <div className="card">
-        <div className="card-head">
-          <span className="card-title">上次整理</span>
-          <span className="card-sub">夜间自动跑 · 也可以手动触发</span>
-        </div>
+        <CardHead title="上次整理" sub="夜间自动跑 · 也可以手动触发" />
         {lastRun === null ? (
           <p className="mem-empty">还没跑过整理。</p>
         ) : (

@@ -4,6 +4,7 @@
 // 表达规范、当前语气档、表情与形态阶段。换模型只换表达，不换本体；
 // 人格编辑器是 plan 明确不做的东西（plan §5.5）。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { personaSnapshot } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useTauriEvent } from "@/lib/tauriListen";
@@ -55,9 +56,7 @@ export function PersonaCard() {
   if (error) {
     return (
       <div className="card">
-        <div className="card-head">
-          <span className="card-title">人格</span>
-        </div>
+        <CardHead title="人格" />
         <p className="status-line">读不到人格快照：{error}</p>
       </div>
     );
@@ -72,10 +71,7 @@ export function PersonaCard() {
 
   return (
     <div className="card" data-testid="persona-card">
-      <div className="card-head">
-        <span className="card-title">人格</span>
-        <span className="card-sub">只读 · 换模型不换本体</span>
-      </div>
+      <CardHead title="人格" sub="只读 · 换模型不换本体" />
 
       <details className="persona-fold">
         <summary>

@@ -3,6 +3,8 @@
 // 文件卡（P3-2 + v2/v3 + task-delivery M0）：默认开启，至少挂应用工作区；
 // 用户目录仍逐个添加（系统选择器）。工作区新建免问；用户目录写/删/改走 Ask。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import {
   artifactDayCounts,
   fsPickDirectory,
@@ -131,24 +133,20 @@ export function FileCard({ active }: { active: boolean }) {
 
   return (
     <section className="card" data-testid="file-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">文件</p>
-          <p className="card-sub">默认应用工作区可写；用户目录需授权 · 可读 PDF 文本层 · 删目录不做 · 用户目录变更每次询问</p>
-        </div>
-        <label className="tgl tgl-master" title="总开关">
-          <span className="master-label">总开关</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="文件"
+        sub="默认应用工作区可写；用户目录需授权 · 可读 PDF 文本层 · 删目录不做 · 用户目录变更每次询问"
+        action={
+          <Toggle
+            variant="master"
+            title="总开关"
+            label="总开关"
+            srLabel="开启文件工具"
             checked={enabled}
-            onChange={(e) => toggleEnabled(e.target.checked)}
+            onCheckedChange={toggleEnabled}
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-          <span className="sr-only">开启文件工具</span>
-        </label>
-      </div>
+        }
+      />
 
       <div className={`subs${enabled ? "" : " off"}`}>
         <p className="row-label">
@@ -184,17 +182,11 @@ export function FileCard({ active }: { active: boolean }) {
         </p>
         <label className="row">
           <span className="row-label">读取内容发送云端总结</span>
-          <span className="tgl">
-            <input
-              type="checkbox"
-              checked={!!st?.cloud_read}
-              disabled={!enabled}
-              onChange={(e) => toggleCloudRead(e.target.checked)}
-            />
-            <span className="track">
-              <span className="knob" />
-            </span>
-          </span>
+          <Toggle
+            checked={!!st?.cloud_read}
+            disabled={!enabled}
+            onCheckedChange={toggleCloudRead}
+          />
         </label>
         <p className="row-label">
           关闭后：模型只知道文件存在，正文只在界面里看，不出这台电脑。可读文本与
@@ -226,22 +218,15 @@ export function FileCard({ active }: { active: boolean }) {
       </label>
       <label className="row">
         <span className="row-label">在工作目录里运行命令</span>
-        <span className="tgl">
-          <input
-            type="checkbox"
-            checked={shellOn}
-            disabled={!inTauri}
-            onChange={(e) => {
-              const on = e.target.checked;
-              void shellSetEnabled(on)
-                .then(setShellOn)
-                .catch(() => toast("命令开关设置失败"));
-            }}
-          />
-          <span className="track">
-            <span className="knob" />
-          </span>
-        </span>
+        <Toggle
+          checked={shellOn}
+          disabled={!inTauri}
+          onCheckedChange={(on) => {
+            void shellSetEnabled(on)
+              .then(setShellOn)
+              .catch(() => toast("命令开关设置失败"));
+          }}
+        />
       </label>
       <p className="row-label">
         默认关闭。打开后只在已选工作目录里执行 argv，不经过 shell，每次都询问。

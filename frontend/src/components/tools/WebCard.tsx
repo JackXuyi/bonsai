@@ -4,6 +4,8 @@
 // 列表、无目录管理）。默认关——搜索词会发给搜索引擎、网页内容会发给云端
 // 模型，开启是知情选择；断网/失败一律结构化报错，阿盆不会编造搜索结果。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import { webSetConfig, webStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
@@ -52,24 +54,20 @@ export function WebCard({ active }: { active: boolean }) {
 
   return (
     <section className="card" data-testid="web-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">Web 检索</p>
-          <p className="card-sub">搜索网页 · 读取正文 · 总结引用</p>
-        </div>
-        <label className="tgl tgl-master" title="总开关">
-          <span className="master-label">总开关</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="Web 检索"
+        sub="搜索网页 · 读取正文 · 总结引用"
+        action={
+          <Toggle
+            variant="master"
+            title="总开关"
+            label="总开关"
+            srLabel="开启 Web 检索"
             checked={enabled}
-            onChange={(e) => toggleEnabled(e.target.checked)}
+            onCheckedChange={toggleEnabled}
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-          <span className="sr-only">开启 Web 检索</span>
-        </label>
-      </div>
+        }
+      />
 
       <div className={`subs${enabled ? "" : " off"}`}>
         <p className="row-label">

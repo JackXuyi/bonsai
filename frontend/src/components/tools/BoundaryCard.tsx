@@ -2,6 +2,7 @@
 
 // 边界清单卡（旧 boundaries 段）：点 × 删除，删除后重拉。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { boundaryDelete, boundaryList } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
@@ -50,12 +51,7 @@ export function BoundaryCard({ active }: { active: boolean }) {
 
   return (
     <section className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">边界清单</p>
-          <p className="card-sub">它不许自己碰的线 · 点 × 删除</p>
-        </div>
-      </div>
+      <CardHead title="边界清单" sub="它不许自己碰的线 · 点 × 删除" />
       <div className="subs">
         {list.map((r) => (
           <div className="boundary-row" key={r.id}>

@@ -2,6 +2,7 @@
 
 // W3-T7：Jobs 只读一行——上次成功时间（不做第二调度器）。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { jobList } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import type { JobRow } from "@/lib/types";
@@ -64,12 +65,7 @@ export function JobsBusyCard() {
 
   return (
     <section className="card" data-testid="jobs-busy-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <span className="card-title">它在忙什么</span>
-          <span className="card-sub">后台作业上次成功 · 只读</span>
-        </div>
-      </div>
+      <CardHead title="它在忙什么" sub="后台作业上次成功 · 只读" />
       <p className="hint-line" data-testid="jobs-busy-line">
         {line}
       </p>

@@ -2,6 +2,7 @@
 
 // 设置页 · 诊断（plan-retry §7.4 + plan-store-lock T4）：最近失败 + 写锁采样。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { failuresRecent, storeLockStats } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
@@ -52,12 +53,7 @@ export function DiagnosticsCard() {
 
   return (
     <div className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <span className="card-title">诊断</span>
-          <span className="card-sub">最近失败 · 写锁采样 · 只读</span>
-        </div>
-      </div>
+      <CardHead title="诊断" sub="最近失败 · 写锁采样 · 只读" />
 
       <p className="hint-line diagnostics-hint">
         对话失败轮与夜间整理失败会落在这里；不弹 toast，也不在此重跑。

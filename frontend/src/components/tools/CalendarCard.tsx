@@ -3,6 +3,8 @@
 // 日历卡（旧 calendar 段）：只读、默认关。开关拨开才触发系统授权弹窗——
 // 首次启动就弹会被拒，而 macOS 的拒绝是粘性的。卡片只报计数，不显示标题。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import {
   calendarClearCache,
   calendarOpenSettings,
@@ -126,39 +128,29 @@ export function CalendarCard({ active }: { active: boolean }) {
 
   return (
     <section className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">日历</p>
-          <p className="card-sub">只读 · 日程不进记忆</p>
-        </div>
-        <label className="tgl tgl-master" title="总开关">
-          <span className="master-label">总开关</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="日历"
+        sub="只读 · 日程不进记忆"
+        action={
+          <Toggle
+            variant="master"
+            title="总开关"
+            label="总开关"
+            srLabel="开启日历"
             checked={enabled}
-            onChange={(e) => toggleEnabled(e.target.checked)}
+            onCheckedChange={toggleEnabled}
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-          <span className="sr-only">开启日历</span>
-        </label>
-      </div>
+        }
+      />
 
       <div className={`subs${enabled ? "" : " off"}`}>
         <label className="row">
           <span className="row-label">会前提醒</span>
-          <span className="tgl">
-            <input
-              type="checkbox"
-              checked={!!st?.remind}
-              disabled={!enabled}
-              onChange={(e) => toggleRemind(e.target.checked)}
-            />
-            <span className="track">
-              <span className="knob" />
-            </span>
-          </span>
+          <Toggle
+            checked={!!st?.remind}
+            disabled={!enabled}
+            onCheckedChange={toggleRemind}
+          />
         </label>
         <div className="row">
           <span className="row-label">

@@ -2,6 +2,7 @@
 
 // W3-T5：主动频率 low/default/high → 日配额 0/1/2（非「亲密度」）。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import {
   proactiveFrequencyGet,
   proactiveFrequencySet,
@@ -70,12 +71,7 @@ export function ProactiveFrequencyCard({
       aria-busy={loading || undefined}
     >
       {embedded ? null : (
-        <div className="card-head">
-          <div className="card-titles">
-            <span className="card-title">主动频率</span>
-            <span className="card-sub">它多久会先开口 · 可随时拧</span>
-          </div>
-        </div>
+        <CardHead title="主动频率" sub="它多久会先开口 · 可随时拧" />
       )}
       <p className="hint-line">
         管的是打扰配额，不是亲密度。气泡上点「别烦我」会再降三天。

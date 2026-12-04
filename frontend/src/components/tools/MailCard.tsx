@@ -2,6 +2,8 @@
 
 // 邮件卡（P3-1，plan-mail/v1）：只读未读 + 草稿；默认关；仅 Mail.app。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import { mailProbe, mailSetEnabled, mailStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
@@ -71,24 +73,20 @@ export function MailCard({ active }: { active: boolean }) {
 
   return (
     <section className="card" data-testid="mail-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">邮件（实验）</p>
-          <p className="card-sub">未读 · 标已读 · 草稿不发送 · 仅 Mail.app</p>
-        </div>
-        <label className="tgl tgl-master" title="总开关">
-          <span className="master-label">总开关</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="邮件（实验）"
+        sub="未读 · 标已读 · 草稿不发送 · 仅 Mail.app"
+        action={
+          <Toggle
+            variant="master"
+            title="总开关"
+            label="总开关"
+            srLabel="开启邮件"
             checked={enabled}
-            onChange={(e) => toggleEnabled(e.target.checked)}
+            onCheckedChange={toggleEnabled}
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-          <span className="sr-only">开启邮件</span>
-        </label>
-      </div>
+        }
+      />
 
       <div className={`subs${enabled ? "" : " off"}`}>
         <p className="row-label">

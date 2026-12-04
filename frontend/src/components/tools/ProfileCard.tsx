@@ -6,6 +6,7 @@
 // key→中文标签与后端 profile::label 一一对应（Rust 侧渲染 prompt 用
 // Rust 侧的，前端展示用这份，两处都在各自模块的单一位置）。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { profileDelete, profileList, profileSet } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
@@ -76,14 +77,10 @@ export function ProfileCard({ active }: { active: boolean }) {
 
   return (
     <section className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">用户画像</p>
-          <p className="card-sub">
-            身份快照（不是偏好/边界）· 每轮注入 · 点「改」修正
-          </p>
-        </div>
-      </div>
+      <CardHead
+        title="用户画像"
+        sub="身份快照（不是偏好/边界）· 每轮注入 · 点「改」修正"
+      />
       <div className="subs">
         {list.map((r) =>
           editingKey === r.key ? (

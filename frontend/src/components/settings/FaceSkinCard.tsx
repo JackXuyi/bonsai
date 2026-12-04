@@ -6,6 +6,7 @@
 // 3. 新建皮肤输入行 + 说明文案（上限 + 隐私声明）。
 import { useEffect, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { CardHead } from "@/components/ui/CardHead";
 import {
   BUILTIN_SKINS,
   DEFAULT_SKIN,
@@ -122,10 +123,7 @@ export function FaceSkinCard({
       className={`card${embedded ? " settings-embed" : ""}`}
       data-testid="face-skin-card"
     >
-      <div className="card-head">
-        <span className="card-title">皮肤</span>
-        <span className="card-sub">选一个顺眼的样子</span>
-      </div>
+      <CardHead title="皮肤" sub="选一个顺眼的样子" />
 
       <div className="skin-options" role="radiogroup" aria-label="形象选择">
         {all.map((s) => {

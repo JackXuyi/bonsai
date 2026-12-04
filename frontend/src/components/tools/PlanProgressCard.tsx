@@ -3,6 +3,7 @@
 // 计划进度卡（管理面）：完整历史在此；进行中也可在对话里看
 // （plan-chat-agent-inline 推翻 D6「不进气泡」）。
 import { useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { doneCount, PlanStepsView, taskStatusLabel } from "./PlanStepsView";
 
@@ -21,12 +22,10 @@ export function PlanProgressCard({ active }: { active: boolean }) {
 
   return (
     <section className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">计划进度</p>
-          <p className="card-sub">完整历史在此；进行中也可在对话里看</p>
-        </div>
-      </div>
+      <CardHead
+        title="计划进度"
+        sub="完整历史在此；进行中也可在对话里看"
+      />
       {current ? (
         <PlanStepsView plan={current} onResumeMessage={setResumeMsg} />
       ) : (

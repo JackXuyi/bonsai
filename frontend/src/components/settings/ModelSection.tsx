@@ -4,6 +4,8 @@
 // 各自 pane 独立渲染（不用 hidden —— display:flex 会压掉 [hidden]）。
 // 底部 Auto 开关：后台任务钉本地（plan-structured-routing T5）。
 import { useRef, type KeyboardEvent } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import { useModels } from "@/hooks/useModels";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { CloudSection } from "./CloudSection";
@@ -50,12 +52,14 @@ export function ModelSection({
 
   return (
     <div className={`card${embedded ? " settings-embed" : ""}`}>
-      <div className="card-head">
-        {embedded ? null : <span className="card-title">模型</span>}
-        <span className="card-sub">
-          {provider === "cloud" ? "云端生效中 · 点卡片切换" : "点卡片即切换 · 即时生效"}
-        </span>
-      </div>
+      <CardHead
+        title={embedded ? null : "模型"}
+        sub={
+          provider === "cloud"
+            ? "云端生效中 · 点卡片切换"
+            : "点卡片即切换 · 即时生效"
+        }
+      />
 
       <div className="ptabs" role="tablist" aria-label="模型来源">
         <button
@@ -107,17 +111,12 @@ export function ModelSection({
       )}
 
       <div className="routing-row" data-testid="routing-toggle">
-        <label className="tgl" title="后台任务只用本地模型">
-          <span className="master-label">后台任务只用本地模型</span>
-          <input
-            type="checkbox"
-            checked={backgroundLocalOnly}
-            onChange={(e) => void setBackgroundLocalOnly(e.target.checked)}
-          />
-          <span className="track">
-            <span className="knob" />
-          </span>
-        </label>
+        <Toggle
+          title="后台任务只用本地模型"
+          label="后台任务只用本地模型"
+          checked={backgroundLocalOnly}
+          onCheckedChange={(next) => void setBackgroundLocalOnly(next)}
+        />
         <p className="hint-line routing-hint">
           开启后，夜间记忆整理、总结与周报只在你的电脑上运行；对话仍按上方选择。
         </p>

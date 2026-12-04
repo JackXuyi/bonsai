@@ -2,6 +2,8 @@
 
 // Composer 底部会话统计条开关（settings `ui:session_stats`，缺省开）。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import { sessionStatsUiGet, sessionStatsUiSet } from "@/lib/commands";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { toast } from "@/lib/stores/uiStore";
@@ -44,25 +46,20 @@ export function SessionStatsCard() {
 
   return (
     <section className="card" data-testid="session-stats-card">
-      <div className="card-head">
-        <div className="card-titles">
-          <span className="card-title">会话统计</span>
-          <span className="card-sub">输入框下方的轮次与用量</span>
-        </div>
-        <label className="tgl" title="在对话输入框下方显示统计条">
-          <span className="master-label">{enabled ? "显示" : "隐藏"}</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="会话统计"
+        sub="输入框下方的轮次与用量"
+        action={
+          <Toggle
+            title="在对话输入框下方显示统计条"
+            label={enabled ? "显示" : "隐藏"}
             checked={enabled}
             disabled={loading}
-            onChange={(e) => void flip(e.target.checked)}
             data-testid="session-stats-toggle"
+            onCheckedChange={(next) => void flip(next)}
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-        </label>
-      </div>
+        }
+      />
       <p className="hint-line">
         数字来自本机会话记录。关掉只藏这条，不停止记录。
       </p>

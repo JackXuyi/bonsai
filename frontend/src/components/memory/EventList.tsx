@@ -3,6 +3,7 @@
 // 最近事件（spec-m3 §2）：kind 等宽字体 + 派生事件灰显 + 相对时间。
 // 派生事件（face_state / disagreement / relationship_*）不是用户说的话，
 // 但确实在库里——如实展示、灰显标注，而不是藏掉。
+import { CardHead } from "@/components/ui/CardHead";
 import { formatWhen } from "@/lib/format";
 import type { KindCount, MemoryEventRow } from "@/lib/types";
 
@@ -15,10 +16,7 @@ interface EventListProps {
 export function EventList({ rows, byKind }: EventListProps) {
   return (
     <div className="card">
-      <div className="card-head">
-        <span className="card-title">最近事件</span>
-        <span className="card-sub">时间倒序 · 派生事件灰显</span>
-      </div>
+      <CardHead title="最近事件" sub="时间倒序 · 派生事件灰显" />
 
       {byKind.length > 0 && (
         <div className="mem-kinds">

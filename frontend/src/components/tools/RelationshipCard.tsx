@@ -3,6 +3,7 @@
 // 关系线卡（旧 relationship 段）：一行文字 + 重新认识按钮。
 // 不做面板、不做进度条——有面板就会有人盯着进度，关系就变回数值游戏。
 import { useRef, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { relationshipReset } from "@/lib/commands";
 import { drainRelationshipAnnouncements } from "@/lib/announcements";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
@@ -54,19 +55,19 @@ export function RelationshipCard() {
 
   return (
     <section className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <p className="card-title">它对你的理解</p>
-          <p className="card-sub">{sub()}</p>
-        </div>
-        <button
-          className="ob-btn rel-reset"
-          title="只清关系线，不动记忆和盆栽"
-          onClick={reset}
-        >
-          {armed ? "再点一次" : "重新认识"}
-        </button>
-      </div>
+      <CardHead
+        title="它对你的理解"
+        sub={sub()}
+        action={
+          <button
+            className="ob-btn rel-reset"
+            title="只清关系线，不动记忆和盆栽"
+            onClick={reset}
+          >
+            {armed ? "再点一次" : "重新认识"}
+          </button>
+        }
+      />
       <p className="status-line">{line()}</p>
     </section>
   );

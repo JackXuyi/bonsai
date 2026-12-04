@@ -3,6 +3,7 @@
 // 设置页 · 日志卡（spec-m4 §4B）：应用日志 / sidecar 日志双源，
 // 尾部 200 行等宽深色渲染 + 打开目录。只读——日志不是给人编辑的。
 import { useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import { debugOpenLogDir } from "@/lib/commands";
 import { classifyLine } from "@/lib/logLines";
 import { useLogsPolling } from "@/hooks/useLogsPolling";
@@ -19,10 +20,7 @@ export function LogsCard() {
 
   return (
     <div className="card">
-      <div className="card-head">
-        <span className="card-title">日志</span>
-        <span className="card-sub">本地落盘 · 尾部 200 行</span>
-      </div>
+      <CardHead title="日志" sub="本地落盘 · 尾部 200 行" />
 
       <div className="log-tabs" role="tablist" aria-label="日志来源">
         {TABS.map((t) => (

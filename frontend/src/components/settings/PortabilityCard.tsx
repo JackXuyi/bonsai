@@ -2,6 +2,7 @@
 
 // W3：本地 zip 导出/导入（密钥不进包；关系分默认关）。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
 import {
   portabilityExport,
   portabilityImport,
@@ -85,12 +86,7 @@ export function PortabilityCard() {
       data-testid="portability-card"
       aria-busy={busy !== null || undefined}
     >
-      <div className="card-head">
-        <div className="card-titles">
-          <span className="card-title">数据可携带</span>
-          <span className="card-sub">本地 zip · 密钥不进包</span>
-        </div>
-      </div>
+      <CardHead title="数据可携带" sub="本地 zip · 密钥不进包" />
       <p className="hint-line">
         带走记忆、边界与人格称呼。云端 API Key 与 MCP 密钥永不导出。
       </p>

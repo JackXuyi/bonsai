@@ -2,6 +2,8 @@
 
 // 设置页 · 后台循环（plan-loop-supervisor D4）：八行全列表 + D1 自动重启开关。
 import { useCallback, useEffect, useState } from "react";
+import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import {
   loopAutorestartGet,
   loopAutorestartSet,
@@ -87,23 +89,18 @@ export function LoopsCard() {
 
   return (
     <div className="card">
-      <div className="card-head">
-        <div className="card-titles">
-          <span className="card-title">后台循环</span>
-          <span className="card-sub">八条常驻 · 挂掉可查</span>
-        </div>
-        <label className="tgl" title="挂掉后自动拉起一次">
-          <span className="master-label">自动拉起</span>
-          <input
-            type="checkbox"
+      <CardHead
+        title="后台循环"
+        sub="八条常驻 · 挂掉可查"
+        action={
+          <Toggle
+            title="挂掉后自动拉起一次"
+            label="自动拉起"
             checked={auto}
-            onChange={(e) => void flipAuto(e.target.checked)}
+            onCheckedChange={(next) => void flipAuto(next)}
           />
-          <span className="track">
-            <span className="knob" />
-          </span>
-        </label>
-      </div>
+        }
+      />
 
       <p className="hint-line loops-hint">
         打开后：某个循环连续崩溃到上限时，本趟进程里最多自动再起一次；默认关闭。
