@@ -48,8 +48,8 @@ function Group({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary>
-        <span className={cn(cardTitle, "flex-1")}>{title}</span>
-        <span className={cardSub}>
+        <span className={cn(cardTitle, "flex-1 !text-[13px]")}>{title}</span>
+        <span className={cn(cardSub, "!text-[11px]")}>
           {count} 条 · {sub}
         </span>
       </summary>
