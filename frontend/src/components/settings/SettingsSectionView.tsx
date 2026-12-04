@@ -20,6 +20,7 @@ import { SessionStatsCard } from "@/components/settings/SessionStatsCard";
 import { PortabilityCard } from "@/components/settings/PortabilityCard";
 import { ProactiveFrequencyCard } from "@/components/settings/ProactiveFrequencyCard";
 import { JobsBusyCard } from "@/components/settings/JobsBusyCard";
+import { PersonaPresenceStage } from "@/components/settings/PersonaPresenceStage";
 import { MemoryOverview } from "@/components/memory/MemoryOverview";
 import { ActionRow } from "@/components/tools/ActionRow";
 import { PersonaCard } from "@/components/tools/PersonaCard";
@@ -100,14 +101,17 @@ function SectionBody({
       return <PresenceSection />;
     case "persona":
       return (
-        <SettingsSection title="人格与关系">
-          <SettingsPanel>
-            <PersonaCard />
-            <ProfileCard active />
-            <RelationshipCard />
-            <AbilityCard />
-          </SettingsPanel>
-        </SettingsSection>
+        <>
+          <PersonaPresenceStage />
+          <SettingsSection title="人格与关系">
+            <SettingsPanel>
+              <PersonaCard />
+              <ProfileCard active />
+              <RelationshipCard />
+              <AbilityCard />
+            </SettingsPanel>
+          </SettingsSection>
+        </>
       );
     case "memory":
       return <MemorySection />;

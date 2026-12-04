@@ -25,7 +25,10 @@ vi.mock("@/lib/tauriListen", async (importOriginal) => {
   return { ...orig, useTauriEvent: () => undefined };
 });
 
-function fixture(mode: PersonaSnapshot["relationshipMode"]): PersonaSnapshot {
+function fixture(
+  mode: PersonaSnapshot["relationshipMode"],
+  overdue = false,
+): PersonaSnapshot {
   return {
     card: {
       name: "大肥鱼",
@@ -41,7 +44,7 @@ function fixture(mode: PersonaSnapshot["relationshipMode"]): PersonaSnapshot {
     disagreementBudget: {
       turnsWithout: 2,
       perTurns: 5,
-      overdue: false,
+      overdue,
     },
   };
 }
@@ -52,14 +55,12 @@ beforeEach(() => {
 });
 
 describe("PersonaCard", () => {
-  it("模式中文映射：rusty → 生疏；reserved → 拘谨", async () => {
+  it("此刻置前 + 人话副题；rusty → 生疏", async () => {
     render(<PersonaCard />);
     expect(await screen.findByText("生疏")).toBeTruthy();
-    expect(screen.getByTestId("persona-card").textContent).toContain("换模型只换表达，不换本体");
-
-    snapMock.mockResolvedValue(fixture("reserved"));
-    render(<PersonaCard />);
-    expect(await screen.findByText("拘谨")).toBeTruthy();
+    const card = screen.getByTestId("persona-card");
+    expect(card.textContent).toContain("此刻");
+    expect(card.textContent).toContain("底子定了；换模型也还是它");
   });
 
   it("MODE_LABEL 全档位映射齐", () => {
@@ -69,10 +70,27 @@ describe("PersonaCard", () => {
     expect(MODE_LABEL.rusty).toBe("生疏");
   });
 
-  it("展示反对预算只读行", async () => {
+  it("反对预算人话；数字只在 title", async () => {
     render(<PersonaCard />);
     const row = await screen.findByTestId("disagreement-budget");
-    expect(row.textContent).toContain("2 / 5");
-    expect(row.textContent).toContain("无实质反对");
+    expect(row.textContent).toContain("还会顶你两句");
+    expect(row.getAttribute("title")).toContain("2");
+    expect(row.getAttribute("title")).toContain("5");
+  });
+
+  it("overdue 换句", async () => {
+    snapMock.mockResolvedValue(fixture("direct", true));
+    render(<PersonaCard />);
+    const row = await screen.findByTestId("disagreement-budget");
+    expect(row.textContent).toContain("这阵子太顺着你了");
+  });
+
+  it("规矩默认折叠", async () => {
+    render(<PersonaCard />);
+    const fold = await screen.findByTestId("persona-rules");
+    expect(fold.tagName.toLowerCase()).toBe("details");
+    expect((fold as HTMLDetailsElement).open).toBe(false);
+    expect(fold.textContent).toContain("它守着的规矩");
+    expect(fold.textContent).toContain("3 条");
   });
 });

@@ -36,7 +36,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "persona",
     label: "人格与关系",
     group: "我与它",
-    blurb: "人格轮廓、关系成长与能力边界。",
+    blurb: "它是谁、跟你熟到哪、能帮你到哪。",
   },
   {
     id: "memory",

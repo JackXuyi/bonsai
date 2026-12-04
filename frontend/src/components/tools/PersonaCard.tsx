@@ -1,8 +1,6 @@
 "use client";
 
-// 工具页 · 人格卡（spec-m4 §4A）：只读合成视图——宪法要点（折叠）、
-// 表达规范、当前语气档、表情与形态阶段。换模型只换表达，不换本体；
-// 人格编辑器是 plan 明确不做的东西（plan §5.5）。
+// 人格卡（spec-m4 §4A + persona-3d L1）：此刻置前；规矩默认折叠；人话外壳。
 import { useCallback, useEffect, useState } from "react";
 import { CardHead } from "@/components/ui/CardHead";
 import { personaSnapshot } from "@/lib/commands";
@@ -30,12 +28,19 @@ const FACE_LABEL: Record<string, string> = {
   proud: "得意",
 };
 
+function disagreementLine(
+  budget: NonNullable<PersonaSnapshot["disagreementBudget"]>,
+): string {
+  if (budget.overdue) return "这阵子太顺着你了。";
+  return "还会顶你两句，不只是附和。";
+}
+
 export function PersonaCard() {
   const [snap, setSnap] = useState<PersonaSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!inTauri) return; // 浏览器预览：安静空态，不编数据
+    if (!inTauri) return;
     try {
       setSnap(await personaSnapshot());
       setError(null);
@@ -48,7 +53,6 @@ export function PersonaCard() {
     void refresh();
   }, [refresh]);
 
-  // 三个状态机任何一个动了 → 重拉快照（spec-m4 §4A）
   useTauriEvent<unknown>("relationship:stage", () => void refresh());
   useTauriEvent<unknown>("growth:stage", () => void refresh());
   useTauriEvent<unknown>("face:state", () => void refresh());
@@ -56,8 +60,8 @@ export function PersonaCard() {
   if (error) {
     return (
       <div className="card">
-        <CardHead title="人格" />
-        <p className="status-line">读不到人格快照：{error}</p>
+        <CardHead title="此刻" />
+        <p className="status-line">读不到它现在的状态：{error}</p>
       </div>
     );
   }
@@ -68,39 +72,16 @@ export function PersonaCard() {
 
   const growthName = GROWTH_NAMES[snap.growthStage] ?? "破土";
   const faceName = FACE_LABEL[snap.faceState] ?? snap.faceState;
+  const ruleCount =
+    snap.card.constitutionItems.length + snap.card.bannedForms.length;
 
   return (
     <div className="card" data-testid="persona-card">
-      <CardHead title="人格" sub="只读 · 换模型不换本体" />
+      <CardHead title="此刻" sub="底子定了；换模型也还是它" />
 
-      <details className="persona-fold">
-        <summary>
-          宪法要点<span className="persona-count">{snap.card.constitutionItems.length} 条</span>
-        </summary>
-        <ul className="persona-items">
-          {snap.card.constitutionItems.map((item, i) => (
-            <li key={i}>{item}</li>
-          ))}
-        </ul>
-      </details>
-
-      {snap.card.bannedForms.length > 0 && (
-        <details className="persona-fold">
-          <summary>
-            表达规范
-            <span className="persona-count">{snap.card.bannedForms.length} 条</span>
-          </summary>
-          <ul className="persona-items">
-            {snap.card.bannedForms.map((item, i) => (
-              <li key={i}>不说「{item}」</li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      <div className="persona-now">
+      <div className="persona-now" data-testid="persona-now">
         <span>
-          当前语气：<strong>{MODE_LABEL[snap.relationshipMode]}</strong>
+          语气：<strong>{MODE_LABEL[snap.relationshipMode]}</strong>
         </span>
         <span>
           表情：<strong>{faceName}</strong>
@@ -115,19 +96,38 @@ export function PersonaCard() {
         <p
           className="hint-line"
           data-testid="disagreement-budget"
-          title="连续多少轮模型回复没有明确反对；达到预算窗口即 overdue"
+          title={`近 ${snap.disagreementBudget.turnsWithout}/${snap.disagreementBudget.perTurns} 轮无实质反对`}
         >
-          反对预算：近{" "}
-          <strong>
-            {snap.disagreementBudget.turnsWithout} /{" "}
-            {snap.disagreementBudget.perTurns}
-          </strong>{" "}
-          轮无实质反对
-          {snap.disagreementBudget.overdue ? " · 已超窗" : ""}
+          {disagreementLine(snap.disagreementBudget)}
         </p>
       ) : null}
 
-      <p className="hint-line">换模型只换表达，不换本体。</p>
+      <details className="persona-fold" data-testid="persona-rules">
+        <summary>
+          它守着的规矩
+          <span className="persona-count">{ruleCount} 条</span>
+        </summary>
+        {snap.card.constitutionItems.length > 0 && (
+          <>
+            <p className="hint-line persona-rules-label">底线</p>
+            <ul className="persona-items">
+              {snap.card.constitutionItems.map((item, i) => (
+                <li key={`c-${i}`}>{item}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {snap.card.bannedForms.length > 0 && (
+          <>
+            <p className="hint-line persona-rules-label">不这么说</p>
+            <ul className="persona-items">
+              {snap.card.bannedForms.map((item, i) => (
+                <li key={`b-${i}`}>不说「{item}」</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </details>
     </div>
   );
 }

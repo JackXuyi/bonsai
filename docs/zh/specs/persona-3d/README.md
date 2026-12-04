@@ -1,0 +1,26 @@
+# persona-3d specs — 索引
+
+> 权威产品方案：[`plan-persona-3d/v2`](../../plan-persona-3d/v2/index.md)。  
+> 本目录把方案拆成可独立实施、独立验收的 spec；按序执行。
+
+| Spec | 里程碑 | 依赖 | 状态 |
+|---|---|---|---|
+| [spec-l0-live-stage.md](spec-l0-live-stage.md) | L0 活舞台运行时 + 人格页挂载 + PokeFace 回落 | 无 | **已落地（代码）**；真机拖转/poke 待勾 |
+| [spec-l1-persona-ux.md](spec-l1-persona-ux.md) | L1 全交互 + 文案 + 宪法折叠 | L0 | **已落地（代码）**；真机 lookAt/hit/双击待勾 |
+| spec-l2-relationship（待建） | L2 关系叙事 | L1 | 待实施 |
+| spec-l3-fatfish-glb（待建） | L3 定制大肥鱼 GLB | L0；定制交付 | 待实施 |
+| spec-l4-presence（待建） | L4 形象页共用舞台 | L3 | 待实施 |
+| spec-l5-chatpet（待建） | L5 ChatPet 活 3D | L0 | 待实施 |
+| spec-l6-bake-avatars（待建） | L6 烘焙管线 + 消息/顶栏 | L3 建议 | 待实施 |
+| spec-l7-tray（待建） | L7 托盘动态图标 | L6 | 待实施 |
+
+## §A 公共约定
+
+- **A1 方案优先**：冲突时以 `plan-persona-3d/v2` 为准；本目录只写可执行条款与验收。
+- **A2 默认开**：开发 / 正式均启用 3D 路径；**禁止**用户设置项「关闭 3D」。仅运行时失败回落。
+- **A3 回落**：活舞台失败 → `PokeFace`；烘焙/托盘失败 → 现有 PNG / `icons/tray.png`。
+- **A4 禁止**：每条消息一个 WebGL；用户上传任意 glTF；关系进度条；迁 Electron。
+- **A5 映射一份权威**：`frontend/src/components/face/model3d/mapping.ts`。
+- **A6 依赖**：新增 `three`（及类型）须在 PR 说明必要性；不引入 Cubism。
+- **A7 行数**：手写源文件 ≤700 行（AGENTS §12）；`model3d/*` 按职责拆文件。
+- **A8 测试**：新公共组件 / hook 附最小 vitest；无 WebGL 环境不得抛未捕获异常。

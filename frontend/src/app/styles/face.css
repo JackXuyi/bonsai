@@ -275,6 +275,39 @@ svg[data-dormant="true"] .flower {
   background: radial-gradient(circle, rgba(77, 107, 254, 0.3), transparent 68%);
 }
 
+/* ── 3D 活舞台（spec-l0 model3d） ──────────────────────────────── */
+.model3d-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.model3d-stage-lg .model3d-canvas {
+  width: min(100%, 280px);
+  height: 220px;
+  border-radius: 18px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.model3d-stage-lg .model3d-canvas:active {
+  cursor: grabbing;
+}
+
+.model3d-stage-md .model3d-canvas {
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+  touch-action: none;
+}
+
+.persona-presence-stage .model3d-stage-lg .face-lg {
+  width: 120px;
+  height: 120px;
+  padding: 0;
+}
+
 /* ── 形象选择卡（FaceSkinCard，设置页） ─────────────────────────── */
 .skin-options {
   display: flex;
