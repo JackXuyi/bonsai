@@ -323,6 +323,7 @@
 .settings-block {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 8px;
 }
 
@@ -341,6 +342,9 @@
 }
 
 .settings-panel {
+  /* overflow:hidden + 默认 flex-shrink 会把面板压矮并裁切内容（形象预览大脸）。
+     禁止收缩，过高时由 .tab-body 滚动。 */
+  flex-shrink: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg, 18px);
   background: var(--card);
@@ -358,7 +362,8 @@
   padding: 12px 14px;
 }
 
-.settings-panel > :not(.card):not(.settings-embed):not(.presence-preview) {
+/* 列表型面板才给直接子节点内边距；stage / 预览自己管 padding */
+.settings-panel:not(.settings-panel-stage) > :not(.card):not(.settings-embed) {
   padding: 12px 14px;
 }
 
@@ -384,15 +389,20 @@
 .presence-preview .face-lg {
   width: 120px;
   height: 120px;
+  padding: 0;
 }
 
 @media (max-width: 560px) {
+  .secondary-chrome.has-desc {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   .secondary-desc {
     display: -webkit-box;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    max-width: 42vw;
+    max-width: none;
   }
 
   .chrome-back span {
