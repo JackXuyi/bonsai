@@ -1,0 +1,61 @@
+// spec-l6：FaceState → 位图 URL 缓存。消息滚动只读，不触发 GL。
+import type { FaceState } from "@/lib/types";
+import { FACE_STATES } from "@/lib/types";
+import { builtinFatfishSrc } from "@/components/face/skins";
+import { bakeAllFaceFrames } from "./bake";
+
+export type BakeSource = "pending" | "bake" | "png";
+
+const frames = new Map<FaceState, string>();
+let source: BakeSource = "pending";
+let inflight: Promise<BakeSource> | null = null;
+
+function seedPng() {
+  for (const s of FACE_STATES) {
+    frames.set(s, builtinFatfishSrc(s));
+  }
+  source = "png";
+}
+
+/** 同步取帧；未 ensure 前也会 PNG 兜底。 */
+export function getBakeFrame(state: FaceState): string {
+  if (!frames.size) seedPng();
+  return frames.get(state) ?? builtinFatfishSrc(state);
+}
+
+export function bakeCacheSource(): BakeSource {
+  return source;
+}
+
+/** 一次性尝试 WebGL 烘焙；失败整表 PNG。可重复调用，共享同一 Promise。 */
+export function ensureBakeFrames(): Promise<BakeSource> {
+  if (source !== "pending") return Promise.resolve(source);
+  if (inflight) return inflight;
+
+  inflight = (async () => {
+    seedPng(); // 先可展示，再尝试升级
+    try {
+      const baked = await bakeAllFaceFrames();
+      if (baked) {
+        for (const s of FACE_STATES) {
+          if (baked[s]) frames.set(s, baked[s]);
+        }
+        source = "bake";
+      } else {
+        source = "png";
+      }
+    } catch {
+      source = "png";
+    }
+    return source;
+  })();
+
+  return inflight;
+}
+
+/** 测试用：重置缓存。 */
+export function resetBakeCacheForTests() {
+  frames.clear();
+  source = "pending";
+  inflight = null;
+}

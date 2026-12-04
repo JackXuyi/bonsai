@@ -42,6 +42,11 @@ const FATFISH_SLOTS: Record<FaceState, string> = {
   proud: "/skins/fatfish/proud.png",
 };
 
+/** 烘焙失败 / 无 WebGL 时的位图回落（L6）。 */
+export function builtinFatfishSrc(state: FaceState): string {
+  return FATFISH_SLOTS[state] ?? FATFISH_SLOTS.calm;
+}
+
 /** 内置皮肤（只读，不允许覆盖上传）。 */
 export const BUILTIN_SKINS: FaceSkin[] = [
   {

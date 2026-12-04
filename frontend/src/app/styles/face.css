@@ -72,6 +72,30 @@
   height: 100%;
 }
 
+/* L6 烘焙位图（消息 / 顶栏；无 poke） */
+.face-bitmap {
+  display: block;
+  object-fit: cover;
+  background: var(--card);
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  pointer-events: none;
+  user-select: none;
+}
+
+.face-bitmap-xs {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.face-bitmap-msg {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+
 /* ChatPet：透明底完整展示 1:1 抠图素材 */
 .face-md {
   width: 96px;

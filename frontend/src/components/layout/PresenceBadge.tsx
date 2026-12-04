@@ -1,17 +1,15 @@
 "use client";
 
-// 存在感：短名 + 情绪点 + 迷你脸（脸在最右，贴顶栏右缘）。
-import { PokeFace } from "@/components/face/PokeFace";
+// 存在感：短名 + 情绪点 + 迷你烘焙脸（L6，与消息同源缓存）。
+import { FaceBitmap } from "@/components/face/model3d/FaceBitmap";
 import { MOODS, MOOD_COLORS } from "@/components/face/frames";
-import { useFaceFrame } from "@/hooks/useFaceFrame";
 import { useUiStore } from "@/lib/stores/uiStore";
 
 export function PresenceBadge() {
   const faceState = useUiStore((s) => s.faceState);
-  const frame = useFaceFrame();
 
   return (
-    <div className="presence-badge">
+    <div className="presence-badge" data-testid="presence-badge">
       <div className="presence-meta">
         <span className="presence-name">阿盆</span>
         <span className="presence-mood">
@@ -23,7 +21,7 @@ export function PresenceBadge() {
           {MOODS[faceState] ?? MOODS.calm}
         </span>
       </div>
-      <PokeFace size="xs" frame={frame} />
+      <FaceBitmap state={faceState} size="xs" alt="" />
     </div>
   );
 }

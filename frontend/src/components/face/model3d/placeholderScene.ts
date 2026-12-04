@@ -195,17 +195,22 @@ export function canCreateWebGL(): boolean {
   }
 }
 
-export function makeRenderer(canvas: HTMLCanvasElement): WebGLRenderer | null {
+export function makeRenderer(
+  canvas: HTMLCanvasElement,
+  opts?: { preserveDrawingBuffer?: boolean; pixelRatio?: number },
+): WebGLRenderer | null {
   try {
     const renderer = new WebGLRenderer({
       canvas,
       antialias: true,
       alpha: false,
       powerPreference: "low-power",
+      preserveDrawingBuffer: opts?.preserveDrawingBuffer ?? false,
     });
-    renderer.setPixelRatio(
-      Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2),
-    );
+    const pr =
+      opts?.pixelRatio ??
+      Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2);
+    renderer.setPixelRatio(pr);
     return renderer;
   } catch {
     return null;
