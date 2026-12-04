@@ -4,6 +4,7 @@
 // 数据源复用 tool_call_records（limit ≤200）；前端筛选，不平行造查询。
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { auditLink, remoteBadge, transportBadge } from "@/components/agent/agentChrome";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -36,9 +37,9 @@ type OutcomeFilter = "all" | "ok" | "denied" | "error";
 type KindFilter = "all" | "mcp" | "skill" | "builtin" | "other";
 
 function outcomeClass(outcome: string): string {
-  if (outcome === "ok") return "agent-dot ok";
-  if (outcome === "denied") return "agent-dot denied";
-  return "agent-dot error";
+  const tone =
+    outcome === "ok" ? "bg-ok" : outcome === "denied" ? "bg-warn" : "bg-danger";
+  return cn("h-2 w-2 flex-none rounded-full", tone);
 }
 
 function kindOf(tool: string): KindFilter {
@@ -142,10 +143,10 @@ export function AuditTimeline({
 
   return (
     <div
-      className="card agent-card"
+      className="card"
       data-testid={full ? "audit-timeline" : "tool-records"}
     >
-      <div className="agent-card-head">
+      <div className="flex items-center justify-between">
         <div>
           <p className={cardTitle}>{full ? "工具调用审计" : "调用记录"}</p>
           {full && (
@@ -160,28 +161,35 @@ export function AuditTimeline({
       </div>
 
       {full && (
-        <div className="agent-audit-filters" data-testid="audit-filters">
-          <label className="agent-audit-filter">
+        <div
+          className="mb-1 mt-2 flex flex-wrap items-end gap-x-3 gap-y-2"
+          data-testid="audit-filters"
+        >
+          <label className="flex flex-col gap-0.5 text-sm">
             <span className={hintLine}>结果</span>
-            <Select
-              size="sm"
-              options={[...OUTCOME_OPTIONS]}
-              value={outcome}
-              onChange={(e) => setOutcome(e.target.value as OutcomeFilter)}
-              aria-label="按结果筛选"
-            />
+            <span className="min-w-[108px]">
+              <Select
+                size="sm"
+                options={[...OUTCOME_OPTIONS]}
+                value={outcome}
+                onChange={(e) => setOutcome(e.target.value as OutcomeFilter)}
+                aria-label="按结果筛选"
+              />
+            </span>
           </label>
-          <label className="agent-audit-filter">
+          <label className="flex flex-col gap-0.5 text-sm">
             <span className={hintLine}>来源</span>
-            <Select
-              size="sm"
-              options={[...KIND_OPTIONS]}
-              value={kind}
-              onChange={(e) => setKind(e.target.value as KindFilter)}
-              aria-label="按来源筛选"
-            />
+            <span className="min-w-[108px]">
+              <Select
+                size="sm"
+                options={[...KIND_OPTIONS]}
+                value={kind}
+                onChange={(e) => setKind(e.target.value as KindFilter)}
+                aria-label="按来源筛选"
+              />
+            </span>
           </label>
-          <label className="agent-audit-filter agent-audit-check">
+          <label className="flex flex-row items-center gap-1.5 pb-1 text-sm">
             <input
               type="checkbox"
               checked={remoteOnly}
@@ -189,10 +197,11 @@ export function AuditTimeline({
             />
             <span className={hintLine}>仅远程</span>
           </label>
-          <label className="agent-audit-filter agent-audit-search">
+          <label className="flex min-w-[120px] flex-[1_1_140px] flex-col gap-0.5 text-sm">
             <span className={hintLine}>搜索</span>
             <Input
               size="sm"
+              className="min-w-0"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -218,7 +227,7 @@ export function AuditTimeline({
               {hasMore ? " · 还有更早记录" : ""}
             </p>
           )}
-          <div className="agent-list">
+          <div>
             {filtered.map((r) => {
               const highlighted = highlightId === r.id;
               return (
@@ -226,32 +235,39 @@ export function AuditTimeline({
                   key={r.id}
                   ref={highlighted ? highlightRef : undefined}
                   data-highlighted={highlighted ? "true" : undefined}
-                  className={highlighted ? "agent-record-wrap is-highlight" : "agent-record-wrap"}
+                  className={
+                    highlighted
+                      ? "rounded-sm outline outline-2 outline-[color-mix(in_srgb,var(--ok)_55%,transparent)]"
+                      : undefined
+                  }
                 >
                   <button
                     type="button"
-                    className="agent-record"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-2 py-1.5 text-left font-[inherit] text-inherit text-sm hover:bg-line-soft"
                     onClick={() => setOpen(open === r.id ? null : r.id)}
                     aria-expanded={open === r.id}
                   >
                     <span className={outcomeClass(r.outcome)} aria-hidden />
-                    <span className="agent-record-ts">{formatTs(r.ts)}</span>
+                    <span className="whitespace-nowrap text-muted">{formatTs(r.ts)}</span>
                     <span
-                      className="agent-transport"
+                      className={transportBadge}
                       data-transport={
                         r.tool === "builtin" ? "builtin" : r.tool === "http" ? "http" : undefined
                       }
                     >
                       {r.tool}
                     </span>
-                    <span className="agent-record-tool">{r.action}</span>
-                    {r.remote && <span className="agent-remote">remote</span>}
+                    <span className="font-semibold">{r.action}</span>
+                    {r.remote && <span className={remoteBadge}>remote</span>}
                     <span className={hintLine}>
                       {r.durationMs != null ? `${r.durationMs}ms` : r.outcome}
                     </span>
                   </button>
                   {open === r.id && (
-                    <div className="agent-record-detail" data-testid="audit-row-detail">
+                    <div
+                      className="mb-1.5 ml-2.5 break-all whitespace-pre-wrap border-l-2 border-line px-2.5 py-1.5 text-sm"
+                      data-testid="audit-row-detail"
+                    >
                       {r.paramsSummary && (
                         <div className="audit-args">
                           <p className={hintLine}>参数</p>
@@ -264,7 +280,7 @@ export function AuditTimeline({
                           任务：
                           <Link
                             href={settingsHref("access")}
-                            className="agent-audit-link"
+                            className={auditLink}
                             title="在权限与工具分区查看计划进度"
                           >
                             {r.taskId}
