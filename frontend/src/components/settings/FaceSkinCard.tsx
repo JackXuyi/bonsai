@@ -10,6 +10,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Input } from "@/components/ui/Input";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   BUILTIN_SKINS,
   DEFAULT_SKIN,
@@ -26,6 +27,8 @@ import {
   faceSkinPickAndImport,
 } from "@/lib/commands";
 import { useUiStore } from "@/lib/stores/uiStore";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 /** Rust 结构化错误 `face_<reason>: 中文说明` → 只取说明。 */
 function errText(e: unknown): string {
@@ -128,32 +131,45 @@ export function FaceSkinCard({
     >
       <CardHead title="皮肤" sub="选一个顺眼的样子" />
 
-      <div className="skin-options" role="radiogroup" aria-label="形象选择">
+      <div
+        className="flex flex-wrap gap-2.5"
+        role="radiogroup"
+        aria-label="形象选择"
+      >
         {all.map((s) => {
           const selected = s.id === skinId;
           return (
-            <button
+            <Button
               key={s.id}
               type="button"
               role="radio"
               aria-checked={selected}
+              size="auto"
+              variant={selected ? "secondary" : "ghost"}
               data-testid={`skin-${s.id}`}
-              className={`skin-option${selected ? " on" : ""}`}
+              className={cn(
+                "justify-start gap-2.5 text-left font-normal",
+                selected && "border-accent bg-accent-wash"
+              )}
               onClick={() => setSkin(s.id)}
             >
-              <span className="skin-preview" aria-hidden="true">
+              <span
+                className="inline-flex w-14 h-14 flex-none overflow-hidden rounded-[6px] border border-line bg-card box-border [&_img]:w-full [&_img]:h-full [&_img]:object-contain [&_img]:object-center"
+                aria-hidden="true"
+              >
                 <SkinPreview skin={s} resolveCustom={resolveCustom} />
               </span>
-              <span className="skin-meta">
-                <span className="skin-name">{s.name}</span>
-                <span className="skin-desc">{s.desc}</span>
+              <span className="flex flex-col gap-0.5 items-start min-w-0">
+                <span className="text-sm font-semibold text-ink leading-tight">
+                  {s.name}
+                </span>
+                <span className="text-xs text-muted leading-snug">{s.desc}</span>
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>
 
-      {/* 选中自定义皮肤 → 槽位管理（用 kind 判别收窄，manifest 只在 custom 分支） */}
       {skin.kind === "custom" && (
         <div className="skin-manage" data-testid="skin-manage">
           <div className="skin-manage-head">
@@ -161,9 +177,8 @@ export function FaceSkinCard({
             <Button
               variant="danger"
               size="sm"
-              className="skin-danger"
               data-testid="skin-delete"
-              onClick={handleDelete}
+              onClick={() => void handleDelete()}
             >
               删除此皮肤
             </Button>
@@ -172,45 +187,42 @@ export function FaceSkinCard({
             skinId={skin.id}
             slots={skin.manifest.slots}
             resolveSrc={resolveCustom}
-            onUpload={handleUpload}
-            onClear={handleClear}
+            onUpload={(slot) => void handleUpload(slot)}
+            onClear={(slot) => void handleClear(slot)}
           />
-          <p className="skin-slot-hint">
-            「平静」图必传，其它表情缺了会用它顶上。图片请用正方形，
-            边长 <b>256–1024px</b>（推荐 512），PNG / JPEG / WebP，单张不超过 2MB。
+          <p className={hintLine}>
+            「平静」图必传，其它表情缺了会用它顶上。图片请用正方形，边长{" "}
+            <b>256–1024px</b>（推荐 512），PNG / JPEG / WebP，单张不超过 2MB。
           </p>
         </div>
       )}
 
-      {/* 新建皮肤 */}
-      <div className="skin-create-row" data-testid="skin-create">
+      <div className="flex gap-2 mt-3.5 items-center" data-testid="skin-create">
         <Input
           size="sm"
-          className="skin-create-input"
+          className="flex-1 max-w-[240px] min-w-0"
           data-testid="skin-create-input"
           placeholder="给新样子起个名（如：我的猫）"
           maxLength={20}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+          onKeyDown={(e) => e.key === "Enter" && void handleCreate()}
         />
         <Button
           variant="secondary"
           size="sm"
-          className="skin-create-btn"
           data-testid="skin-create-btn"
           loading={busy}
           disabled={busy || !newName.trim()}
-          onClick={handleCreate}
+          onClick={() => void handleCreate()}
         >
           新建皮肤
         </Button>
       </div>
 
-      <p className="skin-note">
+      <InlineAlert tone="status" className="mt-2.5">
         正在用：{skin.name}。图片只留在本机，最多 10 套；会完整显示原图，不会裁切。
-      </p>
-
+      </InlineAlert>
     </div>
   );
 }

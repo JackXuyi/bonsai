@@ -3,6 +3,7 @@
 // 形象卡 · 槽位网格（plan-face-custom-skins.md §6.2）：一个自定义皮肤的
 // 7 个表情槽位——已传显示缩略图 + 清除 ×，未传显示虚线占位 + 上传按钮。
 // 事件回调由 FaceSkinCard 注入（本组件不做 invoke，保持纯展示 + 动作转发）。
+import { Button } from "@/components/ui/Button";
 import { SLOTS_ORDER } from "./skinSlots";
 import { convertFileSrc } from "@tauri-apps/api/core";
 
@@ -31,25 +32,27 @@ export function SkinSlotGrid({ skinId, slots, resolveSrc, onUpload, onClear }: S
               <span className="skin-slot-empty">{slot}</span>
             )}
             {file ? (
-              <button
+              <Button
                 type="button"
-                className="skin-slot-btn"
+                variant="ghost"
+                size="xs"
                 data-testid={`slot-clear-${slot}`}
                 title="清除该表情图"
                 onClick={() => onClear(slot)}
               >
                 ×
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
-                className="skin-slot-btn"
+                variant="ghost"
+                size="xs"
                 data-testid={`slot-upload-${slot}`}
                 title="上传该表情图片"
                 onClick={() => onUpload(slot)}
               >
                 上传
-              </button>
+              </Button>
             )}
           </div>
         );

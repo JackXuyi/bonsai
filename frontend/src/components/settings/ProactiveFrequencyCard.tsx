@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   proactiveFrequencyGet,
   proactiveFrequencySet,
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
-import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
 
 export type ProactiveFrequency = "low" | "default" | "high";
@@ -81,20 +81,20 @@ export function ProactiveFrequencyCard({
       </p>
 
       {loadError ? (
-        <p className={cn(hintLine, "persona-name-error")} role="alert">
+        <InlineAlert className="mt-2">
           读不到当前频率。
           <Button
             variant="ghost"
             size="sm"
-            className="settings-inline-retry"
+            className="ml-2 align-baseline"
             onClick={() => void refresh()}
           >
             重试
           </Button>
-        </p>
+        </InlineAlert>
       ) : null}
       <div
-        className="predict-row"
+        className="flex flex-wrap gap-2 mt-2"
         role="radiogroup"
         aria-label="主动频率"
         aria-disabled={loading || undefined}
@@ -110,6 +110,7 @@ export function ProactiveFrequencyCard({
             disabled={loading}
             onClick={() => void pick(o.value)}
             data-testid={`proactive-freq-${o.value}`}
+            className={value === o.value ? "border-accent" : undefined}
           >
             {o.label}
           </Button>

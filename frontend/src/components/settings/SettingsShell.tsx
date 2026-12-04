@@ -3,6 +3,7 @@
 // 设置详情壳层：section 标题 + 单层面板（plan settings UI polish）。
 // 面板内既有 `.card` 压平规则仍在 sidebar.css（复杂子选择器，D4 白名单）。
 import type { HTMLAttributes, ReactNode } from "react";
+import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 
 export interface SettingsSectionProps {
@@ -45,19 +46,29 @@ export function SettingsPanel({
   stage = false,
   ...rest
 }: SettingsPanelProps) {
+  if (stage) {
+    return (
+      <div
+        className={cn(
+          "settings-panel settings-panel-stage flex-shrink-0 flex flex-col items-center gap-1.5 py-2 px-0 pb-3 text-center bg-transparent shadow-none border-0",
+          className
+        )}
+        {...rest}
+      >
+        {children}
+      </div>
+    );
+  }
   return (
-    <div
+    <Card
+      // 保留 settings-panel 供 sidebar.css 子节点压平规则匹配
       className={cn(
-        // 保留 settings-panel 供 sidebar.css 子节点压平规则匹配
-        "settings-panel flex-shrink-0",
-        stage
-          ? "settings-panel-stage flex flex-col items-center gap-1.5 py-2 px-0 pb-3 text-center bg-transparent shadow-none border-0"
-          : "border border-line rounded-lg bg-card shadow-1 overflow-hidden",
+        "settings-panel flex-shrink-0 gap-0 p-0 overflow-hidden rounded-lg shadow-1",
         className
       )}
       {...rest}
     >
       {children}
-    </div>
+    </Card>
   );
 }

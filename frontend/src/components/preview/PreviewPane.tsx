@@ -4,10 +4,12 @@
 // 都只是看看：表情走 face_preview（Rust 状态机会推回真实态），
 // 形态演示只覆盖本地渲染（stagePreview），不碰真实成长状态。
 // 大脸由 /face 页渲染，本组件只出按钮排。
+import { Button } from "@/components/ui/Button";
 import { facePreview } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import { FACE_STATES } from "@/lib/types";
+import { hintLine } from "@/lib/uiText";
 
 const STATE_LABELS: Record<string, string> = {
   calm: "平静",
@@ -50,47 +52,50 @@ export function PreviewPane() {
   const activeStage = stagePreview?.stage ?? growth?.stage ?? 0;
   const activeDormant = stagePreview?.dormant ?? growth?.dormant ?? false;
 
-  // 旧 syncStageDemo：未演示时高亮真实成长阶段，演示后高亮所选
-  const stageBtnActive = (i: number) =>
-    !activeDormant && activeStage === i;
+  const stageBtnActive = (i: number) => !activeDormant && activeStage === i;
   const dormantBtnActive = () => activeDormant;
 
   return (
     <>
-      <div className="states">
+      <div className="flex flex-wrap justify-center gap-1.5 pt-0.5">
         {FACE_STATES.map((s) => (
-          <button
+          <Button
             key={s}
-            className={faceState === s ? "active" : ""}
+            type="button"
+            size="sm"
+            variant={faceState === s ? "primary" : "secondary"}
             onClick={() => pickState(s)}
           >
             {STATE_LABELS[s]}
-          </button>
+          </Button>
         ))}
       </div>
-      <div className="states states-secondary">
+      <div className="flex flex-wrap justify-center gap-1.5 mt-1.5">
         {STAGE_LABELS.map((label, i) => (
-          <button
-            key={i}
-            className={stageBtnActive(i) ? "active" : ""}
+          <Button
+            key={label}
+            type="button"
+            size="sm"
+            variant={stageBtnActive(i) ? "primary" : "secondary"}
             onClick={() => pickStage(i)}
           >
             {label}
-          </button>
+          </Button>
         ))}
-        <button
-          className={dormantBtnActive() ? "active" : ""}
+        <Button
+          type="button"
+          size="sm"
+          variant={dormantBtnActive() ? "primary" : "secondary"}
           onClick={pickDormant}
         >
           休眠
-        </button>
+        </Button>
       </div>
-      <p className="hint">
+      <p className={`${hintLine} mt-auto pb-1.5 text-center`}>
         点脸就是打招呼。上面切换表情、下面看看成长模样，
         <br />
         都只是预览，不会真的改它。
       </p>
-
     </>
   );
 }

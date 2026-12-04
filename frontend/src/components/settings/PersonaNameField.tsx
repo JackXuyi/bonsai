@@ -4,9 +4,9 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
-import { cn } from "@/lib/cn";
 import { cardTitle, hintLine } from "@/lib/uiText";
 
 export function PersonaNameField({
@@ -53,10 +53,10 @@ export function PersonaNameField({
       {embedded ? null : <h3 className={cardTitle}>称呼</h3>}
       <p className={hintLine}>它会用这个名字跟你打招呼（1–12 个字）。</p>
 
-      <div className="persona-name-row">
+      <div className="flex gap-2 items-center mt-2">
         <Input
           size="sm"
-          className="persona-name-input"
+          className="flex-1 min-w-0"
           data-testid="persona-name-input"
           value={draft}
           maxLength={12}
@@ -70,7 +70,6 @@ export function PersonaNameField({
         <Button
           variant="primary"
           size="sm"
-          className="persona-name-save"
           data-testid="persona-name-save"
           loading={busy}
           disabled={busy || draft.trim() === name || !draft.trim()}
@@ -79,11 +78,7 @@ export function PersonaNameField({
           保存
         </Button>
       </div>
-      {error ? (
-        <p className={cn(hintLine, "persona-name-error")} role="alert">
-          {error}
-        </p>
-      ) : null}
+      <InlineAlert className="mt-2">{error}</InlineAlert>
     </div>
   );
 }
