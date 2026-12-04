@@ -20,9 +20,17 @@
 .empty-halo {
   display: grid;
   place-items: center;
-  padding: 12px;
-  border-radius: 999px;
+  padding: 8px;
+  border-radius: 28px;
   background: radial-gradient(circle, var(--accent-wash) 0%, transparent 72%);
+}
+
+/* P2：空态 Live Stage（与设置同角色）；回落仍用 face-lg */
+.empty-face .empty-model3d.model3d-stage-lg .model3d-canvas {
+  width: min(210px, 56vw);
+  height: min(210px, 56vw);
+  min-height: 0;
+  border-radius: 20px;
 }
 
 .empty-face .face-lg {

@@ -4,13 +4,26 @@
 
 | 组件 | 许可 |
 |---|---|
-| Three.js 引擎 | MIT（依赖声明见仓库根 / frontend 依赖） |
-| `model.glb`（定制角色） | **定制合同**；入库时在本文件补：甲方、交付日、桌面客户端分发权、改参范围 |
+| Three.js 引擎 | MIT（见 frontend 依赖） |
+| 程序化占位网格（无 GLB 时） | 本仓库自有几何；**不是**品牌终态 |
+| `model.glb`（定制角色） | **定制合同**；入库时在下表补全 |
 
-**未放入正式 GLB 前**：运行时使用程序化占位网格；不得引入 Cubism / Live2D Core；不得从任意远程 URL 拉模型。
+## 定制合同摘要（入库时填写）
 
-投放后请确认：
+| 项 | 内容 |
+|---|---|
+| 甲方 / 工作室 | _待填_ |
+| 交付日 | _待填_ |
+| 桌面客户端分发权 | _待填（local-first 桌面应用内嵌）_ |
+| 改参 / 再导出范围 | _待填_ |
+| 包体约 | _待填 MB_ |
 
-1. 本 NOTICE 已填定制摘要  
-2. `model.glb` 体积与发版策略（Git LFS 或包外资源）已写进 PR  
-3. hit / 动画名与 `frontend/src/components/face/model3d/manifest.ts` 对齐  
+## 硬约束
+
+- **未放入正式 GLB 前**：运行时使用程序化占位；Bake 亦同  
+- **禁止** Cubism / Live2D Core；**禁止** 任意远程 URL 拉模型  
+- **禁止** 将 `frontend/public/skins/fatfish` meme PNG 拓印为商用纹理（personal 皮仅作造型参考）  
+- 网格 / clip / morph 名对齐 `frontend/src/components/face/model3d/manifest.ts`  
+- 大文件走 Git LFS（仓库根 `.gitattributes`）；PR 写包体增量  
+
+外发规格全文：[`docs/zh/brief-fatfish-3d/v1`](../../../../docs/zh/brief-fatfish-3d/v1/index.md)。

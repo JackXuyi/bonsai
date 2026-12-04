@@ -1,16 +1,32 @@
-// spec-l6：离屏烘焙七态证件照。成功返回 dataURL 表；失败 null（走 PNG 回落）。
+// spec-l6 / v3 P3：离屏烘焙七态证件照。优先定制 GLB，失败占位；再失败 null → PNG。
 import type { FaceState } from "@/lib/types";
 import { FACE_STATES } from "@/lib/types";
 import { cueForFaceState } from "./mapping";
+import { tryCreateGlbScene } from "./glbScene";
 import {
   canCreateWebGL,
   createPlaceholderScene,
   makeRenderer,
 } from "./placeholderScene";
-import { STUDIO } from "./studio";
+import type { Model3DSceneHandle } from "./sceneHandle";
+import { applyStudioCamera, STUDIO } from "./studio";
 import { Color } from "three";
 
 const BAKE_SIZE = 128;
+
+async function createBakeHandle(): Promise<Model3DSceneHandle | null> {
+  try {
+    const glb = await tryCreateGlbScene(1);
+    if (glb) return glb;
+  } catch {
+    /* 回落占位 */
+  }
+  try {
+    return createPlaceholderScene(1, { transparent: false });
+  } catch {
+    return null;
+  }
+}
 
 export async function bakeAllFaceFrames(
   size = BAKE_SIZE,
@@ -28,10 +44,8 @@ export async function bakeAllFaceFrames(
   });
   if (!renderer) return null;
 
-  let handle;
-  try {
-    handle = createPlaceholderScene(1, { transparent: false });
-  } catch {
+  const handle = await createBakeHandle();
+  if (!handle) {
     renderer.dispose();
     return null;
   }
@@ -39,10 +53,7 @@ export async function bakeAllFaceFrames(
   handle.scene.background = new Color(STUDIO.bakeClear);
   renderer.setSize(size, size, false);
   handle.camera.aspect = 1;
-  handle.camera.updateProjectionMatrix();
-  const pass = STUDIO.camera.passport;
-  handle.camera.position.set(pass.x, pass.y, pass.z);
-  handle.camera.lookAt(0, pass.lookY, 0);
+  applyStudioCamera(handle.camera, STUDIO.camera.passport);
   handle.setYaw(STUDIO.defaultYaw);
 
   const out = {} as Record<FaceState, string>;

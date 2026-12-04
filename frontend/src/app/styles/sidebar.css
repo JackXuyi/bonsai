@@ -376,7 +376,7 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.presence-preview,
+/* 遗留：其它仍用 settings-panel-stage 的预览区 */
 .settings-panel-stage {
   display: flex;
   flex-direction: column;
@@ -384,20 +384,9 @@
   gap: 6px;
   padding: 8px 0 12px;
   text-align: center;
-}
-
-/* v3：舞台铺满，弱化白卡片相框感 */
-.persona-presence-stage.settings-panel,
-.presence-preview.settings-panel {
   background: transparent;
   box-shadow: none;
   border: none;
-}
-
-.presence-preview .face-lg {
-  width: 120px;
-  height: 120px;
-  padding: 0;
 }
 
 @media (max-width: 560px) {
@@ -419,12 +408,6 @@
 
   .settings-index-status {
     max-width: 72px;
-  }
-
-  /* persona-3d：窄屏舞台置顶 */
-  .persona-presence-stage,
-  .presence-preview {
-    flex-shrink: 0;
   }
 
   .persona-story-panel {

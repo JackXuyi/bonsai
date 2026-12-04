@@ -7,15 +7,12 @@ import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
 import { SessionDrawer } from "./SessionDrawer";
 import { ChatChrome } from "@/components/layout/ChatChrome";
-import { PokeFace } from "@/components/face/PokeFace";
-import { MOOD_COLORS, MOODS } from "@/components/face/frames";
-import { useFaceFrame } from "@/hooks/useFaceFrame";
+import { EmptyStateFace } from "@/components/chat/EmptyStateFace";
 import { useChat } from "@/hooks/useChat";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { useUiStore } from "@/lib/stores/uiStore";
-import { usePersonaStore } from "@/lib/stores/personaStore";
 import { dialogueHistory } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -30,36 +27,6 @@ type HistoryStatus = "idle" | "loading" | "ready" | "error";
 
 function nearBottom(el: HTMLElement) {
   return el.scrollHeight - el.scrollTop - el.clientHeight < 56;
-}
-
-/** 空态大脸：单独挂 useFaceFrame，避免有消息时整页 600ms 重渲。 */
-function EmptyStateFace() {
-  const frame = useFaceFrame();
-  const name = usePersonaStore((s) => s.name);
-  const faceState = useUiStore((s) => s.faceState);
-  const ensurePersona = usePersonaStore((s) => s.ensureLoaded);
-  useEffect(() => {
-    ensurePersona();
-  }, [ensurePersona]);
-
-  const mood = MOODS[faceState] ?? MOODS.calm;
-  const dotColor = MOOD_COLORS[faceState] ?? MOOD_COLORS.calm;
-
-  return (
-    <div className="empty-face">
-      <div className="empty-halo">
-        <PokeFace size="lg" frame={frame} />
-      </div>
-      <div className="empty-identity">
-        <h1 className="empty-title">{name}</h1>
-        <span className="empty-mood">
-          {/* 动态情绪点色值随 faceState 切换 */}
-          <i className="mood-dot" style={{ background: dotColor }} aria-hidden="true" />
-          <span>{mood}</span>
-        </span>
-      </div>
-    </div>
-  );
 }
 
 /** 把 DB 里的最近消息流映射成气泡：assistant 行若无前导 user 行即主动搭话。

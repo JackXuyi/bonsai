@@ -13,9 +13,11 @@ vi.mock("@/lib/commands", async (importOriginal) => {
 import { PresencePreviewStage } from "@/components/settings/PresencePreviewStage";
 
 describe("PresencePreviewStage", () => {
-  it("挂载 model3d 舞台与 hint", () => {
+  it("挂载 stage-bleed 舞台与内嵌 hint", () => {
     render(<PresencePreviewStage />);
-    expect(screen.getByTestId("presence-preview")).toBeTruthy();
+    const shell = screen.getByTestId("presence-preview");
+    expect(shell.className).toContain("stage-bleed");
+    expect(shell.querySelector(".stage-bleed-hint")).toBeTruthy();
     expect(screen.getByTestId("model3d-stage")).toBeTruthy();
     expect(screen.getByTestId("presence-stage-hint").textContent).toContain(
       "拖一拖",

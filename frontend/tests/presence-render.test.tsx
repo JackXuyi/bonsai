@@ -38,7 +38,7 @@ describe("presence preview", () => {
   it("形象预览区挂 3D 舞台壳（无 WebGL 则 PokeFace 回落）", () => {
     render(<SettingsSectionView sectionId="presence" />);
     const preview = screen.getByTestId("presence-preview");
-    expect(preview.className).toContain("settings-panel-stage");
+    expect(preview.className).toContain("stage-bleed");
     const stage = screen.getByTestId("model3d-stage");
     expect(stage).toBeTruthy();
     const mode = stage.getAttribute("data-mode");

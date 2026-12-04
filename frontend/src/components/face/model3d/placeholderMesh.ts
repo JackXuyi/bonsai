@@ -242,11 +242,20 @@ export function buildFatfishPlaceholder(): FatfishPlaceholder {
       if (dormant) {
         bodyMat.color.offsetHSL(0, -0.35, 0.06);
         hairMat.color.offsetHSL(0, -0.3, 0.05);
+        tipMat.color.offsetHSL(0, -0.28, 0.04);
         bodyMat.transparent = true;
+        hairMat.transparent = true;
+        tipMat.transparent = true;
         bodyMat.opacity = 0.78;
+        hairMat.opacity = 0.82;
+        tipMat.opacity = 0.82;
       } else {
         bodyMat.transparent = false;
+        hairMat.transparent = false;
+        tipMat.transparent = false;
         bodyMat.opacity = 1;
+        hairMat.opacity = 1;
+        tipMat.opacity = 1;
       }
     },
     dispose() {

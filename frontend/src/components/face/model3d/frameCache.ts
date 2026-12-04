@@ -7,7 +7,7 @@ import { bakeAllFaceFrames } from "./bake";
 export type BakeSource = "pending" | "bake" | "png";
 
 /** 占位造型升级时递增，避免旧丑球帧残留。 */
-export const BAKE_CACHE_VERSION = "v3-p0";
+export const BAKE_CACHE_VERSION = "v3-p3";
 
 const frames = new Map<FaceState, string>();
 let source: BakeSource = "pending";

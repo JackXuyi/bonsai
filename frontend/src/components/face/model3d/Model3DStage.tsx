@@ -85,6 +85,7 @@ export function Model3DStage({
         data-testid="model3d-stage"
         data-mode="fallback"
         data-face={shown}
+        data-dormant={dormant ? "true" : "false"}
       >
         <PokeFace
           size={size === "md" ? "md" : "lg"}
@@ -103,6 +104,7 @@ export function Model3DStage({
       data-interact={mode}
       data-asset={asset ?? "pending"}
       data-face={shown}
+      data-dormant={dormant ? "true" : "false"}
     >
       <canvas
         ref={canvasRef}

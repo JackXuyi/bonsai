@@ -41,9 +41,11 @@ describe("PersonaPresenceStage", () => {
     localStorage.removeItem(PERSONA_3D_HINT_KEY);
   });
 
-  it("挂载舞台壳 + 首次 hint", async () => {
+  it("挂载 stage-bleed 壳 + 首次 hint", async () => {
     render(<PersonaPresenceStage />);
-    expect(screen.getByTestId("persona-presence-stage")).toBeTruthy();
+    const shell = screen.getByTestId("persona-presence-stage");
+    expect(shell.className).toContain("stage-bleed");
+    expect(shell.querySelector(".stage-bleed-hint")).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByTestId("persona-stage-hint").textContent).toContain(
         "双击回正",

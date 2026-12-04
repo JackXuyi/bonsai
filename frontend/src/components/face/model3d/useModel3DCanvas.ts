@@ -11,7 +11,7 @@ import {
   makeRenderer,
 } from "./placeholderScene";
 import type { HitPart, Model3DAssetKind, Model3DSceneHandle } from "./sceneHandle";
-import { STUDIO } from "./studio";
+import { applyStudioCamera, STUDIO } from "./studio";
 
 const DRAG_THRESHOLD_PX = 6;
 const YAW_LIMIT = Math.PI * 0.85;
@@ -211,6 +211,12 @@ export function useModel3DCanvas(
         }
       }
       handle = next;
+      applyStudioCamera(
+        handle.camera,
+        mode === "pet" ? STUDIO.camera.pet : STUDIO.camera.live,
+      );
+      handle.camera.aspect = w / h;
+      handle.camera.updateProjectionMatrix();
       live.current.onAsset?.(handle.asset);
       unbindPointer = bindPointer(handle);
       raf = requestAnimationFrame(paint);

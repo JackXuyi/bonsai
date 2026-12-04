@@ -6,6 +6,7 @@ import {
   Color,
   DirectionalLight,
   Group,
+  HemisphereLight,
   LoopOnce,
   LoopRepeat,
   Mesh,
@@ -19,8 +20,11 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Model3DCue } from "./mapping";
+import { applyMorphTargets, morphNamesFromManifest } from "./glbMorph";
 import { FATFISH_3D, resolveHitPart, type Model3DManifest } from "./manifest";
 import type { HitPart, Model3DSceneHandle } from "./sceneHandle";
+import { STUDIO } from "./studio";
+import type { Model3DClip } from "./mapping";
 
 const LOOK_LIMIT = 0.35;
 
@@ -109,15 +113,26 @@ export async function tryCreateGlbScene(
   }
 
   const scene = new Scene();
-  scene.background = new Color(0xfffdf8);
-  const camera = new PerspectiveCamera(35, aspect, 0.1, 100);
-  camera.position.set(0, 0.2, 2.6);
-  camera.lookAt(0, 0.1, 0);
+  // Live 透明底，与占位 / studio 一致（Bake 另走 passport）
+  scene.background = null;
+  const cam = STUDIO.camera.live;
+  const camera = new PerspectiveCamera(
+    STUDIO.camera.fov,
+    aspect,
+    STUDIO.camera.near,
+    STUDIO.camera.far,
+  );
+  camera.position.set(cam.x, cam.y, cam.z);
+  camera.lookAt(0, cam.lookY, 0);
 
-  scene.add(new AmbientLight(0xffffff, 0.7));
-  const key = new DirectionalLight(0xffffff, 0.9);
-  key.position.set(2, 3, 4);
-  scene.add(key);
+  const L = STUDIO.lights;
+  scene.add(new AmbientLight(0xffffff, L.ambient));
+  scene.add(new HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
+  const key = new DirectionalLight(0xfff8f0, L.key);
+  key.position.set(...L.keyPos);
+  const fill = new DirectionalLight(0xe8f0ff, L.fill);
+  fill.position.set(...L.fillPos);
+  scene.add(key, fill);
 
   const root = new Group();
   root.add(gltf.scene);
@@ -155,11 +170,14 @@ export async function tryCreateGlbScene(
 
   const raycaster = new Raycaster();
   const lookAim = new Vector3();
+  const knownMorphs = morphNamesFromManifest(manifest.morphs);
   let hover: HitPart | null = null;
   let patUntil = 0;
   let resetUntil = 0;
   let lookNdc: Vector2 | null = null;
   let lastClock = performance.now();
+  let lastMorph = "";
+  let lastClipKey = "";
 
   function applyHover() {
     for (const m of pickables) {
@@ -181,6 +199,16 @@ export async function tryCreateGlbScene(
     action.play();
   }
 
+  function applyClip(clipKey: Model3DClip | "idle") {
+    if (clipKey === lastClipKey) return;
+    lastClipKey = clipKey;
+    if (clipKey === "idle") {
+      playClip(manifest.clips.idle, false);
+      return;
+    }
+    playClip(manifest.clips[clipKey], true);
+  }
+
   return {
     scene,
     camera,
@@ -188,9 +216,11 @@ export async function tryCreateGlbScene(
     asset: "glb",
     setCue(cue, dormant) {
       tintMeshes(pickables, cue, dormant);
-      if (cue.clip && cue.clip !== "idle") {
-        playClip(manifest.clips[cue.clip], true);
+      if (cue.morph !== lastMorph) {
+        lastMorph = cue.morph;
+        applyMorphTargets(gltf.scene, cue.morph, knownMorphs);
       }
+      applyClip(cue.clip ?? "idle");
     },
     setYaw(yaw) {
       root.rotation.y = yaw;

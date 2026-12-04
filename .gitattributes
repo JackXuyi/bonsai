@@ -1,0 +1,3 @@
+# 定制大肥鱼 GLB（persona-3d P3）：入库走 Git LFS，避免撑爆普通 clone。
+frontend/public/live3d/**/*.glb filter=lfs diff=lfs merge=lfs -text
+frontend/public/live3d/**/*.gltf filter=lfs diff=lfs merge=lfs -text

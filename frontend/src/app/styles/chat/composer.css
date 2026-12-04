@@ -41,19 +41,22 @@
 
 .chat-pet .face-md,
 .chat-pet .model3d-stage-md .model3d-canvas {
-  width: 84px;
-  height: 84px;
-  border-radius: 12px;
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
 }
 
 .chat-pet .face-md img {
   padding: 0;
   object-fit: contain;
+  object-position: center 28%;
 }
 
 .chat-pet .model3d-stage-md .model3d-canvas {
   touch-action: none;
   cursor: pointer;
+  overflow: hidden;
+  background: transparent;
 }
 
 /* 聊天内授权条 */

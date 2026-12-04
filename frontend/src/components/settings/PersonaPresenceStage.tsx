@@ -1,9 +1,8 @@
 "use client";
 
-// 人格页第一屏舞台（spec-l0/l1）：3D 优先；首次 hint 一次。
+// 人格页第一屏舞台（spec-l0/l1 · v3 P1）：stage-bleed 去相框；hint 叠舞台下沿。
 import { useEffect, useState } from "react";
 import { Model3DStage } from "@/components/face/model3d/Model3DStage";
-import { SettingsPanel } from "@/components/settings/SettingsShell";
 
 const HINT_KEY = "bonsai-persona-3d-hint-v1";
 
@@ -21,18 +20,17 @@ export function PersonaPresenceStage() {
   }, []);
 
   return (
-    <SettingsPanel
-      stage
-      className="persona-presence-stage"
+    <div
+      className="stage-bleed persona-presence-stage"
       data-testid="persona-presence-stage"
     >
       <Model3DStage size="lg" />
-      <p className="hint-line" data-testid="persona-stage-hint">
+      <p className="stage-bleed-hint" data-testid="persona-stage-hint">
         {showHint
           ? "拖一拖 · 点头点身 · 双击回正"
           : "拖一拖转个身；点一下跟它打招呼。"}
       </p>
-    </SettingsPanel>
+    </div>
   );
 }
 

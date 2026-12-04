@@ -1,7 +1,7 @@
 # persona-3d specs — 索引
 
 > 权威产品方案：[`plan-persona-3d/v2`](../../plan-persona-3d/v2/index.md)（双通道 · L0–L7）。  
-> 观感升级草案：[`plan-persona-3d/v3`](../../plan-persona-3d/v3/index.md)（全局舞台 · 准大肥鱼占位 · P0–P3）。  
+> 观感升级：[`plan-persona-3d/v3`](../../plan-persona-3d/v3/index.md)（全局舞台 · 准大肥鱼占位 · P0–P3）。  
 > 本目录把方案拆成可独立实施、独立验收的 spec；按序执行。
 
 | Spec | 里程碑 | 依赖 | 状态 |
@@ -14,6 +14,10 @@
 | [spec-l5-chatpet.md](spec-l5-chatpet.md) | L5 ChatPet 活 3D | L0 | **已落地（代码）**；真机 thinking/poke 待勾 |
 | [spec-l6-bake-avatars.md](spec-l6-bake-avatars.md) | L6 烘焙管线 + 消息/顶栏 | L0 | **已落地（代码）**；真机七态可辨待勾 |
 | [spec-l7-tray.md](spec-l7-tray.md) | L7 托盘动态图标 | L6 | **已落地（代码）**；真机彩色托盘待勾 |
+| v3 P0（见方案 §0.1 / §4） | 准大肥鱼程序化占位 + 透明舞台 | L0–L7 | **已落地（代码）** |
+| [spec-p1-stage-shell.md](spec-p1-stage-shell.md) | P1 全局舞台壳 · hint 内嵌 · studio 权威 | P0 | **已落地（代码）**；真机头像一致待勾 |
+| [spec-p2-chat-continuity.md](spec-p2-chat-continuity.md) | P2 对话空态 / Pet 裁景 / dormant | P1 | **已落地（代码）**；真机连续性待勾 |
+| [spec-p3-brand-glb.md](spec-p3-brand-glb.md) | P3 品牌 GLB 闸门 · Bake 同源 · morph | P2；**定制交付** | **工程已齐**；`model.glb` 待入库 |
 
 ## §A 公共约定
 
