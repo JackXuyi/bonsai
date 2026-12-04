@@ -381,9 +381,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 20px 16px 16px;
+  gap: 6px;
+  padding: 8px 0 12px;
   text-align: center;
+}
+
+/* v3：舞台铺满，弱化白卡片相框感 */
+.persona-presence-stage.settings-panel,
+.presence-preview.settings-panel {
+  background: transparent;
+  box-shadow: none;
+  border: none;
 }
 
 .presence-preview .face-lg {

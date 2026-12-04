@@ -1,6 +1,7 @@
 # persona-3d specs — 索引
 
-> 权威产品方案：[`plan-persona-3d/v2`](../../plan-persona-3d/v2/index.md)。  
+> 权威产品方案：[`plan-persona-3d/v2`](../../plan-persona-3d/v2/index.md)（双通道 · L0–L7）。  
+> 观感升级草案：[`plan-persona-3d/v3`](../../plan-persona-3d/v3/index.md)（全局舞台 · 准大肥鱼占位 · P0–P3）。  
 > 本目录把方案拆成可独立实施、独立验收的 spec；按序执行。
 
 | Spec | 里程碑 | 依赖 | 状态 |

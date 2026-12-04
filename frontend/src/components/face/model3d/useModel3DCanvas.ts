@@ -11,10 +11,11 @@ import {
   makeRenderer,
 } from "./placeholderScene";
 import type { HitPart, Model3DAssetKind, Model3DSceneHandle } from "./sceneHandle";
+import { STUDIO } from "./studio";
 
 const DRAG_THRESHOLD_PX = 6;
 const YAW_LIMIT = Math.PI * 0.85;
-const DEFAULT_YAW = 0.25;
+const DEFAULT_YAW = STUDIO.defaultYaw;
 
 export type Model3DInteractMode = "stage" | "pet";
 

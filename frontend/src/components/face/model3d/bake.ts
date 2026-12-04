@@ -7,6 +7,8 @@ import {
   createPlaceholderScene,
   makeRenderer,
 } from "./placeholderScene";
+import { STUDIO } from "./studio";
+import { Color } from "three";
 
 const BAKE_SIZE = 128;
 
@@ -22,24 +24,26 @@ export async function bakeAllFaceFrames(
   const renderer = makeRenderer(canvas, {
     preserveDrawingBuffer: true,
     pixelRatio: 1,
+    alpha: false,
   });
   if (!renderer) return null;
 
   let handle;
   try {
-    handle = createPlaceholderScene(1);
+    handle = createPlaceholderScene(1, { transparent: false });
   } catch {
     renderer.dispose();
     return null;
   }
 
+  handle.scene.background = new Color(STUDIO.bakeClear);
   renderer.setSize(size, size, false);
   handle.camera.aspect = 1;
   handle.camera.updateProjectionMatrix();
-  // 证件照机位：略正、稍近
-  handle.camera.position.set(0, 0.12, 2.1);
-  handle.camera.lookAt(0, 0.08, 0);
-  handle.setYaw(0.15);
+  const pass = STUDIO.camera.passport;
+  handle.camera.position.set(pass.x, pass.y, pass.z);
+  handle.camera.lookAt(0, pass.lookY, 0);
+  handle.setYaw(STUDIO.defaultYaw);
 
   const out = {} as Record<FaceState, string>;
   try {

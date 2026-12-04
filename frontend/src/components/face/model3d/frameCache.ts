@@ -6,15 +6,19 @@ import { bakeAllFaceFrames } from "./bake";
 
 export type BakeSource = "pending" | "bake" | "png";
 
+/** 占位造型升级时递增，避免旧丑球帧残留。 */
+export const BAKE_CACHE_VERSION = "v3-p0";
+
 const frames = new Map<FaceState, string>();
 let source: BakeSource = "pending";
 let inflight: Promise<BakeSource> | null = null;
+let completedVersion: string | null = null;
 
 function seedPng() {
   for (const s of FACE_STATES) {
     frames.set(s, builtinFatfishSrc(s));
   }
-  source = "png";
+  if (source === "pending") source = "png";
 }
 
 /** 同步取帧；未 ensure 前也会 PNG 兜底。 */
@@ -29,11 +33,13 @@ export function bakeCacheSource(): BakeSource {
 
 /** 一次性尝试 WebGL 烘焙；失败整表 PNG。可重复调用，共享同一 Promise。 */
 export function ensureBakeFrames(): Promise<BakeSource> {
-  if (source !== "pending") return Promise.resolve(source);
+  if (completedVersion === BAKE_CACHE_VERSION && source !== "pending") {
+    return Promise.resolve(source);
+  }
   if (inflight) return inflight;
 
   inflight = (async () => {
-    seedPng(); // 先可展示，再尝试升级
+    seedPng();
     try {
       const baked = await bakeAllFaceFrames();
       if (baked) {
@@ -47,6 +53,7 @@ export function ensureBakeFrames(): Promise<BakeSource> {
     } catch {
       source = "png";
     }
+    completedVersion = BAKE_CACHE_VERSION;
     return source;
   })();
 
@@ -58,4 +65,5 @@ export function resetBakeCacheForTests() {
   frames.clear();
   source = "pending";
   inflight = null;
+  completedVersion = null;
 }
