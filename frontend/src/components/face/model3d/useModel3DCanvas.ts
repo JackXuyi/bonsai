@@ -1,15 +1,16 @@
 "use client";
 
-// L0/L1：渲染循环 + 拖转 / lookAt / raycast hit / 双击回正。
+// L0–L3：渲染循环 + 交互；优先 GLB，失败回落占位网格。
 import { useEffect, useRef, type RefObject } from "react";
 import { Vector2 } from "three";
 import type { Model3DCue } from "./mapping";
+import { tryCreateGlbScene } from "./glbScene";
 import {
   canCreateWebGL,
   createPlaceholderScene,
   makeRenderer,
-  type HitPart,
 } from "./placeholderScene";
+import type { HitPart, Model3DAssetKind, Model3DSceneHandle } from "./sceneHandle";
 
 const DRAG_THRESHOLD_PX = 6;
 const YAW_LIMIT = Math.PI * 0.85;
@@ -26,6 +27,10 @@ export interface UseModel3DCanvasOpts {
   enabled?: boolean;
   /** stage=全交互；pet=仅点击（L5） */
   mode?: Model3DInteractMode;
+  /** 递增时播 reset 微演（L2） */
+  oneShotAt?: number;
+  /** 场景资产就绪（glb / placeholder） */
+  onAsset?: (kind: Model3DAssetKind) => void;
 }
 
 function ndcFromEvent(canvas: HTMLCanvasElement, e: PointerEvent): Vector2 {
@@ -64,109 +69,100 @@ export function useModel3DCanvas(
     const h = Math.max(1, Math.floor(rect.height));
     renderer.setSize(w, h, false);
 
-    let handle;
-    try {
-      handle = createPlaceholderScene(w / h);
-    } catch {
-      renderer.dispose();
-      live.current.onFail();
-      return;
-    }
-
+    let cancelled = false;
+    let handle: Model3DSceneHandle | null = null;
     let yaw = DEFAULT_YAW;
     let yawTarget = DEFAULT_YAW;
     let dragging = false;
     let moved = false;
     let lastX = 0;
     let lastClickAt = 0;
+    let lastOneShot = live.current.oneShotAt ?? 0;
     let raf = 0;
     const clock0 = performance.now();
     const stage = mode === "stage";
 
-    const paint = () => {
-      if (!document.hidden) {
-        const t = (performance.now() - clock0) / 1000;
-        const { cue, dormant } = live.current;
-        handle.setCue(cue, dormant);
-        // 双击回正缓动
-        yaw += (yawTarget - yaw) * 0.14;
-        handle.setYaw(yaw);
-        handle.tick(t);
-        renderer.render(handle.scene, handle.camera);
-      }
-      raf = requestAnimationFrame(paint);
-    };
-    raf = requestAnimationFrame(paint);
-
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      dragging = stage;
-      moved = false;
-      lastX = e.clientX;
-      if (stage) {
-        handle.setLookTarget(null);
-        canvas.setPointerCapture(e.pointerId);
-      }
-    };
-
-    const onMove = (e: PointerEvent) => {
-      if (stage && dragging) {
-        const dx = e.clientX - lastX;
-        if (Math.abs(dx) > DRAG_THRESHOLD_PX) moved = true;
+    const bindPointer = (h: Model3DSceneHandle) => {
+      const onDown = (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        dragging = stage;
+        moved = false;
         lastX = e.clientX;
-        yaw = Math.max(-YAW_LIMIT, Math.min(YAW_LIMIT, yaw + dx * 0.01));
-        yawTarget = yaw;
-        return;
-      }
-      if (!stage || dragging) return;
-      const ndc = ndcFromEvent(canvas, e);
-      handle.setLookTarget(ndc);
-      const part = handle.pick(ndc);
-      handle.setHover(part);
+        if (stage) {
+          h.setLookTarget(null);
+          canvas.setPointerCapture(e.pointerId);
+        }
+      };
+
+      const onMove = (e: PointerEvent) => {
+        if (stage && dragging) {
+          const dx = e.clientX - lastX;
+          if (Math.abs(dx) > DRAG_THRESHOLD_PX) moved = true;
+          lastX = e.clientX;
+          yaw = Math.max(-YAW_LIMIT, Math.min(YAW_LIMIT, yaw + dx * 0.01));
+          yawTarget = yaw;
+          return;
+        }
+        if (!stage || dragging) return;
+        const ndc = ndcFromEvent(canvas, e);
+        h.setLookTarget(ndc);
+        h.setHover(h.pick(ndc));
+      };
+
+      const onUp = (e: PointerEvent) => {
+        if (e.button !== 0 && e.type !== "pointercancel") return;
+        const wasDragging = dragging;
+        dragging = false;
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+
+        const now = performance.now();
+        const isDbl = stage && now - lastClickAt < 320;
+        lastClickAt = now;
+
+        if (stage && isDbl && !moved) {
+          yawTarget = DEFAULT_YAW;
+          h.setHover(null);
+          return;
+        }
+
+        if (wasDragging && moved) return;
+
+        const ndc = ndcFromEvent(canvas, e);
+        const part: HitPart | null = h.pick(ndc);
+        if (part === "body") h.pulsePat();
+        live.current.onPoke();
+      };
+
+      const onLeave = () => {
+        if (!dragging) {
+          h.setLookTarget(null);
+          h.setHover(null);
+        }
+      };
+
+      canvas.addEventListener("pointerdown", onDown);
+      canvas.addEventListener("pointermove", onMove);
+      canvas.addEventListener("pointerup", onUp);
+      canvas.addEventListener("pointercancel", onUp);
+      canvas.addEventListener("pointerleave", onLeave);
+
+      return () => {
+        canvas.removeEventListener("pointerdown", onDown);
+        canvas.removeEventListener("pointermove", onMove);
+        canvas.removeEventListener("pointerup", onUp);
+        canvas.removeEventListener("pointercancel", onUp);
+        canvas.removeEventListener("pointerleave", onLeave);
+      };
     };
 
-    const onUp = (e: PointerEvent) => {
-      if (e.button !== 0 && e.type !== "pointercancel") return;
-      const wasDragging = dragging;
-      dragging = false;
-      try {
-        canvas.releasePointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
-      }
-
-      const now = performance.now();
-      const isDbl = stage && now - lastClickAt < 320;
-      lastClickAt = now;
-
-      if (stage && isDbl && !moved) {
-        yawTarget = DEFAULT_YAW;
-        handle.setHover(null);
-        return;
-      }
-
-      if (wasDragging && moved) return;
-
-      const ndc = ndcFromEvent(canvas, e);
-      const part: HitPart | null = handle.pick(ndc);
-      if (part === "body") handle.pulsePat();
-      live.current.onPoke();
-    };
-
-    const onLeave = () => {
-      if (!dragging) {
-        handle.setLookTarget(null);
-        handle.setHover(null);
-      }
-    };
-
-    canvas.addEventListener("pointerdown", onDown);
-    canvas.addEventListener("pointermove", onMove);
-    canvas.addEventListener("pointerup", onUp);
-    canvas.addEventListener("pointercancel", onUp);
-    canvas.addEventListener("pointerleave", onLeave);
+    let unbindPointer: (() => void) | undefined;
 
     const onResize = () => {
+      if (!handle) return;
       const r = canvas.getBoundingClientRect();
       const nw = Math.max(1, Math.floor(r.width));
       const nh = Math.max(1, Math.floor(r.height));
@@ -176,15 +172,55 @@ export function useModel3DCanvas(
     };
     window.addEventListener("resize", onResize);
 
+    const paint = () => {
+      if (!document.hidden && handle) {
+        const t = (performance.now() - clock0) / 1000;
+        const { cue, dormant, oneShotAt = 0 } = live.current;
+        if (oneShotAt > lastOneShot) {
+          lastOneShot = oneShotAt;
+          handle.pulseReset();
+        }
+        handle.setCue(cue, dormant);
+        yaw += (yawTarget - yaw) * 0.14;
+        handle.setYaw(yaw);
+        handle.tick(t);
+        renderer.render(handle.scene, handle.camera);
+      }
+      raf = requestAnimationFrame(paint);
+    };
+
+    void (async () => {
+      let next: Model3DSceneHandle | null = null;
+      try {
+        next = await tryCreateGlbScene(w / h);
+      } catch {
+        next = null;
+      }
+      if (cancelled) {
+        next?.dispose();
+        return;
+      }
+      if (!next) {
+        try {
+          next = createPlaceholderScene(w / h);
+        } catch {
+          renderer.dispose();
+          live.current.onFail();
+          return;
+        }
+      }
+      handle = next;
+      live.current.onAsset?.(handle.asset);
+      unbindPointer = bindPointer(handle);
+      raf = requestAnimationFrame(paint);
+    })();
+
     return () => {
+      cancelled = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
-      canvas.removeEventListener("pointerdown", onDown);
-      canvas.removeEventListener("pointermove", onMove);
-      canvas.removeEventListener("pointerup", onUp);
-      canvas.removeEventListener("pointercancel", onUp);
-      canvas.removeEventListener("pointerleave", onLeave);
-      handle.dispose();
+      unbindPointer?.();
+      handle?.dispose();
       renderer.dispose();
     };
   }, [canvasRef, enabled, mode]);

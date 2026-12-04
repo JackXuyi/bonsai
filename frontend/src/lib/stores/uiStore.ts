@@ -39,6 +39,8 @@ interface UiState {
   sessionDrawerOpen: boolean;
   /** 产物条「再改一版」等预填 Composer；消费后清空 */
   composerPrefill: string | null;
+  /** persona-3d L2：递增触发舞台 reset 微演（重新认识） */
+  model3dOneShotAt: number;
   toasts: Toast[];
   setFaceState: (s: string) => void;
   setGrowth: (g: GrowthStatus | null) => void;
@@ -51,6 +53,7 @@ interface UiState {
   setSessionDrawerOpen: (open: boolean) => void;
   toggleSessionDrawer: () => void;
   setComposerPrefill: (text: string | null) => void;
+  pulseModel3DReset: () => void;
   pushToast: (text: string) => void;
   dismissToast: (id: number) => void;
 }
@@ -69,6 +72,7 @@ export const useUiStore = create<UiState>((set) => ({
   windowShownAt: 0,
   sessionDrawerOpen: false,
   composerPrefill: null,
+  model3dOneShotAt: 0,
   toasts: [],
   setFaceState: (s) => {
     if (!FACE_STATES.includes(s as FaceState)) return;
@@ -85,6 +89,8 @@ export const useUiStore = create<UiState>((set) => ({
   toggleSessionDrawer: () =>
     set((st) => ({ sessionDrawerOpen: !st.sessionDrawerOpen })),
   setComposerPrefill: (text) => set({ composerPrefill: text }),
+  pulseModel3DReset: () =>
+    set((st) => ({ model3dOneShotAt: st.model3dOneShotAt + 1 })),
   pushToast: (text) => {
     const id = ++toastSeq;
     set((st) => ({ toasts: [...st.toasts, { id, text }].slice(-TOAST_CAP) }));

@@ -1,7 +1,6 @@
 "use client";
 
-// 关系线卡（旧 relationship 段）：一行文字 + 重新认识按钮。
-// 不做面板、不做进度条——有面板就会有人盯着进度，关系就变回数值游戏。
+// 关系线卡（spec-l2）：旁白叙事 + 重新认识；无进度条；成功触发舞台微演。
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
@@ -16,7 +15,6 @@ export function RelationshipCard() {
   const [armed, setArmed] = useState(false);
   const armTimer = useRef<ReturnType<typeof setTimeout>>();
 
-  // 文案（旧 renderRelationship 原样）
   function line(): string {
     if (!rel) return "它靠猜对你的作息慢慢熟起来";
     if (rel.cold) return "最近有点生分，它说话收着点了。";
@@ -35,13 +33,13 @@ export function RelationshipCard() {
 
   function sub(): string {
     if (!rel) return "还在互相观察";
-    const day = (rel.day_index ?? -1) >= 0 ? ` · 第 ${(rel.day_index ?? 0) + 1} 天` : "";
+    const day =
+      (rel.day_index ?? -1) >= 0 ? ` · 第 ${(rel.day_index ?? 0) + 1} 天` : "";
     return `${rel.stage_name || RELATIONSHIP_LABELS[rel.stage] || ""}${day}`;
   }
 
   async function reset() {
-    // Two-step arm instead of a native confirm(): webview dialogs are not
-    // guaranteed on every platform. Second click actually resets.
+    // Two-step arm：webview 不保证原生 confirm。
     if (!armed) {
       setArmed(true);
       clearTimeout(armTimer.current);
@@ -51,11 +49,12 @@ export function RelationshipCard() {
     setArmed(false);
     await relationshipReset().catch(() => {});
     await drainRelationshipAnnouncements().catch(() => {});
+    useUiStore.getState().pulseModel3DReset();
     toast("重新认识了。记忆和盆栽都没动。");
   }
 
   return (
-    <section className="card">
+    <section className="card" data-testid="relationship-card">
       <CardHead
         title="它对你的理解"
         sub={sub()}

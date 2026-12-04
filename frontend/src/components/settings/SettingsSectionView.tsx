@@ -104,11 +104,14 @@ function SectionBody({
         <>
           <PersonaPresenceStage />
           <SettingsSection title="人格与关系">
-            <SettingsPanel>
+            <SettingsPanel
+              className="persona-story-panel"
+              data-testid="persona-story-panel"
+            >
               <PersonaCard />
-              <ProfileCard active />
               <RelationshipCard />
               <AbilityCard />
+              <ProfileCard active surface="persona" />
             </SettingsPanel>
           </SettingsSection>
         </>

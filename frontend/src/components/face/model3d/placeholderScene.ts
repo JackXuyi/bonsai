@@ -1,4 +1,4 @@
-// L0/L1 程序化占位角色（定制 GLB 交付前）。纯 three 对象图，无 React。
+// L0/L1 程序化占位角色（定制 GLB 交付前 / 加载失败）。纯 three 对象图，无 React。
 import {
   AmbientLight,
   Color,
@@ -14,29 +14,13 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import type { Model3DCue } from "./mapping";
+import type { HitPart, Model3DSceneHandle } from "./sceneHandle";
 
-export type HitPart = "head" | "face" | "body";
-
-export interface PlaceholderHandle {
-  scene: Scene;
-  camera: PerspectiveCamera;
-  root: Group;
-  setCue: (cue: Model3DCue, dormant: boolean) => void;
-  setYaw: (yaw: number) => void;
-  /** 指针 NDC [-1,1]；拖转中可传 null 停 lookAt */
-  setLookTarget: (ndc: Vector2 | null) => void;
-  setHover: (part: HitPart | null) => void;
-  /** 拍身体短反馈 */
-  pulsePat: () => void;
-  pick: (ndc: Vector2) => HitPart | null;
-  tick: (t: number) => void;
-  dispose: () => void;
-}
+export type { HitPart } from "./sceneHandle";
 
 const LOOK_LIMIT = 0.35;
 
-export function createPlaceholderScene(aspect: number): PlaceholderHandle {
+export function createPlaceholderScene(aspect: number): Model3DSceneHandle {
   const scene = new Scene();
   scene.background = new Color(0xfffdf8);
 
@@ -106,6 +90,7 @@ export function createPlaceholderScene(aspect: number): PlaceholderHandle {
 
   let hover: HitPart | null = null;
   let patUntil = 0;
+  let resetUntil = 0;
   let lookNdc: Vector2 | null = null;
 
   const mats = [bodyMat, cheekMat, eyeMat, headShell.material as MeshStandardMaterial];
@@ -123,6 +108,7 @@ export function createPlaceholderScene(aspect: number): PlaceholderHandle {
     scene,
     camera,
     root,
+    asset: "placeholder",
     setCue(cue, dormant) {
       bodyMat.color.set(cue.tint);
       if (dormant) bodyMat.color.offsetHSL(0, -0.35, 0.05);
@@ -143,6 +129,10 @@ export function createPlaceholderScene(aspect: number): PlaceholderHandle {
     pulsePat() {
       patUntil = performance.now() + 280;
     },
+    pulseReset() {
+      resetUntil = performance.now() + 900;
+      lookNdc = null;
+    },
     pick(ndc) {
       raycaster.setFromCamera(ndc, camera);
       const hits = raycaster.intersectObjects(pickables, false);
@@ -150,11 +140,22 @@ export function createPlaceholderScene(aspect: number): PlaceholderHandle {
       return (hits[0].object.userData.hitPart as HitPart) ?? null;
     },
     tick(t) {
-      const breath = Math.sin(t * 1.6) * 0.02;
+      const now = performance.now();
+      const resetting = now < resetUntil;
+      const breath = resetting ? 0 : Math.sin(t * 1.6) * 0.02;
       root.position.y = breath;
       let s = 1 + breath * 0.35;
-      if (performance.now() < patUntil) s *= 1.06;
+      if (now < patUntil) s *= 1.06;
+      if (resetting) s *= 0.94;
       root.scale.setScalar(s);
+
+      if (resetting) {
+        head.rotation.y *= 0.85;
+        head.rotation.x += (0.22 - head.rotation.x) * 0.15;
+        root.rotation.z = Math.sin(t * 8) * 0.015;
+        return;
+      }
+      root.rotation.z *= 0.9;
 
       if (lookNdc) {
         lookAim.set(lookNdc.x * 0.8, lookNdc.y * 0.5, 0.6);

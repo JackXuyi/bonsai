@@ -7,8 +7,8 @@
 |---|---|---|---|
 | [spec-l0-live-stage.md](spec-l0-live-stage.md) | L0 活舞台运行时 + 人格页挂载 + PokeFace 回落 | 无 | **已落地（代码）**；真机拖转/poke 待勾 |
 | [spec-l1-persona-ux.md](spec-l1-persona-ux.md) | L1 全交互 + 文案 + 宪法折叠 | L0 | **已落地（代码）**；真机 lookAt/hit/双击待勾 |
-| spec-l2-relationship（待建） | L2 关系叙事 | L1 | 待实施 |
-| spec-l3-fatfish-glb（待建） | L3 定制大肥鱼 GLB | L0；定制交付 | 待实施 |
+| [spec-l2-relationship.md](spec-l2-relationship.md) | L2 关系叙事 | L1 | **已落地（代码）**；真机 reset 微演待勾 |
+| [spec-l3-fatfish-glb.md](spec-l3-fatfish-glb.md) | L3 定制大肥鱼 GLB | L0；定制交付 | **工程路径已落地**；品牌 GLB 待入库 |
 | spec-l4-presence（待建） | L4 形象页共用舞台 | L3 | 待实施 |
 | spec-l5-chatpet（待建） | L5 ChatPet 活 3D | L0 | 待实施 |
 | spec-l6-bake-avatars（待建） | L6 烘焙管线 + 消息/顶栏 | L3 建议 | 待实施 |

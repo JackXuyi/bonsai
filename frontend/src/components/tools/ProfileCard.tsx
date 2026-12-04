@@ -27,7 +27,16 @@ function sourceBadge(source: string): string {
   return source === "manual" ? "你写的" : "聊天里记的";
 }
 
-export function ProfileCard({ active }: { active: boolean }) {
+export interface ProfileCardProps {
+  active: boolean;
+  /** persona=设置人格页人话外壳；tools=工具页原标题 */
+  surface?: "tools" | "persona";
+}
+
+export function ProfileCard({
+  active,
+  surface = "tools",
+}: ProfileCardProps) {
   const [rows, setRows] = useState<ProfileEntry[] | null>(null);
   const [error, setError] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -77,12 +86,20 @@ export function ProfileCard({ active }: { active: boolean }) {
   // 只展示白名单 key（后端本就只写白名单，前端再兜一层未知 key 丢弃）。
   const list = (rows ?? []).filter((r) => r.key in KEY_LABELS);
 
+  const head =
+    surface === "persona"
+      ? {
+          title: "它对你的印象",
+          sub: "聊天里慢慢攒的；不对可以改",
+        }
+      : {
+          title: "用户画像",
+          sub: "身份快照（不是偏好/边界）· 每轮注入 · 点「改」修正",
+        };
+
   return (
-    <section className="card">
-      <CardHead
-        title="用户画像"
-        sub="身份快照（不是偏好/边界）· 每轮注入 · 点「改」修正"
-      />
+    <section className="card" data-testid="profile-card" data-surface={surface}>
+      <CardHead title={head.title} sub={head.sub} />
       <div className="subs">
         {list.map((r) =>
           editingKey === r.key ? (
@@ -148,10 +165,17 @@ export function ProfileCard({ active }: { active: boolean }) {
         )}
       </div>
       {error ? (
-        <p className="status-line">用户画像读取失败</p>
+        <p className="status-line">
+          {surface === "persona" ? "印象读不出来" : "用户画像读取失败"}
+        </p>
       ) : (
-        rows !== null && list.length === 0 && (
-          <p className="status-line">还没有任何画像——聊聊天它就慢慢认识你了</p>
+        rows !== null &&
+        list.length === 0 && (
+          <p className="status-line">
+            {surface === "persona"
+              ? "还没留下印象——聊聊天它就慢慢认识你了"
+              : "还没有任何画像——聊聊天它就慢慢认识你了"}
+          </p>
         )
       )}
     </section>

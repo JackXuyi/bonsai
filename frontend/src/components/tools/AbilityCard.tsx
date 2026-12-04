@@ -49,7 +49,7 @@ export function AbilityCard() {
   }
 
   return (
-    <section className="card">
+    <section className="card" data-testid="ability-card">
       <CardHead
         title="它办事的本事"
         sub={sub()}

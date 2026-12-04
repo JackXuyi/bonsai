@@ -412,4 +412,14 @@
   .settings-index-status {
     max-width: 72px;
   }
+
+  /* persona-3d L2：窄屏舞台置顶，故事区纵向堆叠 */
+  .persona-presence-stage {
+    flex-shrink: 0;
+  }
+
+  .persona-story-panel {
+    display: flex;
+    flex-direction: column;
+  }
 }

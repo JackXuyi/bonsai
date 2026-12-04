@@ -1,6 +1,6 @@
 "use client";
 
-// 3D 活舞台（spec-l0/l1）：WebGL 成功则 canvas，否则 PokeFace 回落。
+// 3D 活舞台（spec-l0–l3）：优先 GLB，否则占位；WebGL 失败 → PokeFace。
 import { useCallback, useRef, useState } from "react";
 import { PokeFace } from "@/components/face/PokeFace";
 import { POKE_LINES } from "@/components/face/frames";
@@ -9,6 +9,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import { useFaceFrame } from "@/hooks/useFaceFrame";
 import { cueForFaceState } from "./mapping";
+import type { Model3DAssetKind } from "./sceneHandle";
 import {
   useModel3DCanvas,
   type Model3DInteractMode,
@@ -32,9 +33,11 @@ export function Model3DStage({
 }: Model3DStageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(forceFallback);
+  const [asset, setAsset] = useState<Model3DAssetKind | null>(null);
   const faceState = useUiStore((s) => s.faceState);
   const growth = useUiStore((s) => s.growth);
   const stagePreview = useUiStore((s) => s.stagePreview);
+  const oneShotAt = useUiStore((s) => s.model3dOneShotAt);
   const frame = useFaceFrame();
 
   const dormant = stagePreview?.dormant ?? growth?.dormant ?? false;
@@ -43,6 +46,7 @@ export function Model3DStage({
     modeProp ?? (size === "md" ? "pet" : "stage");
 
   const onFail = useCallback(() => setFallback(true), []);
+  const onAsset = useCallback((kind: Model3DAssetKind) => setAsset(kind), []);
 
   const onPoke = useCallback(() => {
     if (inTauri) {
@@ -63,8 +67,10 @@ export function Model3DStage({
     dormant,
     onPoke,
     onFail,
+    onAsset,
     enabled: use3d,
     mode,
+    oneShotAt,
   });
 
   if (!use3d) {
@@ -85,6 +91,7 @@ export function Model3DStage({
       data-testid="model3d-stage"
       data-mode="webgl"
       data-interact={mode}
+      data-asset={asset ?? "pending"}
       data-face={faceState}
     >
       <canvas

@@ -105,4 +105,13 @@ describe("ProfileCard", () => {
     await waitFor(() => expect(screen.getByText("用户画像读取失败")).toBeTruthy());
     expect(screen.queryByText(/Cursor/)).toBeNull();
   });
+
+  it("persona surface 用人话标题", async () => {
+    render(<ProfileCard active surface="persona" />);
+    expect(await screen.findByText("它对你的印象")).toBeTruthy();
+    expect(screen.getByTestId("profile-card").getAttribute("data-surface")).toBe(
+      "persona",
+    );
+    expect(screen.getByText(/聊天里慢慢攒的/)).toBeTruthy();
+  });
 });
