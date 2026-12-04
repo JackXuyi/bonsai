@@ -23,16 +23,18 @@ export function CardHead({
   const hasCopy = title != null || sub != null;
   return (
     <div
-      className={cn("flex items-start justify-between gap-2", className)}
+      className={cn("flex items-start justify-between gap-3", className)}
       {...rest}
     >
       {hasCopy ? (
         <div className="min-w-0">
           {title != null ? (
-            <p className="m-0 text-[11.5px] font-semibold text-ink">{title}</p>
+            <p className="m-0 text-sm font-semibold leading-tight text-ink">
+              {title}
+            </p>
           ) : null}
           {sub != null ? (
-            <p className="m-0 mt-px text-[9.5px] text-faint">{sub}</p>
+            <p className="m-0 mt-1 text-xs leading-relaxed text-muted">{sub}</p>
           ) : null}
         </div>
       ) : null}

@@ -12,28 +12,28 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-// 底色 / 边框色 / 字色只放在 variant：cn 不做 tailwind-merge，base 与
-// variant 同组 utility 会按 CSS 源顺序互盖（曾导致 primary 白字透明底看不见）。
+// 形态参考 antd Button：6px 圆角、常规字重、靠描边/底色区分变体。
+// 底色 / 边框色 / 字色只放在 variant：cn 不做 tailwind-merge。
 const baseClass =
-  "inline-flex items-center justify-center gap-1.5 min-h-touch border rounded-sm text-sm font-semibold leading-tight cursor-pointer transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus active:enabled:translate-y-px disabled:opacity-50 disabled:cursor-default disabled:translate-y-0 motion-reduce:transition-none";
+  "inline-flex items-center justify-center gap-1.5 border rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed motion-reduce:transition-none";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
-    "border-transparent bg-accent text-white shadow-1 hover:enabled:bg-accent-ink",
+    "border-accent bg-accent text-white hover:enabled:border-accent-ink hover:enabled:bg-accent-ink",
   secondary:
-    "bg-card border-line text-accent-ink hover:enabled:border-accent hover:enabled:bg-accent-wash",
+    "bg-card border-line text-ink hover:enabled:border-accent hover:enabled:text-accent-ink",
   ghost:
-    "border-transparent bg-transparent text-muted hover:enabled:text-ink hover:enabled:bg-line-soft",
+    "border-transparent bg-transparent text-ink hover:enabled:bg-accent-wash hover:enabled:text-accent-ink",
   danger:
-    "bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))] border-[color-mix(in_srgb,var(--danger)_35%,var(--line))] text-danger hover:enabled:bg-[color-mix(in_srgb,var(--danger)_16%,var(--card))]",
+    "bg-card border-[color-mix(in_srgb,var(--danger)_45%,var(--line))] text-danger hover:enabled:border-danger hover:enabled:bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))]",
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  xs: "min-h-8 px-2.5 text-xs",
-  sm: "min-h-9 px-3 text-xs",
-  md: "min-h-touch px-3.5",
-  lg: "min-h-12 px-[18px] text-md",
-  icon: "w-touch min-w-touch px-0",
+  xs: "h-6 min-h-6 px-2 text-xs",
+  sm: "h-8 min-h-8 px-3 text-xs",
+  md: "h-9 min-h-9 px-4 text-sm",
+  lg: "h-10 min-h-10 px-5 text-md",
+  icon: "h-9 w-9 min-h-9 min-w-9 px-0",
 };
 
 export function Button({

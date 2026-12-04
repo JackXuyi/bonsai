@@ -8,17 +8,18 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const toneClass = {
-  default: "bg-card shadow-1",
-  soft: "bg-[color-mix(in_srgb,var(--card)_70%,var(--bg))] shadow-none",
+  default: "bg-card",
+  soft: "bg-[color-mix(in_srgb,var(--card)_70%,var(--bg))]",
   emphasis:
-    "border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_5%,var(--card))] shadow-1",
+    "border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_5%,var(--card))]",
 } as const;
 
+/** 形态参考 antd Card：细描边、8px 圆角、轻阴影靠层级而非厚重投影。 */
 export function Card({ className, tone = "default", ...rest }: CardProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 px-4 py-3.5 border border-line rounded-lg",
+        "flex flex-col gap-3 px-4 py-4 border border-line rounded-[8px]",
         toneClass[tone],
         className
       )}
@@ -36,9 +37,9 @@ export interface CardHeaderProps {
 
 export function CardHeader({ title, description, action, className }: CardHeaderProps) {
   return (
-    <div className={cn("flex items-start justify-between gap-s3", className)}>
-      <div className="min-w-0 flex flex-col gap-0.5">
-        <div className="text-sm font-semibold text-ink">{title}</div>
+    <div className={cn("flex items-start justify-between gap-3", className)}>
+      <div className="min-w-0 flex flex-col gap-1">
+        <div className="text-sm font-semibold text-ink leading-tight">{title}</div>
         {description ? (
           <div className="text-xs leading-relaxed text-muted">{description}</div>
         ) : null}

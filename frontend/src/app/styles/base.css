@@ -43,7 +43,8 @@
   --font-size-md: 14px;
   --font-size-lg: 16px;
   --font-size-xl: 20px;
-  --focus-ring: 0 0 0 3px var(--accent-wash);
+  /* antd 式聚焦环：2px wash，颜色仍走 --accent-wash */
+  --focus-ring: 0 0 0 2px var(--accent-wash);
   --touch-min: 44px;
 }
 

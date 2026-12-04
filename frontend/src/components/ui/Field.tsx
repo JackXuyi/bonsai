@@ -10,7 +10,7 @@ export interface FieldProps extends HTMLAttributes<HTMLLabelElement> {
   asDiv?: boolean;
 }
 
-/** 标签 + 控件：设置/能力表单共用。 */
+/** 标签 + 控件：设置/能力表单共用。标签密度参考 antd Form.Item。 */
 export function Field({
   label,
   children,
@@ -22,7 +22,7 @@ export function Field({
   const useSettingsField = Boolean(className && /\bfield\b/.test(className));
   const cls = cn(
     !useSettingsField &&
-      "flex flex-col gap-1 my-2 text-xs [&_input]:min-h-9 [&_input]:px-2 [&_input]:py-1.5 [&_input]:text-xs [&_textarea]:min-h-[120px] [&_textarea]:resize-y [&_textarea]:px-2 [&_textarea]:py-1.5 [&_textarea]:text-xs",
+      "flex flex-col gap-1.5 my-2 text-xs text-ink [&_span:first-child]:text-ink [&_span:first-child]:leading-none",
     className
   );
   if (asDiv) {

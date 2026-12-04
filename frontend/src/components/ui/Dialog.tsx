@@ -17,7 +17,7 @@ export interface DialogProps {
   "data-testid"?: string;
 }
 
-/** 居中确认/表单浮层：Escape 关闭；页脚 actions 可选。 */
+/** 居中确认/表单浮层：Escape 关闭；页脚 actions 可选。形态参考 antd Modal。 */
 export function Dialog({
   open,
   onClose,
@@ -35,7 +35,7 @@ export function Dialog({
   return (
     <div
       className={cn(
-        "fixed inset-0 z-40 grid place-items-center bg-[rgba(40,36,24,0.24)] backdrop-blur-[1.5px]",
+        "fixed inset-0 z-40 grid place-items-center bg-[rgba(40,36,24,0.45)]",
         className
       )}
       role="dialog"
@@ -44,22 +44,26 @@ export function Dialog({
     >
       <div
         className={cn(
-          "w-[520px] max-w-[92vw] p-3.5 border border-line rounded-[13px] bg-bg shadow-[0_14px_40px_rgba(40,36,24,0.22)]",
+          "w-[520px] max-w-[92vw] border border-line rounded-[8px] bg-card shadow-3 overflow-hidden",
           boxClassName
         )}
         data-testid={testId}
       >
-        <p className="m-0 text-xs font-semibold text-ink" id={titleId}>
-          {title}
-        </p>
-        {description ? (
-          <p className="m-0 mt-1 text-[10.5px] leading-relaxed text-muted">
-            {description}
+        <div className="px-5 pt-4 pb-3">
+          <p className="m-0 text-md font-semibold text-ink" id={titleId}>
+            {title}
           </p>
-        ) : null}
-        {children}
+          {description ? (
+            <p className="m-0 mt-1.5 text-sm leading-relaxed text-muted">
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {children ? <div className="px-5 pb-2">{children}</div> : null}
         {actions ? (
-          <div className="mt-3 flex justify-end gap-1.5">{actions}</div>
+          <div className="flex justify-end gap-2 px-5 py-3 border-t border-line-soft bg-[color-mix(in_srgb,var(--card)_92%,var(--bg))]">
+            {actions}
+          </div>
         ) : null}
       </div>
     </div>

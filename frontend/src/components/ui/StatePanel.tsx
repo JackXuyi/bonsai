@@ -28,7 +28,7 @@ export function StatePanel({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-s3 px-4 py-[18px] border border-dashed border-line rounded-lg bg-[color-mix(in_srgb,var(--card)_78%,var(--bg))]",
+        "flex flex-col items-start gap-3 px-4 py-5 border border-dashed border-line rounded-[8px] bg-[color-mix(in_srgb,var(--card)_78%,var(--bg))]",
         kind === "error" &&
           "border-solid border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_6%,var(--card))]",
         className
@@ -44,7 +44,7 @@ export function StatePanel({
           {[68, 92, 48].map((w) => (
             <span
               key={w}
-              className="block h-2.5 rounded-pill bg-[linear-gradient(90deg,var(--bg-sunk)_0%,color-mix(in_srgb,var(--card)_70%,var(--bg-sunk))_50%,var(--bg-sunk)_100%)] bg-[length:200%_100%] animate-ui-shimmer motion-reduce:animate-none"
+              className="block h-2 rounded-[4px] bg-[linear-gradient(90deg,var(--bg-sunk)_0%,color-mix(in_srgb,var(--card)_70%,var(--bg-sunk))_50%,var(--bg-sunk)_100%)] bg-[length:200%_100%] animate-ui-shimmer motion-reduce:animate-none"
               style={{ width: `${w}%` }}
             />
           ))}
@@ -60,7 +60,11 @@ export function StatePanel({
       </div>
       {children}
       {actionLabel && onAction ? (
-        <Button variant={kind === "error" ? "primary" : "secondary"} onClick={onAction}>
+        <Button
+          size="sm"
+          variant={kind === "error" ? "primary" : "secondary"}
+          onClick={onAction}
+        >
           {actionLabel}
         </Button>
       ) : null}

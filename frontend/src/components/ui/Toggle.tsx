@@ -24,7 +24,7 @@ export interface ToggleProps
 }
 
 /**
- * 产品内开关：受控 checked 驱动 track/knob，无外部 .tgl CSS。
+ * 产品内开关：受控 checked 驱动 track/knob；形态参考 antd Switch。
  */
 export function Toggle({
   checked,
@@ -42,14 +42,16 @@ export function Toggle({
   const asLabel = isMaster || label != null;
   const classes = cn(
     "relative inline-flex items-center",
-    isMaster && "cursor-pointer p-0.5 -m-0.5",
+    !disabled && "cursor-pointer",
+    disabled && "cursor-not-allowed opacity-[0.45]",
+    isMaster && "p-0.5 -m-0.5",
     className
   );
 
   const control = (
     <>
       {label != null ? (
-        <span className="mr-1.5 text-[10px] text-muted">{label}</span>
+        <span className="mr-2 text-xs text-ink">{label}</span>
       ) : null}
       <input
         id={id}
@@ -62,15 +64,15 @@ export function Toggle({
       />
       <span
         className={cn(
-          "relative flex-none w-[30px] h-[18px] rounded-pill transition-colors duration-200 motion-reduce:transition-none",
-          checked ? "bg-accent" : "bg-[#ddd5c1]",
-          disabled && "opacity-50"
+          "relative flex-none w-11 h-6 rounded-pill transition-colors duration-200 motion-reduce:transition-none",
+          checked ? "bg-accent" : "bg-[#ddd5c1]"
         )}
+        aria-hidden="true"
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-[0_1px_2px_rgba(60,50,30,0.25)] transition-transform duration-200 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
-            checked && "translate-x-3"
+            "absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-[0_1px_3px_rgba(60,50,30,0.28)] transition-transform duration-200 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
+            checked && "translate-x-5"
           )}
         />
       </span>
