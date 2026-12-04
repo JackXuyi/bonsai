@@ -173,7 +173,7 @@
     fn builtin_engine_packs_pass_their_own_validator() {
         // The compiled-in bodies must satisfy the same caps/blacklist the
         // loader enforces on disk — otherwise seeding ships a broken pack.
-        for (id, body) in BUILTIN_PACKS {
+        for (id, body) in seed::engine_bodies_for_test() {
             assert!(is_engine_pack(id), "{id} must be declared an engine pack");
             assert!(body.len() <= SKILL_MD_MAX, "{id} exceeds SKILL_MD_MAX");
             let root = tmp_root(&format!("builtin-{id}"));
@@ -185,6 +185,30 @@
     }
 
     #[test]
+    fn delivery_packs_pass_validator_and_are_not_engine() {
+        for (id, body) in seed::delivery_bodies_for_test() {
+            assert!(!is_engine_pack(id), "{id} must stay a normal skill");
+            assert!(
+                DELIVERY_PACK_IDS.contains(id),
+                "{id} missing from DELIVERY_PACK_IDS"
+            );
+            assert!(body.len() <= SKILL_MD_MAX, "{id} exceeds SKILL_MD_MAX");
+            let root = tmp_root(&format!("delivery-{id}"));
+            write_pack(&root, id, body);
+            let pack = load_skill(&root.join(id)).unwrap_or_else(|e| panic!("{id}: {e}"));
+            assert_eq!(pack.id, *id);
+            assert!(
+                pack.body.contains("location") || pack.body.contains("fs_"),
+                "{id} should teach workspace fs_* paths"
+            );
+        }
+        assert!(
+            DELIVERY_PACK_IDS.len() >= 2,
+            "M4 requires ≥2 preset delivery skills"
+        );
+    }
+
+    #[test]
     fn seed_is_idempotent_and_never_overwrites_edits() {
         let root = tmp_root("seed");
         let created = seed_builtin_packs(&root).unwrap();
@@ -192,7 +216,7 @@
         assert!(root.join("daily-summary/SKILL.md").is_file());
 
         // User edit survives a re-seed.
-        let edited = "---\nname: 我改的\n事物: x\ndescription: 自定义\n---\n正文\n";
+        let edited = "---\nname: 我改的\ndescription: 自定义\n---\n正文\n";
         fs::write(root.join("daily-summary/SKILL.md"), edited).unwrap();
         let again = seed_builtin_packs(&root).unwrap();
         assert!(again.is_empty(), "nothing left to create");
@@ -207,6 +231,25 @@
         assert!(load_engine_packs(&root)
             .iter()
             .all(|p| p.id != "weekly-summary"));
+    }
+
+    #[test]
+    fn seed_delivery_is_idempotent_and_never_overwrites() {
+        let root = tmp_root("seed-delivery");
+        let created = seed_delivery_packs(&root).unwrap();
+        assert_eq!(created.len(), DELIVERY_PACK_IDS.len());
+        assert!(root.join("personal-notes/SKILL.md").is_file());
+        assert!(root.join("file-triage/SKILL.md").is_file());
+        assert!(root.join("weekly-review/SKILL.md").is_file());
+
+        let edited = "---\nname: 我改的笔记\ndescription: 自定义\n---\n自定义正文\n";
+        fs::write(root.join("personal-notes/SKILL.md"), edited).unwrap();
+        let again = seed_delivery_packs(&root).unwrap();
+        assert!(again.is_empty());
+        assert_eq!(
+            fs::read_to_string(root.join("personal-notes/SKILL.md")).unwrap(),
+            edited
+        );
     }
 
     #[test]
@@ -409,4 +452,45 @@
             install_pack_files(&root, "daily-summary", &files),
             Err(SkillError::Reserved(_))
         ));
+    }
+
+    #[test]
+    fn seed_on_startup_sets_flags_enables_delivery_once() {
+        use crate::memory::db;
+        use rusqlite::Connection;
+
+        let root = tmp_root("seed-startup");
+        let conn = Connection::open_in_memory().unwrap();
+        db::init_schema_for_test(&conn).unwrap();
+
+        seed_on_startup(&conn, &root);
+        assert!(root.join("daily-summary/SKILL.md").is_file());
+        assert!(root.join("personal-notes/SKILL.md").is_file());
+        assert_eq!(
+            db::get_setting(&conn, "summary_skills_seeded")
+                .unwrap()
+                .as_deref(),
+            Some("1")
+        );
+        assert_eq!(
+            db::get_setting(&conn, "task_delivery_skills_seeded")
+                .unwrap()
+                .as_deref(),
+            Some("1")
+        );
+        let enabled = enabled_ids(db::get_setting(&conn, "skill_enabled").unwrap());
+        for id in DELIVERY_PACK_IDS {
+            assert!(enabled.iter().any(|x| x == id), "missing {id} in {enabled:?}");
+        }
+
+        // Second boot: user disabled personal-notes + deleted weekly-review —
+        // flags stay set, neither resurrect nor re-enable.
+        db::set_setting(&conn, "skill_enabled", r#"["file-triage"]"#).unwrap();
+        fs::remove_dir_all(root.join("weekly-review")).unwrap();
+        seed_on_startup(&conn, &root);
+        assert!(!root.join("weekly-review").exists());
+        assert_eq!(
+            enabled_ids(db::get_setting(&conn, "skill_enabled").unwrap()),
+            vec!["file-triage".to_string()]
+        );
     }

@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-12-03 |
-| 状态 | **M0–M3 已实施**（2026-12-03）— 下一 M4 个人 Skill / M5 并行落点 |
+| 状态 | **M0–M4 已实施**（2026-12-04）— 下一 M5 并行会话落点 |
 | 上游 | [`plan-planning.md`](../../plan-planning.md)；[`plan-autonomy-phase3/v1`](../../plan-autonomy-phase3/v1/index.md)；[`plan-chat-agent-inline/v1`](../../plan-chat-agent-inline/v1/index.md) / [`v2`](../../plan-chat-agent-inline/v2/index.md)；[`plan-files.md`](../../plan-files.md) / [`v2`](../../plan-files/v2/index.md) / [`v3`](../../plan-files/v3/index.md)；[`plan-app-workspace-memory/v1`](../../plan-app-workspace-memory/v1/index.md)（**并入本方案 M0**）；[`plan-jobs/v1`](../../plan-jobs/v1/index.md)；[`roadmap-agent-capabilities.md`](../../roadmap-agent-capabilities.md) G-09 / C5；WorkBuddy 对比结论（任务执行与交付差距） |
 | 定位约束 | 桌面养成系 **个人助手**（非办公工作台）；本地优先 / 云端 opt-in；本地零 `tools[]`；能力一份权威；Ask-first；Chat-first；**不**引入多 Agent / Computer Use / 云端 7×24 托管 |
 | 一句话 | **在现有「计划外壳 + `cloud_tool_loop`」上补齐「模式 → 默认落盘 → 产物验收」三层，让个人任务能交得出本地可打开的结果，而不是再造一套 WorkBuddy** |
@@ -220,12 +220,14 @@ pub struct Artifact {
 
 以 **Skill 包** 扩展交付形态，不进 Rust 垂直格式工厂：
 
-| Skill（建议预置） | 产出约定 |
-|---|---|
-| `personal-notes` | 结构化 markdown 笔记 → `notes/` |
-| `file-triage` | 列表 + 建议归档结构；写操作仍经工具与 Ask |
-| `weekly-review` | 消费记忆/日 memory → `exports/weekly-*.md` |
-| `inbox-zero-light` | 下载目录整理计划与清单（需用户 root） |
+| Skill | 状态 | 产出约定 |
+|---|---|---|
+| `personal-notes` | **已预置** | 结构化 markdown → `notes/`（`location=workspace`） |
+| `file-triage` | **已预置** | 列表 + 建议归档；写/移仍经工具与 Ask；清单可落 `exports/triage-*.md` |
+| `weekly-review` | **已预置** | 记忆 + `location=memory` 日记忆 → `exports/weekly-*.md` |
+| `inbox-zero-light` | 缓做 | 下载目录整理（需用户 root）；未本期预置 |
+
+落点：`src-tauri/resources/skills/<id>/SKILL.md`，启动由 `skill::seed_on_startup` 种入（旗标 `task_delivery_skills_seeded`，首次并入 `skill_enabled`）。Composer `/` 可 pin。
 
 约束：Skill 仅云端注入；**不**平行实现 fs；复杂格式（docx/pptx）若要做，优先 MCP/外部工具，本方案不承诺。
 
@@ -239,7 +241,7 @@ pub struct Artifact {
 | **M1** 模式切换 | Composer Ask/Plan/Do；会话 `run_mode`；kit 按模式挂载 | Ask 下模型无法写文件；Do 下可写工作区 | M0；`tool_preset` |
 | **M2** 产物条 | 投影 API + 聊天产物条 + 访达显示/打开 | 写成功后回合下出现路径，一点即开 | M0；审计字段稳定 |
 | **M3** Plan 确认 | manual 确认卡 + 确认后执行 | Plan 先出步骤，点确认才写盘 | M1；planStore / resume |
-| **M4** 个人 Skill 包 | ≥2 个预置 Skill + 文档约定路径 | `/notes` 类任务稳定落到 `notes/` | M0–M2；skill slash |
+| **M4** 个人 Skill 包 | ≥2 个预置 Skill + 文档约定路径（**已实施** 3 包） | `/personal-notes` 等落到 `notes/` / `exports/` | M0–M2；skill slash |
 | **M5** 并行会话落点 | 会话子目录或绑定 workspace；列表轻量状态 | 两会话同时导出不互相覆盖 | M0；session UI |
 
 **建议开工序**：M0 → M1 → M2 → M3；M4 可与 M3 并行；M5 在 M0 后随时可插。
@@ -298,3 +300,4 @@ M0 开工范围：应用 `workspace/` + `location=workspace` + 工作区写免 A
 | v1.1 | 2026-12-03 | Q1–Q4 锁定；开始实施 M0 |
 | v1.2 | 2026-12-03 | **M0 落地**：应用 workspace 默认挂载、`location=workspace`、工作区写免 Ask、`task_finish` 日 memory、FsStatus/FileCard 文案 |
 | v1.3 | 2026-12-03 | **M1 落地**：`sessions.run_mode` + Composer 问/想/做；Ask/Plan→read_only，Plan 强制计划轮+manual 确认 |
+| v1.4 | 2026-12-04 | **M4 落地**：预置 `personal-notes` / `file-triage` / `weekly-review`；`task_delivery_skills_seeded` 一种一次并默认并入 `skill_enabled` |

@@ -36,7 +36,7 @@
 | MCP / Skill 能力目录 | [`plan-capability-market/v2`](plan-capability-market/v2/index.md)（设置索引拆 MCP/Skill；目录嵌页内；[v1](plan-capability-market/v1/index.md) 数据面/Ask） |
 | 记忆分层 + 会话压缩 | [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md)（**已实施** M0–M4；X/Y/Z + C0/C1/C2） |
 | Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
-| 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M3 已实施**：工作区 · 问/想/做 · 产物条 · Plan 确认卡） |
+| 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M4 已实施**：工作区 · 问/想/做 · 产物条 · Plan 确认 · 个人交付 Skill；下一 M5 并行落点） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案，已由 task-delivery 吸收）等 |
 
 ## 扁平 `plan-*.md`（历史实施记录）

@@ -186,24 +186,11 @@ pub fn run() {
             let skills_dir = db_path.parent().unwrap().join("skills");
             std::fs::create_dir_all(&skills_dir)?;
 
-            // 内置总结 skill 包（plan-summary-skill）：只种一次。之后用户
-            // 改过/删掉都尊重现状，不再复活。引擎不依赖文件存在——缺失时
-            // 回落到编译进二进制的契约副本。
+            // 内置 skill 种子（总结引擎包 + 任务交付个人包）：各旗标只种一次。
             {
                 let store = app.state::<MemoryStore>();
                 let conn = store.write_guard().map_err(|e| e.to_string())?;
-                let seeded = memory::db::get_setting(&conn, "summary_skills_seeded")
-                    .ok()
-                    .flatten();
-                if seeded.is_none() {
-                    match skill::seed_builtin_packs(&skills_dir) {
-                        Ok(created) => {
-                            log::info!("summary skills seeded: {created:?}");
-                            let _ = memory::db::set_setting(&conn, "summary_skills_seeded", "1");
-                        }
-                        Err(e) => log::warn!("summary skills seed failed: {e}"),
-                    }
-                }
+                skill::seed_on_startup(&conn, &skills_dir);
             }
 
             // plan-task-delivery M0：确保应用工作区与日 memory 目录存在。

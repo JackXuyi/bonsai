@@ -14,8 +14,13 @@ use std::path::{Path, PathBuf};
 use crate::agent_tools::{ToolCall, ToolDescriptor, ToolOutput, ToolProvider};
 
 mod load;
+mod seed;
 
 pub use load::{preload_args, prepare_turn, CATALOG_MAX, PreparedSkills, TOOL_NAME as SKILL_LOAD};
+pub use seed::{
+    builtin_body, is_engine_pack, seed_builtin_packs, seed_delivery_packs, seed_on_startup,
+    DELIVERY_PACK_IDS, ENGINE_PACK_IDS,
+};
 
 // 16KB (2026-11-23 放宽，原 8KB)：真实生态的技能包普遍 10–15KB（obra/superpowers
 // 实测），8KB 会把大多数远端技能直接拒掉。代价是注入预算翻倍——2 个同时注入的
@@ -25,17 +30,6 @@ pub const REFERENCE_MAX: usize = 4 * 1024;
 pub const REFERENCES_MAX_COUNT: usize = 5;
 /// Whole-body budget across simultaneously injected skills (spec-s5 §3).
 pub const SIMULTANEOUS_SKILLS: usize = 2;
-
-/// Engine packs (plan-summary-skill): prompt bundles owned by a Rust engine
-/// rather than by the generic skill section. `summary.rs` reads exactly one
-/// of them when a summary intent hits and injects it in place; they never
-/// enter `skill_section`, because two engine packs would otherwise fill the
-/// whole `SIMULTANEOUS_SKILLS` budget and starve the user's own skills.
-pub const ENGINE_PACK_IDS: &[&str] = &["daily-summary", "weekly-summary"];
-
-pub fn is_engine_pack(id: &str) -> bool {
-    ENGINE_PACK_IDS.contains(&id)
-}
 
 /// Disk bodies for the engine packs. Two `stat`s, no directory sweep: this
 /// runs on every chat turn. A missing or broken pack is simply absent — the
@@ -51,48 +45,6 @@ pub fn load_engine_packs(root: &Path) -> Vec<SkillPack> {
             load_skill(&dir).ok()
         })
         .collect()
-}
-
-/// Built-in bodies, compiled into the binary. Seeds write these to the
-/// skills directory once (see `seed_builtin_packs`) so the two packs are
-/// visible/editable in the settings UI like any other skill.
-const BUILTIN_PACKS: &[(&str, &str)] = &[
-    (
-        "daily-summary",
-        include_str!("../../resources/skills/daily-summary/SKILL.md"),
-    ),
-    (
-        "weekly-summary",
-        include_str!("../../resources/skills/weekly-summary/SKILL.md"),
-    ),
-];
-
-/// Built-in body for `id` with the frontmatter stripped — the authoring
-/// source of truth for engine packs, used when the on-disk copy is absent.
-pub fn builtin_body(id: &str) -> Option<String> {
-    BUILTIN_PACKS
-        .iter()
-        .find(|(pid, _)| *pid == id)
-        .and_then(|(_, text)| parse_frontmatter(text).ok())
-        .map(|(_, _, _, body)| body.trim().to_string())
-}
-
-/// Write the engine packs into `root` when absent. Never overwrites: a pack
-/// the user edited (or deleted on purpose) stays theirs. Returns the ids it
-/// actually created.
-pub fn seed_builtin_packs(root: &Path) -> std::io::Result<Vec<String>> {
-    let mut created = Vec::new();
-    for (id, body) in BUILTIN_PACKS {
-        let dir = root.join(id);
-        let path = dir.join("SKILL.md");
-        if path.is_file() {
-            continue;
-        }
-        std::fs::create_dir_all(&dir)?;
-        std::fs::write(&path, body)?;
-        created.push((*id).to_string());
-    }
-    Ok(created)
 }
 
 #[derive(Debug, Clone)]
@@ -160,7 +112,9 @@ impl std::fmt::Display for SkillError {
 /// Parse `name:` / `description:` / optional `version:` from a light
 /// YAML-ish frontmatter delimited by `---` lines. Deliberately not a YAML
 /// parser — the pack format only ever needs these flat keys.
-fn parse_frontmatter(text: &str) -> Result<(String, String, Option<String>, &str), SkillError> {
+pub(crate) fn parse_frontmatter(
+    text: &str,
+) -> Result<(String, String, Option<String>, &str), SkillError> {
     let rest = text
         .strip_prefix("---\n")
         .ok_or(SkillError::Invalid("missing frontmatter"))?;
