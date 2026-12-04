@@ -20,7 +20,7 @@ describe("PresencePreviewStage", () => {
     expect(shell.querySelector(".stage-bleed-hint")).toBeTruthy();
     expect(screen.getByTestId("model3d-stage")).toBeTruthy();
     expect(screen.getByTestId("presence-stage-hint").textContent).toContain(
-      "拖一拖",
+      "打招呼",
     );
   });
 });

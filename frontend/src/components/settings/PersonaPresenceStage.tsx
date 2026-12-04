@@ -27,8 +27,8 @@ export function PersonaPresenceStage() {
       <Model3DStage size="lg" />
       <p className="stage-bleed-hint" data-testid="persona-stage-hint">
         {showHint
-          ? "拖一拖 · 点头点身 · 双击回正"
-          : "拖一拖转个身；点一下跟它打招呼。"}
+          ? "点一点跟它打招呼"
+          : "点一下跟它打招呼。"}
       </p>
     </div>
   );

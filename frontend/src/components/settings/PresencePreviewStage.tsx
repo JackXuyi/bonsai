@@ -11,7 +11,7 @@ export function PresencePreviewStage() {
     >
       <Model3DStage size="lg" />
       <p className="stage-bleed-hint" data-testid="presence-stage-hint">
-        拖一拖转个身；点一下跟它打招呼。下面可以改称呼和样子。
+        点一下跟它打招呼。下面可以改称呼和样子。
       </p>
     </div>
   );

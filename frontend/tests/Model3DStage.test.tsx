@@ -24,15 +24,11 @@ describe("Model3DStage", () => {
     expect(stage.querySelector("button.face")).toBeTruthy();
   });
 
-  it("lg 默认 stage 交互（jsdom 无 WebGL 则回落）", () => {
+  it("默认搁置 3D 时走 PNG 回落", () => {
     render(<Model3DStage size="lg" />);
     const stage = screen.getByTestId("model3d-stage");
-    const mode = stage.getAttribute("data-mode");
-    if (mode === "webgl") {
-      expect(stage.getAttribute("data-interact")).toBe("stage");
-    } else {
-      expect(mode).toBe("fallback");
-    }
+    expect(stage.getAttribute("data-mode")).toBe("fallback");
+    expect(stage.querySelector("button.face")).toBeTruthy();
   });
 });
 
@@ -48,7 +44,7 @@ describe("PersonaPresenceStage", () => {
     expect(shell.querySelector(".stage-bleed-hint")).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByTestId("persona-stage-hint").textContent).toContain(
-        "双击回正",
+        "打招呼",
       );
     });
     expect(localStorage.getItem(PERSONA_3D_HINT_KEY)).toBe("1");
@@ -59,9 +55,6 @@ describe("PersonaPresenceStage", () => {
     render(<PersonaPresenceStage />);
     expect(screen.getByTestId("persona-stage-hint").textContent).toContain(
       "跟它打招呼",
-    );
-    expect(screen.getByTestId("persona-stage-hint").textContent).not.toContain(
-      "双击回正",
     );
   });
 });

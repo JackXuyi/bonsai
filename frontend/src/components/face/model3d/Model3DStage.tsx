@@ -1,6 +1,7 @@
 "use client";
 
 // 3D 活舞台（spec-l0–l5）：优先 GLB，否则占位；WebGL 失败 → PokeFace。
+// PERSONA_3D_SHELVED 时默认回落 PNG（3D 方案暂搁）。
 import { useCallback, useRef, useState } from "react";
 import { PokeFace } from "@/components/face/PokeFace";
 import { POKE_LINES } from "@/components/face/frames";
@@ -10,6 +11,7 @@ import { useUiStore } from "@/lib/stores/uiStore";
 import { useFaceFrame } from "@/hooks/useFaceFrame";
 import type { FaceState } from "@/lib/types";
 import { cueForFaceState } from "./mapping";
+import { PERSONA_3D_SHELVED } from "./persona3dFlags";
 import type { Model3DAssetKind } from "./sceneHandle";
 import {
   useModel3DCanvas,
@@ -20,7 +22,7 @@ export interface Model3DStageProps {
   /** lg=设置大舞台 / md=ChatPet（L5） */
   size?: "lg" | "md";
   className?: string;
-  /** 测试或显式回落 */
+  /** 测试或显式回落；默认跟随 PERSONA_3D_SHELVED */
   forceFallback?: boolean;
   /** 覆盖交互模式；默认 lg→stage、md→pet */
   mode?: Model3DInteractMode;
@@ -31,7 +33,7 @@ export interface Model3DStageProps {
 export function Model3DStage({
   size = "lg",
   className,
-  forceFallback = false,
+  forceFallback = PERSONA_3D_SHELVED,
   mode: modeProp,
   stateOverride,
 }: Model3DStageProps) {

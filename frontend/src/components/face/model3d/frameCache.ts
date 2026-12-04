@@ -3,11 +3,12 @@ import type { FaceState } from "@/lib/types";
 import { FACE_STATES } from "@/lib/types";
 import { builtinFatfishSrc } from "@/components/face/skins";
 import { bakeAllFaceFrames } from "./bake";
+import { PERSONA_3D_SHELVED } from "./persona3dFlags";
 
 export type BakeSource = "pending" | "bake" | "png";
 
-/** 占位造型升级时递增，避免旧丑球帧残留。 */
-export const BAKE_CACHE_VERSION = "v5-itch-maid";
+/** 占位造型 / 搁置策略变更时递增，避免旧 bake 帧残留。 */
+export const BAKE_CACHE_VERSION = "v6-png-shelf";
 
 const frames = new Map<FaceState, string>();
 let source: BakeSource = "pending";
@@ -40,6 +41,12 @@ export function ensureBakeFrames(): Promise<BakeSource> {
 
   inflight = (async () => {
     seedPng();
+    // 3D 暂搁：消息头像 / 托盘只用 fatfish PNG，不跑 bake。
+    if (PERSONA_3D_SHELVED) {
+      source = "png";
+      completedVersion = BAKE_CACHE_VERSION;
+      return source;
+    }
     try {
       const baked = await bakeAllFaceFrames();
       if (baked) {
