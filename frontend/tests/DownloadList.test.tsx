@@ -54,7 +54,7 @@ describe("DownloadList", () => {
     expect(screen.queryByText("— / —")).toBeNull();
   });
 
-  it("忙时其它下载按钮 disabled，文案为排队中", () => {
+  it("忙时其它下载按钮 disabled，仍显示下载（无队列）", () => {
     render(
       <DownloadList
         catalog={catalog}
@@ -66,8 +66,9 @@ describe("DownloadList", () => {
         onCancel={vi.fn()}
       />
     );
-    const queued = screen.getByRole("button", { name: "排队中" });
-    expect((queued as HTMLButtonElement).disabled).toBe(true);
+    const blocked = screen.getAllByRole("button", { name: "下载" });
+    expect(blocked.length).toBeGreaterThan(0);
+    expect(blocked.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
   });
 
   it("emphasizeFirst 时首个推荐用主按钮", () => {

@@ -22,6 +22,22 @@ describe("ui primitives", () => {
     expect(btn.getAttribute("aria-busy")).toBe("true");
   });
 
+  it("Button variant 独占底色字色，避免与 base 互盖", () => {
+    const { rerender } = render(<Button variant="primary">主</Button>);
+    const primary = screen.getByRole("button", { name: "主" });
+    expect(primary.className).toMatch(/\bbg-accent\b/);
+    expect(primary.className).toMatch(/\btext-white\b/);
+    expect(primary.className).not.toMatch(/\bbg-transparent\b/);
+    expect(primary.className).not.toMatch(/\btext-ink\b/);
+
+    rerender(<Button variant="secondary">次</Button>);
+    const secondary = screen.getByRole("button", { name: "次" });
+    expect(secondary.className).toMatch(/\bbg-card\b/);
+    expect(secondary.className).toMatch(/\bborder-line\b/);
+    expect(secondary.className).toMatch(/\btext-accent-ink\b/);
+    expect(secondary.className).not.toMatch(/\bbg-transparent\b/);
+  });
+
   it("StatePanel error 可触发恢复动作", () => {
     const onAction = vi.fn();
     render(

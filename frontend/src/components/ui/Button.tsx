@@ -12,15 +12,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
+// 底色 / 边框色 / 字色只放在 variant：cn 不做 tailwind-merge，base 与
+// variant 同组 utility 会按 CSS 源顺序互盖（曾导致 primary 白字透明底看不见）。
 const baseClass =
-  "inline-flex items-center justify-center gap-1.5 min-h-touch border border-transparent rounded-sm bg-transparent text-ink text-sm font-semibold leading-tight cursor-pointer transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus active:enabled:translate-y-px disabled:opacity-50 disabled:cursor-default disabled:translate-y-0 motion-reduce:transition-none";
+  "inline-flex items-center justify-center gap-1.5 min-h-touch border rounded-sm text-sm font-semibold leading-tight cursor-pointer transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus active:enabled:translate-y-px disabled:opacity-50 disabled:cursor-default disabled:translate-y-0 motion-reduce:transition-none";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent text-white shadow-1 hover:enabled:bg-accent-ink",
+    "border-transparent bg-accent text-white shadow-1 hover:enabled:bg-accent-ink",
   secondary:
     "bg-card border-line text-accent-ink hover:enabled:border-accent hover:enabled:bg-accent-wash",
-  ghost: "text-muted hover:enabled:text-ink hover:enabled:bg-line-soft",
+  ghost:
+    "border-transparent bg-transparent text-muted hover:enabled:text-ink hover:enabled:bg-line-soft",
   danger:
     "bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))] border-[color-mix(in_srgb,var(--danger)_35%,var(--line))] text-danger hover:enabled:bg-[color-mix(in_srgb,var(--danger)_16%,var(--card))]",
 };

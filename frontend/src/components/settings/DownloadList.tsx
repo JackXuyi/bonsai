@@ -78,13 +78,14 @@ function DownloadRow({
         </div>
       ) : (
         <Button
-          variant={emphasize ? "primary" : "secondary"}
+          // 并发上限 1、不做队列（spec-m1）：忙时只灰掉「下载」，不伪造成排队。
+          variant={emphasize && !busy ? "primary" : "secondary"}
           size="sm"
           disabled={busy}
           title={busy ? "已有下载进行中" : undefined}
           onClick={() => onDownload(row.tag)}
         >
-          {busy ? "排队中" : "下载"}
+          下载
         </Button>
       )}
     </div>
