@@ -32,4 +32,27 @@ describe("FactsPrefsList copy (plan-memory-layers M3)", () => {
     expect(screen.getByText(/边界（历史）/)).toBeTruthy();
     expect(screen.getByText(/喜欢 · 喜欢雨天/)).toBeTruthy();
   });
+
+  it("空组默认收起，有内容的组默认展开", () => {
+    const { container } = render(
+      <FactsPrefsList
+        facts={[]}
+        preferences={[
+          {
+            id: 1,
+            ts: "2026-12-02T00:00:00Z",
+            category: "habit",
+            content: "早起",
+            confidence: 0.85,
+          },
+        ]}
+        boundaries={[]}
+      />,
+    );
+    const groups = container.querySelectorAll("details.mem-group");
+    expect(groups).toHaveLength(3);
+    expect(groups[0].hasAttribute("open")).toBe(false); // 事实 0
+    expect(groups[1].hasAttribute("open")).toBe(true); // 偏好 1
+    expect(groups[2].hasAttribute("open")).toBe(false); // 边界 0
+  });
 });

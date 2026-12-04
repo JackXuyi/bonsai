@@ -47,4 +47,12 @@ describe("CountBadges", () => {
     expect(text).toContain("41");
     expect(text).toContain("9");
   });
+
+  it("有区块的徽章是锚点，工具/日历保持静态", () => {
+    const { container } = render(<CountBadges counts={counts({ events: 1, facts: 2 })} />);
+    expect(container.querySelector('a.mem-badge[href="#mem-events"]')).toBeTruthy();
+    expect(container.querySelector('a.mem-badge[href="#mem-facts"]')).toBeTruthy();
+    expect(container.querySelector('a.mem-badge[href="#mem-preferences"]')).toBeTruthy();
+    expect(container.querySelectorAll("span.mem-badge-static")).toHaveLength(2);
+  });
 });

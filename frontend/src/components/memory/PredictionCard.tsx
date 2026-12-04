@@ -27,17 +27,21 @@ export function predictionStatus(row: MemoryPredictionRow): string {
 
 export function PredictionCard({ row }: { row: MemoryPredictionRow | null }) {
   return (
-    <div className="card">
+    <div className="card" id="mem-prediction">
       <CardHead title="最近一次预测" sub="预测-验证循环" />
       {row === null ? (
         <p className="mem-empty">还没有预测。它还在学你的作息。</p>
       ) : (
         <div className="mem-row">
-          <span className="mem-kind">prediction</span>
-          <span className="mem-text">「{row.guess}」</span>
-          <span className={`mem-ts ${row.feedback ? "settled" : ""}`}>
-            {predictionStatus(row)} · {row.date}
-          </span>
+          <div className="mem-row-main">
+            <span className="mem-text">「{row.guess}」</span>
+            <span className={`mem-ts ${row.feedback ? "settled" : ""}`}>
+              {predictionStatus(row)} · {row.date}
+            </span>
+          </div>
+          <div className="mem-row-meta">
+            <span className="mem-kind">prediction</span>
+          </div>
         </div>
       )}
     </div>

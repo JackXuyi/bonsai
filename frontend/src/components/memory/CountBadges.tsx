@@ -1,8 +1,12 @@
 "use client";
 
 // 计数徽章行（spec-m3 §2）：一眼看清「它记住了多少」。
-// 预测徽章是命中率，不是总数——分母为 0 时给一句人话，不显示 NaN。
+// 有对应区块的徽章做成锚点；工具/日历无独立区，保持只读 pill。
 import type { MemoryCounts } from "@/lib/types";
+
+type Badge =
+  | { key: string; label: string; value: string | number; href: string }
+  | { key: string; label: string; value: string | number; title?: string };
 
 export function CountBadges({ counts }: { counts: MemoryCounts }) {
   const accuracy =
@@ -10,29 +14,53 @@ export function CountBadges({ counts }: { counts: MemoryCounts }) {
       ? "还没有预测"
       : `${counts.predictionsHit}/${counts.predictionsTotal}`;
 
+  const badges: Badge[] = [
+    { key: "events", label: "事件", value: counts.events, href: "#mem-events" },
+    { key: "facts", label: "事实", value: counts.facts, href: "#mem-facts" },
+    {
+      key: "preferences",
+      label: "偏好",
+      value: counts.preferences,
+      href: "#mem-preferences",
+    },
+    {
+      key: "boundaries",
+      label: "边界",
+      value: counts.boundaries,
+      href: "#mem-boundaries",
+    },
+    {
+      key: "predictions",
+      label: "预测命中",
+      value: accuracy,
+      href: "#mem-prediction",
+    },
+    { key: "toolCalls", label: "工具调用", value: counts.toolCalls },
+    {
+      key: "calendarCache",
+      label: "日历缓存",
+      value: counts.calendarCache,
+      title: "日程缓存是纯缓存，随时可清",
+    },
+  ];
+
   return (
     <div className="mem-badges">
-      <span className="mem-badge">
-        事件 <b>{counts.events}</b>
-      </span>
-      <span className="mem-badge">
-        事实 <b>{counts.facts}</b>
-      </span>
-      <span className="mem-badge">
-        偏好 <b>{counts.preferences}</b>
-      </span>
-      <span className="mem-badge">
-        边界 <b>{counts.boundaries}</b>
-      </span>
-      <span className="mem-badge" title="猜中次数 / 问过次数">
-        预测命中 <b>{accuracy}</b>
-      </span>
-      <span className="mem-badge">
-        工具调用 <b>{counts.toolCalls}</b>
-      </span>
-      <span className="mem-badge" title="日程缓存是纯缓存，随时可清">
-        日历缓存 <b>{counts.calendarCache}</b>
-      </span>
+      {badges.map((b) =>
+        "href" in b ? (
+          <a key={b.key} className="mem-badge" href={b.href}>
+            {b.label} <b>{b.value}</b>
+          </a>
+        ) : (
+          <span
+            key={b.key}
+            className="mem-badge mem-badge-static"
+            title={"title" in b ? b.title : undefined}
+          >
+            {b.label} <b>{b.value}</b>
+          </span>
+        )
+      )}
     </div>
   );
 }

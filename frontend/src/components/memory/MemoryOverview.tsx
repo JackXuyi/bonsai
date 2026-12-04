@@ -1,7 +1,8 @@
 "use client";
 
-// 记忆页组装（spec-m3 §2）：徽章行 + 事件 + 事实/偏好/边界 + 最近预测 + 动作。
+// 记忆页组装（spec-m3 §2）：徽章 → 结构化记忆 → 预测/整理 → 事件 → 次要动作 → sticky 动作。
 // 原则：只展示，不提供编辑——记忆可看是信任，可改是作弊。
+import type { ReactNode } from "react";
 import { formatWhen } from "@/lib/format";
 import { useMemoryOverview } from "@/hooks/useMemoryOverview";
 import { CardHead } from "@/components/ui/CardHead";
@@ -12,7 +13,7 @@ import { FactsPrefsList } from "./FactsPrefsList";
 import { MemoryActions } from "./MemoryActions";
 import { PredictionCard } from "./PredictionCard";
 
-export function MemoryOverview() {
+export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
   const { data, boundaries, loading, error, refresh } = useMemoryOverview();
 
   if (error) {
@@ -50,8 +51,6 @@ export function MemoryOverview() {
     <>
       <CountBadges counts={data.counts} />
 
-      <EventList rows={data.recentEvents} byKind={data.counts.eventsByKind} />
-
       <FactsPrefsList
         facts={data.recentFacts}
         preferences={data.recentPreferences}
@@ -60,27 +59,37 @@ export function MemoryOverview() {
 
       <PredictionCard row={data.recentPredictions[0] ?? null} />
 
-      <div className="card">
+      <div className="card" id="mem-consolidate">
         <CardHead title="上次整理" sub="夜间自动跑 · 也可以手动触发" />
         {lastRun === null ? (
           <p className="mem-empty">还没跑过整理。</p>
         ) : (
           <div className="mem-row">
-            <span className="mem-kind">{lastRun.trigger}</span>
-            <span className="mem-text">
-              抽取 {lastRun.extracted} · 合并 {lastRun.merged} · 升级 {lastRun.promoted} ·{" "}
-              {lastRun.status === "done"
-                ? "完成"
-                : lastRun.status === "failed"
-                  ? "失败"
-                  : "进行中"}
-            </span>
-            <span className="mem-ts">{formatWhen(lastRun.startedAt)}</span>
+            <div className="mem-row-main">
+              <span className="mem-text">
+                抽取 {lastRun.extracted} · 合并 {lastRun.merged} · 升级 {lastRun.promoted} ·{" "}
+                {lastRun.status === "done"
+                  ? "完成"
+                  : lastRun.status === "failed"
+                    ? "失败"
+                    : "进行中"}
+              </span>
+              <span className="mem-ts">{formatWhen(lastRun.startedAt)}</span>
+            </div>
+            <div className="mem-row-meta">
+              <span className="mem-kind">{lastRun.trigger}</span>
+            </div>
           </div>
         )}
       </div>
 
-      <MemoryActions onChanged={() => void refresh()} />
+      <EventList rows={data.recentEvents} byKind={data.counts.eventsByKind} />
+
+      {secondary}
+
+      <div className="mem-actions-sticky">
+        <MemoryActions onChanged={() => void refresh()} />
+      </div>
     </>
   );
 }

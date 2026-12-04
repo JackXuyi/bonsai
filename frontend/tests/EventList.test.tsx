@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { EventList } from "@/components/memory/EventList";
 import type { MemoryEventRow } from "@/lib/types";
 
@@ -16,7 +16,7 @@ function row(over: Partial<MemoryEventRow> = {}): MemoryEventRow {
 }
 
 describe("EventList", () => {
-  it("派生事件带 derived 类名，普通事件不带", () => {
+  it("默认隐藏派生事件，打开后显示 derived 标记", () => {
     const { container } = render(
       <EventList
         rows={[
@@ -26,9 +26,10 @@ describe("EventList", () => {
         byKind={[]}
       />
     );
+    expect(container.querySelectorAll(".mem-row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /显示派生/ }));
     const rows = container.querySelectorAll(".mem-row");
     expect(rows).toHaveLength(2);
-    expect(rows[0].className).not.toContain("derived");
     expect(rows[1].className).toContain("derived");
     expect(rows[1].getAttribute("data-derived")).toBe("1");
   });
@@ -50,10 +51,27 @@ describe("EventList", () => {
     expect(container.textContent).toContain("还没有事件");
   });
 
-  it("kind 分组 chip 渲染计数", () => {
-    const { container } = render(
-      <EventList rows={[]} byKind={[{ kind: "dialogue", count: 2 }]} />
+  it("kind chip 可筛选，再点取消", () => {
+    render(
+      <EventList
+        rows={[
+          row({ id: 1, kind: "dialogue", content: "对话一条" }),
+          row({ id: 2, kind: "perception", content: "app: bonsai" }),
+        ]}
+        byKind={[
+          { kind: "dialogue", count: 1 },
+          { kind: "perception", count: 1 },
+        ]}
+      />
     );
-    expect(container.textContent).toContain("dialogue 2");
+    expect(screen.getByText("对话一条")).toBeTruthy();
+    expect(screen.getByText("app: bonsai")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /perception 1/ }));
+    expect(screen.queryByText("对话一条")).toBeNull();
+    expect(screen.getByText("app: bonsai")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /perception 1/ }));
+    expect(screen.getByText("对话一条")).toBeTruthy();
   });
 });

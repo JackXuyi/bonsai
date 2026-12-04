@@ -251,13 +251,19 @@ function MemorySection() {
   return (
     <>
       <SettingsSection title="记忆">
-        <SettingsPanel>
-          <ActionRow
-            onReport={(md) => {
-              setReport({ open: true, md });
-            }}
+        <SettingsPanel className="mem-panel">
+          <MemoryOverview
+            secondary={
+              <div className="mem-secondary-tools">
+                <p className="mem-secondary-label">其它动作</p>
+                <ActionRow
+                  onReport={(md) => {
+                    setReport({ open: true, md });
+                  }}
+                />
+              </div>
+            }
           />
-          <MemoryOverview />
         </SettingsPanel>
       </SettingsSection>
       <ReportDialog
