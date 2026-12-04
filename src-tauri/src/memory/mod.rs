@@ -37,6 +37,7 @@ use std::time::Instant;
 
 use rusqlite::Connection;
 use serde::Serialize;
+use tauri::Manager;
 
 /// plan-store-lock D2：两条只读连接——对话装配与 UI/后台 tick 互不堵。
 pub const READER_COUNT: usize = 2;
@@ -329,19 +330,26 @@ pub fn search(
 /// Manual consolidation (frontend button / debugging). Uses the local LLM
 /// when reachable, rules otherwise (plan §5.2). The nightly schedule lives
 /// in `scheduler::spawn`.
+///
+/// MAIN-THREAD RULE（见 dialogue/commands.rs）：整理含抽取 LLM，同步 command 会冻窗。
 #[tauri::command]
-pub fn consolidate(state: tauri::State<'_, MemoryStore>) -> Result<consolidate::Report, String> {
-    let window_end = clock::now_iso();
-    // Store-backed entry: extraction runs with zero locks held.
-    consolidate::run_with_local_or_rules(
-        state.inner(),
-        &consolidate::Options {
-            trigger: "manual",
-            window_start: "1970-01-01T00:00:00Z",
-            window_end: &window_end,
-        },
-    )
-    .map_err(|e| e.to_string())
+pub async fn consolidate(app: tauri::AppHandle) -> Result<consolidate::Report, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<MemoryStore>();
+        let window_end = clock::now_iso();
+        // Store-backed entry: extraction runs with zero locks held.
+        consolidate::run_with_local_or_rules(
+            state.inner(),
+            &consolidate::Options {
+                trigger: "manual",
+                window_start: "1970-01-01T00:00:00Z",
+                window_end: &window_end,
+            },
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Compliance Art. 16: forget a whole conversation by session id.

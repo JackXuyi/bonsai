@@ -1,22 +1,27 @@
 //! Tauri command entry for the weekly report tool-page button.
+//!
+//! MAIN-THREAD RULE（见 dialogue/commands.rs）：周报会跑后台 LLM，同步
+//! `#[tauri::command]` 会冻窗；必须 `async` + `spawn_blocking`。
 use chrono::Datelike;
+use tauri::Manager;
 
 use super::material::collect;
 use super::prompts::{contract, empty_text, fallback, prompts, render_markdown};
 use super::SummaryKind;
-
 
 /// Tool-page button (「本周总结」): build the page and archive it next to the
 /// memory db (`reports/2026-W48.md`), the same place daily reports land.
 /// Unlike the chat path there is no persona preamble — this is an explicit
 /// report request, and the contract alone sets the tone.
 #[tauri::command]
-pub fn weekly_report(
-    app: tauri::AppHandle,
-    store: tauri::State<'_, crate::memory::MemoryStore>,
-) -> Result<String, String> {
-    use tauri::Manager;
+pub async fn weekly_report(app: tauri::AppHandle) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || weekly_report_inner(app))
+        .await
+        .map_err(|e| e.to_string())?
+}
 
+fn weekly_report_inner(app: tauri::AppHandle) -> Result<String, String> {
+    let store = app.state::<crate::memory::MemoryStore>();
     let now = crate::memory::clock::now_local();
     let (digest, system, user) = {
         let conn = store.inner().write_guard().map_err(|e| e.to_string())?;

@@ -279,14 +279,22 @@ fn tomorrow_agenda(
     }
 }
 
+/// MAIN-THREAD RULE（见 dialogue/commands.rs）：日报含后台 LLM，同步 command 会冻窗。
 #[tauri::command]
-pub fn daily_report(
+pub async fn daily_report(
     app: tauri::AppHandle,
-    store: tauri::State<'_, crate::memory::MemoryStore>,
-    calendar: tauri::State<'_, crate::calendar::CalendarState>,
     date: Option<String>,
 ) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || daily_report_inner(app, date))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn daily_report_inner(app: tauri::AppHandle, date: Option<String>) -> Result<String, String> {
     use tauri::Manager;
+
+    let store = app.state::<crate::memory::MemoryStore>();
+    let calendar = app.state::<crate::calendar::CalendarState>();
 
     let day = match date.as_deref() {
         Some(s) => NaiveDate::parse_from_str(s, "%Y-%m-%d")
@@ -294,11 +302,16 @@ pub fn daily_report(
         None => Local::now().date_naive(),
     };
 
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
+    // 先在锁内取材，LLM 在锁外跑（持锁期间禁止模型调用）。
+    let (digest, tomorrow) = {
+        let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
+        let tomorrow = tomorrow_agenda(&conn, calendar.inner().source(), day);
+        (collect(&conn, day), tomorrow)
+    };
     // plan-structured-routing：日报走后台腿（Auto 钉本地；Manual 跟主配置）。
     let client = crate::llm::client_for(crate::llm::TaskLeg::Background);
-    let tomorrow = tomorrow_agenda(&conn, calendar.inner().source(), day);
-    let markdown = build_with_calendar(&conn, Some(client.as_ref()), day, tomorrow.as_ref());
+    let summary = llm_summary(client.as_ref(), day, &digest, tomorrow.as_ref());
+    let markdown = render_with_calendar(day, &digest, summary.as_deref(), tomorrow.as_ref());
 
     // Persist next to the memory db, so past reports are browsable offline.
     let dir = app

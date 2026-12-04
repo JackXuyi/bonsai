@@ -83,6 +83,7 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
         disabled={!!busy}
         onClick={() =>
           run("report", async () => {
+            toast("正在写今日日报…");
             const md = await dailyReport();
             onReport(md);
           })
@@ -97,6 +98,7 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
         disabled={!!busy}
         onClick={() =>
           run("weekly", async () => {
+            toast("正在写本周总结…");
             const md = await weeklyReport();
             onReport(md);
           })
