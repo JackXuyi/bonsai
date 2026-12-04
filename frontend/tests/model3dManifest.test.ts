@@ -11,7 +11,7 @@ describe("model3d manifest (L3)", () => {
     expect(FATFISH_3D.modelUrl).toBe(FATFISH_3D_MODEL_URL);
     expect(FATFISH_3D.modelUrl).toMatch(/^\/live3d\/fatfish-3d\/model\.glb$/);
     expect(FATFISH_3D.hitMeshes.body).toBe("HitBody");
-    expect(FATFISH_3D.clips.idle).toBe("idle");
+    expect(FATFISH_3D.clips.idle).toBe("Armature|Idle");
   });
 
   it("resolveHitPart 按清单映射", () => {

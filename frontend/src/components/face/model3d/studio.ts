@@ -10,25 +10,26 @@ export const STUDIO = {
   /** 展示角 yaw（弧度） */
   defaultYaw: 0.22 as number,
   camera: {
-    fov: 32,
+    fov: 30,
     near: 0.1,
     far: 100,
-    /** Live 大舞台 / 空态 */
-    live: { x: 0, y: 0.22, z: 2.55, lookY: 0.12 },
-    /** ChatPet：略抬机位、拉近，主读脸+肩 */
-    pet: { x: 0, y: 0.34, z: 1.92, lookY: 0.22 },
+    /** Live：Q 版大头模偏胸肩以上，少露脚 */
+    live: { x: 0, y: 0.42, z: 2.45, lookY: 0.38 },
+    /** ChatPet：拉近脸肩 */
+    pet: { x: 0, y: 0.5, z: 1.95, lookY: 0.48 },
     /** 证件照 / Bake */
-    passport: { x: 0, y: 0.18, z: 2.05, lookY: 0.14 },
+    passport: { x: 0, y: 0.48, z: 2.05, lookY: 0.42 },
   },
   lights: {
-    ambient: 0.62,
-    hemiSky: 0xfff6ea,
-    hemiGround: 0xd8e4f5,
-    hemiIntensity: 0.45,
-    key: 0.9,
-    keyPos: [2.2, 3.2, 3.5] as const,
-    fill: 0.28,
-    fillPos: [-2.0, 1.2, 2.0] as const,
+    /** toon 宜对比清晰，少环境糊光 */
+    ambient: 0.42,
+    hemiSky: 0xfff4e8,
+    hemiGround: 0xc8d6ea,
+    hemiIntensity: 0.35,
+    key: 1.15,
+    keyPos: [2.4, 3.4, 3.2] as const,
+    fill: 0.35,
+    fillPos: [-2.2, 1.4, 2.2] as const,
   },
   /** Bake 不透明底（托盘可读）；Live 用透明 */
   bakeClear: 0xfffdf8,

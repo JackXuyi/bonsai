@@ -36,10 +36,15 @@
 - [x] LFS attributes + brief + NOTICE 模板  
 - [x] `tsc` + 相关 vitest；单文件 ≤700 行  
 
-### 品牌（须 `model.glb` 入库）
+### 过渡 GLB（CC0 已入库 · 非品牌终态）
 
-- [ ] 舞台 `data-asset="glb"`  
+- [x] `model.glb` 本地存在；舞台可走 `data-asset="glb"`  
+- [x] NOTICE 标明 413 Games Anime Maid · CC0；非大肥鱼终态  
+- [ ] 七态 morph / clips（当前静模，靠 tint）  
+- [ ] Bake 与 Live 同源（真机勾）  
+
+### 品牌终态（定制大肥鱼）
+
 - [ ] 与 fatfish PNG 可辨认为同一角色  
-- [ ] 七态 / hit / lookAt / clips 真机可感知  
-- [ ] Bake 头像与 Live 同源  
-- [ ] NOTICE 合同摘要已填；PR 含包体说明  
+- [ ] Hit / lookAt / clips / 七态真机可感知  
+- [ ] NOTICE 改为定制合同摘要；PR 含包体说明  

@@ -32,9 +32,10 @@ export const FATFISH_3D: Model3DManifest = {
     face: "HitFace",
     body: "HitBody",
   },
-  headNode: "Head",
+  /** 过渡模为 Mixamo 头骨；定制大肥鱼到位后改回 Head / Hit* */
+  headNode: "mixamorig:Head",
   clips: {
-    idle: "idle",
+    idle: "Armature|Idle",
     poke: "poke",
     pat: "pat",
     greet: "greet",
