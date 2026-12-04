@@ -9,7 +9,7 @@
 | [spec-l1-persona-ux.md](spec-l1-persona-ux.md) | L1 全交互 + 文案 + 宪法折叠 | L0 | **已落地（代码）**；真机 lookAt/hit/双击待勾 |
 | [spec-l2-relationship.md](spec-l2-relationship.md) | L2 关系叙事 | L1 | **已落地（代码）**；真机 reset 微演待勾 |
 | [spec-l3-fatfish-glb.md](spec-l3-fatfish-glb.md) | L3 定制大肥鱼 GLB | L0；定制交付 | **工程路径已落地**；品牌 GLB 待入库 |
-| spec-l4-presence（待建） | L4 形象页共用舞台 | L3 | 待实施 |
+| [spec-l4-presence.md](spec-l4-presence.md) | L4 形象页共用舞台 | L0（不阻塞品牌 GLB） | **已落地（代码）**；真机跟跳/dispose 待勾 |
 | spec-l5-chatpet（待建） | L5 ChatPet 活 3D | L0 | 待实施 |
 | spec-l6-bake-avatars（待建） | L6 烘焙管线 + 消息/顶栏 | L3 建议 | 待实施 |
 | spec-l7-tray（待建） | L7 托盘动态图标 | L6 | 待实施 |

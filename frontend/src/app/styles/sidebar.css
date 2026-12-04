@@ -413,8 +413,9 @@
     max-width: 72px;
   }
 
-  /* persona-3d L2：窄屏舞台置顶，故事区纵向堆叠 */
-  .persona-presence-stage {
+  /* persona-3d：窄屏舞台置顶 */
+  .persona-presence-stage,
+  .presence-preview {
     flex-shrink: 0;
   }
 

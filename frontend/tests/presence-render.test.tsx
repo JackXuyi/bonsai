@@ -27,18 +27,27 @@ import { DEFAULT_SKIN } from "@/components/face/skins";
 import { useFaceSkinStore } from "@/lib/stores/faceSkinStore";
 
 beforeEach(() => {
-  useFaceSkinStore.setState({ skinId: DEFAULT_SKIN, customSkins: [], baseDir: null });
+  useFaceSkinStore.setState({
+    skinId: DEFAULT_SKIN,
+    customSkins: [],
+    baseDir: null,
+  });
 });
 
 describe("presence preview", () => {
-  it("形象预览区渲染大脸与提示文案", () => {
+  it("形象预览区挂 3D 舞台壳（无 WebGL 则 PokeFace 回落）", () => {
     render(<SettingsSectionView sectionId="presence" />);
     const preview = screen.getByTestId("presence-preview");
     expect(preview.className).toContain("settings-panel-stage");
-    expect(preview.querySelector("button.face.face-lg")).toBeTruthy();
-    expect(preview.querySelector("img")?.getAttribute("src")).toBe(
-      "/skins/fatfish/calm.png",
+    const stage = screen.getByTestId("model3d-stage");
+    expect(stage).toBeTruthy();
+    const mode = stage.getAttribute("data-mode");
+    expect(mode === "webgl" || mode === "fallback").toBe(true);
+    if (mode === "fallback") {
+      expect(stage.querySelector("button.face.face-lg")).toBeTruthy();
+    }
+    expect(screen.getByTestId("presence-stage-hint").textContent).toMatch(
+      /打招呼/,
     );
-    expect(preview.textContent).toMatch(/打招呼/);
   });
 });

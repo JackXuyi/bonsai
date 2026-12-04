@@ -37,7 +37,7 @@
 | 记忆分层 + 会话压缩 | [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md)（**已实施** M0–M4；X/Y/Z + C0/C1/C2） |
 | Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
 | 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M5 已实施**：工作区 · 模式 · 产物条 · Plan 确认 · 个人 Skill · 会话沙箱） |
-| 人格页 3D 形象 | [`plan-persona-3d/v2`](plan-persona-3d/v2/index.md)（裁决锁定）；实施 spec：[`specs/persona-3d`](specs/persona-3d/README.md)（**L0–L3 工程已落地**；L3 品牌 GLB 待定制入库） |
+| 人格页 3D 形象 | [`plan-persona-3d/v2`](plan-persona-3d/v2/index.md)（裁决锁定）；实施 spec：[`specs/persona-3d`](specs/persona-3d/README.md)（**L0–L4 工程已落地**；L3 品牌 GLB 待定制入库） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案，已由 task-delivery 吸收）等 |
 
 ## 扁平 `plan-*.md`（历史实施记录）

@@ -21,6 +21,7 @@ import { PortabilityCard } from "@/components/settings/PortabilityCard";
 import { ProactiveFrequencyCard } from "@/components/settings/ProactiveFrequencyCard";
 import { JobsBusyCard } from "@/components/settings/JobsBusyCard";
 import { PersonaPresenceStage } from "@/components/settings/PersonaPresenceStage";
+import { PresencePreviewStage } from "@/components/settings/PresencePreviewStage";
 import { MemoryOverview } from "@/components/memory/MemoryOverview";
 import { ActionRow } from "@/components/tools/ActionRow";
 import { PersonaCard } from "@/components/tools/PersonaCard";
@@ -40,8 +41,6 @@ import { PermissionTiersCard } from "@/components/agent/PermissionTiersCard";
 import { ToolResult } from "@/components/tools/ToolResult";
 import { ReportDialog } from "@/components/tools/ReportDialog";
 import { PreviewPane } from "@/components/preview/PreviewPane";
-import { PokeFace } from "@/components/face/PokeFace";
-import { useFaceFrame } from "@/hooks/useFaceFrame";
 import {
   sectionById,
   settingsHref,
@@ -152,14 +151,9 @@ function SectionBody({
 }
 
 function PresenceSection() {
-  const frame = useFaceFrame();
   return (
     <>
-      <SettingsPanel stage className="presence-preview" data-testid="presence-preview">
-        <PokeFace size="lg" frame={frame} />
-        <p className="hint-line">点一下脸就能打招呼；下面可以改称呼和样子。</p>
-
-      </SettingsPanel>
+      <PresencePreviewStage />
 
       <SettingsSection title="称呼">
         <SettingsPanel>

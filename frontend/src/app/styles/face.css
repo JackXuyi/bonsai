@@ -302,7 +302,8 @@ svg[data-dormant="true"] .flower {
   touch-action: none;
 }
 
-.persona-presence-stage .model3d-stage-lg .face-lg {
+.persona-presence-stage .model3d-stage-lg .face-lg,
+.presence-preview .model3d-stage-lg .face-lg {
   width: 120px;
   height: 120px;
   padding: 0;
