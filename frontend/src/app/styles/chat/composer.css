@@ -28,14 +28,19 @@
   filter: drop-shadow(0 3px 8px rgba(30, 36, 51, 0.14));
 }
 
-.chat-pet .face {
+.chat-pet .face,
+.chat-pet .model3d-canvas {
   pointer-events: auto;
+}
+
+.chat-pet .face {
   background: transparent;
   border: 0;
   box-shadow: none;
 }
 
-.chat-pet .face-md {
+.chat-pet .face-md,
+.chat-pet .model3d-stage-md .model3d-canvas {
   width: 84px;
   height: 84px;
   border-radius: 12px;
@@ -44,6 +49,11 @@
 .chat-pet .face-md img {
   padding: 0;
   object-fit: contain;
+}
+
+.chat-pet .model3d-stage-md .model3d-canvas {
+  touch-action: none;
+  cursor: pointer;
 }
 
 /* 聊天内授权条 */
@@ -517,7 +527,8 @@
     max-width: 92%;
   }
 
-  .chat-pet .face-md {
+  .chat-pet .face-md,
+  .chat-pet .model3d-stage-md .model3d-canvas {
     width: 68px;
     height: 68px;
   }

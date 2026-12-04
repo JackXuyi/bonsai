@@ -1,6 +1,6 @@
 "use client";
 
-// 3D 活舞台（spec-l0–l3）：优先 GLB，否则占位；WebGL 失败 → PokeFace。
+// 3D 活舞台（spec-l0–l5）：优先 GLB，否则占位；WebGL 失败 → PokeFace。
 import { useCallback, useRef, useState } from "react";
 import { PokeFace } from "@/components/face/PokeFace";
 import { POKE_LINES } from "@/components/face/frames";
@@ -8,6 +8,7 @@ import { facePoke } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import { useFaceFrame } from "@/hooks/useFaceFrame";
+import type { FaceState } from "@/lib/types";
 import { cueForFaceState } from "./mapping";
 import type { Model3DAssetKind } from "./sceneHandle";
 import {
@@ -23,6 +24,8 @@ export interface Model3DStageProps {
   forceFallback?: boolean;
   /** 覆盖交互模式；默认 lg→stage、md→pet */
   mode?: Model3DInteractMode;
+  /** 覆盖全局 faceState（ChatPet 流式 thinking） */
+  stateOverride?: FaceState;
 }
 
 export function Model3DStage({
@@ -30,6 +33,7 @@ export function Model3DStage({
   className,
   forceFallback = false,
   mode: modeProp,
+  stateOverride,
 }: Model3DStageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(forceFallback);
@@ -40,8 +44,9 @@ export function Model3DStage({
   const oneShotAt = useUiStore((s) => s.model3dOneShotAt);
   const frame = useFaceFrame();
 
+  const shown = stateOverride ?? faceState;
   const dormant = stagePreview?.dormant ?? growth?.dormant ?? false;
-  const cue = cueForFaceState(faceState);
+  const cue = cueForFaceState(shown);
   const mode: Model3DInteractMode =
     modeProp ?? (size === "md" ? "pet" : "stage");
 
@@ -79,8 +84,13 @@ export function Model3DStage({
         className={`model3d-stage model3d-stage-${size} model3d-fallback${className ? ` ${className}` : ""}`}
         data-testid="model3d-stage"
         data-mode="fallback"
+        data-face={shown}
       >
-        <PokeFace size={size === "md" ? "md" : "lg"} frame={frame} />
+        <PokeFace
+          size={size === "md" ? "md" : "lg"}
+          frame={frame}
+          stateOverride={stateOverride}
+        />
       </div>
     );
   }
@@ -92,7 +102,7 @@ export function Model3DStage({
       data-mode="webgl"
       data-interact={mode}
       data-asset={asset ?? "pending"}
-      data-face={faceState}
+      data-face={shown}
     >
       <canvas
         ref={canvasRef}
