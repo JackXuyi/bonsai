@@ -1,8 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- Tauri 桌面端本地静态资源，
    尺寸固定（侧栏 / 表情页），next/image 优化器在桌面 bundle 无收益。 */
 // 脸部皮肤注册表（plan-presence-im v4）。渲染管线由 kind 区分：
-// - image：单张静态图（官方小鲸兜底）；
-// - image-set：内置表情槽（大肥鱼 / 猫鲸 CC0）；
+// - image：单张静态图；
+// - image-set：内置表情槽（大肥鱼）；
 // - custom：用户上传的 7 槽位图片集。
 import type { FaceSkinManifest, FaceState } from "@/lib/types";
 import { FACE_STATES } from "@/lib/types";
@@ -22,11 +22,13 @@ export type FaceSkin =
 
 export const DEFAULT_SKIN = "fatfish";
 
-export const FALLBACK_IMAGE = "/skins/deepseek-whale.png";
+/** 缺图时的静默兜底（不作为可选皮肤展示）。 */
+export const FALLBACK_IMAGE = "/skins/fatfish/calm.png";
 
 /** 已移除的内置 id → 回落默认（persist 迁移）。 */
 export const REMOVED_BUILTIN_SKINS: Record<string, string> = {
   bonsai: DEFAULT_SKIN,
+  deepseek: DEFAULT_SKIN,
 };
 
 /** dsh-meme dafeiyu-001：白底已抠除为透明 PNG；calm=偷看。 */
@@ -46,15 +48,8 @@ export const BUILTIN_SKINS: FaceSkin[] = [
     kind: "image-set",
     id: "fatfish",
     name: "大肥鱼",
-    desc: "dsh-meme 大肥鱼表情 · 非 DeepSeek 官方",
+    desc: "圆滚滚，表情很多",
     slots: FATFISH_SLOTS,
-  },
-  {
-    kind: "image",
-    id: "deepseek",
-    name: "小鲸 · DeepSeek",
-    desc: "DeepSeek 官方蓝鲸标（兜底）",
-    image: FALLBACK_IMAGE,
   },
 ];
 

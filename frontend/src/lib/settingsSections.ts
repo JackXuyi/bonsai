@@ -29,7 +29,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "presence",
     label: "形象",
     group: "我与它",
-    blurb: "称呼、皮肤、主题与主动频率，决定它在桌面上的样子与打扰度。",
+    blurb: "给它起名、换样子，并决定它会不会主动来找你。",
+
   },
   {
     id: "persona",

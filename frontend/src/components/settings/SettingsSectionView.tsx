@@ -150,7 +150,8 @@ function PresenceSection() {
     <>
       <SettingsPanel stage className="presence-preview" data-testid="presence-preview">
         <PokeFace size="lg" frame={frame} />
-        <p className="hint-line">点脸打个招呼；称呼与皮肤在下方。</p>
+        <p className="hint-line">点一下脸就能打招呼；下面可以改称呼和样子。</p>
+
       </SettingsPanel>
 
       <SettingsSection title="称呼">

@@ -62,19 +62,19 @@ describe("内置皮肤", () => {
     expect(previewImg?.getAttribute("src")).toBe("/skins/fatfish/calm.png");
   });
 
-  it("切到小鲸 → store 更新且 PokeFace 跟随", () => {
+  it("不展示 DeepSeek 官方皮肤选项", () => {
     render(<FaceSkinCard />);
-    fireEvent.click(screen.getByTestId("skin-deepseek"));
-    expect(useFaceSkinStore.getState().skinId).toBe("deepseek");
-
-    const { container } = render(<PokeFace size="sm" frame={0} />);
-    expect(container.querySelector("button.face")!.getAttribute("data-skin")).toBe("deepseek");
-    expect(container.querySelector("img")!.getAttribute("src")).toBe("/skins/deepseek-whale.png");
+    expect(screen.queryByTestId("skin-deepseek")).toBeNull();
+    expect(screen.queryByText(/DeepSeek/)).toBeNull();
   });
 
-  it("persist 残留 bonsai → 迁移到 fatfish", () => {
+  it("persist 残留 bonsai / deepseek → 迁移到 fatfish", () => {
     useFaceSkinStore.setState({ skinId: "bonsai" });
     useFaceSkinStore.getState().setSkin("bonsai");
+    expect(useFaceSkinStore.getState().skinId).toBe("fatfish");
+
+    useFaceSkinStore.setState({ skinId: "deepseek" });
+    useFaceSkinStore.getState().setSkin("deepseek");
     expect(useFaceSkinStore.getState().skinId).toBe("fatfish");
   });
 });
@@ -113,10 +113,10 @@ describe("自定义皮肤", () => {
     expect(src).toContain("calm.png");
   });
 
-  it("calm 未上传 → 回退小鲸兜底图", () => {
+  it("calm 未上传 → 回退默认大肥鱼 calm", () => {
     useFaceSkinStore.setState({ skinId: "c-12345678", customSkins: [manifest({})], baseDir: "/tmp" });
     const { container } = render(<PokeFace size="sm" frame={0} />);
-    expect(container.querySelector("img")!.getAttribute("src")).toBe("/skins/deepseek-whale.png");
+    expect(container.querySelector("img")!.getAttribute("src")).toBe("/skins/fatfish/calm.png");
   });
 
   it("选中的自定义皮肤已删除 → 兜底默认 fatfish", () => {

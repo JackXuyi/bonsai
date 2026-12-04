@@ -1,9 +1,10 @@
 "use client";
 
 // 设置页 · 形象卡（plan-face-custom-skins.md §6.2）：
-// 1. 皮肤列表单选（内置 2 + 自定义 N）；
+// 1. 皮肤列表单选（内置 1 + 自定义 N）；
 // 2. 选中自定义皮肤 → 7 槽位网格（上传/清除）+ 删除；
 // 3. 新建皮肤输入行 + 说明文案（上限 + 隐私声明）。
+
 import { useEffect, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { Button } from "@/components/ui/Button";
@@ -68,7 +69,7 @@ export function FaceSkinCard({
       setNewName("");
       await refreshCustomSkins();
       setSkin(m.id);
-      useUiStore.getState().pushToast(`已创建「${m.name}」，先上传 calm 图`);
+      useUiStore.getState().pushToast(`已创建「${m.name}」，先上传一张平静表情`);
     } catch (e) {
       useUiStore.getState().pushToast(errText(e));
     } finally {
@@ -175,8 +176,8 @@ export function FaceSkinCard({
             onClear={handleClear}
           />
           <p className="skin-slot-hint">
-            calm 是兜底表情（<b>必传</b>）；其余缺图回退 calm。规格：
-            <b>正方形 1:1</b>，边长 <b>256–1024px</b>（推荐 512–1024，与默认大肥鱼一致），PNG / JPEG / WebP，单张 ≤2MB。
+            「平静」图必传，其它表情缺了会用它顶上。图片请用正方形，
+            边长 <b>256–1024px</b>（推荐 512），PNG / JPEG / WebP，单张不超过 2MB。
           </p>
         </div>
       )}
@@ -187,7 +188,7 @@ export function FaceSkinCard({
           size="sm"
           className="skin-create-input"
           data-testid="skin-create-input"
-          placeholder="新皮肤名称（如：我的猫）"
+          placeholder="给新样子起个名（如：我的猫）"
           maxLength={20}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
@@ -207,8 +208,9 @@ export function FaceSkinCard({
       </div>
 
       <p className="skin-note">
-        当前皮肤：{skin.name}。图片只保存在本机（≤10 套），界面完整展示整图、不裁切。大肥鱼为社区同人素材，非 DeepSeek 官方。
+        正在用：{skin.name}。图片只留在本机，最多 10 套；会完整显示原图，不会裁切。
       </p>
+
     </div>
   );
 }

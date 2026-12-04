@@ -49,7 +49,8 @@ export function PersonaNameField({
       data-testid="persona-name-field"
     >
       {embedded ? null : <h3 className="card-title">称呼</h3>}
-      <p className="hint-line">空态标题与头像悬停会用这个名字（1–12 个字）。</p>
+      <p className="hint-line">它会用这个名字跟你打招呼（1–12 个字）。</p>
+
       <div className="persona-name-row">
         <Input
           size="sm"

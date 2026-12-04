@@ -75,8 +75,9 @@ export function ProactiveFrequencyCard({
         <CardHead title="主动频率" sub="它多久会先开口 · 可随时拧" />
       )}
       <p className="hint-line">
-        管的是打扰配额，不是亲密度。气泡上点「别烦我」会再降三天。
+        决定它会不会主动来找你。气泡上点「别烦我」，三天内都会安静一点。
       </p>
+
       {loadError ? (
         <p className="hint-line persona-name-error" role="alert">
           读不到当前频率。

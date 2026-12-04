@@ -28,7 +28,8 @@ export function ThemeCard({
       data-testid="theme-card"
     >
       <h3 className="card-title">主题色</h3>
-      <p className="hint-line">即时切换，只改界面变量，不改表情素材。</p>
+      <p className="hint-line">换个配色氛围，表情图片不会变。</p>
+
       <div className="theme-options" role="radiogroup" aria-label="主题色">
         {THEMES.map((t) => (
           <button
