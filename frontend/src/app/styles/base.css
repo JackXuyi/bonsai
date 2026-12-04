@@ -223,9 +223,11 @@ body {
 
 dialog {
   /* 弹窗统一宽度底线：最小 300px（2026-11-20 用户要求） */
+  box-sizing: border-box;
+  width: min(520px, 92vw);
   min-width: 300px;
   max-width: 92vw;
-  max-height: 372px;
+  max-height: min(80vh, 560px);
   margin: auto;
   padding: 0;
   border: 1px solid var(--line);
@@ -236,12 +238,22 @@ dialog {
   overflow: hidden;
 }
 
+/* 仅 open 时改 display；显式关掉 closed，避免被 flex 规则盖住 UA 默认 */
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog:not([open]) {
+  display: none;
+}
+
 dialog::backdrop {
   background: rgba(40, 36, 24, 0.24);
   backdrop-filter: blur(1.5px);
 }
 
 .dialog-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -290,9 +302,17 @@ dialog:focus {
 }
 
 .report-body {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
   padding: 12px 14px 16px;
-  max-height: 310px;
+  overflow-x: hidden;
   overflow-y: auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
   font-size: 12px;
   line-height: 1.65;
   user-select: text;
@@ -300,10 +320,22 @@ dialog:focus {
 
 .report-body::-webkit-scrollbar {
   width: 6px;
+  height: 0;
 }
 .report-body::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 3px;
+}
+
+.report-body h1,
+.report-body h2,
+.report-body p,
+.report-body li,
+.report-body blockquote {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .report-body h1 {
@@ -333,6 +365,7 @@ dialog:focus {
 .report-body ul {
   padding-left: 16px;
   margin: 2px 0 6px;
+  max-width: 100%;
 }
 
 .report-body li {
