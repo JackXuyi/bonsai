@@ -2,6 +2,7 @@
 
 // W3-T5：主动频率 low/default/high → 日配额 0/1/2（非「亲密度」）。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import {
   proactiveFrequencyGet,
@@ -79,13 +80,14 @@ export function ProactiveFrequencyCard({
       {loadError ? (
         <p className="hint-line persona-name-error" role="alert">
           读不到当前频率。
-          <button
-            type="button"
-            className="btn-ghost settings-inline-retry"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="settings-inline-retry"
             onClick={() => void refresh()}
           >
             重试
-          </button>
+          </Button>
         </p>
       ) : null}
       <div
@@ -95,10 +97,10 @@ export function ProactiveFrequencyCard({
         aria-disabled={loading || undefined}
       >
         {OPTIONS.map((o) => (
-          <button
+          <Button
             key={o.value}
-            type="button"
-            className={`chip${value === o.value ? " on" : ""}`}
+            variant={value === o.value ? "secondary" : "ghost"}
+            size="sm"
             aria-checked={value === o.value}
             role="radio"
             title={o.hint}
@@ -107,7 +109,7 @@ export function ProactiveFrequencyCard({
             data-testid={`proactive-freq-${o.value}`}
           >
             {o.label}
-          </button>
+          </Button>
         ))}
       </div>
       {loading ? (

@@ -3,6 +3,7 @@
 // 计划进度卡（管理面）：完整历史在此；进行中也可在对话里看
 // （plan-chat-agent-inline 推翻 D6「不进气泡」）。
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { doneCount, PlanStepsView, taskStatusLabel } from "./PlanStepsView";
@@ -34,13 +35,15 @@ export function PlanProgressCard({ active }: { active: boolean }) {
       {resumeMsg ? <p className="status-line" role="status">{resumeMsg}</p> : null}
       {older.length > 0 ? (
         <>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className="plan-history-toggle"
             aria-expanded={showHistory}
             onClick={() => setShowHistory((v) => !v)}
           >
             {showHistory ? "收起历史" : `查看历史（${older.length}）`}
-          </button>
+          </Button>
           {showHistory ? (
             <ul className="plan-history">
               {older.map((p) => (

@@ -2,6 +2,7 @@
 
 // 全局审批模式：auto | ask（spec-s4/s6）。只影响 read 档；ask/forbidden 档由引擎硬约束。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { agentApprovalGet, agentApprovalSet, humanizeAgentError } from "@/lib/commands";
 
 export interface ApprovalModeRowProps {
@@ -35,20 +36,20 @@ export function ApprovalModeRow({ onError }: ApprovalModeRowProps) {
   return (
     <div className="agent-approval" data-testid="approval-mode-row">
       <span className="hint-line">只读工具确认</span>
-      <button
-        type="button"
-        className={approval === "auto" ? "btn" : "btn-ghost"}
+      <Button
+        variant={approval === "auto" ? "secondary" : "ghost"}
+        size="sm"
         onClick={() => void switchApproval("auto")}
       >
         自动放行
-      </button>
-      <button
-        type="button"
-        className={approval === "ask" ? "btn" : "btn-ghost"}
+      </Button>
+      <Button
+        variant={approval === "ask" ? "secondary" : "ghost"}
+        size="sm"
         onClick={() => void switchApproval("ask")}
       >
         每次询问
-      </button>
+      </Button>
       <p className="hint-line agent-approval-note" data-testid="approval-mode-hint">
         {approval === "ask"
           ? "只读工具也会在聊天里确认；写类工具本来就会询问。1 分钟不回应视为拒绝。"

@@ -2,6 +2,7 @@
 
 // P4-3 / G-18：导出当日对话·工具·安全时间线（本地 Markdown，不出机）。
 import { useCallback, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { observabilityDayExport } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -42,14 +43,14 @@ export function ObservabilityCard() {
         title="可观测"
         sub="导出今日决策 / 工具 / 安全时间线"
         action={
-          <button
-            type="button"
-            className="ob-btn cal-btn"
-            onClick={exportToday}
-            disabled={busy}
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            onClick={() => void exportToday()}
           >
             {busy ? "导出中…" : "复制今日 Markdown"}
-          </button>
+          </Button>
         }
       />
       <p className="hint-line">

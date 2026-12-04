@@ -2,6 +2,7 @@
 
 // 边界清单卡（旧 boundaries 段）：点 × 删除，删除后重拉。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { boundaryDelete, boundaryList } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -57,13 +58,15 @@ export function BoundaryCard({ active }: { active: boolean }) {
           <div className="boundary-row" key={r.id}>
             <span className="row-label">{r.content}</span>
             {r.id > 0 && (
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 className="boundary-del"
                 aria-label="删除这条边界"
                 onClick={() => del(r.id)}
               >
                 ×
-              </button>
+              </Button>
             )}
           </div>
         ))}

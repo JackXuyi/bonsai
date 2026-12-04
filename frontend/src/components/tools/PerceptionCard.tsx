@@ -2,7 +2,9 @@
 
 // 感知层卡：总开关 + 子源 + P2-4 窗口标题白名单 / 教名词。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { Input } from "@/components/ui/Input";
 import { Toggle } from "@/components/ui/Toggle";
 import { perceptionGetConfig, perceptionSetConfig, perceptionStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -228,62 +230,62 @@ export function PerceptionCard({ active }: { active: boolean }) {
               ⓘ 仅勾选的 App 会记窗口粗标签；未勾选的 App 事件里没有窗口信息。可能需要「屏幕录制」权限才能读到标题。
             </p>
             <div className="row">
-              <button
-                type="button"
-                className="ob-btn cal-btn"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={addFrontToAllowlist}
               >
                 加入当前前台{frontApp ? `（${frontApp}）` : ""}
-              </button>
+              </Button>
             </div>
             {allowlist.length > 0 && (
               <ul className="row-label perc-screen-list">
                 {allowlist.map((name) => (
                   <li key={name}>
                     {name}{" "}
-                    <button
-                      type="button"
-                      className="ob-btn cal-btn"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => removeAllowlisted(name)}
                     >
                       移除
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             )}
             <p className="row-label">教名词：标题含匹配词时，只存你给的粗标签</p>
             <div className="perc-screen-form">
-              <input
-                className="ob-input"
+              <Input
+                size="sm"
                 placeholder="匹配词"
                 value={needle}
                 onChange={(e) => setNeedle(e.target.value)}
                 aria-label="教名词匹配词"
               />
-              <input
-                className="ob-input"
+              <Input
+                size="sm"
                 placeholder="粗标签"
                 value={nounLabel}
                 onChange={(e) => setNounLabel(e.target.value)}
                 aria-label="教名词粗标签"
               />
-              <button type="button" className="ob-btn cal-btn" onClick={addTaughtNoun}>
+              <Button variant="secondary" size="sm" onClick={addTaughtNoun}>
                 教给盆栽
-              </button>
+              </Button>
             </div>
             {nouns.length > 0 && (
               <ul className="row-label perc-screen-list">
                 {nouns.map((n) => (
                   <li key={n.needle}>
                     「{n.needle}」→ {n.label}{" "}
-                    <button
-                      type="button"
-                      className="ob-btn cal-btn"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => removeTaught(n.needle)}
                     >
                       删除
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

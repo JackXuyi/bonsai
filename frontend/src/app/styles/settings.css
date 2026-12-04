@@ -272,17 +272,6 @@
 
 .more-toggle {
   align-self: flex-start;
-  padding: 2px 4px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 10px;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.more-toggle:hover {
-  color: var(--ink);
 }
 
 /* ── 删除确认 ──────────────────────────────────────────────── */
@@ -543,10 +532,8 @@
 }
 
 .log-dir-btn {
-  border: none !important;
-  background: none !important;
-  color: var(--accent-ink) !important;
-  padding: 3px 2px !important;
+  /* 布局钩子：视觉由 ui-btn-ghost 接管 */
+  flex: none;
 }
 
 .logbox {
@@ -996,41 +983,10 @@ dialog.skill-dialog:not([open]) {
 .persona-name-input {
   flex: 1;
   min-width: 0;
-  min-height: var(--touch-min, 44px);
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-}
-
-.persona-name-input:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
-  border-color: var(--accent);
 }
 
 .persona-name-save {
   flex: none;
-  min-height: var(--touch-min, 44px);
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-
-.persona-name-save:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
-}
-
-.persona-name-save:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .persona-name-error {
@@ -1087,14 +1043,8 @@ dialog.skill-dialog:not([open]) {
   box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
 }
 
-.settings-section-body .predict-row .chip {
-  min-height: var(--touch-min, 44px);
-}
-
-.settings-section-body .predict-row .chip:focus-visible,
-.settings-section-body .cloud-add:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring, 0 0 0 3px var(--accent-wash));
+.settings-section-body .predict-row {
+  gap: 8px;
 }
 
 .theme-swatch {

@@ -11,7 +11,10 @@ export function AuditNavCard() {
       <p className="hint-line">
         查看全部工具调用时间线（参数摘要、拒绝 / 错误、任务关联）。筛选与分页在审计页完成。
       </p>
-      <Link href={settingsAuditHref()} className="btn-ghost agent-audit-cta">
+      <Link
+        href={settingsAuditHref()}
+        className="ui-btn ui-btn-ghost ui-btn-sm agent-audit-cta"
+      >
         打开工具审计
       </Link>
     </div>

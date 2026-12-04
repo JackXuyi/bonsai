@@ -2,6 +2,7 @@
 
 // W3：本地 zip 导出/导入（密钥不进包；关系分默认关）。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import {
   portabilityExport,
@@ -110,36 +111,36 @@ export function PortabilityCard() {
         <span className="master-label">导出时包含关系逐日分（二次确认）</span>
       </label>
       <div className="predict-row">
-        <button
-          type="button"
-          className="chip"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={busy !== null}
-          aria-busy={busy === "export" || undefined}
+          loading={busy === "export"}
           onClick={() => void onExport()}
           data-testid="portability-export"
         >
           {busy === "export" ? "导出中…" : "导出 zip"}
-        </button>
-        <button
-          type="button"
-          className="chip"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={busy !== null}
-          aria-busy={busy === "replace" || undefined}
+          loading={busy === "replace"}
           onClick={() => void onImport("replace")}
           data-testid="portability-replace"
         >
           {busy === "replace" ? "导入中…" : "导入并替换"}
-        </button>
-        <button
-          type="button"
-          className="chip"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={busy !== null}
-          aria-busy={busy === "merge" || undefined}
+          loading={busy === "merge"}
           onClick={() => void onImport("merge")}
           data-testid="portability-merge"
         >
           {busy === "merge" ? "合并中…" : "仅合并偏好"}
-        </button>
+        </Button>
       </div>
     </section>
   );

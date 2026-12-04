@@ -2,6 +2,7 @@
 
 // 设置页 · 后台循环（plan-loop-supervisor D4）：八行全列表 + D1 自动重启开关。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
 import {
@@ -138,9 +139,9 @@ export function LoopsCard() {
         </ul>
       )}
 
-      <button type="button" className="btn btn-ghost" onClick={() => void refresh()}>
+      <Button variant="ghost" size="sm" onClick={() => void refresh()}>
         刷新
-      </button>
+      </Button>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { BudgetCapsRow } from "@/components/agent/BudgetCapsRow";
 import { RouterModeRow } from "@/components/agent/RouterModeRow";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Select } from "@/components/ui/Select";
 import {
   builtinToolsList,
   humanizeAgentError,
@@ -86,7 +87,8 @@ export function PermissionTiersCard() {
       </p>
       <label className="row">
         <span className="row-label">本会话工具预设</span>
-        <select
+        <Select
+          size="sm"
           aria-label="本会话工具预设"
           value={preset === "read_only" ? "read_only" : "standard"}
           onChange={(e) => {
@@ -95,13 +97,11 @@ export function PermissionTiersCard() {
               .then(() => loadSessions())
               .catch((err) => setError(humanizeAgentError(err)));
           }}
-        >
-          {presetChoices().map((choice) => (
-            <option key={choice.id} value={choice.id}>
-              {choice.label}
-            </option>
-          ))}
-        </select>
+          options={presetChoices().map((choice) => ({
+            value: choice.id,
+            label: choice.label,
+          }))}
+        />
       </label>
       <p className="hint-line">
         与对话输入框「问 / 想 / 做」同步：只读≈问，标准≈做。细粒度计划模式请用输入框切换。

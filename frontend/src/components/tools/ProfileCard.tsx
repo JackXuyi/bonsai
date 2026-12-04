@@ -6,7 +6,9 @@
 // key→中文标签与后端 profile::label 一一对应（Rust 侧渲染 prompt 用
 // Rust 侧的，前端展示用这份，两处都在各自模块的单一位置）。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { Input } from "@/components/ui/Input";
 import { profileDelete, profileList, profileSet } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
@@ -86,7 +88,8 @@ export function ProfileCard({ active }: { active: boolean }) {
           editingKey === r.key ? (
             <div className="profile-row profile-editing" key={r.key}>
               <span className="row-label">{KEY_LABELS[r.key]}</span>
-              <input
+              <Input
+                size="sm"
                 className="profile-input"
                 aria-label={`修改${KEY_LABELS[r.key]}`}
                 value={editValue}
@@ -97,22 +100,31 @@ export function ProfileCard({ active }: { active: boolean }) {
                   if (e.key === "Escape") setEditingKey(null);
                 }}
               />
-              <button className="profile-op" onClick={() => void save(r.key)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="profile-op"
+                onClick={() => void save(r.key)}
+              >
                 保存
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 className="profile-op"
                 onClick={() => setEditingKey(null)}
               >
                 取消
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="profile-row" key={r.key}>
               <span className="profile-key">{KEY_LABELS[r.key]}</span>
               <span className="row-label">{r.value}</span>
               <span className="profile-badge">{sourceBadge(r.source)}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 className="profile-op"
                 aria-label={`修改${KEY_LABELS[r.key]}`}
                 onClick={() => {
@@ -121,14 +133,16 @@ export function ProfileCard({ active }: { active: boolean }) {
                 }}
               >
                 改
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 className="profile-op profile-clear"
                 aria-label={`清除${KEY_LABELS[r.key]}`}
                 onClick={() => void clear(r.key)}
               >
                 清
-              </button>
+              </Button>
             </div>
           ),
         )}

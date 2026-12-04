@@ -2,6 +2,7 @@
 
 // 邮件卡（P3-1，plan-mail/v1）：只读未读 + 草稿；默认关；仅 Mail.app。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
 import { mailProbe, mailSetEnabled, mailStatus } from "@/lib/commands";
@@ -95,13 +96,14 @@ export function MailCard({ active }: { active: boolean }) {
         <p className="row-label">草稿只会打开编辑窗口，绝不会代你发送。</p>
         {enabled && st?.supported && (
           <div className="row">
-            <button
-              className="ob-btn cal-btn"
-              onClick={probe}
-              disabled={probing}
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={probing}
+              onClick={() => void probe()}
             >
               {probing ? "读取中…" : "试读未读"}
-            </button>
+            </Button>
           </div>
         )}
       </div>

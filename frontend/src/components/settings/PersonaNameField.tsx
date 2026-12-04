@@ -2,6 +2,8 @@
 
 // 设置 · 形象：可配置称呼（plan-presence-im v4）。
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
 
@@ -49,7 +51,8 @@ export function PersonaNameField({
       {embedded ? null : <h3 className="card-title">称呼</h3>}
       <p className="hint-line">空态标题与头像悬停会用这个名字（1–12 个字）。</p>
       <div className="persona-name-row">
-        <input
+        <Input
+          size="sm"
           className="persona-name-input"
           data-testid="persona-name-input"
           value={draft}
@@ -61,15 +64,17 @@ export function PersonaNameField({
           }}
           aria-label="称呼"
         />
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
           className="persona-name-save"
           data-testid="persona-name-save"
+          loading={busy}
           disabled={busy || draft.trim() === name || !draft.trim()}
           onClick={() => void save()}
         >
           保存
-        </button>
+        </Button>
       </div>
       {error ? (
         <p className="hint-line persona-name-error" role="alert">

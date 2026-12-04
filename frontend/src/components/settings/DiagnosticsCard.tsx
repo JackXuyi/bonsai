@@ -2,6 +2,7 @@
 
 // 设置页 · 诊断（plan-retry §7.4 + plan-store-lock T4）：最近失败 + 写锁采样。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { failuresRecent, storeLockStats } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -92,9 +93,9 @@ export function DiagnosticsCard() {
         </ul>
       )}
 
-      <button type="button" className="btn btn-ghost" onClick={() => void refresh()}>
+      <Button variant="ghost" size="sm" onClick={() => void refresh()}>
         刷新
-      </button>
+      </Button>
     </div>
   );
 }

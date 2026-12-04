@@ -6,7 +6,9 @@
 // 3. 新建皮肤输入行 + 说明文案（上限 + 隐私声明）。
 import { useEffect, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { Input } from "@/components/ui/Input";
 import {
   BUILTIN_SKINS,
   DEFAULT_SKIN,
@@ -155,9 +157,15 @@ export function FaceSkinCard({
         <div className="skin-manage" data-testid="skin-manage">
           <div className="skin-manage-head">
             <span className="skin-manage-title">「{skin.name}」的表情图</span>
-            <button type="button" className="skin-danger" data-testid="skin-delete" onClick={handleDelete}>
+            <Button
+              variant="danger"
+              size="sm"
+              className="skin-danger"
+              data-testid="skin-delete"
+              onClick={handleDelete}
+            >
               删除此皮肤
-            </button>
+            </Button>
           </div>
           <SkinSlotGrid
             skinId={skin.id}
@@ -175,7 +183,8 @@ export function FaceSkinCard({
 
       {/* 新建皮肤 */}
       <div className="skin-create-row" data-testid="skin-create">
-        <input
+        <Input
+          size="sm"
           className="skin-create-input"
           data-testid="skin-create-input"
           placeholder="新皮肤名称（如：我的猫）"
@@ -184,15 +193,17 @@ export function FaceSkinCard({
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleCreate()}
         />
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           className="skin-create-btn"
           data-testid="skin-create-btn"
+          loading={busy}
           disabled={busy || !newName.trim()}
           onClick={handleCreate}
         >
           新建皮肤
-        </button>
+        </Button>
       </div>
 
       <p className="skin-note">

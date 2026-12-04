@@ -3,7 +3,9 @@
 // 文件卡（P3-2 + v2/v3 + task-delivery M0）：默认开启，至少挂应用工作区；
 // 用户目录仍逐个添加（系统选择器）。工作区新建免问；用户目录写/删/改走 Ask。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import {
   artifactDayCounts,
@@ -157,24 +159,26 @@ export function FileCard({ active }: { active: boolean }) {
             <span className="row-label truncate max-w-full" title={path}>
               {path}
             </span>
-            <button
-              className="ob-btn cal-btn"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => removeRoot(path)}
               data-testid={`remove-root-${roots.indexOf(path)}`}
             >
               移除
-            </button>
+            </Button>
           </div>
         ))}
         {canAdd && (
           <div className="row">
-            <button
-              className="ob-btn cal-btn"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={addRoot}
               data-testid="add-root"
             >
               + 添加目录…
-            </button>
+            </Button>
           </div>
         )}
         <p className="row-label">
@@ -197,7 +201,8 @@ export function FileCard({ active }: { active: boolean }) {
       <p className="status-line">{line}</p>
       <label className="row">
         <span className="row-label">本会话工作目录</span>
-        <select
+        <Select
+          size="sm"
           aria-label="本会话工作目录"
           value={workspace || ""}
           disabled={!inTauri || roots.length === 0}
@@ -207,14 +212,14 @@ export function FileCard({ active }: { active: boolean }) {
               .then(() => loadSessions())
               .catch((err) => toast(errText(err)));
           }}
-        >
-          <option value="">未选择（文件工具仍覆盖全部授权目录）</option>
-          {roots.map((root) => (
-            <option key={root} value={root}>
-              {root}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: "",
+              label: "未选择（文件工具仍覆盖全部授权目录）",
+            },
+            ...roots.map((root) => ({ value: root, label: root })),
+          ]}
+        />
       </label>
       <label className="row">
         <span className="row-label">在工作目录里运行命令</span>

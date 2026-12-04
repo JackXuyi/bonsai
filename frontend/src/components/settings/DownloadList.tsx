@@ -3,6 +3,7 @@
 // 可下载模型区（spec-m1 §3）：进度条 / 取消 / 完成后由订阅侧移入已装。
 // think_ok=false 的模型默认折叠进「更多」（qwen3:4b 思维链污染正文的教训）。
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { formatBytes } from "@/lib/format";
 import type { CatalogRow, PullProgress } from "@/lib/types";
 
@@ -57,14 +58,18 @@ function DownloadRow({
           <span className="dl-pct">
             {formatBytes(pull!.completed)} / {pull!.total > 0 ? formatBytes(pull!.total) : "…"}
           </span>
-          <button type="button" className="btn-ghost" onClick={onCancel}>
+          <Button variant="ghost" size="sm" onClick={onCancel}>
             取消
-          </button>
+          </Button>
         </div>
       ) : (
-        <button type="button" className="btn" onClick={() => onDownload(row.tag)}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onDownload(row.tag)}
+        >
           下载
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -105,14 +110,15 @@ export function DownloadList({
       ))}
       {more.length > 0 && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             className="more-toggle"
             aria-expanded={showMore}
             onClick={() => setShowMore((v) => !v)}
           >
             {showMore ? "▴ 收起" : `▾ 更多（${more.length}，含不推荐的模型）`}
-          </button>
+          </Button>
           {showMore &&
             more.map((row) => (
               <DownloadRow

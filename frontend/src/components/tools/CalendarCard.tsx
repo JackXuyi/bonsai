@@ -3,6 +3,7 @@
 // 日历卡（旧 calendar 段）：只读、默认关。开关拨开才触发系统授权弹窗——
 // 首次启动就弹会被拒，而 macOS 的拒绝是粘性的。卡片只报计数，不显示标题。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
 import {
@@ -157,16 +158,16 @@ export function CalendarCard({ active }: { active: boolean }) {
             {st ? CAL_ACCESS_TEXT[st.access] ?? st.access : "还没授权"}
           </span>
           {needGrant && (
-            <button className="ob-btn cal-btn" onClick={grant}>
+            <Button variant="secondary" size="sm" onClick={grant}>
               {st?.access === "denied" || st?.access === "write_only"
                 ? "打开系统设置"
                 : "去授权"}
-            </button>
+            </Button>
           )}
           {!!st?.cache_count && (
-            <button className="ob-btn cal-btn" onClick={clearCache}>
+            <Button variant="secondary" size="sm" onClick={clearCache}>
               清缓存
-            </button>
+            </Button>
           )}
         </div>
       </div>

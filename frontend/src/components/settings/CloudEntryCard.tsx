@@ -2,6 +2,7 @@
 
 // 云端配置卡（spec-m2 §3）：名称 / 类型 tag / 模型 / 端点 / 脱敏 key，
 // 点卡片选中生效，右上角编辑 / 删除（删除由父级二次确认）。
+import { Button } from "@/components/ui/Button";
 import type { CloudEntryView } from "@/lib/types";
 
 const KIND_LABEL: Record<CloudEntryView["kind"], string> = {
@@ -52,9 +53,9 @@ export function CloudEntryCard({
           <span className="m-spin" aria-label="测试中" />
         ) : (
           <span className="ccard-actions">
-            <button
-              type="button"
-              className="btn-ghost"
+            <Button
+              variant="ghost"
+              size="xs"
               aria-label={`编辑 ${entry.name}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -62,10 +63,10 @@ export function CloudEntryCard({
               }}
             >
               编辑
-            </button>
-            <button
-              type="button"
-              className="btn-ghost"
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
               aria-label={`删除 ${entry.name}`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -73,7 +74,7 @@ export function CloudEntryCard({
               }}
             >
               ×
-            </button>
+            </Button>
           </span>
         )}
       </div>

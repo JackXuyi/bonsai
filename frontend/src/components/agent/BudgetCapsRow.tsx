@@ -2,6 +2,7 @@
 
 // 云端循环预算开关（plan-chat-agent-inline）：默认关；开启后上限固定 32。
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { agentBudgetGet, agentBudgetSet, humanizeAgentError } from "@/lib/commands";
 
 export interface BudgetCapsRowProps {
@@ -48,24 +49,24 @@ export function BudgetCapsRow({ onError }: BudgetCapsRowProps) {
   return (
     <div className="agent-approval agent-budget" data-testid="budget-caps-row">
       <span className="hint-line">云端循环上限</span>
-      <button
-        type="button"
-        className={toolOn ? "btn" : "btn-ghost"}
+      <Button
+        variant={toolOn ? "secondary" : "ghost"}
+        size="sm"
         disabled={!loaded}
         data-testid="budget-tool-toggle"
         onClick={() => void persist(!toolOn, requestOn)}
       >
         工具 {toolCap} 次
-      </button>
-      <button
-        type="button"
-        className={requestOn ? "btn" : "btn-ghost"}
+      </Button>
+      <Button
+        variant={requestOn ? "secondary" : "ghost"}
+        size="sm"
         disabled={!loaded}
         data-testid="budget-request-toggle"
         onClick={() => void persist(toolOn, !requestOn)}
       >
         HTTP {requestCap} 次
-      </button>
+      </Button>
       <p className="hint-line agent-approval-note" data-testid="budget-caps-hint">
         {toolOn || requestOn
           ? `已开启的项按 ${Math.max(toolCap, requestCap)} 强制收尾；未开启的项仍有安全上限 ${toolCap}。`

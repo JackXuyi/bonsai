@@ -2,6 +2,7 @@
 
 // 能力线卡（P4-4）：一行文字 + 重新练手按钮。不做进度条——分数永不外露。
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { abilityReset } from "@/lib/commands";
 import { drainAbilityAnnouncements } from "@/lib/announcements";
@@ -53,13 +54,15 @@ export function AbilityCard() {
         title="它办事的本事"
         sub={sub()}
         action={
-          <button
-            className="ob-btn rel-reset"
+          <Button
+            variant={armed ? "danger" : "ghost"}
+            size="sm"
+            className="rel-reset"
             title="只清能力线，不动记忆、盆栽和关系"
             onClick={reset}
           >
             {armed ? "再点一次" : "重新练手"}
-          </button>
+          </Button>
         }
       />
       <p className="status-line">{line()}</p>

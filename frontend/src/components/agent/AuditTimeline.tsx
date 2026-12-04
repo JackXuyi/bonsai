@@ -5,6 +5,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { toolCallRecords } from "@/lib/commands";
 import { settingsHref } from "@/lib/settingsSections";
@@ -150,9 +152,9 @@ export function AuditTimeline({
             </p>
           )}
         </div>
-        <button type="button" className="btn-ghost" onClick={() => void refresh()}>
+        <Button variant="ghost" size="sm" onClick={() => void refresh()}>
           刷新
-        </button>
+        </Button>
       </div>
 
       {full && (
@@ -187,7 +189,8 @@ export function AuditTimeline({
           </label>
           <label className="agent-audit-filter agent-audit-search">
             <span className="hint-line">搜索</span>
-            <input
+            <Input
+              size="sm"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -277,15 +280,16 @@ export function AuditTimeline({
             })}
           </div>
           {full && hasMore && (
-            <button
-              type="button"
-              className="btn-ghost mt-2"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
               data-testid="audit-load-more"
-              disabled={loadingMore}
+              loading={loadingMore}
               onClick={() => void loadMore()}
             >
               {loadingMore ? "加载中…" : "加载更早记录"}
-            </button>
+            </Button>
           )}
         </>
       )}
