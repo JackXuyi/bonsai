@@ -9,6 +9,7 @@ import {
   AgentRowActions,
   AgentRowMain,
 } from "@/components/agent/AgentRow";
+import { transportBadge } from "@/components/agent/agentChrome";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
@@ -237,28 +238,27 @@ export function MarketSection({
         : "发现并安装策展 MCP / Skill。安装后默认停用，启用才会进入云端对话。";
 
   return (
-    <div className="card agent-card" data-testid="market-section">
+    <div className="card" data-testid="market-section">
       <p className={cardTitle}>{title}</p>
       <p className={hintLine}>{blurb}</p>
       <InlineAlert>{error}</InlineAlert>
       <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
-      <div className="agent-section-toolbar">
+      <div className="mb-2 flex flex-wrap gap-2">
         <Input
           size="sm"
-          className="agent-market-search"
+          className="min-w-[140px] flex-1"
           placeholder={kindFilter ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…` : "搜索能力…"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
-          style={{ flex: 1, minWidth: 140 }}
         />
         <Button variant="ghost" size="sm" onClick={() => void reload(true)}>
           刷新目录
         </Button>
       </div>
 
-      <div className="agent-section-toolbar">
+      <div className="mb-2 flex flex-wrap gap-2">
         {!kindFilter &&
           (["all", "mcp", "skill"] as const).map((k) => (
             <Button
@@ -333,7 +333,7 @@ export function MarketSection({
             return (
               <AgentRow key={it.id} data-testid="market-row">
                 <AgentRowMain>
-                  <span className="agent-transport">{it.kind === "mcp" ? "MCP" : "Skill"}</span>
+                  <span className={transportBadge}>{it.kind === "mcp" ? "MCP" : "Skill"}</span>
                   <AgentName>{it.name}</AgentName>
                   <span className={hintLine}>{it.summary}</span>
                   <span className={hintLine}>
@@ -486,7 +486,7 @@ function LocalRow({
   return (
     <AgentRow>
       <AgentRowMain>
-        <span className="agent-transport">{row.kind === "mcp" ? "MCP" : "Skill"}</span>
+        <span className={transportBadge}>{row.kind === "mcp" ? "MCP" : "Skill"}</span>
         <AgentName>{row.name}</AgentName>
         <span className={hintLine}>
           {originLabel(row.origin)}

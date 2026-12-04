@@ -7,6 +7,7 @@ import {
   AgentRowActions,
   AgentRowMain,
 } from "@/components/agent/AgentRow";
+import { transportBadge } from "@/components/agent/agentChrome";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import type { DiscoveredServer } from "@/lib/types";
@@ -71,7 +72,7 @@ export function McpScanDialog({
                   checked={selected.has(r.signature)}
                   onChange={() => onToggle(r.signature)}
                 />
-                <span className="agent-transport" data-transport={r.transport}>
+                <span className={transportBadge} data-transport={r.transport}>
                   {r.transport}
                 </span>
                 <AgentName>{r.name}</AgentName>
