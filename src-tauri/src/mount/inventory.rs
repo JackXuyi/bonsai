@@ -92,13 +92,22 @@ impl MountSource for FileSource {
         if !ctx.cloud || !crate::filetools::fs_enabled(ctx.conn) {
             return Vec::new();
         }
-        let Ok((app_ws, app_mem)) = crate::filetools::ensure_app_dirs(&ctx.state.app_data) else {
+        let Ok((_, app_mem)) = crate::filetools::ensure_app_dirs(&ctx.state.app_data) else {
             return Vec::new();
         };
         let mut user_roots = crate::filetools::load_roots(ctx.conn);
-        if let Some(ws) = crate::memory::db::session_workspace(ctx.conn, ctx.session_id) {
-            user_roots.retain(|r| r == &ws);
+        let bound = crate::memory::db::session_workspace(ctx.conn, ctx.session_id);
+        if let Some(ref ws) = bound {
+            user_roots.retain(|r| r == ws);
         }
+        // M5：未绑用户目录时 location=workspace → sessions/<id>/，防并行互踩。
+        let Ok(app_ws) = crate::filetools::effective_workspace(
+            &ctx.state.app_data,
+            ctx.session_id,
+            bound.as_deref(),
+        ) else {
+            return Vec::new();
+        };
         let cloud_read = crate::filetools::cloud_read_enabled(ctx.conn);
         vec![Box::new(crate::filetools::FileToolsProvider::with_app_dirs(
             user_roots, app_ws, app_mem, cloud_read,

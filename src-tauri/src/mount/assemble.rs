@@ -76,9 +76,13 @@ pub fn assemble(
     };
     let engine_skills = crate::skill::load_engine_packs(&state.skills_dir);
     let app_workspace = if cloud && crate::filetools::fs_enabled(conn) {
-        crate::filetools::ensure_app_dirs(&state.app_data)
-            .ok()
-            .map(|(ws, _)| ws)
+        let bound = crate::memory::db::session_workspace(conn, session_id);
+        crate::filetools::effective_workspace(
+            &state.app_data,
+            session_id,
+            bound.as_deref(),
+        )
+        .ok()
     } else {
         None
     };

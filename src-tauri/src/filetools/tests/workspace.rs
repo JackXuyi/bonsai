@@ -111,3 +111,60 @@ fn fs_read_continue_keeps_workspace_location() {
     assert!(hint.contains("notes/long.md"), "{hint}");
     assert!(hint.contains("\"offset\":"), "{hint}");
 }
+
+#[test]
+fn effective_workspace_isolates_unbound_sessions() {
+    let app = temp_root("m5-iso");
+    let a = crate::filetools::effective_workspace(&app, "sess-a", None).unwrap();
+    let b = crate::filetools::effective_workspace(&app, "sess-b", None).unwrap();
+    assert_ne!(a, b);
+    assert!(a.ends_with("sessions/sess-a"));
+    assert!(b.ends_with("sessions/sess-b"));
+    assert!(a.join("notes").is_dir());
+    assert!(b.join("exports").is_dir());
+
+    let pa = FileToolsProvider::with_app_dirs(
+        vec![],
+        a.clone(),
+        crate::filetools::memory_dir(&app),
+        true,
+    );
+    let pb = FileToolsProvider::with_app_dirs(
+        vec![],
+        b.clone(),
+        crate::filetools::memory_dir(&app),
+        true,
+    );
+    pa.execute(&ToolCall {
+        name: "fs_write".into(),
+        args: serde_json::json!({
+            "path": "exports/weekly.md",
+            "location": "workspace",
+            "content": "from-a"
+        }),
+    })
+    .unwrap();
+    pb.execute(&ToolCall {
+        name: "fs_write".into(),
+        args: serde_json::json!({
+            "path": "exports/weekly.md",
+            "location": "workspace",
+            "content": "from-b"
+        }),
+    })
+    .unwrap();
+    assert_eq!(
+        fs::read_to_string(a.join("exports/weekly.md")).unwrap(),
+        "from-a"
+    );
+    assert_eq!(
+        fs::read_to_string(b.join("exports/weekly.md")).unwrap(),
+        "from-b"
+    );
+
+    // 已绑用户目录 → 回落共享 workspace/
+    let user = temp_root("m5-user");
+    let shared =
+        crate::filetools::effective_workspace(&app, "sess-a", Some(user.as_path())).unwrap();
+    assert_eq!(shared, crate::filetools::workspace_dir(&app));
+}

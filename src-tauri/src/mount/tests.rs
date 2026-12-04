@@ -139,8 +139,14 @@ fn cloud_fs_mounts_app_workspace_without_user_roots() {
     );
     drop(conn);
     assert!(kit.catalog_all().iter().any(|d| d.name == "fs_write"));
-    assert!(kit.app_workspace.is_some());
+    let ws = kit.app_workspace.expect("app workspace");
+    assert!(
+        ws.ends_with("workspace/sessions/s1"),
+        "M5 unbound Do uses session sandbox, got {}",
+        ws.display()
+    );
     assert!(app_data.join("workspace").is_dir());
+    assert!(app_data.join("workspace/sessions/s1/notes").is_dir());
     assert!(app_data.join("memory").is_dir());
 }
 

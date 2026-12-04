@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-12-03 |
-| 状态 | **M0–M4 已实施**（2026-12-04）— 下一 M5 并行会话落点 |
+| 状态 | **M0–M5 已实施**（2026-12-04）— 任务交付主线闭合 |
 | 上游 | [`plan-planning.md`](../../plan-planning.md)；[`plan-autonomy-phase3/v1`](../../plan-autonomy-phase3/v1/index.md)；[`plan-chat-agent-inline/v1`](../../plan-chat-agent-inline/v1/index.md) / [`v2`](../../plan-chat-agent-inline/v2/index.md)；[`plan-files.md`](../../plan-files.md) / [`v2`](../../plan-files/v2/index.md) / [`v3`](../../plan-files/v3/index.md)；[`plan-app-workspace-memory/v1`](../../plan-app-workspace-memory/v1/index.md)（**并入本方案 M0**）；[`plan-jobs/v1`](../../plan-jobs/v1/index.md)；[`roadmap-agent-capabilities.md`](../../roadmap-agent-capabilities.md) G-09 / C5；WorkBuddy 对比结论（任务执行与交付差距） |
 | 定位约束 | 桌面养成系 **个人助手**（非办公工作台）；本地优先 / 云端 opt-in；本地零 `tools[]`；能力一份权威；Ask-first；Chat-first；**不**引入多 Agent / Computer Use / 云端 7×24 托管 |
 | 一句话 | **在现有「计划外壳 + `cloud_tool_loop`」上补齐「模式 → 默认落盘 → 产物验收」三层，让个人任务能交得出本地可打开的结果，而不是再造一套 WorkBuddy** |
@@ -206,15 +206,15 @@ pub struct Artifact {
 
 确认卡是**控制面气泡/挂件**，不把逐步 tool 过程当 assistant 正文落库（沿 chat-agent-inline）。
 
-### 4.5 并行：会话即任务槽（M5）
+### 4.5 并行：会话即任务槽（M5）— **已实施**
 
 | WorkBuddy | bonsai |
 |---|---|
 | 新建任务 + 侧栏任务列表 | **新建会话**；标题可用 goal 前缀 |
-| 每任务独立文件夹 | `sessions.workspace` 或回落应用 `workspace/sessions/<id>/`（可选子目录，防并行互踩） |
-| 多任务进度总览 | 会话列表角标：running plan / 最近产物数（轻量） |
+| 每任务独立文件夹 | `sessions.workspace` 或回落应用 `workspace/sessions/<id>/`（`effective_workspace`） |
+| 多任务进度总览 | 会话列表角标：`hasActivePlan` / `artifactCount` |
 
-**并行互踩（裁决）**：Do 模式下若未绑用户目录，默认写入 `workspace/sessions/<session_id>/`，避免两会话同写 `exports/foo.md`。Ask/Plan 只读不受影响。
+**并行互踩（裁决）**：未绑用户目录时，`location=workspace` 落到 `workspace/sessions/<session_id>/`（含 notes/exports）；已绑目录则共享应用 `workspace/`，任务目录走绝对路径。
 
 ### 4.6 个人交付 Skill（M4）
 
@@ -242,7 +242,7 @@ pub struct Artifact {
 | **M2** 产物条 | 投影 API + 聊天产物条 + 访达显示/打开 | 写成功后回合下出现路径，一点即开 | M0；审计字段稳定 |
 | **M3** Plan 确认 | manual 确认卡 + 确认后执行 | Plan 先出步骤，点确认才写盘 | M1；planStore / resume |
 | **M4** 个人 Skill 包 | ≥2 个预置 Skill + 文档约定路径（**已实施** 3 包） | `/personal-notes` 等落到 `notes/` / `exports/` | M0–M2；skill slash |
-| **M5** 并行会话落点 | 会话子目录或绑定 workspace；列表轻量状态 | 两会话同时导出不互相覆盖 | M0；session UI |
+| **M5** 并行会话落点 | 会话子目录或绑定 workspace；列表轻量状态（**已实施**） | 两会话同时导出不互相覆盖 | M0；session UI |
 
 **建议开工序**：M0 → M1 → M2 → M3；M4 可与 M3 并行；M5 在 M0 后随时可插。
 
@@ -301,3 +301,4 @@ M0 开工范围：应用 `workspace/` + `location=workspace` + 工作区写免 A
 | v1.2 | 2026-12-03 | **M0 落地**：应用 workspace 默认挂载、`location=workspace`、工作区写免 Ask、`task_finish` 日 memory、FsStatus/FileCard 文案 |
 | v1.3 | 2026-12-03 | **M1 落地**：`sessions.run_mode` + Composer 问/想/做；Ask/Plan→read_only，Plan 强制计划轮+manual 确认 |
 | v1.4 | 2026-12-04 | **M4 落地**：预置 `personal-notes` / `file-triage` / `weekly-review`；`task_delivery_skills_seeded` 一种一次并默认并入 `skill_enabled` |
+| v1.5 | 2026-12-04 | **M5 落地**：未绑目录时 `location=workspace` → `workspace/sessions/<id>/`；会话列表产物数 / 计划中角标 |

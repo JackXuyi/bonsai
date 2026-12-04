@@ -149,6 +149,10 @@ export interface SessionRow {
   toolPreset?: string | null;
   /** ask | plan | do（plan-task-delivery M1） */
   runMode?: string | null;
+  /** 写家族产物条数（M5 列表角标） */
+  artifactCount?: number | null;
+  /** 是否有进行中/可恢复计划（M5 列表角标） */
+  hasActivePlan?: boolean | null;
 }
 
 // ── prediction（predict.rs）───────────────────────────────────

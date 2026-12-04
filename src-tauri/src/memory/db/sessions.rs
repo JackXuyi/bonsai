@@ -24,6 +24,12 @@ pub struct SessionRow {
     pub tool_preset: String,
     /// `ask` | `plan` | `do`（plan-task-delivery M1）。
     pub run_mode: String,
+    /// 本会话写家族产物条数（列表角标；session_get 为 0）。
+    #[serde(default)]
+    pub artifact_count: i64,
+    /// 是否有可恢复/进行中的计划任务（列表角标；session_get 为 false）。
+    #[serde(default)]
+    pub has_active_plan: bool,
 }
 
 /// 自动标题：首条用户消息前 24 字，换行折成空格。全空白 → None（不改名，
@@ -91,7 +97,34 @@ fn session_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
         run_mode: r
             .get::<_, Option<String>>(11)?
             .unwrap_or_else(|| "do".into()),
+        artifact_count: 0,
+        has_active_plan: false,
     })
+}
+
+fn session_list_hints(conn: &Connection, id: &str) -> (i64, bool) {
+    let artifacts: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM tool_calls tc
+             JOIN tasks t ON t.id = tc.task_id
+             WHERE t.session_id = ?1
+               AND tc.outcome = 'ok'
+               AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')",
+            params![id],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    let plans: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM tasks
+             WHERE session_id = ?1
+               AND plan_mode = 'planned'
+               AND status IN ('running', 'interrupted', 'failed')",
+            params![id],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    (artifacts, plans > 0)
 }
 
 /// 会话列表：未归档在前，`updated_at` 倒序（同秒再用 rowid 兜底）。
@@ -106,7 +139,13 @@ pub fn session_list(
           ORDER BY archived ASC, updated_at DESC, rowid DESC"
     ))?;
     let rows = stmt.query_map(params![include_archived as i64], session_from_row)?;
-    rows.collect()
+    let mut out: Vec<SessionRow> = rows.collect::<rusqlite::Result<_>>()?;
+    for row in &mut out {
+        let (n, plan) = session_list_hints(conn, &row.id);
+        row.artifact_count = n;
+        row.has_active_plan = plan;
+    }
+    Ok(out)
 }
 
 pub fn session_get(conn: &Connection, id: &str) -> rusqlite::Result<Option<SessionRow>> {

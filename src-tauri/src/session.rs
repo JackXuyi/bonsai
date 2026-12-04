@@ -146,6 +146,38 @@ mod tests {
         let title = db::session_get(&conn, "s1").unwrap().unwrap().title;
         assert_eq!(title.chars().count(), 24);
     }
+
+    #[test]
+    fn list_fills_artifact_and_plan_badges() {
+        let conn = mem();
+        db::session_create(&conn, "sess-a", "干活").unwrap();
+        let tid = db::task_start_in(&conn, "写笔记", Some("sess-a")).unwrap();
+        db::log_agent_tool_call(
+            &conn,
+            "fs_write",
+            "fs_write",
+            "ok",
+            "ok",
+            Some("路径：notes/a.md"),
+            None,
+            false,
+            Some(1),
+            Some(&tid),
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE tasks SET plan_mode = 'planned', status = 'interrupted' WHERE id = ?1",
+            rusqlite::params![tid],
+        )
+        .unwrap();
+        let rows = db::session_list(&conn, false).unwrap();
+        let row = rows.iter().find(|r| r.id == "sess-a").unwrap();
+        assert_eq!(row.artifact_count, 1);
+        assert!(row.has_active_plan);
+        let got = db::session_get(&conn, "sess-a").unwrap().unwrap();
+        assert_eq!(got.artifact_count, 0, "get 不填角标");
+        assert!(!got.has_active_plan);
+    }
 }
 
 fn canonical_root(path: &str) -> Result<String, String> {

@@ -10,6 +10,8 @@ pub const WORKSPACE_DIR: &str = "workspace";
 pub const MEMORY_DIR: &str = "memory";
 pub const EXPORTS_SUB: &str = "exports";
 pub const NOTES_SUB: &str = "notes";
+/// 未绑用户目录时的会话隔离子树（plan-task-delivery M5 / Q3）。
+pub const SESSIONS_SUB: &str = "sessions";
 
 pub fn workspace_dir(app_data: &Path) -> PathBuf {
     app_data.join(WORKSPACE_DIR)
@@ -19,19 +21,73 @@ pub fn memory_dir(app_data: &Path) -> PathBuf {
     app_data.join(MEMORY_DIR)
 }
 
+/// 会话 id 作路径段：仅允许 ascii 小写/数字/连字符（含 `default` 与 uuid）。
+pub fn session_path_id_ok(session_id: &str) -> bool {
+    !session_id.is_empty()
+        && session_id.len() <= 80
+        && !session_id.contains("..")
+        && session_id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// `workspace/sessions/<id>/`（不做 mkdir）。
+pub fn session_workspace_dir(app_data: &Path, session_id: &str) -> Option<PathBuf> {
+    if !session_path_id_ok(session_id) {
+        return None;
+    }
+    Some(
+        workspace_dir(app_data)
+            .join(SESSIONS_SUB)
+            .join(session_id),
+    )
+}
+
+fn ensure_notes_exports(dir: &Path) -> Result<(), String> {
+    for sub in [EXPORTS_SUB, NOTES_SUB] {
+        std::fs::create_dir_all(dir.join(sub)).map_err(|e| format!("fs_workspace_mkdir:{e}"))?;
+    }
+    Ok(())
+}
+
 /// 确保工作区与约定子目录、日 memory 目录存在。
 pub fn ensure_app_dirs(app_data: &Path) -> Result<(PathBuf, PathBuf), String> {
     let ws = workspace_dir(app_data);
     let mem = memory_dir(app_data);
-    for dir in [
-        &ws,
-        &ws.join(EXPORTS_SUB),
-        &ws.join(NOTES_SUB),
-        &mem,
-    ] {
-        std::fs::create_dir_all(dir).map_err(|e| format!("fs_workspace_mkdir:{e}"))?;
-    }
+    std::fs::create_dir_all(&ws).map_err(|e| format!("fs_workspace_mkdir:{e}"))?;
+    ensure_notes_exports(&ws)?;
+    std::fs::create_dir_all(&mem).map_err(|e| format!("fs_workspace_mkdir:{e}"))?;
     Ok((ws, mem))
+}
+
+/// 确保会话沙箱 `workspace/sessions/<id>/{notes,exports}` 存在，返回该沙箱根。
+pub fn ensure_session_dirs(app_data: &Path, session_id: &str) -> Result<PathBuf, String> {
+    let Some(dir) = session_workspace_dir(app_data, session_id) else {
+        return Err("fs_bad_session:非法会话 id".into());
+    };
+    let _ = ensure_app_dirs(app_data)?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("fs_workspace_mkdir:{e}"))?;
+    ensure_notes_exports(&dir)?;
+    Ok(dir)
+}
+
+/// 本轮 `location=workspace` 的权威根：
+/// - 已绑用户目录 → 共享应用 `workspace/`（任务目录走绝对路径）
+/// - 未绑且会话 id 合法 → `workspace/sessions/<id>/`（M5 防并行互踩）
+/// - 否则 → 共享应用 `workspace/`
+pub fn effective_workspace(
+    app_data: &Path,
+    session_id: &str,
+    bound_user_dir: Option<&Path>,
+) -> Result<PathBuf, String> {
+    let (shared, _) = ensure_app_dirs(app_data)?;
+    if bound_user_dir.is_some() {
+        return Ok(shared);
+    }
+    if session_path_id_ok(session_id) {
+        return ensure_session_dirs(app_data, session_id);
+    }
+    Ok(shared)
 }
 
 #[derive(Clone, Copy)]

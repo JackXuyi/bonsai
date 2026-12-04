@@ -45,7 +45,9 @@ pub use provider::{
     write_skips_ask, FileToolsProvider, FsStatus,
 };
 
-pub(crate) use app_workspace::{ensure_app_dirs, memory_dir};
+pub(crate) use app_workspace::{
+    effective_workspace, ensure_app_dirs, ensure_session_dirs, memory_dir,
+};
 pub use app_workspace::workspace_dir;
 pub(crate) use caps::{cloud_read_enabled, fs_enabled, load_roots};
 

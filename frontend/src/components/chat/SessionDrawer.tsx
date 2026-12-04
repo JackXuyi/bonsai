@@ -296,9 +296,19 @@ function SessionItem({
           disabled={locked}
           title={locked ? "等这一轮说完再切换" : sessionTitle(row)}
         >
-          <span className="sess-row-title">{sessionTitle(row)}</span>
+          <span className="sess-row-title">
+            <span className="sess-row-title-text">{sessionTitle(row)}</span>
+            {row.hasActivePlan ? (
+              <span className="sess-row-mark" title="有进行中的计划">
+                计划中
+              </span>
+            ) : null}
+          </span>
           <span className="sess-row-meta">
             {dayLabel(row.updatedAt)} · {row.messageCount} 条
+            {row.artifactCount && row.artifactCount > 0
+              ? ` · ${row.artifactCount} 产物`
+              : ""}
           </span>
         </button>
       )}

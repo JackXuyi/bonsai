@@ -176,11 +176,27 @@
 }
 
 .sess-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: 12px;
   color: var(--ink);
+}
+
+.sess-row-title-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sess-row-mark {
+  flex: none;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--accent-ink);
+  opacity: 0.85;
 }
 
 .sess-row.on .sess-row-title {

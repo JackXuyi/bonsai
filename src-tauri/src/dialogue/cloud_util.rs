@@ -232,7 +232,7 @@ pub(crate) fn tool_guidance(tools: &[crate::llm::ToolSpec]) -> String {
     }
     if names.iter().any(|n| n.starts_with("fs_")) {
         lines.push(
-            "- fs_*：默认应用工作区（location=workspace + 相对路径如 notes/a.md）；用户授权目录用绝对路径；工作区新建免确认，用户目录写/删/改会询问；本地文件不要用 web_fetch",
+            "- fs_*：默认本会话工作区（location=workspace + 相对路径如 notes/a.md，落在 sessions/<会话>/）；已绑用户目录时仍可用绝对路径；工作区新建免确认，用户目录写/删/改会询问；本地文件不要用 web_fetch",
         );
     }
     if names.contains("web_search") || names.contains("web_fetch") {
