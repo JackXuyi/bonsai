@@ -6,6 +6,10 @@ import { useEffect, useState } from "react";
 import { predictionFeedback } from "@/lib/commands";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 
+/** 预测行芯片：底同空态 .chip，尺寸是 bubble.css .predict-row .chip 的最终值。 */
+const predictChipClass =
+  "chip min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-[11px] py-1 font-[inherit] font-normal text-[11.5px] leading-normal text-ink shadow-1 transition-[color,border-color,background,transform] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus disabled:transform-none disabled:cursor-default disabled:opacity-[0.45] motion-reduce:transition-none";
+
 const VERDICTS = [
   { key: "hit", label: "猜对了" },
   { key: "miss", label: "猜错了" },
@@ -57,7 +61,7 @@ export function PredictionCard({ id, onStick }: { id: number; onStick?: () => vo
         {VERDICTS.map((v) => (
           <button
             key={v.key}
-            className="chip"
+            className={predictChipClass}
             disabled={disabled}
             onClick={() => vote(v.key)}
           >

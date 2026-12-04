@@ -16,12 +16,24 @@ import { useUiStore } from "@/lib/stores/uiStore";
 import { dialogueHistory } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { StatePanel } from "@/components/ui/StatePanel";
+import { cn } from "@/lib/cn";
 
 const STARTER_PROMPTS = [
   "在忙什么？",
   "帮我记一下今天的事",
   "帮我理一理手头的事",
 ];
+
+/** 原 empty.css .chip。类名 chip 留给 session-drawer 的 reduced-motion。 */
+const starterChipClass =
+  "chip min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-s4 py-2.5 font-[inherit] font-normal text-[13px] leading-normal text-ink shadow-1 transition-[color,border-color,background,transform] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none";
+
+const workspaceClass =
+  "relative flex min-h-0 min-w-0 flex-1 -mx-s3 -mt-s2 -mb-2.5 bg-bg bg-[radial-gradient(ellipse_72%_46%_at_50%_0%,color-mix(in_srgb,var(--accent)_5%,transparent),transparent_72%)]";
+
+/** 类名 messages 留给 composer.css 窄屏 padding。 */
+const messagesClass =
+  "messages flex min-h-0 flex-1 flex-col overflow-y-auto px-s4 pb-s3 pt-3.5 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-transparent [&::-webkit-scrollbar-track]:bg-transparent [&:hover::-webkit-scrollbar-thumb]:bg-line max-[540px]:px-s3 max-[540px]:pb-2.5 max-[540px]:pt-s3";
 
 type HistoryStatus = "idle" | "loading" | "ready" | "error";
 
@@ -234,20 +246,23 @@ export function ChatPane() {
   const showHistoryError = empty && historyStatus === "error";
 
   return (
-    <div className={`chat-workspace${drawerOpen ? " drawer-open" : ""}`}>
+    <div className={cn(workspaceClass, drawerOpen && "drawer-open")}>
       <SessionDrawer open={drawerOpen} onClose={closeDrawer} busy={chatting} />
 
-      <div className="chat-main">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <ChatChrome />
 
-        <div className="chat-body">
-          <div className="messages" ref={scrollRef} onScroll={onMessagesScroll}>
+        <div className="relative flex min-h-0 flex-1">
+          <div className={messagesClass} ref={scrollRef} onScroll={onMessagesScroll}>
             <div
-              className={`messages-col${empty ? " is-empty" : ""}${empty ? "" : " has-presence"}`}
+              className={cn(
+                "mx-auto flex w-full max-w-reading flex-1 flex-col gap-s3",
+                empty ? "justify-center" : "min-[520px]:pl-s1"
+              )}
             >
               {showHistoryLoading && (
                 <StatePanel
-                  className="chat-state"
+                  className="mx-0 my-auto w-[min(100%,420px)]"
                   kind="loading"
                   title="正在读取对话"
                   description="把这个会话里最近的消息搬回来。"
@@ -255,7 +270,7 @@ export function ChatPane() {
               )}
               {showHistoryError && (
                 <StatePanel
-                  className="chat-state"
+                  className="mx-0 my-auto w-[min(100%,420px)]"
                   kind="error"
                   title="历史读不到"
                   description="不影响继续聊。稍后可再试一次，或直接发第一条消息。"
@@ -279,16 +294,16 @@ export function ChatPane() {
                 />
               )}
               {empty && historyStatus === "ready" && (
-                <div className="empty">
+                <div className="empty mx-0 my-auto flex flex-col items-center px-s3 pb-7 pt-5 text-center animate-[fade-in_0.25s_ease-out] motion-reduce:animate-none">
                   <EmptyStateFace />
-                  <p className="empty-hint">还没聊过</p>
-                  <p className="empty-sub">从一句小事开始就好。</p>
-                  <div className="chips">
+                  <p className="mt-2.5 text-[13.5px] leading-normal text-muted">还没聊过</p>
+                  <p className="mt-1 text-[12px] leading-normal text-faint">从一句小事开始就好。</p>
+                  <div className="mt-[18px] flex max-w-[540px] flex-wrap justify-center gap-s2">
                     {STARTER_PROMPTS.map((prompt) => (
                       <button
                         key={prompt}
                         type="button"
-                        className="chip"
+                        className={starterChipClass}
                         onClick={() => send(prompt)}
                       >
                         {prompt}

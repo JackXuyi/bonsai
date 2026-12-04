@@ -53,13 +53,13 @@ export function ModelChip() {
   }
 
   const itemClass =
-    "block w-full px-[9px] py-1.5 border-0 rounded-md bg-transparent text-ink font-[inherit] text-xs text-left cursor-pointer hover:bg-accent-wash";
+    "block w-full cursor-pointer rounded-[8px] border-0 bg-transparent px-[9px] py-1.5 text-left font-[inherit] font-normal text-[12px] leading-normal hover:bg-accent-wash";
 
   return (
     <div className="relative flex-none" ref={rootRef}>
       <button
         type="button"
-        className="inline-flex items-center gap-1 max-w-[140px] px-2 py-1.5 border-0 rounded-[9px] bg-transparent text-muted font-[inherit] text-[11.5px] cursor-pointer whitespace-nowrap transition-[color,background] duration-150 hover:enabled:text-ink hover:enabled:bg-accent-wash disabled:opacity-65 disabled:cursor-default motion-reduce:transition-none"
+        className="inline-flex max-w-[140px] cursor-pointer items-center gap-1 whitespace-nowrap rounded-[9px] border-0 bg-transparent px-2 py-[5px] font-[inherit] font-normal text-[11.5px] leading-normal text-muted transition-[color,background] duration-[0.16s] ease-[ease] hover:enabled:bg-accent-wash hover:enabled:text-ink disabled:cursor-default disabled:opacity-[0.65] motion-reduce:transition-none"
         aria-label="切换模型"
         aria-expanded={open}
         aria-haspopup="menu"
@@ -80,7 +80,7 @@ export function ModelChip() {
       </button>
       {open ? (
         <div
-          className="absolute right-0 bottom-[calc(100%+8px)] z-40 min-w-[176px] max-w-[260px] max-h-60 overflow-y-auto p-1.5 bg-card border border-line rounded-md shadow-2"
+          className="absolute bottom-[calc(100%+8px)] right-0 z-40 max-h-60 min-w-[176px] max-w-[260px] overflow-y-auto rounded-[12px] border border-solid border-line bg-card p-[5px] shadow-2"
           role="menu"
         >
           {installed.map((m) => {
@@ -93,7 +93,7 @@ export function ModelChip() {
                 aria-checked={activeId === id}
                 className={cn(
                   itemClass,
-                  activeId === id && "text-accent-ink font-semibold"
+                  activeId === id ? "font-semibold text-accent-ink" : "text-ink"
                 )}
                 onClick={() => void pick(id)}
               >
@@ -111,7 +111,7 @@ export function ModelChip() {
                 aria-checked={activeId === id}
                 className={cn(
                   itemClass,
-                  activeId === id && "text-accent-ink font-semibold"
+                  activeId === id ? "font-semibold text-accent-ink" : "text-ink"
                 )}
                 onClick={() => void pick(id)}
               >

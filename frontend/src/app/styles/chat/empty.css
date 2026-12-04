@@ -1,31 +1,7 @@
-/* ── 空态：专注角色与即刻对话 ──────────────────────────────── */
+/* plan-tailwind-migration M4：空态布局已迁到组件 Tailwind。
+   残留：D4 舞台尺寸（选择器打在 Model3DStage / PokeFace 内部节点）；
+   TraceView 仍用 .empty-title，字号与字重由 trace.css 覆盖。 */
 
-.empty {
-  margin: auto 0;
-  padding: 20px 12px 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  animation: fade-in 0.25s ease-out;
-}
-
-.empty-face {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.empty-halo {
-  display: grid;
-  place-items: center;
-  padding: 8px;
-  border-radius: 28px;
-  background: radial-gradient(circle, var(--accent-wash) 0%, transparent 72%);
-}
-
-/* P2：空态 Live Stage（与设置同角色）；回落仍用 face-lg */
 .empty-face .empty-model3d.model3d-stage-lg .model3d-canvas {
   width: min(210px, 56vw);
   height: min(210px, 56vw);
@@ -45,85 +21,7 @@
   padding: 0;
 }
 
-.empty-identity {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
 .empty-title {
-  font-size: 18px;
-  font-weight: 650;
   letter-spacing: -0.015em;
   color: var(--ink);
 }
-
-.empty-mood {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.empty-hint {
-  margin-top: 10px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.empty-sub {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--faint);
-}
-
-.chat-state {
-  margin: auto 0;
-  width: min(100%, 420px);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-  max-width: 540px;
-}
-
-.chip {
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 999px;
-  min-height: var(--touch-min, 44px);
-  padding: 10px 16px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: 0 1px 2px var(--line-soft);
-  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease,
-    transform 0.16s ease;
-}
-
-.chip:hover {
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  background: var(--accent-wash);
-  transform: translateY(-1px);
-}
-
-.chip:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
