@@ -5,8 +5,19 @@
 import type { ReactNode } from "react";
 import { formatWhen } from "@/lib/format";
 import { useMemoryOverview } from "@/hooks/useMemoryOverview";
+import { cn } from "@/lib/cn";
 import { CardHead } from "@/components/ui/CardHead";
 import { StatePanel } from "@/components/ui/StatePanel";
+import {
+  memActionsSticky,
+  memEmpty,
+  memKind,
+  memRow,
+  memRowMain,
+  memRowMeta,
+  memText,
+  memTs,
+} from "./classes";
 import { CountBadges } from "./CountBadges";
 import { EventList } from "./EventList";
 import { FactsPrefsList } from "./FactsPrefsList";
@@ -62,11 +73,11 @@ export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
       <div className="card" id="mem-consolidate">
         <CardHead title="上次整理" sub="夜间自动跑 · 也可以手动触发" />
         {lastRun === null ? (
-          <p className="mem-empty">还没跑过整理。</p>
+          <p className={memEmpty}>还没跑过整理。</p>
         ) : (
-          <div className="mem-row">
-            <div className="mem-row-main">
-              <span className="mem-text">
+          <div className={memRow}>
+            <div className={memRowMain}>
+              <span className={cn(memText, "text-ink")}>
                 抽取 {lastRun.extracted} · 合并 {lastRun.merged} · 升级 {lastRun.promoted} ·{" "}
                 {lastRun.status === "done"
                   ? "完成"
@@ -74,10 +85,10 @@ export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
                     ? "失败"
                     : "进行中"}
               </span>
-              <span className="mem-ts">{formatWhen(lastRun.startedAt)}</span>
+              <span className={cn(memTs, "text-muted")}>{formatWhen(lastRun.startedAt)}</span>
             </div>
-            <div className="mem-row-meta">
-              <span className="mem-kind">{lastRun.trigger}</span>
+            <div className={memRowMeta}>
+              <span className={memKind}>{lastRun.trigger}</span>
             </div>
           </div>
         )}
@@ -87,7 +98,8 @@ export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
 
       {secondary}
 
-      <div className="mem-actions-sticky">
+      {/* padding 仍由 sidebar.css 面板子项规则给出；overflow-visible 在记忆面板上 */}
+      <div className={memActionsSticky}>
         <MemoryActions onChanged={() => void refresh()} />
       </div>
     </>

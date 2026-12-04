@@ -1,15 +1,14 @@
 "use client";
 
 // 计数徽章行（spec-m3 §2）：一眼看清「它记住了多少」。
+// 有对应区块的徽章做成锚点；工具/日历无独立区，保持只读 pill。
 import { cn } from "@/lib/cn";
 import type { MemoryCounts } from "@/lib/types";
+import { memBadge, memBadgeLink, memBadgeStatic, memBadges, memBadgeValue } from "./classes";
 
 type Badge =
   | { key: string; label: string; value: string | number; href: string }
   | { key: string; label: string; value: string | number; title?: string };
-
-const badgeClass =
-  "inline-flex items-baseline gap-1 px-2.5 py-1 border border-line rounded-pill bg-bg-sunk text-xs leading-snug text-muted whitespace-nowrap no-underline";
 
 export function CountBadges({ counts }: { counts: MemoryCounts }) {
   const accuracy =
@@ -48,29 +47,19 @@ export function CountBadges({ counts }: { counts: MemoryCounts }) {
   ];
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className={memBadges}>
       {badges.map((b) =>
         "href" in b ? (
-          <a
-            key={b.key}
-            className={cn(
-              "mem-badge",
-              badgeClass,
-              "cursor-pointer transition-[border-color,background,color] duration-150 hover:border-[rgba(76,140,43,0.35)] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-ink focus-visible:outline-offset-2"
-            )}
-            href={b.href}
-          >
-            {b.label}{" "}
-            <b className="text-ink font-semibold tabular-nums">{b.value}</b>
+          <a key={b.key} className={cn(memBadge, memBadgeLink)} href={b.href}>
+            {b.label} <b className={memBadgeValue}>{b.value}</b>
           </a>
         ) : (
           <span
             key={b.key}
-            className={cn("mem-badge mem-badge-static", badgeClass, "cursor-default")}
+            className={cn(memBadge, memBadgeStatic)}
             title={"title" in b ? b.title : undefined}
           >
-            {b.label}{" "}
-            <b className="text-ink font-semibold tabular-nums">{b.value}</b>
+            {b.label} <b className={memBadgeValue}>{b.value}</b>
           </span>
         )
       )}

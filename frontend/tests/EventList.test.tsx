@@ -26,11 +26,11 @@ describe("EventList", () => {
         byKind={[]}
       />
     );
-    expect(container.querySelectorAll(".mem-row")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-derived]")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /显示派生/ }));
-    const rows = container.querySelectorAll(".mem-row");
+    const rows = container.querySelectorAll("[data-derived]");
     expect(rows).toHaveLength(2);
-    expect(rows[1].className).toContain("derived");
+    expect(rows[1].className).toContain("dashed");
     expect(rows[1].getAttribute("data-derived")).toBe("1");
   });
 
@@ -43,7 +43,8 @@ describe("EventList", () => {
     const { container: broken } = render(
       <EventList rows={[row({ ts: "not-a-time", content: "y" })]} byKind={[]} />
     );
-    expect(broken.querySelector(".mem-ts")?.textContent).toBe("");
+    const brokenRow = broken.querySelector("[data-derived]");
+    expect(brokenRow?.querySelectorAll("span")[1]?.textContent).toBe("");
   });
 
   it("空列表给一句人话而不是空白卡片", () => {

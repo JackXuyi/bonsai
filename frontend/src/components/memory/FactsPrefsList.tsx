@@ -8,6 +8,18 @@ import type { Boundary } from "@/lib/types";
 import type { MemoryFactRow, MemoryPrefRow } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { cardSub, cardTitle } from "@/lib/uiText";
+import {
+  memEmpty,
+  memGroup,
+  memGroups,
+  memKind,
+  memRow,
+  memRowMain,
+  memRowMeta,
+  memSummary,
+  memText,
+  memTs,
+} from "./classes";
 
 interface FactsPrefsListProps {
   facts: MemoryFactRow[];
@@ -42,25 +54,25 @@ function Group({
   const [open, setOpen] = useState(count > 0);
   return (
     <details
-      className="mem-group"
+      className={memGroup}
       id={id}
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary>
+      <summary className={memSummary}>
         <span className={cn(cardTitle, "flex-1 !text-[13px]")}>{title}</span>
         <span className={cn(cardSub, "!text-[11px]")}>
           {count} 条 · {sub}
         </span>
       </summary>
-      {count === 0 ? <p className="mem-empty">{empty}</p> : children}
+      {count === 0 ? <p className={memEmpty}>{empty}</p> : children}
     </details>
   );
 }
 
 export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsListProps) {
   return (
-    <div className="card mem-groups">
+    <div className={cn("card", memGroups)}>
       <Group
         id="mem-facts"
         title="事实"
@@ -69,15 +81,15 @@ export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsLis
         empty="还没有抽取出事实。攒够几轮对话后自动整理。"
       >
         {facts.map((f) => (
-          <div key={f.id} className="mem-row">
-            <div className="mem-row-main">
-              <span className="mem-text">{f.content}</span>
-              <span className="mem-ts">
+          <div key={f.id} className={memRow}>
+            <div className={memRowMain}>
+              <span className={cn(memText, "text-ink")}>{f.content}</span>
+              <span className={cn(memTs, "text-muted")}>
                 置信 {f.confidence.toFixed(2)} · {formatWhen(f.ts)}
               </span>
             </div>
-            <div className="mem-row-meta">
-              <span className="mem-kind">fact</span>
+            <div className={memRowMeta}>
+              <span className={memKind}>fact</span>
             </div>
           </div>
         ))}
@@ -91,17 +103,17 @@ export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsLis
         empty="还没有偏好。重复提到的喜好会慢慢升上来。"
       >
         {preferences.map((p) => (
-          <div key={p.id} className="mem-row">
-            <div className="mem-row-main">
-              <span className="mem-text">
+          <div key={p.id} className={memRow}>
+            <div className={memRowMain}>
+              <span className={cn(memText, "text-ink")}>
                 {CATEGORY_LABEL[p.category] ?? p.category} · {p.content}
               </span>
-              <span className="mem-ts">
+              <span className={cn(memTs, "text-muted")}>
                 置信 {p.confidence.toFixed(2)} · {formatWhen(p.ts)}
               </span>
             </div>
-            <div className="mem-row-meta">
-              <span className="mem-kind">{p.category}</span>
+            <div className={memRowMeta}>
+              <span className={memKind}>{p.category}</span>
             </div>
           </div>
         ))}
@@ -115,12 +127,12 @@ export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsLis
         empty="还没设过边界。onboarding 或工具页可以补。"
       >
         {boundaries.map((b) => (
-          <div key={b.id} className="mem-row boundary">
-            <div className="mem-row-main">
-              <span className="mem-text">{b.content}</span>
+          <div key={b.id} className={memRow}>
+            <div className={memRowMain}>
+              <span className={cn(memText, "text-accent-ink")}>{b.content}</span>
             </div>
-            <div className="mem-row-meta">
-              <span className="mem-kind">boundary</span>
+            <div className={memRowMeta}>
+              <span className={memKind}>boundary</span>
             </div>
           </div>
         ))}

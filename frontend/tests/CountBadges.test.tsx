@@ -50,9 +50,10 @@ describe("CountBadges", () => {
 
   it("有区块的徽章是锚点，工具/日历保持静态", () => {
     const { container } = render(<CountBadges counts={counts({ events: 1, facts: 2 })} />);
-    expect(container.querySelector('a.mem-badge[href="#mem-events"]')).toBeTruthy();
-    expect(container.querySelector('a.mem-badge[href="#mem-facts"]')).toBeTruthy();
-    expect(container.querySelector('a.mem-badge[href="#mem-preferences"]')).toBeTruthy();
-    expect(container.querySelectorAll("span.mem-badge-static")).toHaveLength(2);
+    expect(container.querySelector('a[href="#mem-events"]')).toBeTruthy();
+    expect(container.querySelector('a[href="#mem-facts"]')).toBeTruthy();
+    expect(container.querySelector('a[href="#mem-preferences"]')).toBeTruthy();
+    const staticBadges = [...container.querySelectorAll("span")].filter((el) => !el.closest("a"));
+    expect(staticBadges).toHaveLength(2);
   });
 });

@@ -22,6 +22,7 @@ import { ProactiveFrequencyCard } from "@/components/settings/ProactiveFrequency
 import { JobsBusyCard } from "@/components/settings/JobsBusyCard";
 import { PersonaPresenceStage } from "@/components/settings/PersonaPresenceStage";
 import { PresencePreviewStage } from "@/components/settings/PresencePreviewStage";
+import { memSecondaryLabel, memSecondaryTools } from "@/components/memory/classes";
 import { MemoryOverview } from "@/components/memory/MemoryOverview";
 import { ActionRow } from "@/components/tools/ActionRow";
 import { PersonaCard } from "@/components/tools/PersonaCard";
@@ -251,11 +252,12 @@ function MemorySection() {
   return (
     <>
       <SettingsSection title="记忆">
-        <SettingsPanel className="mem-panel">
+        {/* overflow-visible 盖过面板默认 overflow-hidden，sticky 才能相对 .tab-body 吸附 */}
+        <SettingsPanel className="overflow-visible">
           <MemoryOverview
             secondary={
-              <div className="mem-secondary-tools">
-                <p className="mem-secondary-label">其它动作</p>
+              <div className={memSecondaryTools}>
+                <p className={memSecondaryLabel}>其它动作</p>
                 <ActionRow
                   onReport={(md) => {
                     setReport({ open: true, md });

@@ -49,7 +49,7 @@ describe("FactsPrefsList copy (plan-memory-layers M3)", () => {
         boundaries={[]}
       />,
     );
-    const groups = container.querySelectorAll("details.mem-group");
+    const groups = container.querySelectorAll("details");
     expect(groups).toHaveLength(3);
     expect(groups[0].hasAttribute("open")).toBe(false); // 事实 0
     expect(groups[1].hasAttribute("open")).toBe(true); // 偏好 1

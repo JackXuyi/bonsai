@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { memoryConsolidate, memoryForgetAll } from "@/lib/commands";
 import { toast } from "@/lib/stores/uiStore";
 import type { ConsolidateResult } from "@/lib/types";
+import { memActions, memHint } from "./classes";
 
 /** 二段确认的窗口：够看清，不够误触。 */
 export const FORGET_CONFIRM_MS = 4000;
@@ -79,7 +80,7 @@ export function MemoryActions({
   }
 
   return (
-    <div className="mem-actions">
+    <div className={memActions}>
       <button
         type="button"
         className="btn"
@@ -98,7 +99,7 @@ export function MemoryActions({
       >
         {busy === "forget" ? "清空中…" : armed ? "确认忘掉一切？" : "忘记全部…"}
       </button>
-      <p className="mem-hint">
+      <p className={memHint}>
         记忆只读：能看不能改。边界与用户画像的改删在工具页；「忘记全部」会连同人格成长一起清空。
       </p>
     </div>
