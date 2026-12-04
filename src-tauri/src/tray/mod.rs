@@ -9,6 +9,7 @@
 //! resident (Accessory), so it keeps running in the background without a Dock
 //! tile or Cmd-Tab entry.
 
+pub mod face_icon;
 mod placement;
 
 use std::sync::{
@@ -50,11 +51,12 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &hide, &quit])?;
 
-    TrayIconBuilder::with_id("bonsai-tray")
+    TrayIconBuilder::with_id(face_icon::TRAY_ID)
         .icon(tauri::image::Image::from_bytes(include_bytes!(
             "../../icons/tray.png"
         ))?)
         // White glyph on transparent; macOS tints via template (menu bar light/dark).
+        // L7 角色彩色帧经 tray_set_face_icon 时改为非 template。
         .icon_as_template(true)
         .tooltip("bonsai — growing quietly")
         .menu(&menu)

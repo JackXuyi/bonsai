@@ -330,6 +330,7 @@ pub fn run() {
             face::face_current,
             face::face_poke,
             face::face_preview,
+            tray::face_icon::tray_set_face_icon,
             perception::perception_get_config,
             perception::perception_set_config,
             perception::perception_status,

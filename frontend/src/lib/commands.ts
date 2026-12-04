@@ -66,6 +66,9 @@ export const faceCurrent = () => call<string>("face_current");
 export const facePoke = () => call<void>("face_poke");
 export const facePreview = (state: string) =>
   call<void>("face_preview", { state });
+/** L7：托盘图标；传 PNG 字节；null/[] 回落默认 tray.png */
+export const traySetFaceIcon = (png: number[] | null) =>
+  call<void>("tray_set_face_icon", { png });
 
 // ---------- growth / relationship ----------
 export const growthStatus = () => call<GrowthStatus>("growth_status");

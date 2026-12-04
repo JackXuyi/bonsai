@@ -12,7 +12,7 @@
 | [spec-l4-presence.md](spec-l4-presence.md) | L4 形象页共用舞台 | L0（不阻塞品牌 GLB） | **已落地（代码）**；真机跟跳/dispose 待勾 |
 | [spec-l5-chatpet.md](spec-l5-chatpet.md) | L5 ChatPet 活 3D | L0 | **已落地（代码）**；真机 thinking/poke 待勾 |
 | [spec-l6-bake-avatars.md](spec-l6-bake-avatars.md) | L6 烘焙管线 + 消息/顶栏 | L0 | **已落地（代码）**；真机七态可辨待勾 |
-| spec-l7-tray（待建） | L7 托盘动态图标 | L6 | 待实施 |
+| [spec-l7-tray.md](spec-l7-tray.md) | L7 托盘动态图标 | L6 | **已落地（代码）**；真机彩色托盘待勾 |
 
 ## §A 公共约定
 
