@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { PlanStepsView } from "@/components/tools/PlanStepsView";
+import { hintLine } from "@/lib/uiText";
 
 export function PlanInlineBubble({ planTaskId }: { planTaskId: string }) {
   const plan = usePlanStore((s) => {
@@ -26,7 +27,7 @@ export function PlanInlineBubble({ planTaskId }: { planTaskId: string }) {
   if (!plan) {
     return (
       <div className="plan-inline" data-testid="plan-inline">
-        <p className="hint-line">计划加载中…</p>
+        <p className={hintLine}>计划加载中…</p>
       </div>
     );
   }

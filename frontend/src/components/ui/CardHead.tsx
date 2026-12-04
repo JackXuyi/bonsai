@@ -11,7 +11,7 @@ export interface CardHeadProps
   action?: ReactNode;
 }
 
-/** 设置/工具卡顶栏：标题 + 副文案 + 可选操作，对齐既有 .card-head。 */
+/** 设置/工具卡顶栏：标题 + 副文案 + 可选操作。 */
 export function CardHead({
   title,
   sub,
@@ -22,11 +22,18 @@ export function CardHead({
 }: CardHeadProps) {
   const hasCopy = title != null || sub != null;
   return (
-    <div className={cn("card-head", className)} {...rest}>
+    <div
+      className={cn("flex items-start justify-between gap-2", className)}
+      {...rest}
+    >
       {hasCopy ? (
-        <div className="card-titles">
-          {title != null ? <p className="card-title">{title}</p> : null}
-          {sub != null ? <p className="card-sub">{sub}</p> : null}
+        <div className="min-w-0">
+          {title != null ? (
+            <p className="m-0 text-[11.5px] font-semibold text-ink">{title}</p>
+          ) : null}
+          {sub != null ? (
+            <p className="m-0 mt-px text-[9.5px] text-faint">{sub}</p>
+          ) : null}
         </div>
       ) : null}
       {action}

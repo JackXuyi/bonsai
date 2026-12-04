@@ -3,7 +3,10 @@
 // 云端域路由开关（plan-perception-forced-edge P1）：默认关。
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { approvalNote, approvalRow } from "@/components/agent/agentChrome";
 import { agentRouterGet, agentRouterSet, humanizeAgentError } from "@/lib/commands";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 export interface RouterModeRowProps {
   onError?: (msg: string | null) => void;
@@ -37,8 +40,8 @@ export function RouterModeRow({ onError }: RouterModeRowProps) {
   );
 
   return (
-    <div className="agent-approval" data-testid="router-mode-row">
-      <span className="hint-line">云端域路由</span>
+    <div className={approvalRow} data-testid="router-mode-row">
+      <span className={hintLine}>云端域路由</span>
       <Button
         variant={enabled ? "secondary" : "ghost"}
         size="sm"
@@ -48,7 +51,7 @@ export function RouterModeRow({ onError }: RouterModeRowProps) {
       >
         {enabled ? "已开启" : "默认关闭"}
       </Button>
-      <p className="hint-line agent-approval-note" data-testid="router-mode-hint">
+      <p className={cn(hintLine, approvalNote)} data-testid="router-mode-hint">
         {enabled
           ? "模糊问句可由 Router 补挂记忆/感知并强制检索；行动域仍靠模型点名。"
           : "关时仅走词表强制边；不额外消耗路由轮。"}

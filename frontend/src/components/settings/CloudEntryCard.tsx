@@ -3,6 +3,7 @@
 // 云端配置卡（spec-m2 §3）：名称 / 类型 tag / 模型 / 端点 / 脱敏 key，
 // 点卡片选中生效，右上角编辑 / 删除（删除由父级二次确认）。
 import { Button } from "@/components/ui/Button";
+import { tagOk, tagRam } from "@/lib/uiText";
 import type { CloudEntryView } from "@/lib/types";
 
 const KIND_LABEL: Record<CloudEntryView["kind"], string> = {
@@ -50,7 +51,10 @@ export function CloudEntryCard({
       <div className="ccard-head">
         <span className="ccard-name">{entry.name}</span>
         {testing ? (
-          <span className="m-spin" aria-label="测试中" />
+          <span
+            className="w-[9px] h-[9px] rounded-full border-2 border-line border-t-accent animate-ui-spin motion-reduce:animate-none"
+            aria-label="测试中"
+          />
         ) : (
           <span className="ccard-actions">
             <Button
@@ -82,9 +86,9 @@ export function CloudEntryCard({
         {entry.model} · {entry.baseUrl.replace(/^https?:\/\//, "")}
       </div>
       <div className="ccard-tags">
-        <span className="tag ram">{KIND_LABEL[entry.kind]}</span>
-        <span className="tag ram">key {entry.maskedKey || "—"}</span>
-        {active && <span className="tag ok">使用中</span>}
+        <span className={tagRam}>{KIND_LABEL[entry.kind]}</span>
+        <span className={tagRam}>key {entry.maskedKey || "—"}</span>
+        {active ? <span className={tagOk}>使用中</span> : null}
       </div>
     </div>
   );

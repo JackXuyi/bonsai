@@ -14,6 +14,8 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { useTauriEvent } from "@/lib/tauriListen";
 import { toast } from "@/lib/stores/uiStore";
 import type { LoopStatus } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 const LABELS: Record<string, string> = {
   scheduler: "夜间整理",
@@ -103,14 +105,14 @@ export function LoopsCard() {
         }
       />
 
-      <p className="hint-line loops-hint">
+      <p className={cn(hintLine, "loops-hint")}>
         打开后：某个循环连续崩溃到上限时，本趟进程里最多自动再起一次；默认关闭。
       </p>
 
       {loading && rows.length === 0 ? (
-        <p className="hint-line">读取中…</p>
+        <p className={hintLine}>读取中…</p>
       ) : !inTauri ? (
-        <p className="hint-line">浏览器预览：后端未连接</p>
+        <p className={hintLine}>浏览器预览：后端未连接</p>
       ) : (
         <ul className="loops-list" data-testid="loops-list">
           {rows.map((r) => {

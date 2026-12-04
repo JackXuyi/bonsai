@@ -7,6 +7,8 @@ import { turnTraceFindByEvent, turnTraceGet } from "@/lib/commands";
 import { formatWhen } from "@/lib/format";
 import type { TurnTrace } from "@/lib/types";
 import { TraceTimeline } from "./TraceTimeline";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 const KIND_LABEL: Record<TurnTrace["kind"], string> = {
   model: "模型回合",
@@ -80,7 +82,7 @@ export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: numb
   }, [turnId, eventId]);
 
   if (state === "loading") {
-    return <p className="hint-line trace-empty">链路读取中…</p>;
+    return <p className={cn(hintLine, "trace-empty")}>链路读取中…</p>;
   }
   if (state === "missing" || state === "error") {
     return (

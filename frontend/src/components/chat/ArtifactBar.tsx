@@ -11,6 +11,7 @@ import { artifactListTask } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import type { Artifact } from "@/lib/types";
+import { hintLine } from "@/lib/uiText";
 
 export function ArtifactBar({ taskId }: { taskId: string }) {
   const [items, setItems] = useState<Artifact[] | null>(null);
@@ -44,7 +45,7 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
   if (error) {
     return (
       <div className="artifact-bar" data-testid="artifact-bar">
-        <p className="hint-line" data-testid="artifact-error">
+        <p className={hintLine} data-testid="artifact-error">
           {error}
         </p>
       </div>
@@ -55,7 +56,7 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
     if (items === null) {
       return (
         <div className="artifact-bar" data-testid="artifact-bar">
-          <p className="hint-line">产物加载中…</p>
+          <p className={hintLine}>产物加载中…</p>
         </div>
       );
     }

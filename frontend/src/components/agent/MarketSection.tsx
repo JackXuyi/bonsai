@@ -27,6 +27,7 @@ import type {
   MarketLocalCapability,
   MarketMergedItem,
 } from "@/lib/types";
+import { cardTitle, hintLine } from "@/lib/uiText";
 
 export type CapabilityMarketKind = "mcp" | "skill";
 
@@ -237,8 +238,8 @@ export function MarketSection({
 
   return (
     <div className="card agent-card" data-testid="market-section">
-      <p className="card-title">{title}</p>
-      <p className="hint-line">{blurb}</p>
+      <p className={cardTitle}>{title}</p>
+      <p className={hintLine}>{blurb}</p>
       <InlineAlert>{error}</InlineAlert>
       <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
@@ -290,18 +291,18 @@ export function MarketSection({
         ))}
       </div>
 
-      <p className="hint-line">
+      <p className={hintLine}>
         数据源：
         {view?.source === "seed" ? "种子" : view?.source === "cache" ? "缓存" : "网络"}
         {view?.fetchedAt ? ` · ${view.fetchedAt}` : " · 发版内置"}
       </p>
 
       {!view ? (
-        <p className="hint-line" aria-busy="true">
+        <p className={hintLine} aria-busy="true">
           加载中…
         </p>
       ) : items.length === 0 ? (
-        <p className="hint-line">
+        <p className={hintLine}>
           没有匹配的能力。
           <Button
             variant="ghost"
@@ -334,8 +335,8 @@ export function MarketSection({
                 <AgentRowMain>
                   <span className="agent-transport">{it.kind === "mcp" ? "MCP" : "Skill"}</span>
                   <AgentName>{it.name}</AgentName>
-                  <span className="hint-line">{it.summary}</span>
-                  <span className="hint-line">
+                  <span className={hintLine}>{it.summary}</span>
+                  <span className={hintLine}>
                     {stateLabel(it.state)}
                     {it.local ? ` · ${originLabel(it.local.origin)}` : ""}
                     {it.state === "update_available" ? " · 有新版本（卸载后重装）" : ""}
@@ -376,7 +377,7 @@ export function MarketSection({
           onToggle={(e) => setLocalOpen((e.target as HTMLDetailsElement).open)}
           style={{ marginTop: 12 }}
         >
-          <summary className="hint-line" style={{ cursor: "pointer" }}>
+          <summary className={hintLine} style={{ cursor: "pointer" }}>
             本机另有 {localOnly.length} 项（策展未收录）
           </summary>
           <AgentList style={{ marginTop: 8 }}>
@@ -438,9 +439,9 @@ export function MarketSection({
       >
         {installFor ? (
           <>
-            <p className="hint-line">将写入本机并保持停用，启用前不会调用。</p>
+            <p className={hintLine}>将写入本机并保持停用，启用前不会调用。</p>
             {(installFor.install.envKeys ?? []).length > 0 ? (
-              <p className="hint-line">
+              <p className={hintLine}>
                 安装后请到 MCP 页填写环境变量：
                 {(installFor.install.envKeys ?? []).join("、")}
               </p>
@@ -487,7 +488,7 @@ function LocalRow({
       <AgentRowMain>
         <span className="agent-transport">{row.kind === "mcp" ? "MCP" : "Skill"}</span>
         <AgentName>{row.name}</AgentName>
-        <span className="hint-line">
+        <span className={hintLine}>
           {originLabel(row.origin)}
           {row.draft ? " · 草稿" : ""}
           {row.enabled ? " · 已启用" : " · 未启用"}

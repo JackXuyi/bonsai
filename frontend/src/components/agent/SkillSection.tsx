@@ -27,6 +27,8 @@ import {
 import type { SkillAutoCandidate, SkillView } from "@/lib/types";
 import { SkillAddDialog } from "./SkillAddDialog";
 import { SkillPreviewDialog } from "./SkillPreviewDialog";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 export function SkillSection({
   highlightId = null,
@@ -118,7 +120,7 @@ export function SkillSection({
   const staleDrafts = rows.filter((r) => r.autoExtracted && !r.enabled).length;
 
   return (
-    <div className="card agent-card" data-testid="skill-section">
+    <div className="card" data-testid="skill-section">
       <AgentSectionHead
         title={embedded ? undefined : "Skill"}
         actions={
@@ -138,7 +140,7 @@ export function SkillSection({
       <AgentRow data-testid="skill-auto-toggle">
         <AgentRowMain>
           <AgentName>自动提取</AgentName>
-          <span className="hint-line">
+          <span className={hintLine}>
             夜间从成功任务生成草稿（默认关）；启用后需云端对话才会注入
           </span>
         </AgentRowMain>
@@ -168,12 +170,12 @@ export function SkillSection({
 
       {cands.length > 0 ? (
         <AgentList data-testid="skill-auto-candidates">
-          <p className="hint-line">待提取候选</p>
+          <p className={hintLine}>待提取候选</p>
           {cands.map((c) => (
             <AgentRow key={c.taskId}>
               <AgentRowMain>
                 <AgentName>{c.goal || c.taskId}</AgentName>
-                <span className="hint-line">
+                <span className={hintLine}>
                   {[c.reason, c.chainKey].filter(Boolean).join(" · ") || "—"}
                 </span>
               </AgentRowMain>
@@ -208,7 +210,7 @@ export function SkillSection({
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="hint-line">
+        <p className={hintLine}>
           点「添加技能」目录导入 / 手写创建 / 从远端加载，或把包放进应用数据
           skills/&lt;id&gt;/。列表实时扫描，无需手动刷新。
         </p>
@@ -223,7 +225,7 @@ export function SkillSection({
             >
               <AgentRowMain>
                 <AgentName>{s.name}</AgentName>
-                <span className="hint-line" title={s.autoSource ?? undefined}>
+                <span className={hintLine} title={s.autoSource ?? undefined}>
                   {s.valid
                     ? s.autoExtracted && !s.enabled
                       ? ["未启用", s.description, ...(s.autoConstraints ?? []).slice(0, 3)]
@@ -272,7 +274,7 @@ export function SkillSection({
                     </Button>
                   </>
                 ) : (
-                  <span className="agent-invalid">
+                  <span className="text-sm text-danger">
                     {s.errorCode === "skill_injection"
                       ? "试图改写人格边界，已拦截"
                       : s.errorCode === "skill_too_large"
@@ -286,7 +288,7 @@ export function SkillSection({
         </AgentList>
       )}
 
-      <p className="hint-line agent-section-foot">
+      <p className={cn(hintLine, "mt-2.5")}>
         已启用 {enabledCount} 个 · 云端对话只注入名称与简介，正文按需
         skill_load；本地模式不加载技能。
       </p>

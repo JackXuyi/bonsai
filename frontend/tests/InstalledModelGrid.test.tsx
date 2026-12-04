@@ -9,7 +9,7 @@ vi.mock("@/components/settings/ModelCard", () => ({
 }));
 
 describe("InstalledModelGrid", () => {
-  it("无已装模型时展示空态", () => {
+  it("无已装模型时展示紧凑空态", () => {
     render(
       <InstalledModelGrid
         installed={[]}
@@ -22,7 +22,7 @@ describe("InstalledModelGrid", () => {
       />
     );
     expect(screen.getByTestId("installed-models-empty")).toBeTruthy();
-    expect(screen.getByText("还没有已装模型")).toBeTruthy();
+    expect(screen.getByText(/还没有已装模型/)).toBeTruthy();
   });
 
   it("有已装模型时渲染网格", () => {

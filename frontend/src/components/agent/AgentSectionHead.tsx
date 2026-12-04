@@ -18,10 +18,18 @@ export function AgentSectionHead({
   ...rest
 }: AgentSectionHeadProps) {
   return (
-    <div className={cn("agent-section-head", className)} {...rest}>
-      {title ? <p className="card-title">{title}</p> : null}
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-2 mb-2",
+        className
+      )}
+      {...rest}
+    >
+      {title ? (
+        <p className="m-0 text-[11.5px] font-semibold text-ink">{title}</p>
+      ) : null}
       {actions ? (
-        <div className="agent-section-actions">{actions}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
       ) : null}
       {children}
     </div>

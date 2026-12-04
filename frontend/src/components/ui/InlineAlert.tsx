@@ -20,7 +20,8 @@ export function InlineAlert({
   return (
     <p
       className={cn(
-        tone === "error" ? "model-error" : "hint-line",
+        "m-0 text-xs leading-relaxed",
+        tone === "error" ? "text-danger" : "text-muted",
         className
       )}
       role={tone === "error" ? "alert" : "status"}

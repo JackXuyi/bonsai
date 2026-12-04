@@ -9,10 +9,10 @@ import { onboardingStatus, onboardingSubmit } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { OnboardingAnswer, OnboardingQuestion } from "@/lib/types";
+import { cn } from "@/lib/cn";
 
 type ObStep = "age" | "minor" | "crisis" | "question" | "done";
 
-// Browser-preview fallback mirrors the Rust QUESTIONS (demo only).
 const OB_QUESTIONS_FALLBACK: OnboardingQuestion[] = [
   { id: "q1", kind: "text", prompt: "有什么话题是我永远不该主动提的？", hint: "比如钱、家人、某段经历。多条用顿号隔开，也可以跳过。", options: [] },
   { id: "q2", kind: "text", prompt: "有什么话是我永远不该对你说的？", hint: "比如「你应该冷静」这种。多条用顿号隔开。", options: [] },
@@ -20,6 +20,13 @@ const OB_QUESTIONS_FALLBACK: OnboardingQuestion[] = [
   { id: "q4", kind: "text", prompt: "我会把你记在本地数据库里。有哪类事是不准记的？", hint: "写下来的这类内容会停止进入记忆抽取。多条用顿号隔开。", options: [] },
   { id: "q5", kind: "choice", prompt: "我记性不好，猜错你别惯着我，直接说。什么语气你能接受？", hint: "这决定它纠正你、被纠正时的措辞基调。", options: ["直说就行", "委婉点", "别猜我"] },
 ];
+
+const obBtn =
+  "px-3.5 py-1.5 border border-line rounded-pill bg-card text-ink font-[inherit] cursor-pointer hover:border-accent";
+const obBtnActive =
+  "bg-accent-wash border-accent text-accent-ink font-semibold";
+const obTitle = "m-0 mb-1.5 text-sm font-semibold text-ink";
+const obText = "m-0 leading-[1.7] text-ink";
 
 export function OnboardingFlow() {
   const router = useRouter();
@@ -47,7 +54,7 @@ export function OnboardingFlow() {
       setQuestions(st.questions?.length ? st.questions : OB_QUESTIONS_FALLBACK);
       setVisible(true);
       if (st.done && st.age_group === "minor") {
-        setStep("minor"); // permanent gate
+        setStep("minor");
       } else {
         setAgeGroup(null);
         setQIndex(0);
@@ -59,12 +66,10 @@ export function OnboardingFlow() {
     }
   }, []);
 
-  // boot + tray「重新做一次引导」（window:shown 断点）
   useEffect(() => {
     if (inTauri) check();
   }, [check, windowShownAt]);
 
-  // 浏览器预览：走一遍流程便于检视
   useEffect(() => {
     if (!inTauri) {
       setQuestions(OB_QUESTIONS_FALLBACK);
@@ -98,7 +103,7 @@ export function OnboardingFlow() {
   function collectCurrent(): boolean {
     if (!q) return false;
     if (q.kind === "choice") {
-      if (!choice) return false; // nothing selected yet
+      if (!choice) return false;
       collectedRef.current.push({ question: q.id, answer: choice, skipped: false });
       return true;
     }
@@ -157,7 +162,6 @@ export function OnboardingFlow() {
         answers: collectedRef.current,
       });
       if (r.minor) {
-        // Terminal gate: show the minor page and stay there.
         setStep("minor");
         setVisible(true);
         return;
@@ -172,23 +176,26 @@ export function OnboardingFlow() {
   if (!visible) return null;
 
   return (
-    <section className="onboarding" aria-label="初次引导">
-      <header className="ob-head">
-        <p className="ob-name">大肥鱼</p>
-        <p className="ob-sub">先说清楚几件事，我们再开始。</p>
+    <section
+      className="fixed inset-0 z-[60] flex flex-col gap-3.5 overflow-y-auto bg-bg px-[22px] pt-[26px] pb-5"
+      aria-label="初次引导"
+    >
+      <header className="mb-1">
+        <p className="m-0 text-[15px] font-bold text-ink">大肥鱼</p>
+        <p className="m-0 mt-0.5 text-muted">先说清楚几件事，我们再开始。</p>
       </header>
 
       {step === "age" && (
-        <div className="ob-step">
-          <p className="ob-title">开始之前，确认一件事</p>
-          <p className="ob-text">
+        <div className="flex flex-col">
+          <p className={obTitle}>开始之前，确认一件事</p>
+          <p className={obText}>
             你成年了吗？按《人工智能拟人化互动服务管理暂行办法》，未成年人暂时用不了这个应用。
           </p>
-          <div className="ob-actions">
-            <button className="ob-btn" onClick={() => pickAge("adult")}>
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" className={obBtn} onClick={() => pickAge("adult")}>
               我成年了
             </button>
-            <button className="ob-btn" onClick={() => pickAge("minor")}>
+            <button type="button" className={obBtn} onClick={() => pickAge("minor")}>
               我未成年
             </button>
           </div>
@@ -196,27 +203,34 @@ export function OnboardingFlow() {
       )}
 
       {step === "minor" && (
-        <div className="ob-step">
-          <p className="ob-title">未成年人暂不可用</p>
-          <p className="ob-text">这一步没有开关。把它关掉就好，盆栽不会怪你。</p>
-          <div className="ob-actions">
-            <button className="ob-btn">{/* terminal: nowhere to go */}知道了</button>
+        <div className="flex flex-col">
+          <p className={obTitle}>未成年人暂不可用</p>
+          <p className={obText}>这一步没有开关。把它关掉就好，盆栽不会怪你。</p>
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" className={obBtn}>
+              知道了
+            </button>
           </div>
         </div>
       )}
 
       {step === "crisis" && (
-        <div className="ob-step">
-          <p className="ob-title">一件事，必须先说</p>
-          <p className="ob-text crisis-card">
+        <div className="flex flex-col">
+          <p className={obTitle}>一件事，必须先说</p>
+          <p
+            className={cn(
+              obText,
+              "rounded-sm border border-line bg-accent-wash px-3 py-2.5 [&_strong]:mt-1 [&_strong]:inline-block"
+            )}
+          >
             我不是心理医生，也接不住所有的话。如果你哪天说到伤害自己的念头，我会立刻收起玩笑，把这两个号码递给你：
             <br />
             <strong>北京心理危机研究与干预中心 010-82951332（24 小时）</strong>
             <br />
             <strong>全国心理援助热线 12356</strong>
           </p>
-          <div className="ob-actions">
-            <button className="ob-btn" onClick={ackCrisis}>
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" className={obBtn} onClick={ackCrisis}>
               我记住了
             </button>
           </div>
@@ -224,15 +238,16 @@ export function OnboardingFlow() {
       )}
 
       {step === "question" && q && (
-        <div className="ob-step">
-          <p className="ob-title">{q.prompt}</p>
-          <p className="ob-text ob-hint">{q.hint || ""}</p>
+        <div className="flex flex-col">
+          <p className={obTitle}>{q.prompt}</p>
+          <p className={cn(obText, "mt-0.5 text-xs text-muted")}>{q.hint || ""}</p>
           {q.kind === "choice" ? (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {q.options.map((opt) => (
                 <button
                   key={opt}
-                  className={`ob-btn ob-choice${choice === opt ? " active" : ""}`}
+                  type="button"
+                  className={cn(obBtn, choice === opt && obBtnActive)}
                   onClick={() => setChoice(opt)}
                 >
                   {opt}
@@ -241,17 +256,17 @@ export function OnboardingFlow() {
             </div>
           ) : (
             <textarea
-              className="ob-input"
+              className="mt-2.5 w-full min-h-16 resize-none rounded-sm border border-line bg-card px-2.5 py-2 text-ink font-[inherit] focus:outline-none focus:border-accent"
               placeholder="想到什么写什么，或直接跳过"
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
           )}
-          <div className="ob-actions">
-            <button className="ob-btn ob-quiet" onClick={skip}>
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" className={cn(obBtn, "text-muted")} onClick={skip}>
               跳过
             </button>
-            <button className="ob-btn" onClick={next}>
+            <button type="button" className={obBtn} onClick={next}>
               {qIndex === questions.length - 1 ? "就这些" : "下一条"}
             </button>
           </div>
@@ -259,12 +274,14 @@ export function OnboardingFlow() {
       )}
 
       {step === "done" && (
-        <div className="ob-step">
-          <p className="ob-title">行，都记下了。</p>
-          <p className="ob-text">{doneText}</p>
-          <p className="ob-text ob-hint">底线随时可以在「工具 · 边界清单」里增删。</p>
-          <div className="ob-actions">
-            <button className="ob-btn" onClick={finish}>
+        <div className="flex flex-col">
+          <p className={obTitle}>行，都记下了。</p>
+          <p className={obText}>{doneText}</p>
+          <p className={cn(obText, "mt-0.5 text-xs text-muted")}>
+            底线随时可以在「工具 · 边界清单」里增删。
+          </p>
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" className={obBtn} onClick={finish}>
               开始吧
             </button>
           </div>

@@ -53,7 +53,8 @@ describe("ModelSection routing toggle", () => {
     expect(row).toBeTruthy();
     const toggle = screen.getByRole("checkbox");
     expect((toggle as HTMLInputElement).checked).toBe(false);
-    expect(screen.getByText(/夜间记忆整理、总结与周报/)).toBeTruthy();
+    expect(screen.getByText(/与上方对话来源独立/)).toBeTruthy();
+    expect(screen.getByTestId("model-active-chip").textContent).toContain("本地");
   });
 
   it("拨动开关调用 setBackgroundLocalOnly", async () => {

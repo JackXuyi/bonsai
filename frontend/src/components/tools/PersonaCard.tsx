@@ -7,6 +7,8 @@ import { personaSnapshot } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useTauriEvent } from "@/lib/tauriListen";
 import type { PersonaSnapshot, RelationshipMode } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 /** 语气档中文映射（spec-m4 §4A，含 rusty）。 */
 export const MODE_LABEL: Record<RelationshipMode, string> = {
@@ -94,7 +96,7 @@ export function PersonaCard() {
 
       {snap.disagreementBudget ? (
         <p
-          className="hint-line"
+          className={hintLine}
           data-testid="disagreement-budget"
           title={`近 ${snap.disagreementBudget.turnsWithout}/${snap.disagreementBudget.perTurns} 轮无实质反对`}
         >
@@ -109,7 +111,7 @@ export function PersonaCard() {
         </summary>
         {snap.card.constitutionItems.length > 0 && (
           <>
-            <p className="hint-line persona-rules-label">底线</p>
+            <p className={cn(hintLine, "persona-rules-label")}>底线</p>
             <ul className="persona-items">
               {snap.card.constitutionItems.map((item, i) => (
                 <li key={`c-${i}`}>{item}</li>
@@ -119,7 +121,7 @@ export function PersonaCard() {
         )}
         {snap.card.bannedForms.length > 0 && (
           <>
-            <p className="hint-line persona-rules-label">不这么说</p>
+            <p className={cn(hintLine, "persona-rules-label")}>不这么说</p>
             <ul className="persona-items">
               {snap.card.bannedForms.map((item, i) => (
                 <li key={`b-${i}`}>不说「{item}」</li>

@@ -10,8 +10,19 @@ import { useModels } from "@/hooks/useModels";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { CloudSection } from "./CloudSection";
 import { LocalModelPane } from "./LocalModelPane";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 type ModelTab = "local" | "cloud";
+
+function sourceTabClass(selected: boolean): string {
+  return cn(
+    "flex-1 min-h-touch cursor-pointer rounded-[8px] border px-0 py-[5px] font-[inherit] text-[13px] leading-[inherit] transition-[background,color,border-color,box-shadow] duration-150 hover:text-ink focus-visible:outline-none focus-visible:shadow-focus",
+    selected
+      ? "border-[rgba(76,140,43,0.28)] bg-card font-[650] text-ink shadow-[0_1px_3px_rgba(40,36,24,0.1)]"
+      : "border-transparent bg-transparent text-muted"
+  );
+}
 
 export function ModelSection({
   embedded = false,
@@ -52,16 +63,13 @@ export function ModelSection({
 
   return (
     <div className={`card${embedded ? " settings-embed" : ""}`}>
-      <CardHead
-        title={embedded ? null : "模型"}
-        sub={
-          provider === "cloud"
-            ? "云端生效中 · 点卡片切换"
-            : "点卡片即切换 · 即时生效"
-        }
-      />
+      <CardHead title={embedded ? null : "模型"} sub="点卡片切换 · 即时生效" />
 
-      <div className="ptabs" role="tablist" aria-label="模型来源">
+      <div
+        className="flex gap-[3px] p-[3px] rounded-sm border border-line-soft bg-bg-sunk"
+        role="tablist"
+        aria-label="模型来源"
+      >
         <button
           ref={localTabRef}
           type="button"
@@ -70,7 +78,7 @@ export function ModelSection({
           aria-controls="settings-model-panel-local"
           aria-selected={tab === "local"}
           tabIndex={tab === "local" ? 0 : -1}
-          className={tab === "local" ? "on" : ""}
+          className={sourceTabClass(tab === "local")}
           onClick={() => setTab("local")}
           onKeyDown={(e) => onTabKeyDown(e, "local")}
         >
@@ -84,13 +92,20 @@ export function ModelSection({
           aria-controls="settings-model-panel-cloud"
           aria-selected={tab === "cloud"}
           tabIndex={tab === "cloud" ? 0 : -1}
-          className={tab === "cloud" ? "on" : ""}
+          className={sourceTabClass(tab === "cloud")}
           onClick={() => setTab("cloud")}
           onKeyDown={(e) => onTabKeyDown(e, "cloud")}
         >
           云端
         </button>
       </div>
+
+      <p
+        className="inline-flex items-center gap-1 mt-[2px] mb-1 px-2 py-[3px] text-[11px] font-semibold leading-[1.35] text-accent-ink rounded-pill bg-accent-wash"
+        data-testid="model-active-chip"
+      >
+        对话生效：{provider === "cloud" ? "云端" : "本地"}
+      </p>
 
       {tab === "local" ? (
         <div
@@ -117,8 +132,8 @@ export function ModelSection({
           checked={backgroundLocalOnly}
           onCheckedChange={(next) => void setBackgroundLocalOnly(next)}
         />
-        <p className="hint-line routing-hint">
-          开启后，夜间记忆整理、总结与周报只在你的电脑上运行；对话仍按上方选择。
+        <p className={cn(hintLine, "routing-hint")}>
+          与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。
         </p>
       </div>
     </div>

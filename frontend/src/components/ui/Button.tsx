@@ -12,19 +12,25 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
+const baseClass =
+  "inline-flex items-center justify-center gap-1.5 min-h-touch border border-transparent rounded-sm bg-transparent text-ink text-sm font-semibold leading-tight cursor-pointer transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus active:enabled:translate-y-px disabled:opacity-50 disabled:cursor-default disabled:translate-y-0 motion-reduce:transition-none";
+
 const variantClass: Record<ButtonVariant, string> = {
-  primary: "ui-btn-primary",
-  secondary: "ui-btn-secondary",
-  ghost: "ui-btn-ghost",
-  danger: "ui-btn-danger",
+  primary:
+    "bg-accent text-white shadow-1 hover:enabled:bg-accent-ink",
+  secondary:
+    "bg-card border-line text-accent-ink hover:enabled:border-accent hover:enabled:bg-accent-wash",
+  ghost: "text-muted hover:enabled:text-ink hover:enabled:bg-line-soft",
+  danger:
+    "bg-[color-mix(in_srgb,var(--danger)_10%,var(--card))] border-[color-mix(in_srgb,var(--danger)_35%,var(--line))] text-danger hover:enabled:bg-[color-mix(in_srgb,var(--danger)_16%,var(--card))]",
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  xs: "ui-btn-xs",
-  sm: "ui-btn-sm",
-  md: "ui-btn-md",
-  lg: "ui-btn-lg",
-  icon: "ui-btn-icon",
+  xs: "min-h-8 px-2.5 text-xs",
+  sm: "min-h-9 px-3 text-xs",
+  md: "min-h-touch px-3.5",
+  lg: "min-h-12 px-[18px] text-md",
+  icon: "w-touch min-w-touch px-0",
 };
 
 export function Button({
@@ -40,13 +46,18 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn("ui-btn", variantClass[variant], sizeClass[size], className)}
+      className={cn(baseClass, variantClass[variant], sizeClass[size], className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? <span className="ui-btn-spinner" aria-hidden="true" /> : null}
-      <span className={loading ? "ui-btn-label-busy" : undefined}>{children}</span>
+      {loading ? (
+        <span
+          className="h-3 w-3 rounded-full border-2 border-current border-r-transparent animate-ui-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+      ) : null}
+      <span className={loading ? "opacity-[0.85]" : undefined}>{children}</span>
     </button>
   );
 }

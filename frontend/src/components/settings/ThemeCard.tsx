@@ -3,6 +3,7 @@
 // 设置 · 外观主题色（plan-presence-im v2/v4）。
 import { useEffect, useState } from "react";
 import { THEMES, applyTheme, readStoredThemeId, type ThemeId } from "@/lib/theme";
+import { cardTitle, hintLine } from "@/lib/uiText";
 
 export function ThemeCard({
   embedded = false,
@@ -27,8 +28,8 @@ export function ThemeCard({
       className={`card theme-card${embedded ? " settings-embed" : ""}`}
       data-testid="theme-card"
     >
-      <h3 className="card-title">主题色</h3>
-      <p className="hint-line">换个配色氛围，表情图片不会变。</p>
+      <h3 className={cardTitle}>主题色</h3>
+      <p className={hintLine}>换个配色氛围，表情图片不会变。</p>
 
       <div className="theme-options" role="radiogroup" aria-label="主题色">
         {THEMES.map((t) => (

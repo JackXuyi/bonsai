@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatBytes } from "@/lib/format";
+import { hintLine, tagRam, tagWarn } from "@/lib/uiText";
 import type { CatalogRow, PullProgress } from "@/lib/types";
 
 interface DownloadListProps {
@@ -13,29 +14,43 @@ interface DownloadListProps {
   pulls: Record<string, PullProgress>;
   onDownload: (tag: string) => void;
   onCancel: () => void;
+  /** 空已装时强化首个推荐下载按钮 */
+  emphasizeFirst?: boolean;
+}
+
+function progressLabel(pull: PullProgress): string {
+  const done = formatBytes(pull.completed);
+  if (pull.total > 0) return `${done} / ${formatBytes(pull.total)}`;
+  if (pull.completed > 0) return `${done} · 下载中…`;
+  return "下载中…";
 }
 
 function DownloadRow({
   row,
   pull,
+  busy,
+  emphasize,
   onDownload,
   onCancel,
 }: {
   row: CatalogRow;
   pull?: PullProgress;
+  busy: boolean;
+  emphasize: boolean;
   onDownload: (tag: string) => void;
   onCancel: () => void;
 }) {
   const active = pull && (pull.status === "pulling" || pull.status === "warn_disk");
   const percent = pull?.percent ?? 0;
+  const indeterminate = !!active && !(pull && pull.total > 0 && percent > 0);
 
   return (
     <div className={`dl-row${active ? " running" : ""}`}>
       <div className="dl-info">
         <p className="dl-name">
           {row.tag}
-          {row.thinkOk ? null : <span className="tag warn">⚠ 思维链不可关</span>}
-          {row.ramHint && <span className="tag ram">{row.ramHint}</span>}
+          {row.thinkOk ? null : <span className={tagWarn}>⚠ 思维链不可关</span>}
+          {row.ramHint ? <span className={tagRam}>{row.ramHint}</span> : null}
         </p>
         <p className="dl-meta">
           {row.sizeLabel} · {row.note}
@@ -43,32 +58,33 @@ function DownloadRow({
         </p>
         {active && (
           <div
-            className="dl-bar"
+            className={`dl-bar${indeterminate ? " indeterminate" : ""}`}
             role="progressbar"
-            aria-valuenow={percent}
+            aria-valuenow={indeterminate ? undefined : percent}
             aria-valuemin={0}
             aria-valuemax={100}
+            aria-label={indeterminate ? "下载中" : `已下载 ${percent}%`}
           >
-            <i style={{ width: `${percent}%` }} />
+            <i style={{ width: indeterminate ? undefined : `${percent}%` }} />
           </div>
         )}
       </div>
       {active ? (
         <div className="dl-actions">
-          <span className="dl-pct">
-            {formatBytes(pull!.completed)} / {pull!.total > 0 ? formatBytes(pull!.total) : "…"}
-          </span>
-          <Button variant="ghost" size="sm" onClick={onCancel}>
+          <span className="dl-pct">{progressLabel(pull!)}</span>
+          <Button variant="secondary" size="sm" onClick={onCancel}>
             取消
           </Button>
         </div>
       ) : (
         <Button
-          variant="secondary"
+          variant={emphasize ? "primary" : "secondary"}
           size="sm"
+          disabled={busy}
+          title={busy ? "已有下载进行中" : undefined}
           onClick={() => onDownload(row.tag)}
         >
-          下载
+          {busy ? "排队中" : "下载"}
         </Button>
       )}
     </div>
@@ -81,6 +97,7 @@ export function DownloadList({
   pulls,
   onDownload,
   onCancel,
+  emphasizeFirst = false,
 }: DownloadListProps) {
   const [showMore, setShowMore] = useState(false);
 
@@ -94,17 +111,19 @@ export function DownloadList({
   );
 
   if (candidates.length === 0) {
-    return <p className="hint-line">推荐目录里的模型都装好了。</p>;
+    return <p className={hintLine}>推荐目录里的模型都装好了。</p>;
   }
 
   return (
     <div id="dl-list">
-      {primary.map((row) => (
+      {primary.map((row, i) => (
         <DownloadRow
           key={row.tag}
           row={row}
           pull={pulls[row.tag]}
-          onDownload={busy ? () => {} : onDownload}
+          busy={busy}
+          emphasize={emphasizeFirst && i === 0}
+          onDownload={onDownload}
           onCancel={onCancel}
         />
       ))}
@@ -125,7 +144,9 @@ export function DownloadList({
                 key={row.tag}
                 row={row}
                 pull={pulls[row.tag]}
-                onDownload={busy ? () => {} : onDownload}
+                busy={busy}
+                emphasize={false}
+                onDownload={onDownload}
                 onCancel={onCancel}
               />
             ))}

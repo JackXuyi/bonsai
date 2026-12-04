@@ -16,7 +16,7 @@ export function ToolAccessBadge({ access, compact }: ToolAccessBadgeProps) {
   const tier: ToolAccess = normalizeToolAccess(access);
   return (
     <span
-      className="agent-access"
+      className="flex-none whitespace-nowrap rounded-pill bg-[color-mix(in_srgb,var(--ok)_16%,transparent)] px-1.5 py-px text-[10px] leading-none text-accent-ink data-[access=ask]:bg-[color-mix(in_srgb,var(--warn)_16%,transparent)] data-[access=ask]:text-warn data-[access=forbidden]:bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] data-[access=forbidden]:text-danger"
       data-access={tier}
       data-testid="tool-access-badge"
       title={TOOL_ACCESS_HINT[tier]}

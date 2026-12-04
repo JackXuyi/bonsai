@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { Toggle } from "@/components/ui/Toggle";
 import {
   portabilityExport,
   portabilityImport,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
+import { hintLine } from "@/lib/uiText";
 
 export function PortabilityCard() {
   const [scores, setScores] = useState(false);
@@ -88,28 +90,26 @@ export function PortabilityCard() {
       aria-busy={busy !== null || undefined}
     >
       <CardHead title="数据可携带" sub="本地 zip · 密钥不进包" />
-      <p className="hint-line">
+      <p className={hintLine}>
         带走记忆、边界与人格称呼。云端 API Key 与 MCP 密钥永不导出。
       </p>
       {pending ? (
         <p
-          className="hint-line"
+          className={hintLine}
           data-testid="portability-pending"
           role="status"
         >
           已有待应用的替换包——请完全退出后重新打开应用。
         </p>
       ) : null}
-      <label className="tgl" title="默认不含逐日关系分">
-        <input
-          type="checkbox"
-          checked={scores}
-          onChange={(e) => setScores(e.target.checked)}
-          data-testid="portability-scores"
-          disabled={busy !== null}
-        />
-        <span className="master-label">导出时包含关系逐日分（二次确认）</span>
-      </label>
+      <Toggle
+        checked={scores}
+        onCheckedChange={setScores}
+        label="导出时包含关系逐日分（二次确认）"
+        title="默认不含逐日关系分"
+        data-testid="portability-scores"
+        disabled={busy !== null}
+      />
       <div className="predict-row">
         <Button
           variant="secondary"

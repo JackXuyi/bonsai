@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import type { DiscoveredServer } from "@/lib/types";
+import { hintLine } from "@/lib/uiText";
 
 export function McpScanDialog({
   open,
@@ -37,7 +38,7 @@ export function McpScanDialog({
       title="扫描本机 MCP 配置"
       titleId="mcp-scan-title"
       description="来源：Cursor / Claude / VS Code / Windsurf 等客户端配置，以及应用自带 mcp manifest。导入后默认停用。"
-      boxClassName="agent-form"
+      boxClassName="flex flex-col"
       data-testid="scan-modal"
       actions={
         <>
@@ -57,7 +58,7 @@ export function McpScanDialog({
       }
     >
       {rows.length === 0 ? (
-        <p className="hint-line">没扫到任何 MCP 配置。</p>
+        <p className={hintLine}>没扫到任何 MCP 配置。</p>
       ) : (
         <AgentList>
           {rows.map((r) => (
@@ -74,13 +75,13 @@ export function McpScanDialog({
                   {r.transport}
                 </span>
                 <AgentName>{r.name}</AgentName>
-                <span className="hint-line">
+                <span className={hintLine}>
                   {r.source}
                   {r.imported ? " · 已导入" : ""}
                 </span>
               </AgentRowMain>
               <AgentRowActions>
-                <span className="hint-line">
+                <span className={hintLine}>
                   {r.transport === "stdio" ? r.command : r.url}
                 </span>
               </AgentRowActions>
@@ -88,7 +89,7 @@ export function McpScanDialog({
           ))}
         </AgentList>
       )}
-      {scanMsg ? <p className="hint-line">{scanMsg}</p> : null}
+      {scanMsg ? <p className={hintLine}>{scanMsg}</p> : null}
     </Dialog>
   );
 }

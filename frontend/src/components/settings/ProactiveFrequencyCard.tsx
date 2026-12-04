@@ -10,6 +10,8 @@ import {
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 export type ProactiveFrequency = "low" | "default" | "high";
 
@@ -74,12 +76,12 @@ export function ProactiveFrequencyCard({
       {embedded ? null : (
         <CardHead title="主动频率" sub="它多久会先开口 · 可随时拧" />
       )}
-      <p className="hint-line">
+      <p className={hintLine}>
         决定它会不会主动来找你。气泡上点「别烦我」，三天内都会安静一点。
       </p>
 
       {loadError ? (
-        <p className="hint-line persona-name-error" role="alert">
+        <p className={cn(hintLine, "persona-name-error")} role="alert">
           读不到当前频率。
           <Button
             variant="ghost"
@@ -114,7 +116,7 @@ export function ProactiveFrequencyCard({
         ))}
       </div>
       {loading ? (
-        <p className="hint-line" role="status">
+        <p className={hintLine} role="status">
           读取中…
         </p>
       ) : null}

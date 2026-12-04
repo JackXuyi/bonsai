@@ -8,6 +8,8 @@ import { failuresRecent, storeLockStats } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { FailureRecent, StoreLockStats } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 const SOURCE_LABEL: Record<string, string> = {
   turn: "对话",
@@ -56,23 +58,23 @@ export function DiagnosticsCard() {
     <div className="card">
       <CardHead title="诊断" sub="最近失败 · 写锁采样 · 只读" />
 
-      <p className="hint-line diagnostics-hint">
+      <p className={cn(hintLine, "diagnostics-hint")}>
         对话失败轮与夜间整理失败会落在这里；不弹 toast，也不在此重跑。
       </p>
 
       {locks ? (
-        <p className="hint-line" data-testid="diagnostics-lock-stats">
+        <p className={hintLine} data-testid="diagnostics-lock-stats">
           写锁 · 获取 {locks.write_acquires} · 均等待 {locks.write_wait_ms_avg}ms ·
           慢等待(&gt;50ms) {locks.write_wait_slow} · 均持锁 {locks.write_hold_ms_avg}ms
         </p>
       ) : null}
 
       {loading && rows.length === 0 ? (
-        <p className="hint-line">读取中…</p>
+        <p className={hintLine}>读取中…</p>
       ) : !inTauri ? (
-        <p className="hint-line">浏览器预览：后端未连接</p>
+        <p className={hintLine}>浏览器预览：后端未连接</p>
       ) : rows.length === 0 ? (
-        <p className="hint-line" data-testid="diagnostics-empty">
+        <p className={hintLine} data-testid="diagnostics-empty">
           最近没有记到失败
         </p>
       ) : (

@@ -6,6 +6,7 @@ import { CardHead } from "@/components/ui/CardHead";
 import { jobList } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import type { JobRow } from "@/lib/types";
+import { hintLine } from "@/lib/uiText";
 
 const WATCH = ["consolidate", "calendar_remind", "daily_digest"] as const;
 
@@ -66,7 +67,7 @@ export function JobsBusyCard() {
   return (
     <section className="card" data-testid="jobs-busy-card">
       <CardHead title="它在忙什么" sub="后台作业上次成功 · 只读" />
-      <p className="hint-line" data-testid="jobs-busy-line">
+      <p className={hintLine} data-testid="jobs-busy-line">
         {line}
       </p>
     </section>

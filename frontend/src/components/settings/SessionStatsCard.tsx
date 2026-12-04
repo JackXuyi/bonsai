@@ -8,6 +8,7 @@ import { sessionStatsUiGet, sessionStatsUiSet } from "@/lib/commands";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { toast } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
+import { hintLine } from "@/lib/uiText";
 
 export function SessionStatsCard() {
   const enabled = useSessionStatsStore((s) => s.enabled);
@@ -60,7 +61,7 @@ export function SessionStatsCard() {
           />
         }
       />
-      <p className="hint-line">
+      <p className={hintLine}>
         数字来自本机会话记录。关掉只藏这条，不停止记录。
       </p>
     </section>

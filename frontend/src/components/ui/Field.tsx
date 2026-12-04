@@ -18,9 +18,11 @@ export function Field({
   asDiv = false,
   ...rest
 }: FieldProps) {
-  // 设置云端表单用 `.field`；能力表单默认 `.agent-field`
+  // 设置云端表单传 className 含 `.field`（settings.css）；否则用能力表单密度。
+  const useSettingsField = Boolean(className && /\bfield\b/.test(className));
   const cls = cn(
-    className && /\bfield\b/.test(className) ? undefined : "agent-field",
+    !useSettingsField &&
+      "flex flex-col gap-1 my-2 text-xs [&_input]:min-h-9 [&_input]:px-2 [&_input]:py-1.5 [&_input]:text-xs [&_textarea]:min-h-[120px] [&_textarea]:resize-y [&_textarea]:px-2 [&_textarea]:py-1.5 [&_textarea]:text-xs",
     className
   );
   if (asDiv) {

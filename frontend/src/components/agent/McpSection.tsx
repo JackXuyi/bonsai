@@ -10,6 +10,7 @@ import {
   AgentRowActions,
   AgentRowMain,
 } from "@/components/agent/AgentRow";
+import { transportBadge } from "@/components/agent/agentChrome";
 import { AgentSectionHead } from "@/components/agent/AgentSectionHead";
 import { McpFormModal } from "@/components/agent/McpFormModal";
 import { McpScanDialog } from "@/components/agent/McpScanDialog";
@@ -28,6 +29,8 @@ import {
   mcpServerTools,
 } from "@/lib/commands";
 import type { DiscoveredServer, McpServerRow, ToolDescriptor } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 /** null = 关闭；"new" = 添加；id = 编辑 */
 type FormState = null | "new" | string;
@@ -167,7 +170,7 @@ export function McpSection({
 
   return (
     <>
-      <div className="card agent-card" data-testid="mcp-section">
+      <div className="card" data-testid="mcp-section">
         <AgentSectionHead
           title={embedded ? undefined : "MCP"}
           actions={
@@ -190,7 +193,7 @@ export function McpSection({
         <InlineAlert>{error}</InlineAlert>
 
         {rows.length === 0 ? (
-          <p className="hint-line">
+          <p className={hintLine}>
             还没有接 MCP server。点「接入」或「扫描本机」；接上后可在对话里调用它的工具。
           </p>
         ) : (
@@ -218,15 +221,15 @@ export function McpSection({
                     }
                   }}
                 >
-                  <span className="agent-transport" data-transport={r.transport}>
+                  <span className={transportBadge} data-transport={r.transport}>
                     {r.transport}
                   </span>
                   <AgentName>{r.name}</AgentName>
-                  <span className="hint-line">
+                  <span className={hintLine}>
                     {r.toolCount > 0 ? `${r.toolCount} 个工具` : "未取到工具"}
                   </span>
                   {r.toolCount > 0 ? (
-                    <span className="agent-chevron" aria-hidden="true">
+                    <span className="select-none text-sm text-faint" aria-hidden="true">
                       {expanded === r.id ? "▾" : "▸"}
                     </span>
                   ) : null}
@@ -260,21 +263,24 @@ export function McpSection({
                   </Button>
                 </AgentRowActions>
                 {expanded === r.id && r.toolCount > 0 ? (
-                  <div className="agent-tool-grid" data-testid={`tools-of-${r.id}`}>
+                  <div
+                    className="mt-0.5 grid grid-cols-1 gap-x-5 gap-y-0.5 border-t border-line pt-2 min-[561px]:grid-cols-2"
+                    data-testid={`tools-of-${r.id}`}
+                  >
                     {toolsLoading && !tools[r.id] ? (
-                      <p className="hint-line">拉取工具清单…</p>
+                      <p className={hintLine}>拉取工具清单…</p>
                     ) : null}
                     {tools[r.id]?.map((t) => (
-                      <div key={t.name} className="agent-tool-line">
+                      <div key={t.name} className="flex min-w-0 items-baseline gap-2">
                         <ToolAccessBadge access={t.access} compact />
-                        <span className="agent-tool-name">{t.name}</span>
-                        <span className="agent-tool-summary">
+                        <span className="shrink-0 font-mono text-sm">{t.name}</span>
+                        <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-muted">
                           {t.summary || "—"}
                         </span>
                       </div>
                     ))}
                     {tools[r.id] && tools[r.id].length === 0 ? (
-                      <p className="hint-line">
+                      <p className={hintLine}>
                         工具缓存为空——点「测试」重新连接获取。
                       </p>
                     ) : null}
@@ -285,7 +291,7 @@ export function McpSection({
           </AgentList>
         )}
 
-        <p className="hint-line agent-section-foot">
+        <p className={cn(hintLine, "mt-2.5")}>
           支持 stdio（本机）与 Streamable HTTP（远程）。新接入默认停用；权限与确认在「设置 ·
           权限与工具」。
         </p>

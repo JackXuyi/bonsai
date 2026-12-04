@@ -6,51 +6,7 @@
   overflow: visible;
 }
 
-.mem-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mem-badge {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg-sunk);
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted);
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-a.mem-badge {
-  cursor: pointer;
-  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
-}
-
-a.mem-badge:hover {
-  border-color: rgba(76, 140, 43, 0.35);
-  color: var(--ink);
-}
-
-a.mem-badge:focus-visible {
-  outline: 2px solid var(--accent-ink);
-  outline-offset: 2px;
-}
-
-.mem-badge b {
-  color: var(--ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.mem-badge-static {
-  cursor: default;
-}
+/* mem-badges → CountBadges Tailwind */
 
 /* 按 kind 分组的计数：可点筛选 */
 .mem-kinds {
@@ -224,15 +180,6 @@ a.mem-badge:focus-visible {
 
 .mem-group > summary::-webkit-details-marker {
   display: none;
-}
-
-.mem-group > summary .card-title {
-  flex: 1;
-  font-size: 13px;
-}
-
-.mem-group > summary .card-sub {
-  font-size: 11px;
 }
 
 .mem-group > summary::after {

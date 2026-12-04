@@ -320,39 +320,8 @@
   gap: var(--space-4, 16px);
 }
 
-.settings-block {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 8px;
-}
-
-.settings-block-title {
-  margin: 0 2px;
-  font-size: var(--font-size-sm, 12.5px);
-  font-weight: 650;
-  color: var(--muted);
-}
-
-.settings-block-desc {
-  margin: -2px 2px 0;
-  font-size: var(--font-size-xs, 11px);
-  line-height: 1.45;
-  color: var(--faint);
-}
-
-.settings-panel {
-  /* overflow:hidden + 默认 flex-shrink 会把面板压矮并裁切内容（形象预览大脸）。
-     禁止收缩，过高时由 .tab-body 滚动。 */
-  flex-shrink: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg, 18px);
-  background: var(--card);
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-
-/* 面板内压平既有 .card，避免边框套边框 */
+/* settings-block / 面板铬已迁 SettingsShell（Tailwind）。
+   以下子选择器为 D4 白名单：压平面板内 .card，避免边框套边框。 */
 .settings-panel > .card,
 .settings-panel > .settings-embed {
   border: 0;
@@ -362,7 +331,6 @@
   padding: 12px 14px;
 }
 
-/* 列表型面板才给直接子节点内边距；stage / 预览自己管 padding */
 .settings-panel:not(.settings-panel-stage) > :not(.card):not(.settings-embed) {
   padding: 12px 14px;
 }
@@ -374,19 +342,6 @@
 .settings-panel > .card + :not(.card),
 .settings-panel > :not(.card) + .card {
   border-top: 1px solid var(--line-soft);
-}
-
-/* 遗留：其它仍用 settings-panel-stage 的预览区 */
-.settings-panel-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0 12px;
-  text-align: center;
-  background: transparent;
-  box-shadow: none;
-  border: none;
 }
 
 @media (max-width: 560px) {

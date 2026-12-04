@@ -27,20 +27,36 @@ export function StatePanel({
 }: StatePanelProps) {
   return (
     <div
-      className={cn("ui-state", `ui-state-${kind}`, className)}
+      className={cn(
+        "flex flex-col items-start gap-s3 px-4 py-[18px] border border-dashed border-line rounded-lg bg-[color-mix(in_srgb,var(--card)_78%,var(--bg))]",
+        kind === "error" &&
+          "border-solid border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_6%,var(--card))]",
+        className
+      )}
       role={kind === "error" ? "alert" : "status"}
       aria-busy={kind === "loading" || undefined}
     >
       {kind === "loading" ? (
-        <div className="ui-state-skeleton" aria-hidden="true">
-          <span />
-          <span />
-          <span />
+        <div
+          className="flex flex-col gap-2 w-[min(100%,280px)]"
+          aria-hidden="true"
+        >
+          {[68, 92, 48].map((w) => (
+            <span
+              key={w}
+              className="block h-2.5 rounded-pill bg-[linear-gradient(90deg,var(--bg-sunk)_0%,color-mix(in_srgb,var(--card)_70%,var(--bg-sunk))_50%,var(--bg-sunk)_100%)] bg-[length:200%_100%] animate-ui-shimmer motion-reduce:animate-none"
+              style={{ width: `${w}%` }}
+            />
+          ))}
         </div>
       ) : null}
-      <div className="ui-state-copy">
-        <p className="ui-state-title">{title}</p>
-        {description ? <p className="ui-state-desc">{description}</p> : null}
+      <div className="flex flex-col gap-1">
+        <p className="m-0 text-sm font-semibold text-ink">{title}</p>
+        {description ? (
+          <p className="m-0 text-xs leading-relaxed text-muted max-w-[42ch]">
+            {description}
+          </p>
+        ) : null}
       </div>
       {children}
       {actionLabel && onAction ? (

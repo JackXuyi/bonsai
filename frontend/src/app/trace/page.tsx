@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { TraceView } from "@/components/trace/TraceView";
 import { SecondaryChrome } from "@/components/layout/SecondaryChrome";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 function TraceByQuery() {
   const sp = useSearchParams();
@@ -23,7 +25,7 @@ export default function TraceIndexPage() {
     <>
       <SecondaryChrome title="生成链路" />
       <div className="tab-body">
-        <Suspense fallback={<p className="hint-line trace-empty">链路读取中…</p>}>
+        <Suspense fallback={<p className={cn(hintLine, "trace-empty")}>链路读取中…</p>}>
           <TraceByQuery />
         </Suspense>
       </div>

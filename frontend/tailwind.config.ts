@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
-// Design System v1：语义 token 接进 Tailwind；preflight 关闭，避免覆盖既有语义 CSS。
+// Design System v1：语义 token 接进 Tailwind。
+// plan-tailwind-migration D8/A：spacing 用 s1–s6，恢复默认 1–6 尺，避免与社区示例冲突。
+// preflight 关闭至 M5（避免打穿既有语义 CSS）。
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   corePlugins: { preflight: false },
@@ -39,14 +41,16 @@ const config: Config = {
         1: "var(--shadow-1)",
         2: "var(--shadow-2)",
         3: "var(--shadow-3)",
+        focus: "var(--focus-ring)",
       },
       spacing: {
-        1: "var(--space-1)",
-        2: "var(--space-2)",
-        3: "var(--space-3)",
-        4: "var(--space-4)",
-        5: "var(--space-5)",
-        6: "var(--space-6)",
+        s1: "var(--space-1)",
+        s2: "var(--space-2)",
+        s3: "var(--space-3)",
+        s4: "var(--space-4)",
+        s5: "var(--space-5)",
+        s6: "var(--space-6)",
+        touch: "var(--touch-min)",
       },
       fontSize: {
         xs: ["var(--font-size-xs)", { lineHeight: "1.45" }],
@@ -58,6 +62,19 @@ const config: Config = {
       maxWidth: {
         reading: "740px",
         settings: "920px",
+      },
+      keyframes: {
+        "ui-spin": {
+          to: { transform: "rotate(360deg)" },
+        },
+        "ui-shimmer": {
+          "0%": { backgroundPosition: "100% 0" },
+          "100%": { backgroundPosition: "-100% 0" },
+        },
+      },
+      animation: {
+        "ui-spin": "ui-spin 0.7s linear infinite",
+        "ui-shimmer": "ui-shimmer 1.2s linear infinite",
       },
     },
   },

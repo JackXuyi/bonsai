@@ -34,21 +34,33 @@ export function Dialog({
   if (!open) return null;
   return (
     <div
-      className={cn("mconfirm", className)}
+      className={cn(
+        "fixed inset-0 z-40 grid place-items-center bg-[rgba(40,36,24,0.24)] backdrop-blur-[1.5px]",
+        className
+      )}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
       <div
-        className={cn("mconfirm-box", boxClassName)}
+        className={cn(
+          "w-[520px] max-w-[92vw] p-3.5 border border-line rounded-[13px] bg-bg shadow-[0_14px_40px_rgba(40,36,24,0.22)]",
+          boxClassName
+        )}
         data-testid={testId}
       >
-        <p className="mconfirm-title" id={titleId}>
+        <p className="m-0 text-xs font-semibold text-ink" id={titleId}>
           {title}
         </p>
-        {description ? <p className="mconfirm-sub">{description}</p> : null}
+        {description ? (
+          <p className="m-0 mt-1 text-[10.5px] leading-relaxed text-muted">
+            {description}
+          </p>
+        ) : null}
         {children}
-        {actions ? <div className="mconfirm-actions">{actions}</div> : null}
+        {actions ? (
+          <div className="mt-3 flex justify-end gap-1.5">{actions}</div>
+        ) : null}
       </div>
     </div>
   );

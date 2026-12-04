@@ -7,6 +7,8 @@ import { MarkdownText } from "@/components/chat/MarkdownText";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { humanizeAgentError, skillRead } from "@/lib/commands";
 import type { SkillDetail } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -67,7 +69,7 @@ export function SkillPreviewDialog({
       </div>
       <InlineAlert>{error}</InlineAlert>
       {loading && !detail && !error && (
-        <p className="hint-line skill-preview-loading">读取中…</p>
+        <p className={cn(hintLine, "skill-preview-loading")}>读取中…</p>
       )}
       {detail && (
         <div className="dialog-body skill-preview" data-testid="skill-preview-body">

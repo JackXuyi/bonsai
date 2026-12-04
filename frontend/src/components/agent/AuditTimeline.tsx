@@ -11,6 +11,8 @@ import { Select } from "@/components/ui/Select";
 import { toolCallRecords } from "@/lib/commands";
 import { settingsHref } from "@/lib/settingsSections";
 import type { ToolCallRecord } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { cardTitle, hintLine, modelError } from "@/lib/uiText";
 
 const OUTCOME_OPTIONS = [
   { value: "all", label: "全部" },
@@ -145,9 +147,9 @@ export function AuditTimeline({
     >
       <div className="agent-card-head">
         <div>
-          <p className="card-title">{full ? "工具调用审计" : "调用记录"}</p>
+          <p className={cardTitle}>{full ? "工具调用审计" : "调用记录"}</p>
           {full && (
-            <p className="hint-line m-0">
+            <p className={cn(hintLine, "m-0")}>
               全部工具调用时间线 · 参数已脱敏 · 可按页加载更早记录
             </p>
           )}
@@ -160,7 +162,7 @@ export function AuditTimeline({
       {full && (
         <div className="agent-audit-filters" data-testid="audit-filters">
           <label className="agent-audit-filter">
-            <span className="hint-line">结果</span>
+            <span className={hintLine}>结果</span>
             <Select
               size="sm"
               options={[...OUTCOME_OPTIONS]}
@@ -170,7 +172,7 @@ export function AuditTimeline({
             />
           </label>
           <label className="agent-audit-filter">
-            <span className="hint-line">来源</span>
+            <span className={hintLine}>来源</span>
             <Select
               size="sm"
               options={[...KIND_OPTIONS]}
@@ -185,10 +187,10 @@ export function AuditTimeline({
               checked={remoteOnly}
               onChange={(e) => setRemoteOnly(e.target.checked)}
             />
-            <span className="hint-line">仅远程</span>
+            <span className={hintLine}>仅远程</span>
           </label>
           <label className="agent-audit-filter agent-audit-search">
-            <span className="hint-line">搜索</span>
+            <span className={hintLine}>搜索</span>
             <Input
               size="sm"
               type="search"
@@ -201,9 +203,9 @@ export function AuditTimeline({
         </div>
       )}
 
-      {error && <p className="model-error">{error}</p>}
+      {error && <p className={modelError}>{error}</p>}
       {filtered.length === 0 ? (
-        <p className="hint-line">
+        <p className={hintLine}>
           {rows.length === 0
             ? "还没有工具调用。MCP / 内置 / 技能每次被使用都会在这里留痕。"
             : "没有符合筛选条件的记录。"}
@@ -211,7 +213,7 @@ export function AuditTimeline({
       ) : (
         <>
           {full && (
-            <p className="hint-line" data-testid="audit-count">
+            <p className={hintLine} data-testid="audit-count">
               显示 {filtered.length} / {rows.length} 条
               {hasMore ? " · 还有更早记录" : ""}
             </p>
@@ -244,7 +246,7 @@ export function AuditTimeline({
                     </span>
                     <span className="agent-record-tool">{r.action}</span>
                     {r.remote && <span className="agent-remote">remote</span>}
-                    <span className="hint-line">
+                    <span className={hintLine}>
                       {r.durationMs != null ? `${r.durationMs}ms` : r.outcome}
                     </span>
                   </button>
@@ -252,13 +254,13 @@ export function AuditTimeline({
                     <div className="agent-record-detail" data-testid="audit-row-detail">
                       {r.paramsSummary && (
                         <div className="audit-args">
-                          <p className="hint-line">参数</p>
+                          <p className={hintLine}>参数</p>
                           <ToolArgsView raw={r.paramsSummary} />
                         </div>
                       )}
                       <p>状态：{r.resultStatus ?? r.outcome}</p>
                       {r.taskId && (
-                        <p className="hint-line" data-testid="audit-task-id">
+                        <p className={hintLine} data-testid="audit-task-id">
                           任务：
                           <Link
                             href={settingsHref("access")}
@@ -270,9 +272,9 @@ export function AuditTimeline({
                         </p>
                       )}
                       {r.promptTrace && (
-                        <p className="hint-line">trace：{r.promptTrace}</p>
+                        <p className={hintLine}>trace：{r.promptTrace}</p>
                       )}
-                      <p className="hint-line">审计 #{r.id}</p>
+                      <p className={hintLine}>审计 #{r.id}</p>
                     </div>
                   )}
                 </div>

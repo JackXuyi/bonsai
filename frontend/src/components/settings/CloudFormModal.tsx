@@ -15,6 +15,7 @@ import type {
   CloudEntryView,
   CloudTestReport,
 } from "@/lib/types";
+import { hintLine } from "@/lib/uiText";
 
 const OPENAI_BASE = "https://api.openai.com/v1";
 // 与 Rust 侧 ANTHROPIC_BASE_URL 一致：不带 /v1，客户端自己拼 /v1/messages。
@@ -121,7 +122,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
       onClose={onClose}
       title={entry ? "编辑云端模型" : "添加云端模型"}
       titleId="cloud-form-title"
-      boxClassName="form"
+      boxClassName="w-[560px] max-w-[92vw] flex flex-col gap-1.5"
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -167,7 +168,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
       </Field>
 
       {official ? (
-        <p className="hint-line">官方端点固定为 {official}</p>
+        <p className={hintLine}>官方端点固定为 {official}</p>
       ) : (
         <Field label="接口地址（/v1）" className="field">
           <Input

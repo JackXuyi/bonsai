@@ -19,6 +19,8 @@ import {
   useSessionStore,
 } from "@/lib/stores/sessionStore";
 import type { SessionRow } from "@/lib/types";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { SessionArtifacts } from "./SessionArtifacts";
 
 interface SessionDrawerProps {
@@ -209,25 +211,23 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
         {busy && <p className="sess-hint">等它说完再切换。</p>}
       </aside>
 
-      {confirming && (
-        <div className="mconfirm" role="dialog" aria-modal="true" aria-label="删除会话">
-          <div className="mconfirm-box">
-            <p className="mconfirm-title">删除「{sessionTitle(confirming)}」？</p>
-            <p className="mconfirm-sub">
-              这会连带清掉这段对话的生成记录（链路追踪、任务卡），删了找不回来。
-              只是想收起来的话，选「归档」。
-            </p>
-            <div className="mconfirm-actions">
-              <button type="button" className="btn-ghost" onClick={() => setConfirming(null)}>
-                算了
-              </button>
-              <button type="button" className="btn-danger" onClick={() => void onDelete()}>
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={!!confirming}
+        onClose={() => setConfirming(null)}
+        title={confirming ? `删除「${sessionTitle(confirming)}」？` : "删除会话"}
+        titleId="session-delete-title"
+        description="这会连带清掉这段对话的生成记录（链路追踪、任务卡），删了找不回来。只是想收起来的话，选「归档」。"
+        actions={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(null)}>
+              算了
+            </Button>
+            <Button variant="danger" size="sm" onClick={() => void onDelete()}>
+              删除
+            </Button>
+          </>
+        }
+      />
     </>
   );
 }

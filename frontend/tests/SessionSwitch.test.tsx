@@ -72,6 +72,7 @@ vi.mock("@/lib/commands", () => ({
   }),
   sessionStatsUiGet: vi.fn().mockResolvedValue(true),
   skillList: vi.fn().mockResolvedValue([]),
+  artifactListSession: vi.fn().mockResolvedValue([]),
 }));
 
 const ts = new Date().toISOString();

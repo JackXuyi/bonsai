@@ -3,7 +3,10 @@
 // 全局审批模式：auto | ask（spec-s4/s6）。只影响 read 档；ask/forbidden 档由引擎硬约束。
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { approvalNote, approvalRow } from "@/components/agent/agentChrome";
 import { agentApprovalGet, agentApprovalSet, humanizeAgentError } from "@/lib/commands";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 export interface ApprovalModeRowProps {
   /** 切换失败时回调（父卡展示错误）。 */
@@ -34,8 +37,8 @@ export function ApprovalModeRow({ onError }: ApprovalModeRowProps) {
   );
 
   return (
-    <div className="agent-approval" data-testid="approval-mode-row">
-      <span className="hint-line">只读工具确认</span>
+    <div className={approvalRow} data-testid="approval-mode-row">
+      <span className={hintLine}>只读工具确认</span>
       <Button
         variant={approval === "auto" ? "secondary" : "ghost"}
         size="sm"
@@ -50,7 +53,7 @@ export function ApprovalModeRow({ onError }: ApprovalModeRowProps) {
       >
         每次询问
       </Button>
-      <p className="hint-line agent-approval-note" data-testid="approval-mode-hint">
+      <p className={cn(hintLine, approvalNote)} data-testid="approval-mode-hint">
         {approval === "ask"
           ? "只读工具也会在聊天里确认；写类工具本来就会询问。1 分钟不回应视为拒绝。"
           : "只读工具直接执行；写类仍强制询问，禁止类永不执行。"}

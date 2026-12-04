@@ -6,6 +6,8 @@ import { useState } from "react";
 import { formatWhen } from "@/lib/format";
 import type { Boundary } from "@/lib/types";
 import type { MemoryFactRow, MemoryPrefRow } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { cardSub, cardTitle } from "@/lib/uiText";
 
 interface FactsPrefsListProps {
   facts: MemoryFactRow[];
@@ -46,8 +48,8 @@ function Group({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary>
-        <span className="card-title">{title}</span>
-        <span className="card-sub">
+        <span className={cn(cardTitle, "flex-1")}>{title}</span>
+        <span className={cardSub}>
           {count} 条 · {sub}
         </span>
       </summary>

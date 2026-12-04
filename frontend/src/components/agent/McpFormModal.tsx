@@ -75,7 +75,7 @@ export function McpFormModal({
       onClose={onClose}
       title={row ? "编辑 MCP server" : "接入 MCP server"}
       titleId="mcp-form-title"
-      boxClassName="agent-form"
+      boxClassName="flex flex-col"
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -103,7 +103,7 @@ export function McpFormModal({
       </Field>
 
       <Field label="传输" asDiv>
-        <div className="agent-transport-pick">
+        <div className="flex gap-1.5">
           <Button
             variant={transport === "stdio" ? "secondary" : "ghost"}
             size="xs"
@@ -180,7 +180,10 @@ export function McpFormModal({
       )}
 
       {transport === "http" ? (
-        <p className="agent-privacy" data-testid="privacy-hint">
+        <p
+          className="my-2 rounded-sm bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] px-2.5 py-2 text-sm text-warn"
+          data-testid="privacy-hint"
+        >
           ⚠ 远程工具由外部服务处理：对话参数会发往 {url || "该地址"}。记忆与人格上下文不会出设备。
         </p>
       ) : null}

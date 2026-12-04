@@ -8,6 +8,7 @@ import { observabilityDayExport } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { DayTimelineExport } from "@/lib/types";
+import { hintLine } from "@/lib/uiText";
 
 export function ObservabilityCard() {
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export function ObservabilityCard() {
           </Button>
         }
       />
-      <p className="hint-line">
+      <p className={hintLine}>
         只读本地库，默认不出机。含注入降级留痕（security）便于自查。
       </p>
       {last && (

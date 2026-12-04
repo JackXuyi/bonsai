@@ -14,7 +14,7 @@ export interface ToggleProps
   onCheckedChange: (checked: boolean) => void;
   /** master = 卡片顶栏总开关；default = 行内或带文案开关 */
   variant?: ToggleVariant;
-  /** 可见文案（.master-label） */
+  /** 可见文案 */
   label?: ReactNode;
   /** 仅读屏文案 */
   srLabel?: string;
@@ -24,8 +24,7 @@ export interface ToggleProps
 }
 
 /**
- * 产品内开关：复用 .tgl / .track / .knob。
- * 有 label 或 master 时用 <label>；行内嵌入时用 <span>。
+ * 产品内开关：受控 checked 驱动 track/knob，无外部 .tgl CSS。
  */
 export function Toggle({
   checked,
@@ -41,21 +40,39 @@ export function Toggle({
 }: ToggleProps) {
   const isMaster = variant === "master";
   const asLabel = isMaster || label != null;
-  const classes = cn("tgl", isMaster && "tgl-master", className);
+  const classes = cn(
+    "relative inline-flex items-center",
+    isMaster && "cursor-pointer p-0.5 -m-0.5",
+    className
+  );
 
   const control = (
     <>
-      {label != null ? <span className="master-label">{label}</span> : null}
+      {label != null ? (
+        <span className="mr-1.5 text-[10px] text-muted">{label}</span>
+      ) : null}
       <input
         id={id}
         type="checkbox"
+        className="absolute opacity-0 w-0 h-0"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onCheckedChange(e.target.checked)}
         {...rest}
       />
-      <span className="track">
-        <span className="knob" />
+      <span
+        className={cn(
+          "relative flex-none w-[30px] h-[18px] rounded-pill transition-colors duration-200 motion-reduce:transition-none",
+          checked ? "bg-accent" : "bg-[#ddd5c1]",
+          disabled && "opacity-50"
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-[0_1px_2px_rgba(60,50,30,0.25)] transition-transform duration-200 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
+            checked && "translate-x-3"
+          )}
+        />
       </span>
       {srLabel ? <span className="sr-only">{srLabel}</span> : null}
     </>

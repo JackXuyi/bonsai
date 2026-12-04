@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
+import { cn } from "@/lib/cn";
+import { cardTitle, hintLine } from "@/lib/uiText";
 
 export function PersonaNameField({
   embedded = false,
@@ -48,8 +50,8 @@ export function PersonaNameField({
       className={`card persona-name-card${embedded ? " settings-embed" : ""}`}
       data-testid="persona-name-field"
     >
-      {embedded ? null : <h3 className="card-title">称呼</h3>}
-      <p className="hint-line">它会用这个名字跟你打招呼（1–12 个字）。</p>
+      {embedded ? null : <h3 className={cardTitle}>称呼</h3>}
+      <p className={hintLine}>它会用这个名字跟你打招呼（1–12 个字）。</p>
 
       <div className="persona-name-row">
         <Input
@@ -78,7 +80,7 @@ export function PersonaNameField({
         </Button>
       </div>
       {error ? (
-        <p className="hint-line persona-name-error" role="alert">
+        <p className={cn(hintLine, "persona-name-error")} role="alert">
           {error}
         </p>
       ) : null}

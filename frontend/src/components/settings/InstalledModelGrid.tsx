@@ -12,6 +12,8 @@ interface InstalledModelGridProps {
   activeName: string;
   testingId: string | null;
   fallback: boolean;
+  /** 空态说明：下载区在上方时用「上方」，否则「下方」 */
+  emptyHint?: string;
   onPick: (tag: string) => void;
   onRemove: (tag: string) => void;
 }
@@ -22,6 +24,7 @@ export function InstalledModelGrid({
   activeName,
   testingId,
   fallback,
+  emptyHint = "从下方目录下载一个，装好后点卡片即可切换。",
   onPick,
   onRemove,
 }: InstalledModelGridProps) {
@@ -39,7 +42,7 @@ export function InstalledModelGrid({
       );
     }
     return (
-      <div className="mgrid">
+      <div className="grid grid-cols-2 gap-1.5">
         {rows.map((c) => (
           <ModelCard
             key={c.tag}
@@ -58,18 +61,17 @@ export function InstalledModelGrid({
 
   if (installed.length === 0) {
     return (
-      <div data-testid="installed-models-empty">
-        <StatePanel
-          kind="empty"
-          title="还没有已装模型"
-          description="从下方目录下载一个，装好后点卡片即可切换。"
-        />
-      </div>
+      <p
+        className="m-0 px-2.5 py-2 text-[12px] leading-normal text-muted rounded-sm border border-dashed border-line bg-bg-sunk"
+        data-testid="installed-models-empty"
+      >
+        还没有已装模型。{emptyHint}
+      </p>
     );
   }
 
   return (
-    <div className="mgrid" data-testid="installed-models-grid">
+    <div className="grid grid-cols-2 gap-1.5" data-testid="installed-models-grid">
       {installed.map((row) => (
         <ModelCard
           key={row.name}
