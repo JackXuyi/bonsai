@@ -578,6 +578,7 @@ impl ToolProvider for PerceptionSearchProvider {
                 ),
                 full: serde_json::json!({ "window": label, "perception_enabled": false })
                     .to_string(),
+                            images: Vec::new(),
             });
         }
 
@@ -588,6 +589,7 @@ impl ToolProvider for PerceptionSearchProvider {
         Ok(ToolOutput {
             summary: digest.summary(),
             full: digest.full(),
+            images: Vec::new(),
         })
     }
 }

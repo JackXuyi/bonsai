@@ -10,9 +10,9 @@ use crate::agent_tools::{
 };
 use crate::memory::db;
 
+use super::connect::connect_and_cache;
 use super::servers::{
-    connect_and_cache, delete_server, insert_server, list_raw, row_from, update_server, view,
-    McpServerRow, RawRow,
+    delete_server, insert_server, list_raw, row_from, update_server, view, McpServerRow, RawRow,
 };
 use super::*;
 
@@ -64,7 +64,7 @@ pub(crate) fn next_seq() -> u32 {
 }
 
 pub(crate) fn view_for_test(row: &RawRow, conn: &Connection) -> McpServerRow {
-    view(row, conn)
+    view(row, conn, None)
 }
 
 mod crud;

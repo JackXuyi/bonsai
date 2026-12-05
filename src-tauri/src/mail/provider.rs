@@ -101,6 +101,7 @@ impl ToolProvider for MailToolsProvider {
                 Ok(ToolOutput {
                     summary: format!("{UNTRUSTED}\n{body}"),
                     full: body,
+                                    images: Vec::new(),
                 })
             }
             "mail_mark_read" => {
@@ -110,6 +111,7 @@ impl ToolProvider for MailToolsProvider {
                     return Ok(ToolOutput {
                         summary: "没有可标记的未读邮件。".into(),
                         full: "mark_read_none".into(),
+                        images: Vec::new(),
                     });
                 }
                 let labeled: Vec<String> = indexes
@@ -126,6 +128,7 @@ impl ToolProvider for MailToolsProvider {
                 Ok(ToolOutput {
                     summary: body.clone(),
                     full: body,
+                    images: Vec::new(),
                 })
             }
             "mail_draft" => {
@@ -154,6 +157,7 @@ impl ToolProvider for MailToolsProvider {
                 Ok(ToolOutput {
                     summary: format!("已在 Mail 创建草稿（未发送）→ {to} · {subject}"),
                     full: "draft_created_not_sent".into(),
+                                    images: Vec::new(),
                 })
             }
             _ => Err("unsupported".into()),

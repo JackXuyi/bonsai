@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use crate::mcp::McpManager;
 
 use super::approval::ApprovalBroker;
+use super::logs::McpLogBuffer;
+use super::status::ConnStatusStore;
 
 pub struct AgentState {
     pub manager: McpManager,
@@ -18,6 +20,10 @@ pub struct AgentState {
     pub approvals: Arc<ApprovalBroker>,
     /// 本会话「同工具批量授权」白名单（plan-chat-agent-inline v2）。
     pub session_allow: Arc<SessionToolAllow>,
+    /// MCP 连接 live 状态（plan-mcp-parity M1）。
+    pub statuses: Arc<ConnStatusStore>,
+    /// MCP 运行日志环形缓冲（plan-mcp-parity M1）。
+    pub logs: Arc<McpLogBuffer>,
     /// `None` in unit tests → ask mode denies instead of waiting forever.
     pub app: Option<tauri::AppHandle>,
 }

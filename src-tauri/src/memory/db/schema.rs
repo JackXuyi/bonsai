@@ -6,74 +6,12 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
-/// SCHEMA_VERSION = 28（2026-12-03）：`sessions.run_mode`（ask|plan|do，
-/// plan-task-delivery M1）；`tool_preset` 由其派生同步。
-/// SCHEMA_VERSION = 27（2026-12-02）：`mcp_servers.market_id` / `market_version`
-/// （plan-capability-market/v1）。
-/// SCHEMA_VERSION = 26（2026-12-02）：`sessions.digest_secondary_upto`
-/// （plan-memory-layers M2：C2 防抖水位）。
-/// SCHEMA_VERSION = 25（2026-12-01）：会话工具预设 `sessions.tool_preset`
-/// （plan-agent-seams M5，只收窄）。
-/// SCHEMA_VERSION = 24（2026-12-01）：`model_log` + `sessions.workspace`
-/// （plan-agent-seams M1/M2）。模型可见历史不进 events。
-/// SCHEMA_VERSION = 23（2026-12-01）：会话统计 TTFT 分母 `turn_trace.ttft_steps`
-/// + `idx_turn_trace_session(session_id, id)`。平均 = Σttft_ms / Σttft_steps；
-/// 旧行 `ttft_steps` 为空且 `ttft_ms` 非空时按 1 计。
-/// SCHEMA_VERSION = 22（2026-11-30）：会话统计 P1（docs/zh/plan-session-stats/v1）——
-/// `turn_trace` 补 completion / cache / ttft / decode 列；接通 v15 `prompt_tokens_*` 写入。
-/// SCHEMA_VERSION = 21（2026-11-24）：P4-4 能力线（docs/zh/plan-ability-line/v1）——
-/// `ability` / `ability_progress` / `ability_log`；`tasks.finished_at` 供日证据重算。
-/// SCHEMA_VERSION = 20（2026-11-24）：Autonomy Phase 3
-/// （docs/zh/plan-autonomy-phase3/v1）——
-/// `tasks` 恢复列（resume_cursor / safe_checkpoint / interrupt_kind）；
-/// `tool_calls.idempotency_key`；统一 `jobs` 常驻任务表（P3-5）。
-/// SCHEMA_VERSION = 19（2026-11-24）：Intelligence Phase 2 I3
-/// （docs/zh/plan-intelligence-phase2/v1）——
-/// `memory_evidence.independence_group`：同会话重复提及不无限 bump 置信度。
-/// SCHEMA_VERSION = 18（2026-11-24）：Reliability Phase 1
-/// （docs/zh/plan-reliability-phase1/v1）——
-/// `memory_evidence`（派生记忆统一溯源）+ `proactive_daily_usage`（主动搭话
-/// 本地日配额）。Forget Session/Event 经 evidence 级联；无源历史 preference
-/// 不假装已溯源。
-/// SCHEMA_VERSION = 17（2026-11-24）：失败观测列（docs/zh/plan-retry.md §6）——
-/// turn_trace 加 `error_kind`（这一轮为什么失败，可 GROUP BY 出失败分布）
-/// 与 `attempts`（重试了几次，含成功前的失败次数）；consolidate_runs 加
-/// `error`（夜间作业失败原因，status='error' 从此有话可说）。
-/// settings 新 key `job_backoff:*` 存退避状态，不建表。
-/// SCHEMA_VERSION = 16（2026-11-23）：检索索引（S2，见 `memory/index.rs`）——
-/// `search_docs`（自建 2-gram 的检索文档）+ `search_fts`（FTS5 unicode61，
-/// 外部内容指向 search_docs）+ `search_sync`（增量水位线）+ 源表删除级联
-/// 触发器。**不用 trigram**：实测对 2 字中文零命中，而中文检索单位就是 2 字词。
-///
-/// SCHEMA_VERSION = 15（2026-11-23）：上下文管理（docs/zh/plan-context.md §5）——
-/// `sessions`（会话索引：标题/时间/归档/摘要指针）+ `events(session_id,id)`
-/// 索引（多会话后每个会话都要查，从「可有可无」变成「必须有」）+
-/// `turn_trace` 三列观测（估算/实际 prompt tokens、被丢弃轮数）+
-/// `tasks.session_id`（遗忘按会话级联时用来定位任务行）。
-///
-/// SCHEMA_VERSION = 14（2026-11-23）：规划能力（docs/zh/plan-planning.md §4）——
-/// `tasks` 增四列：`plan_json`（结构化计划 JSON）、`plan_mode`（none/planned）、
-/// `cancel_reason`（user/budget）、`confirm_mode`（auto/manual，D1 默认 auto 直放）。
-/// 不新建 plans/plan_steps 表——步骤明细仍由 tool_calls.task_id 承载，
-/// 进度状态只存 plan_json + 从 tool_calls 派生，不双写。
-///
-/// SCHEMA_VERSION = 13（2026-11-23）：用户画像（docs/zh/plan-user-profile.md §4）——
-/// `user_profile`（身份 KV，key 白名单在 memory/profile.rs）+
-/// `user_profile_history`（被覆盖/删除的旧值归档）。画像 ≠ 事实：facts 是
-/// 事件性留痕，画像是可覆盖的身份快照，每轮固定注入 system prompt。
-///
-/// SCHEMA_VERSION = 12（2026-11-22）：任务卡外壳（plan-task-card v0.2 §8）——
-/// `tasks` 表（一次云端工具循环一行）+ `tool_calls.task_id` 关联列。
-/// 审计行不进 ACTIVITY_KINDS（自己陪自己防线的延伸）。
-/// SCHEMA_VERSION = 11（2026-11-21）：trace_steps 补 user_text 列——当前
-/// 输入作为 user message 传给模型（不在 system prompt 里），step 级 trace
-/// 此前看不到它（turn 级 turn_trace.user_text 一直有）。
-/// SCHEMA_VERSION = 10（2026-11-21）：turn_trace 补 user_text/reply_text 列。
-/// 上一版 v9 build 已在旧库建过 turn_trace（无这两列），CREATE TABLE IF NOT
-/// EXISTS 不会给已有表加列；v9→v9 不触发 migrate，INSERT 带 user_text 直接
-/// 报 "table turn_trace has no column named user_text"。教训：改 SCHEMA 必
-/// 须同时 bump 此版本号。
-pub(crate) const SCHEMA_VERSION: i64 = 28;
+/// SCHEMA_VERSION = 29（2026-12-05）：`mcp_servers` OAuth 元数据 + env_file
+/// （plan-mcp-parity M4；token/secret 仍在 `$APPDATA/mcp_oauth/`，不进表）。
+/// SCHEMA_VERSION = 28（2026-12-03）：`sessions.run_mode`（ask|plan|do）。
+/// SCHEMA_VERSION = 27（2026-12-02）：`mcp_servers.market_id` / `market_version`。
+/// 更早版本说明见 git 历史；改 SCHEMA 必须 bump 本常量。
+pub(crate) const SCHEMA_VERSION: i64 = 29;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -297,6 +235,10 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "UPDATE sessions SET run_mode = 'ask' WHERE tool_preset = 'read_only' AND run_mode = 'do'",
         [],
     )?;
+    // v29：MCP OAuth 静态 client 元数据 + stdio envFile（plan-mcp-parity M4）。
+    add_column_if_missing(conn, "mcp_servers", "oauth_client_id", "TEXT")?;
+    add_column_if_missing(conn, "mcp_servers", "oauth_scopes", "TEXT")?;
+    add_column_if_missing(conn, "mcp_servers", "env_file", "TEXT")?;
 
     set_user_version_if_behind(conn)?;
     Ok(())

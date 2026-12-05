@@ -13,10 +13,18 @@ export interface ToolDescriptor {
   access?: "read" | "ask" | "forbidden";
 }
 
+/** plan-mcp-parity M1 连接 live 状态 */
+export type McpConnStatus =
+  | "disconnected"
+  | "connecting"
+  | "ready"
+  | "degraded"
+  | "error";
+
 export interface McpServerRow {
   id: string;
   name: string;
-  transport: "stdio" | "http";
+  transport: "stdio" | "http" | "sse";
   command?: string | null;
   args: string[];
   url?: string | null;
@@ -25,6 +33,115 @@ export interface McpServerRow {
   enabled: boolean;
   toolCount: number;
   toolCacheAt?: string | null;
+  status: McpConnStatus;
+  statusDetail?: string | null;
+  /** plan-mcp-parity M4 */
+  oauthClientId?: string | null;
+  oauthScopes?: string | null;
+  oauthStatus: string;
+  envFile?: string | null;
+}
+
+export interface McpOAuthStatus {
+  serverId: string;
+  status: string;
+  scope?: string | null;
+  clientId?: string | null;
+}
+
+export interface McpOAuthStatusEvent {
+  serverId: string;
+  status: string;
+  detail?: string | null;
+}
+
+export interface McpServerStatusEvent {
+  id: string;
+  status: McpConnStatus;
+  detail?: string | null;
+}
+
+export interface McpLogEntry {
+  id: number;
+  at: string;
+  serverId?: string | null;
+  serverName?: string | null;
+  kind: string;
+  level: string;
+  message: string;
+}
+
+/** plan-mcp-parity M2：对话 Available Tools */
+export interface McpEnabledTool {
+  name: string;
+  summary: string;
+  detail: string;
+  access: string;
+  remote: boolean;
+}
+
+export interface McpEnabledServer {
+  id: string;
+  name: string;
+  transport: string;
+  remote: boolean;
+  connected: boolean;
+  tools: McpEnabledTool[];
+}
+
+/** plan-mcp-parity M3：Resources / Prompts */
+export interface McpResourceItem {
+  uri: string;
+  name: string;
+  description?: string | null;
+  mimeType?: string | null;
+}
+
+export interface McpPromptArg {
+  name: string;
+  title?: string | null;
+  description?: string | null;
+  required: boolean;
+}
+
+export interface McpPromptItem {
+  name: string;
+  title?: string | null;
+  description?: string | null;
+  arguments: McpPromptArg[];
+}
+
+export interface McpResourceQuote {
+  uri: string;
+  text: string;
+  truncated: boolean;
+}
+
+export interface McpPromptRender {
+  name: string;
+  text: string;
+}
+
+export interface McpProtocolServer {
+  id: string;
+  name: string;
+  transport: string;
+  connected: boolean;
+  resources: McpResourceItem[];
+  prompts: McpPromptItem[];
+}
+
+export interface McpProtocolNoticeEvent {
+  kind: string;
+  message: string;
+  serverId?: string | null;
+  serverName?: string | null;
+}
+
+export interface ToolImageRef {
+  mime: string;
+  relPath: string;
+  remote: boolean;
 }
 
 /** plan-capability-market/v1 */
@@ -180,12 +297,16 @@ export interface ToolCallRecord {
 export interface McpSaveInput {
   id?: string;
   name: string;
-  transport: "stdio" | "http";
+  transport: "stdio" | "http" | "sse";
   command?: string | null;
   args?: string[];
   url?: string | null;
   headers?: [string, string][];
   env?: [string, string][];
+  oauthClientId?: string | null;
+  oauthScopes?: string | null;
+  envFile?: string | null;
+  oauthClientSecret?: string | null;
 }
 
 // ── 本机 MCP 自动发现（mcp_discover.rs，spec-s2 §6）──────────────

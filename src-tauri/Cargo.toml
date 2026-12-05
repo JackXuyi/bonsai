@@ -48,6 +48,11 @@ scraper = "0.29"
 pdf-extract = "0.12"
 # W3 / P2-5：本地数据可携带 zip（仅写用户选路径；密钥不进包）。
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# MCP 工具图片落盘（plan-mcp-parity M2）：解码 content[] image base64。
+base64 = "0.22"
+# plan-mcp-parity M4：OAuth PKCE S256。
+sha2 = "0.10"
+getrandom = "0.3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 active-win-pos-rs = "0.9"

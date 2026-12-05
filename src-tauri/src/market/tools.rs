@@ -130,6 +130,7 @@ impl MarketToolsProvider {
         Ok(ToolOutput {
             summary: truncate(&body, 200),
             full: body,
+            images: Vec::new(),
         })
     }
 
@@ -161,6 +162,7 @@ impl MarketToolsProvider {
         Ok(ToolOutput {
             summary: truncate(&msg, 200),
             full: msg,
+            images: Vec::new(),
         })
     }
 }

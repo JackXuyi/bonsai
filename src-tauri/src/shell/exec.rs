@@ -68,6 +68,7 @@ pub fn run(workspace: &Path, args: &serde_json::Value) -> Result<ToolOutput, Rej
                 return Ok(ToolOutput {
                     summary: body.clone(),
                     full: body,
+                    images: Vec::new(),
                 });
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(20)),

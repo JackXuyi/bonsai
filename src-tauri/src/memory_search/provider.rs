@@ -68,6 +68,7 @@ impl ToolProvider for MemorySearchProvider {
         Ok(ToolOutput {
             summary: recall.summary(),
             full: recall.full(),
+            images: Vec::new(),
         })
     }
 }

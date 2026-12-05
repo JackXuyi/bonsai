@@ -261,6 +261,8 @@ fn kit_gates_memory_tool_by_recall_signal() {
         skills_dir: std::env::temp_dir(),
         approvals: std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
         session_allow: std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
+        statuses: crate::mcp_admin::status::empty_store(),
+        logs: crate::mcp_admin::logs::empty_buffer(),
         app: None,
     };
     let cloud_idle = with_conn(&s, |conn| {

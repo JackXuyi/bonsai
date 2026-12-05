@@ -15,10 +15,17 @@ use std::sync::MutexGuard;
 use rusqlite::Connection;
 
 pub mod approval;
+pub mod catalog;
+pub mod config_io;
+pub mod connect;
 pub mod gate_cmds;
+pub mod logs;
+pub mod protocol;
+pub mod reconnect;
 pub mod runtime;
 pub mod servers;
 pub mod skill_cmds;
+pub mod status;
 mod state;
 
 #[cfg(test)]
@@ -29,7 +36,8 @@ pub use runtime::{
     build_agent_kit, dialogue_cancel, execute_audited, register_cancel, unregister_cancel, AgentKit,
 };
 pub(crate) use servers::{insert_server, list_raw, row_signature, uuid_v4, RawRow};
-pub use servers::{new_task_id, reconnect_enabled_servers, McpServerRow};
+pub use reconnect::reconnect_enabled_servers;
+pub use servers::{new_task_id, McpServerRow};
 pub use state::{AgentState, SessionToolAllow}; // RawRow: mcp_discover tests
 
 /// How long cached MCP tool lists are considered fresh (calendar_cache 惯例).

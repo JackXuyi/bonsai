@@ -12,14 +12,25 @@ import {
 } from "@/components/agent/AgentRow";
 import { transportBadge } from "@/components/agent/agentChrome";
 import { AgentSectionHead } from "@/components/agent/AgentSectionHead";
+import { McpConfigImportDialog } from "@/components/agent/McpConfigImportDialog";
 import { McpFormModal } from "@/components/agent/McpFormModal";
+import { McpLogsPanel } from "@/components/agent/McpLogsPanel";
+import { McpOAuthControls } from "@/components/agent/McpOAuthControls";
+import { McpResourceSubtable } from "@/components/agent/McpResourceSubtable";
 import { McpScanDialog } from "@/components/agent/McpScanDialog";
+import {
+  formatMcpCacheAt,
+  mcpRowStatusLabel,
+  mcpRowStatusTone,
+} from "@/components/agent/mcpStatus";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   humanizeAgentError,
+  mcpConfigExport,
   mcpDiscoverImport,
   mcpDiscoverScan,
   mcpServerList,
@@ -28,8 +39,14 @@ import {
   mcpServerToggle,
   mcpServerTools,
 } from "@/lib/commands";
-import type { DiscoveredServer, McpServerRow, ToolDescriptor } from "@/lib/types";
+import type {
+  DiscoveredServer,
+  McpServerRow,
+  McpServerStatusEvent,
+  ToolDescriptor,
+} from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { useTauriEvent } from "@/lib/tauriListen";
 import { hintLine } from "@/lib/uiText";
 
 /** null = 关闭；"new" = 添加；id = 编辑 */
@@ -56,6 +73,9 @@ export function McpSection({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [importing, setImporting] = useState(false);
   const [scanMsg, setScanMsg] = useState<string | null>(null);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -69,6 +89,23 @@ export function McpSection({
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash === "#mcp-logs") {
+      setLogsOpen(true);
+    }
+  }, []);
+
+  useTauriEvent<McpServerStatusEvent>("mcp:server_status", (ev) => {
+    setRows((prev) =>
+      prev.map((r) =>
+        r.id === ev.id
+          ? { ...r, status: ev.status, statusDetail: ev.detail ?? null }
+          : r,
+      ),
+    );
+  });
 
   // 目录启用因缺 env 跳转过来时，自动打开编辑以便填写。
   useEffect(() => {
@@ -186,11 +223,41 @@ export function McpSection({
               >
                 {scanning ? "扫描中…" : "扫描本机"}
               </Button>
+              <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
+                导入配置
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      const json = await mcpConfigExport();
+                      await navigator.clipboard.writeText(json);
+                      setStatusMsg("已复制 mcp.json（密钥已占位 ***）");
+                      setError(null);
+                    } catch (e) {
+                      setError(humanizeAgentError(e));
+                    }
+                  })();
+                }}
+              >
+                导出
+              </Button>
+              <Button
+                id="mcp-logs"
+                variant="ghost"
+                size="sm"
+                onClick={() => setLogsOpen(true)}
+              >
+                日志
+              </Button>
             </>
           }
         />
 
         <InlineAlert>{error}</InlineAlert>
+        <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
         {rows.length === 0 ? (
           <p className={hintLine}>
@@ -225,8 +292,21 @@ export function McpSection({
                     {r.transport}
                   </span>
                   <AgentName>{r.name}</AgentName>
-                  <span className={hintLine}>
-                    {r.toolCount > 0 ? `${r.toolCount} 个工具` : "未取到工具"}
+                  <Badge
+                    variant="status"
+                    tone={mcpRowStatusTone(r.status, r.enabled)}
+                    title={r.statusDetail ?? undefined}
+                    data-testid={`mcp-status-${r.id}`}
+                  >
+                    {mcpRowStatusLabel(r.status, r.enabled)}
+                  </Badge>
+                  <span className={`${hintLine} inline-flex flex-wrap items-center gap-x-2`}>
+                    <span>{r.toolCount > 0 ? `${r.toolCount} 工具` : "无工具"}</span>
+                    {formatMcpCacheAt(r.toolCacheAt) ? (
+                      <span title="上次工具清单时间">
+                        · {formatMcpCacheAt(r.toolCacheAt)}
+                      </span>
+                    ) : null}
                   </span>
                   {r.toolCount > 0 ? (
                     <span className="select-none text-sm text-faint" aria-hidden="true">
@@ -234,6 +314,9 @@ export function McpSection({
                     </span>
                   ) : null}
                 </AgentRowMain>
+                {r.transport === "http" || r.transport === "sse" ? (
+                  <McpOAuthControls row={r} onChanged={() => void refresh()} />
+                ) : null}
                 <AgentRowActions>
                   <Button
                     variant="ghost"
@@ -263,27 +346,30 @@ export function McpSection({
                   </Button>
                 </AgentRowActions>
                 {expanded === r.id && r.toolCount > 0 ? (
-                  <div
-                    className="mt-0.5 grid grid-cols-1 gap-x-5 gap-y-0.5 border-t border-line pt-2 min-[561px]:grid-cols-2"
-                    data-testid={`tools-of-${r.id}`}
-                  >
-                    {toolsLoading && !tools[r.id] ? (
-                      <p className={hintLine}>拉取工具清单…</p>
-                    ) : null}
-                    {tools[r.id]?.map((t) => (
-                      <div key={t.name} className="flex min-w-0 items-baseline gap-2">
-                        <ToolAccessBadge access={t.access} compact />
-                        <span className="shrink-0 font-mono text-sm">{t.name}</span>
-                        <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-muted">
-                          {t.summary || "—"}
-                        </span>
-                      </div>
-                    ))}
-                    {tools[r.id] && tools[r.id].length === 0 ? (
-                      <p className={hintLine}>
-                        工具缓存为空——点「测试」重新连接获取。
-                      </p>
-                    ) : null}
+                  <div className="mt-0.5 border-t border-line pt-2">
+                    <div
+                      className="grid grid-cols-1 gap-x-5 gap-y-0.5 min-[561px]:grid-cols-2"
+                      data-testid={`tools-of-${r.id}`}
+                    >
+                      {toolsLoading && !tools[r.id] ? (
+                        <p className={hintLine}>拉取工具清单…</p>
+                      ) : null}
+                      {tools[r.id]?.map((t) => (
+                        <div key={t.name} className="flex min-w-0 items-baseline gap-2">
+                          <ToolAccessBadge access={t.access} compact />
+                          <span className="shrink-0 font-mono text-sm">{t.name}</span>
+                          <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-muted">
+                            {t.summary || "—"}
+                          </span>
+                        </div>
+                      ))}
+                      {tools[r.id] && tools[r.id].length === 0 ? (
+                        <p className={hintLine}>
+                          工具缓存为空——点「测试」重新连接获取。
+                        </p>
+                      ) : null}
+                    </div>
+                    <McpResourceSubtable serverId={r.id} />
                   </div>
                 ) : null}
               </AgentRow>
@@ -317,6 +403,14 @@ export function McpSection({
         scanMsg={scanMsg}
         onToggle={toggleSel}
         onImport={() => void importSelected()}
+      />
+
+      <McpLogsPanel open={logsOpen} onClose={() => setLogsOpen(false)} />
+
+      <McpConfigImportDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={() => void refresh()}
       />
 
       <Dialog

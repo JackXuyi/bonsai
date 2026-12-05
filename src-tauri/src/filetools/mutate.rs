@@ -74,6 +74,7 @@ pub(crate) fn fs_write(
     Ok(ToolOutput {
         summary: format!("已新建 {}（{} 字节）", resolved.display(), content.len()),
         full: String::new(),
+            images: Vec::new(),
     })
 }
 
@@ -173,6 +174,7 @@ pub(crate) fn fs_copy(
             len
         ),
         full: String::new(),
+            images: Vec::new(),
     })
 }
 
@@ -203,6 +205,7 @@ pub(crate) fn fs_move(
             len
         ),
         full: String::new(),
+            images: Vec::new(),
     })
 }
 
@@ -234,5 +237,6 @@ pub(crate) fn fs_delete(
     Ok(ToolOutput {
         summary: format!("已删除 {}（{} 字节）", resolved.display(), len),
         full: String::new(),
+            images: Vec::new(),
     })
 }

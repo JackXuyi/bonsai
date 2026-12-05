@@ -155,6 +155,8 @@ fn mail_provider_mounts_only_when_enabled() {
         skills_dir: std::env::temp_dir(),
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),
+        statuses: crate::mcp_admin::status::empty_store(),
+        logs: crate::mcp_admin::logs::empty_buffer(),
         app: None,
     };
     let off = with_conn(&s, |conn| {
@@ -250,6 +252,8 @@ fn pinned_skills_preload_without_narrowing_catalog() {
         skills_dir: root,
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),
+        statuses: crate::mcp_admin::status::empty_store(),
+        logs: crate::mcp_admin::logs::empty_buffer(),
         app: None,
     };
     let pinned = vec!["bravo".into(), "charlie".into()];
@@ -332,6 +336,7 @@ impl ToolProvider for HitProvider {
         Ok(ToolOutput {
             summary: self.reply.clone(),
             full: self.reply.clone(),
+            images: Vec::new(),
         })
     }
 }

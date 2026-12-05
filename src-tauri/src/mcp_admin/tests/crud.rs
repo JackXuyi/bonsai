@@ -16,7 +16,7 @@ fn save_list_masks_secrets() {
     .unwrap();
     let rows = list_raw(&conn).unwrap();
     assert_eq!(rows.len(), 1);
-    let v = view(&rows[0], &conn);
+    let v = view(&rows[0], &conn, None);
     assert!(!v.enabled, "new server starts disabled (RK-04)");
     let rendered = serde_json::to_string(&v).unwrap();
     assert!(
@@ -99,7 +99,7 @@ fn toggle_flow_with_mock_client() {
     )
     .unwrap();
     let row = row_from(&conn, &id).unwrap();
-    assert!(connect_and_cache(&conn, &row).is_err());
+    assert!(connect_and_cache(&conn, &row, None, None).is_err());
     let enabled: i64 = conn
         .query_row("SELECT enabled FROM mcp_servers WHERE id=?1", [&id], |r| {
             r.get(0)
@@ -123,7 +123,7 @@ fn connect_rejects_empty_env_before_spawn() {
     )
     .unwrap();
     let row = row_from(&conn, &id).unwrap();
-    let err = match connect_and_cache(&conn, &row) {
+    let err = match connect_and_cache(&conn, &row, None, None) {
         Err(e) => e,
         Ok(_) => panic!("expected mcp_missing_env, got Ok"),
     };
@@ -404,6 +404,8 @@ fn reconnect_enabled_servers_skips_dead_and_disabled() {
         skills_dir: std::env::temp_dir(),
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),
+        statuses: crate::mcp_admin::status::empty_store(),
+        logs: crate::mcp_admin::logs::empty_buffer(),
         app: None,
     };
     let conn = store.write_guard().unwrap();
@@ -480,6 +482,8 @@ fn ask_mode_gate_denies_when_no_ui_is_attached() {
         skills_dir: std::env::temp_dir(),
         approvals: Arc::new(ApprovalBroker::default()),
         session_allow: Arc::new(SessionToolAllow::default()),
+        statuses: crate::mcp_admin::status::empty_store(),
+        logs: crate::mcp_admin::logs::empty_buffer(),
         app: None,
     };
     // Separate scopes: execute_audited locks internally, so no guard may

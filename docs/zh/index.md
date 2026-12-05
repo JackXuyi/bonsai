@@ -35,6 +35,7 @@
 | 权限分级 + 审计 UI | 设置分区 `access` / `audit`（P4-2 成品化；权威见 [`roadmap-agent-capabilities`](roadmap-agent-capabilities.md) P4-2） |
 | Agent 扩展缝 | [`plan-agent-seams/v1`](plan-agent-seams/v1/index.md)（**已落地** M0–M5：注册 / 会话日志 / 执行世界 / skill / MCP / 权限预设） |
 | MCP / Skill 能力目录 | [`plan-capability-market/v2`](plan-capability-market/v2/index.md)（设置索引拆 MCP/Skill；目录嵌页内；[v1](plan-capability-market/v1/index.md) 数据面/Ask） |
+| MCP 对齐 Cursor 体验 | [`plan-mcp-parity/v1`](plan-mcp-parity/v1/index.md)（**M1–M5 已实施**：健康/Logs/导入导出、对话面板、Resources/Prompts、OAuth、体验优化；L3 真机待抽检） |
 | 记忆分层 + 会话压缩 | [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md)（**已实施** M0–M4；X/Y/Z + C0/C1/C2） |
 | Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
 | 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M5 已实施**：工作区 · 模式 · 产物条 · Plan 确认 · 个人 Skill · 会话沙箱） |

@@ -12,6 +12,7 @@ import { StanceMark, stanceKindFromFilter } from "./StanceMark";
 import { AssistantPresence } from "./AssistantPresence";
 import { ProactiveShutUp } from "./ProactiveShutUp";
 import { faceForMessage } from "@/lib/turnFace";
+import { ToolTurnDetails } from "@/components/chat/ToolTurnDetails";
 
 export function MessageBubble({
   message,
@@ -115,6 +116,9 @@ export function MessageBubble({
             <br />
             <span className="badge">{message.note}</span>
           </>
+        ) : null}
+        {!isUser && !message.streaming ? (
+          <ToolTurnDetails turnId={message.turnId} note={message.note} />
         ) : null}
         {!isUser &&
         message.proactive &&

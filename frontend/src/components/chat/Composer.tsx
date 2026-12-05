@@ -10,6 +10,7 @@ import { ModelChip } from "@/components/chat/ModelChip";
 import { ChatPet } from "@/components/chat/ChatPet";
 import { InlineApprovalBar } from "@/components/agent/InlineApprovalBar";
 import { SkillSlashMenu } from "@/components/chat/SkillSlashMenu";
+import { McpToolsPanel } from "@/components/chat/McpToolsPanel";
 import { SessionStatsStrip } from "@/components/chat/SessionStatsStrip";
 import { useComposerSkillSlash } from "@/hooks/useComposerSkillSlash";
 import type { PinnedSkill } from "@/hooks/useComposerSkillSlash";
@@ -44,6 +45,7 @@ export function Composer({
   /** WKWebView：确认候选的 Enter 可能在 compositionend 之后才到 */
   const composingRef = useRef(false);
   const [value, setValue] = useState("");
+  const [toolsOpen, setToolsOpen] = useState(false);
   /** 待批时藏偷看脸，避免盖住允许/拒绝 */
   const [approvalActive, setApprovalActive] = useState(false);
   const onApprovalActive = useCallback((active: boolean) => {
@@ -103,6 +105,7 @@ export function Composer({
     setValue("");
     slash.clearPins();
     slash.closeMenu();
+    setToolsOpen(false);
     if (ref.current) ref.current.style.height = "auto";
     onSend(text, { pinnedSkills });
   }
@@ -243,12 +246,29 @@ export function Composer({
                   aria-label="选择技能"
                   aria-expanded={slash.menuOpen}
                   title="选择本轮技能（/）"
-                  onClick={triggerSlash}
+                  onClick={() => {
+                    setToolsOpen(false);
+                    triggerSlash();
+                  }}
                 >
                   <span className="composer-tool-slash" aria-hidden="true">
                     /
                   </span>
                   <span>技能</span>
+                </button>
+                <button
+                  type="button"
+                  className={`composer-tool-btn${toolsOpen ? " on" : ""}`}
+                  aria-label="可用 MCP 工具"
+                  aria-expanded={toolsOpen}
+                  title="查看已启用的 MCP 工具"
+                  data-testid="composer-mcp-tools"
+                  onClick={() => {
+                    slash.closeMenu();
+                    setToolsOpen((v) => !v);
+                  }}
+                >
+                  <span>工具</span>
                 </button>
                 <span className="composer-kbd" aria-hidden="true">
                   Enter 发送
@@ -289,6 +309,25 @@ export function Composer({
                 capped={slash.capped}
               />
             ) : null}
+            <McpToolsPanel
+              open={toolsOpen}
+              onClose={() => setToolsOpen(false)}
+              onInsert={(text) => {
+                setValue((prev) => {
+                  const next = prev.trim() ? `${prev.trimEnd()} ${text}` : text;
+                  return next;
+                });
+                requestAnimationFrame(() => {
+                  const el = ref.current;
+                  if (!el) return;
+                  el.style.height = "auto";
+                  el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+                  el.focus();
+                  const n = el.value.length;
+                  el.setSelectionRange(n, n);
+                });
+              }}
+            />
           </form>
           <SessionStatsStrip />
         </div>

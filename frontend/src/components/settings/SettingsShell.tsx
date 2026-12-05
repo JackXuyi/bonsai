@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 
 export interface SettingsSectionProps {
-  title?: string;
+  title?: ReactNode;
   description?: string;
   children: ReactNode;
   className?: string;

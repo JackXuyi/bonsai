@@ -334,7 +334,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE TABLE IF NOT EXISTS mcp_servers (
     id            TEXT PRIMARY KEY,
     name          TEXT NOT NULL,
-    transport     TEXT NOT NULL DEFAULT 'stdio',  -- 'stdio' | 'http'
+    transport     TEXT NOT NULL DEFAULT 'stdio',  -- 'stdio' | 'http' | 'sse'
     command       TEXT,                           -- stdio: executable path (NULL for http)
     args_json     TEXT NOT NULL DEFAULT '[]',
     url           TEXT,                           -- http: remote endpoint (NULL for stdio)
@@ -345,7 +345,10 @@ CREATE TABLE IF NOT EXISTS mcp_servers (
     tool_cache_at TEXT,
     created_at    TEXT NOT NULL,
     market_id     TEXT,                           -- plan-capability-market v1
-    market_version TEXT
+    market_version TEXT,
+    oauth_client_id TEXT,                         -- plan-mcp-parity M4（secret 不进表）
+    oauth_scopes  TEXT,
+    env_file      TEXT                            -- stdio dotenv 路径
 );
 
 -- Turn trace (spec-s8): how one reply was produced. Sidecar record —

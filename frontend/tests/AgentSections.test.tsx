@@ -15,6 +15,12 @@ const row: McpServerRow = {
   enabled: false,
   toolCount: 3,
   toolCacheAt: "2026-11-20T10:00:00Z",
+  status: "disconnected",
+  statusDetail: null,
+  oauthClientId: "cid",
+  oauthScopes: "mcp",
+  oauthStatus: "none",
+  envFile: null,
 };
 
 const listMock = vi.fn().mockResolvedValue<McpServerRow[]>([row]);
@@ -70,6 +76,24 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     agentRouterSet: (...args: unknown[]) => routerSetMock(...args),
     mcpDiscoverScan: (...args: unknown[]) => scanMock(...args),
     mcpDiscoverImport: (...args: unknown[]) => importMock(...args),
+    mcpLogsList: vi.fn().mockResolvedValue([]),
+    mcpLogsClear: vi.fn().mockResolvedValue(undefined),
+    mcpConfigExport: vi.fn().mockResolvedValue('{"mcpServers":{}}'),
+    mcpConfigPreview: vi.fn().mockResolvedValue([]),
+    mcpConfigImport: vi.fn().mockResolvedValue({ inserted: 0, skipped: 0 }),
+    mcpOauthStatus: vi.fn().mockResolvedValue({
+      serverId: "srv1",
+      status: "none",
+      scope: null,
+      clientId: "cid",
+    }),
+    mcpOauthLogin: vi.fn().mockResolvedValue({
+      serverId: "srv1",
+      status: "logged_in",
+      scope: "mcp",
+      clientId: "cid",
+    }),
+    mcpOauthLogout: vi.fn().mockResolvedValue(undefined),
   };
 });
 
@@ -118,7 +142,7 @@ describe("McpSection", () => {
   it("renders rows with transport badge and actions", async () => {
     render(<McpSection />);
     await waitFor(() => expect(screen.getByText("文件检索")).toBeTruthy());
-    expect(screen.getByText("3 个工具")).toBeTruthy();
+    expect(screen.getByText("3 工具")).toBeTruthy();
     expect(screen.getByText("启用")).toBeTruthy();
   });
 

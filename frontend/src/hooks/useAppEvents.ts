@@ -19,6 +19,7 @@ import { useLlmStore } from "@/lib/stores/llmStore";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type {
   CalendarRemindPayload,
+  McpProtocolNoticeEvent,
   PredictionAskedPayload,
 } from "@/lib/types";
 
@@ -42,6 +43,18 @@ export function useAppEvents() {
   // sidecar 起来了 → 补一次配置读取（页头状态依赖 provider / activeId）。
   useTauriEvent<unknown>("llm:ready", () => {
     void useLlmStore.getState().load();
+  });
+
+  // plan-mcp-parity M3：roots 拒绝 / elicitation 降级 → 用户可见 toast + 日志可复盘
+  useTauriEvent<McpProtocolNoticeEvent>("mcp:protocol_notice", (ev) => {
+    const who = ev.serverName ? `「${ev.serverName}」` : "MCP";
+    if (ev.kind === "elicitation") {
+      toast(`${who}需要额外信息，暂不支持`);
+    } else if (ev.kind === "roots") {
+      toast(`${who}请求访问路径已拒绝`);
+    } else {
+      toast(ev.message || `${who}协议通知`);
+    }
   });
   useTauriEvent<unknown>("window:shown", () => {
     // tray「重新做一次引导」等：重查 growth/关系播报与 onboarding

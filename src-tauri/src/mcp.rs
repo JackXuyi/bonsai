@@ -10,20 +10,19 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use rmcp::model::{
-    CallToolRequestParams, ClientCapabilities, ClientConfig, ContentBlock, Implementation,
-};
+use rmcp::model::{CallToolRequestParams, ContentBlock};
 use rmcp::service::{RoleClient, RunningService, ServiceExt};
 use rmcp::transport::TokioChildProcess;
 
 use crate::agent_tools::{
-    clip_chars, mask_secrets, ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput,
-    ToolProvider,
+    clip_chars, mask_secrets, ToolAccess, ToolCall, ToolDescriptor, ToolImageRef, ToolKind,
+    ToolOutput, ToolProvider,
 };
+use crate::mcp_handler::{BonsaiMcpHandler, ProtocolHook};
 use crate::mcp_stdio::{prepare_stdio_spawn, CONNECT_TIMEOUT};
 
 /// Hard timeouts (spec-s1 §2): list/call 60s；connect 见 mcp_stdio。
-const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+pub(crate) const CALL_TIMEOUT: Duration = Duration::from_secs(60);
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 /// Remote (http) tools: conservative 200-char budget — the payload leaves the
 /// device, so size/leak surface must stay small regardless of model capacity.
@@ -71,7 +70,7 @@ impl McpTransport {
                 .unwrap_or_default()
         };
         match transport {
-            "http" => {
+            "http" | "sse" => {
                 let url = url.unwrap_or_default().trim().to_string();
                 if !(url.starts_with("https://") || url.starts_with("http://")) {
                     return Err("bad_url".into());
@@ -95,26 +94,60 @@ impl McpTransport {
             }
         }
     }
-}
 
-fn client_info() -> ClientConfig {
-    // ClientConfig (= InitializeRequestParams) is non-exhaustive → constructor.
-    ClientConfig::new(
-        ClientCapabilities::default(),
-        Implementation::from_build_env(),
-    )
+    /// 已展开插值后的字段组装（plan-mcp-parity M4）。`sse` 暂走 Streamable HTTP。
+    pub fn from_parts(
+        transport: &str,
+        command: Option<&str>,
+        args: &[String],
+        url: Option<&str>,
+        headers: &[(String, String)],
+        env: &[(String, String)],
+    ) -> Result<McpTransport, String> {
+        match transport {
+            "http" | "sse" => {
+                let url = url.unwrap_or_default().trim().to_string();
+                if !(url.starts_with("https://") || url.starts_with("http://")) {
+                    return Err("bad_url".into());
+                }
+                Ok(McpTransport::Http {
+                    url,
+                    headers: headers.to_vec(),
+                })
+            }
+            _ => {
+                let command = command.unwrap_or_default().trim().to_string();
+                if command.is_empty() {
+                    return Err("bad_command".into());
+                }
+                Ok(McpTransport::Stdio {
+                    command,
+                    args: args.to_vec(),
+                    env: env.to_vec(),
+                })
+            }
+        }
+    }
 }
 
 /// One live MCP connection. Holding the RunningService keeps the child
 /// process / HTTP session alive; Drop cancels the service loop.
 pub struct McpClient {
-    service: RunningService<RoleClient, ClientConfig>,
+    pub(crate) service: RunningService<RoleClient, BonsaiMcpHandler>,
     /// stdio = 本机子进程（输出不出设备，摘要预算可放宽）；http = 远程。
     local: bool,
 }
 
 impl McpClient {
     pub fn connect(t: &McpTransport) -> Result<McpClient, String> {
+        Self::connect_with(t, None)
+    }
+
+    /// 带协议钩子（roots / elicitation 日志与降级通知）。
+    pub fn connect_with(
+        t: &McpTransport,
+        hook: Option<ProtocolHook>,
+    ) -> Result<McpClient, String> {
         // 子进程 spawn 必须发生在 tokio runtime 上下文内：rmcp 的
         // TokioChildProcess::new 会立即 spawn（需要活跃 reactor）。本函数跑在
         // Tauri 同步命令线程（主线程）上，直接 new 会 panic → abort（整库崩溃，
@@ -134,7 +167,8 @@ impl McpClient {
                 let service = tauri::async_runtime::block_on(async move {
                     let transport = TokioChildProcess::new(cmd)
                         .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
-                    match tokio::time::timeout(timeout, client_info().serve(transport)).await {
+                    let handler = BonsaiMcpHandler::new(hook);
+                    match tokio::time::timeout(timeout, handler.serve(transport)).await {
                         Ok(res) => res.map_err(|e| format!("{ERR_UNREACHABLE}: {e}")),
                         Err(_) => Err(ERR_TIMEOUT.to_string()),
                     }
@@ -146,8 +180,9 @@ impl McpClient {
             }
             McpTransport::Http { url, headers } => {
                 let transport = http_transport(url, headers)?;
+                let handler = BonsaiMcpHandler::new(hook);
                 let service = tauri::async_runtime::block_on(async {
-                    tokio::time::timeout(CONNECT_TIMEOUT, client_info().serve(transport)).await
+                    tokio::time::timeout(CONNECT_TIMEOUT, handler.serve(transport)).await
                 })
                 .map_err(|_| ERR_TIMEOUT.to_string())?
                 .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
@@ -191,7 +226,7 @@ impl McpClient {
 
     /// tools/call with a 60s hard timeout. Text content is joined for the
     /// summary (masked; 本地 16k / 远程 200 字符预算，见 SUMMARY_MAX_*); the
-    /// full text stays out of the model.
+    /// full text stays out of the model. Image blocks → 落盘引用（不进审计 base64）。
     pub fn call_tool(&self, call: &ToolCall) -> Result<ToolOutput, String> {
         let mut params = CallToolRequestParams::new(call.name.clone());
         params.arguments = Some(call.args.as_object().cloned().unwrap_or_default());
@@ -200,23 +235,7 @@ impl McpClient {
         })
         .map_err(|_| ERR_TIMEOUT.to_string())?
         .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?;
-        let mut full = String::new();
-        for c in &result.content {
-            if let ContentBlock::Text(t) = c {
-                full.push_str(&t.text);
-                full.push('\n');
-            }
-        }
-        let full = full.trim().to_string();
-        if result.is_error.unwrap_or(false) {
-            return Err(format!("tool_error: {}", clip_chars(&full, 120)));
-        }
-        // summary 暂填全文；execute_audited 按 Mode A 切段。mask 仍先做。
-        let masked = mask_secrets(&full);
-        Ok(ToolOutput {
-            summary: clip_summary(self.local, &masked),
-            full: masked,
-        })
+        content_blocks_to_output(&result.content, result.is_error.unwrap_or(false), self.local)
     }
 
     /// 取消标志置位后 1 秒内返回。在途 RPC 若 SDK 丢不掉，仍受 60 秒上限。
@@ -243,22 +262,7 @@ impl McpClient {
                 .map_err(|_| ERR_TIMEOUT.to_string())?
                 .map_err(|e| format!("{ERR_UNREACHABLE}: {e}"))?,
         };
-        let mut full = String::new();
-        for c in &result.content {
-            if let ContentBlock::Text(t) = c {
-                full.push_str(&t.text);
-                full.push('\n');
-            }
-        }
-        let full = full.trim().to_string();
-        if result.is_error.unwrap_or(false) {
-            return Err(format!("tool_error: {}", clip_chars(&full, 120)));
-        }
-        let masked = mask_secrets(&full);
-        Ok(ToolOutput {
-            summary: clip_summary(local, &masked),
-            full: masked,
-        })
+        content_blocks_to_output(&result.content, result.is_error.unwrap_or(false), local)
     }
 
     pub fn server_instructions(&self) -> Option<String> {
@@ -342,6 +346,51 @@ fn clip_summary(local: bool, full: &str) -> String {
         SUMMARY_MAX
     };
     clip_chars(&mask_secrets(full), cap)
+}
+
+/// 解析 MCP content[]：文本进 summary/full；Image 落盘为 ToolImageRef。
+fn content_blocks_to_output(
+    content: &[ContentBlock],
+    is_error: bool,
+    local: bool,
+) -> Result<ToolOutput, String> {
+    let mut full = String::new();
+    let mut images: Vec<ToolImageRef> = Vec::new();
+    for c in content {
+        match c {
+            ContentBlock::Text(t) => {
+                full.push_str(&t.text);
+                full.push('\n');
+            }
+            ContentBlock::Image(img) => {
+                if let Some(refer) =
+                    crate::mcp_images::persist_image(&img.data, &img.mime_type, !local)
+                {
+                    images.push(refer);
+                }
+            }
+            _ => {}
+        }
+    }
+    let full = full.trim().to_string();
+    if is_error {
+        return Err(format!("tool_error: {}", clip_chars(&full, 120)));
+    }
+    let masked = mask_secrets(&full);
+    let mut summary = clip_summary(local, &masked);
+    if !images.is_empty() {
+        let note = format!("（含 {} 张图片）", images.len());
+        if summary.is_empty() {
+            summary = note;
+        } else if !summary.contains("图片") {
+            summary = format!("{summary}{note}");
+        }
+    }
+    Ok(ToolOutput {
+        summary,
+        full: masked,
+        images,
+    })
 }
 
 /// Streamable HTTP transport via the rmcp config builder: `Authorization`
@@ -458,6 +507,7 @@ impl ToolProvider for MockMcpProvider {
             Some(text) => Ok(ToolOutput {
                 summary: clip_chars(text, SUMMARY_MAX),
                 full: text.clone(),
+                images: Vec::new(),
             }),
             None => Err(ERR_UNREACHABLE.into()),
         }

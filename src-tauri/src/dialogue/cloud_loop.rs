@@ -519,10 +519,20 @@ pub(crate) fn cloud_tool_loop(
                     call.arguments.clone(),
                 ) {
                     Ok(out) => {
+                        // 图片引用写入 trace summary 尾标，供气泡展开预览（不进模型）。
+                        let trace_summary = if out.images.is_empty() {
+                            out.full.clone()
+                        } else {
+                            format!(
+                                "{}\n[[mcp_images:{}]]",
+                                out.full,
+                                serde_json::to_string(&out.images).unwrap_or_else(|_| "[]".into())
+                            )
+                        };
                         rec.tool_call(
                             &call.name,
                             &args_text,
-                            &out.full,
+                            &trace_summary,
                             "ok",
                             None,
                             t_tool.elapsed(),

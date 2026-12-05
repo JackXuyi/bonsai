@@ -166,6 +166,7 @@ pub fn collect_in(conn: &Connection, kind: SummaryKind, w: Window) -> Digest {
         .unwrap_or(crate::agent_tools::ToolOutput {
             summary: String::new(),
             full: "{}".into(),
+                    images: Vec::new(),
         });
     let parsed: serde_json::Value =
         serde_json::from_str(&out.full).unwrap_or(serde_json::Value::Null);

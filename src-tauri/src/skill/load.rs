@@ -105,6 +105,7 @@ pub fn execute(
     Ok(ToolOutput {
         summary: body.clone(),
         full: body,
+        images: Vec::new(),
     })
 }
 

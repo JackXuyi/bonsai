@@ -91,12 +91,34 @@ pub struct ToolCall {
     pub args: serde_json::Value,
 }
 
+/// MCP 工具返回的图片引用（plan-mcp-parity M2）：落盘后只传相对路径，审计不带 base64。
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolImageRef {
+    pub mime: String,
+    /// 相对 `mcp_images/` 的文件名（如 `a1b2.png`）。
+    pub rel_path: String,
+    pub remote: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct ToolOutput {
     /// ≤200 chars, template-extracted — what the model is allowed to see.
     pub summary: String,
     /// Full text, folded in the frontend, never fed to the model.
     pub full: String,
+    /// MCP 图片附件（可空）；其它工具保持空 vec。
+    pub images: Vec<ToolImageRef>,
+}
+
+impl ToolOutput {
+    pub fn text(summary: impl Into<String>, full: impl Into<String>) -> Self {
+        Self {
+            summary: summary.into(),
+            full: full.into(),
+            images: Vec::new(),
+        }
+    }
 }
 
 pub trait ToolProvider: Send + Sync {

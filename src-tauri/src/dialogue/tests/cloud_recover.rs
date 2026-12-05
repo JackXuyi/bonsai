@@ -185,6 +185,7 @@ impl crate::agent_tools::ToolProvider for VerboseProvider {
         Ok(crate::agent_tools::ToolOutput {
             summary: self.text.clone(),
             full: self.text.clone(),
+            images: Vec::new(),
         })
     }
 }

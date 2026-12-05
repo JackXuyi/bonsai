@@ -434,6 +434,7 @@ impl ToolProvider for CalendarToolsProvider {
         Ok(ToolOutput {
             summary,
             full: text,
+                    images: Vec::new(),
         })
     }
 }

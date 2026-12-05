@@ -1,14 +1,12 @@
-//! MCP server rows, SQL, reconnect, and Tauri admin commands.
-
-use std::sync::Arc;
+//! MCP server rows, SQL, and Tauri admin commands.
 
 use rusqlite::Connection;
 use serde::Serialize;
 use tauri::Manager;
 
 use crate::agent_tools::{mask_secrets, ToolDescriptor};
-use crate::mcp::{McpClient, McpTransport};
 
+use super::connect::connect_and_cache;
 use super::now_conn;
 use super::state::AgentState;
 
@@ -29,29 +27,23 @@ pub struct McpServerRow {
     pub enabled: bool,
     pub tool_count: usize,
     pub tool_cache_at: Option<String>,
+    /// plan-mcp-parity M1：disconnected|connecting|ready|degraded|error
+    pub status: String,
+    pub status_detail: Option<String>,
+    /// plan-mcp-parity M4：静态 OAuth client（secret 不下发）
+    pub oauth_client_id: Option<String>,
+    pub oauth_scopes: Option<String>,
+    pub oauth_status: String,
+    pub env_file: Option<String>,
 }
 
 pub(crate) fn row_from(conn: &Connection, id: &str) -> Result<RawRow, String> {
     conn.query_row(
         "SELECT id, name, transport, command, args_json, url, headers_json, env_json, enabled,
-                tool_cache, tool_cache_at
+                tool_cache, tool_cache_at, oauth_client_id, oauth_scopes, env_file
          FROM mcp_servers WHERE id = ?1",
         [id],
-        |r| {
-            Ok(RawRow {
-                id: r.get(0)?,
-                name: r.get(1)?,
-                transport: r.get(2)?,
-                command: r.get(3)?,
-                args_json: r.get(4)?,
-                url: r.get(5)?,
-                headers_json: r.get(6)?,
-                env_json: r.get(7)?,
-                enabled: r.get::<_, i64>(8)? != 0,
-                tool_cache: r.get(9)?,
-                tool_cache_at: r.get(10)?,
-            })
-        },
+        |r| raw_from_row(r),
     )
     .map_err(|_| "server_not_found".to_string())
 }
@@ -69,9 +61,31 @@ pub(crate) struct RawRow {
     pub enabled: bool,
     pub tool_cache: Option<String>,
     pub tool_cache_at: Option<String>,
+    pub oauth_client_id: Option<String>,
+    pub oauth_scopes: Option<String>,
+    pub env_file: Option<String>,
 }
 
-fn parse_kv(json: &str) -> Vec<(String, String)> {
+fn raw_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RawRow> {
+    Ok(RawRow {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        transport: r.get(2)?,
+        command: r.get(3)?,
+        args_json: r.get(4)?,
+        url: r.get(5)?,
+        headers_json: r.get(6)?,
+        env_json: r.get(7)?,
+        enabled: r.get::<_, i64>(8)? != 0,
+        tool_cache: r.get(9)?,
+        tool_cache_at: r.get(10)?,
+        oauth_client_id: r.get(11)?,
+        oauth_scopes: r.get(12)?,
+        env_file: r.get(13)?,
+    })
+}
+
+pub(crate) fn parse_kv(json: &str) -> Vec<(String, String)> {
     serde_json::from_str::<std::collections::HashMap<String, String>>(json)
         .map(|m| m.into_iter().collect())
         .unwrap_or_default()
@@ -99,7 +113,7 @@ pub(crate) fn row_signature(r: &RawRow) -> String {
     }
 }
 
-pub(crate) fn view(row: &RawRow, conn: &Connection) -> McpServerRow {
+pub(crate) fn view(row: &RawRow, conn: &Connection, app_data: Option<&std::path::Path>) -> McpServerRow {
     let tool_count = row
         .tool_cache
         .as_ref()
@@ -107,6 +121,9 @@ pub(crate) fn view(row: &RawRow, conn: &Connection) -> McpServerRow {
         .map(|v| v.len())
         .unwrap_or(0);
     let _ = conn;
+    let oauth_status = app_data
+        .map(|p| crate::mcp_oauth::flow::status_label(p, &row.id).to_string())
+        .unwrap_or_else(|| "none".into());
     McpServerRow {
         id: row.id.clone(),
         name: row.name.clone(),
@@ -119,6 +136,12 @@ pub(crate) fn view(row: &RawRow, conn: &Connection) -> McpServerRow {
         enabled: row.enabled,
         tool_count,
         tool_cache_at: row.tool_cache_at.clone(),
+        status: "disconnected".into(),
+        status_detail: None,
+        oauth_client_id: row.oauth_client_id.clone(),
+        oauth_scopes: row.oauth_scopes.clone(),
+        oauth_status,
+        env_file: row.env_file.clone(),
     }
 }
 
@@ -127,24 +150,10 @@ pub(crate) fn view(row: &RawRow, conn: &Connection) -> McpServerRow {
 pub(crate) fn list_raw(conn: &Connection) -> rusqlite::Result<Vec<RawRow>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, transport, command, args_json, url, headers_json, env_json, enabled,
-                tool_cache, tool_cache_at
+                tool_cache, tool_cache_at, oauth_client_id, oauth_scopes, env_file
          FROM mcp_servers ORDER BY created_at, id",
     )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(RawRow {
-            id: r.get(0)?,
-            name: r.get(1)?,
-            transport: r.get(2)?,
-            command: r.get(3)?,
-            args_json: r.get(4)?,
-            url: r.get(5)?,
-            headers_json: r.get(6)?,
-            env_json: r.get(7)?,
-            enabled: r.get::<_, i64>(8)? != 0,
-            tool_cache: r.get(9)?,
-            tool_cache_at: r.get(10)?,
-        })
-    })?;
+    let rows = stmt.query_map([], |r| raw_from_row(r))?;
     rows.collect()
 }
 
@@ -235,7 +244,7 @@ fn validate_transport(
     url: Option<&str>,
 ) -> Result<(), String> {
     match transport {
-        "http" => {
+        "http" | "sse" => {
             let url = url.unwrap_or_default().trim();
             if !(url.starts_with("https://") || url.starts_with("http://")) {
                 return Err("bad_url".into());
@@ -247,6 +256,26 @@ fn validate_transport(
             }
         }
     }
+    Ok(())
+}
+
+pub(crate) fn set_oauth_meta(
+    conn: &Connection,
+    id: &str,
+    client_id: Option<&str>,
+    scopes: Option<&str>,
+    env_file: Option<&str>,
+) -> Result<(), String> {
+    conn.execute(
+        "UPDATE mcp_servers SET oauth_client_id=?2, oauth_scopes=?3, env_file=?4 WHERE id=?1",
+        rusqlite::params![
+            id,
+            client_id.map(|s| s.trim()).filter(|s| !s.is_empty()),
+            scopes.map(|s| s.trim()).filter(|s| !s.is_empty()),
+            env_file.map(|s| s.trim()).filter(|s| !s.is_empty()),
+        ],
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -285,7 +314,7 @@ pub(crate) static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU
 
 /// Refresh tool_cache for one server row (shared by toggle / test / startup
 /// reconnect).
-fn write_tool_cache(
+pub(crate) fn write_tool_cache(
     conn: &Connection,
     id: &str,
     descriptors: &[ToolDescriptor],
@@ -302,130 +331,29 @@ fn write_tool_cache(
     Ok(())
 }
 
-/// Build a transport row → live client, refresh tool_cache. Used by toggle
-/// and test-connect.
-pub(crate) fn connect_and_cache(
-    conn: &Connection,
-    row: &RawRow,
-) -> Result<(Arc<McpClient>, Vec<ToolDescriptor>), String> {
-    let missing: Vec<String> = parse_kv(&row.env_json)
-        .into_iter()
-        .filter(|(_, v)| v.trim().is_empty())
-        .map(|(k, _)| k)
-        .collect();
-    if !missing.is_empty() {
-        return Err(format!(
-            "{}:{}",
-            crate::mcp::ERR_MISSING_ENV,
-            missing.join(",")
-        ));
-    }
-    let transport = McpTransport::from_row(
-        &row.transport,
-        row.command.as_deref(),
-        &row.args_json,
-        row.url.as_deref(),
-        &row.headers_json,
-        &row.env_json,
-    )?;
-    let client = Arc::new(McpClient::connect(&transport)?);
-    let descriptors = client.list_tools()?;
-    write_tool_cache(conn, &row.id, &descriptors)?;
-    let key = crate::mcp_proto::cache_key(&row.id);
-    let previous = crate::memory::db::get_setting(conn, &key).ok().flatten();
-    if let Some(value) = crate::mcp_proto::keep_previous(previous, client.resource_cache_json()) {
-        let _ = crate::memory::db::set_setting(conn, &key, &value);
-    }
-    Ok((client, descriptors))
-}
-
-/// Reconnect every ENABLED server at app startup (2026-11-20 getHardwareInfo
-/// regression: the pool is only filled by the admin toggle, so any restart
-/// left enabled servers "catalog visible but not connected" — the model
-/// named a tool, execute_audited found no client, the turn answered
-/// 「没能执行成功」). Best effort per row: a slow/hung server must not stall
-/// the others or boot, so connect happens OUTSIDE the db lock; failures are
-/// logged and skipped (the tool stays listed but calls will surface
-/// mcp_unreachable, which the chat template now explains). Returns the
-/// number of servers successfully reconnected.
-pub fn reconnect_enabled_servers(agent: &AgentState, store: &crate::memory::MemoryStore) -> usize {
-    let rows: Vec<RawRow> = {
-        let conn = match store.write_guard() {
-            Ok(c) => c,
-            Err(_) => return 0,
-        };
-        list_raw(&conn)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|r| r.enabled)
-            .collect()
-    };
-    let mut ok = 0;
-    for row in rows {
-        let transport = match McpTransport::from_row(
-            &row.transport,
-            row.command.as_deref(),
-            &row.args_json,
-            row.url.as_deref(),
-            &row.headers_json,
-            &row.env_json,
-        ) {
-            Ok(t) => t,
-            Err(e) => {
-                log::warn!("mcp_reconnect {}: bad transport: {e}", row.name);
-                continue;
-            }
-        };
-        let client = match McpClient::connect(&transport) {
-            Ok(c) => c,
-            Err(e) => {
-                log::warn!("mcp_reconnect {}: connect failed: {e}", row.name);
-                continue;
-            }
-        };
-        let descriptors = match client.list_tools() {
-            Ok(d) => d,
-            Err(e) => {
-                log::warn!("mcp_reconnect {}: list_tools failed: {e}", row.name);
-                continue;
-            }
-        };
-        {
-            let conn = match store.write_guard() {
-                Ok(c) => c,
-                Err(_) => continue,
-            };
-            let _ = write_tool_cache(&conn, &row.id, &descriptors);
-            let key = crate::mcp_proto::cache_key(&row.id);
-            let previous = crate::memory::db::get_setting(&conn, &key).ok().flatten();
-            if let Some(value) =
-                crate::mcp_proto::keep_previous(previous, client.resource_cache_json())
-            {
-                let _ = crate::memory::db::set_setting(&conn, &key, &value);
-            }
-        }
-        log::info!(
-            "mcp_reconnect: {} up ({} tools)",
-            row.name,
-            descriptors.len()
-        );
-        agent.manager.insert(row.id.clone(), Arc::new(client));
-        ok += 1;
-    }
-    ok
-}
-
 // ---------------------------------------------------------------- commands
 
 #[tauri::command]
 pub fn mcp_server_list(
     store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, AgentState>,
 ) -> Result<Vec<McpServerRow>, String> {
     let conn = now_conn(&store)?;
     Ok(list_raw(&conn)
         .map_err(|e| e.to_string())?
         .iter()
-        .map(|r| view(r, &conn))
+        .map(|r| {
+            let mut row = view(r, &conn, Some(&agent.app_data));
+            let (st, detail) = super::status::resolve_for_row(
+                &agent.statuses,
+                &agent.manager,
+                &r.id,
+                r.enabled,
+            );
+            row.status = st.as_str().to_string();
+            row.status_detail = detail;
+            row
+        })
         .collect())
 }
 
@@ -442,18 +370,24 @@ pub fn mcp_server_save(
     url: Option<String>,
     headers: Option<Vec<(String, String)>>,
     env: Option<Vec<(String, String)>>,
+    oauth_client_id: Option<String>,
+    oauth_scopes: Option<String>,
+    env_file: Option<String>,
+    oauth_client_secret: Option<String>,
 ) -> Result<String, String> {
     let args = args.unwrap_or_default();
-    let headers = headers.unwrap_or_default();
     let conn = now_conn(&store)?;
-    match id {
+    let id = match id {
         Some(id) => {
             let row = row_from(&conn, &id)?;
-            // env=None → 保留原值（编辑弹窗未改密钥时不擦掉市场安装的占位键）。
-            // 有提交时：空串 / 脱敏占位（含 •）保留旧值，明文覆盖。
+            // env=None → 保留原值；headers 同样合并，避免脱敏回写擦掉 Authorization。
             let env = match env {
                 None => parse_kv(&row.env_json),
                 Some(incoming) => merge_env_update(&parse_kv(&row.env_json), &incoming),
+            };
+            let headers = match headers {
+                None => parse_kv(&row.headers_json),
+                Some(incoming) => merge_env_update(&parse_kv(&row.headers_json), &incoming),
             };
             update_server(
                 &conn,
@@ -467,7 +401,16 @@ pub fn mcp_server_save(
                 &env,
             )?;
             agent.manager.remove(&id); // config changed → old connection is stale
-            Ok(id)
+            super::status::publish_agent(
+                &agent,
+                &id,
+                super::status::McpConnStatus::Disconnected,
+                Some("配置已改，需重新启用".into()),
+            );
+            agent
+                .logs
+                .push(Some(&id), Some(&name), "save", "info", "配置已更新，连接已断开");
+            id
         }
         None => insert_server(
             &conn,
@@ -476,10 +419,26 @@ pub fn mcp_server_save(
             command.as_deref(),
             &args,
             url.as_deref(),
-            &headers,
+            &headers.unwrap_or_default(),
             &env.unwrap_or_default(),
-        ),
+        )?,
+    };
+    set_oauth_meta(
+        &conn,
+        &id,
+        oauth_client_id.as_deref(),
+        oauth_scopes.as_deref(),
+        env_file.as_deref(),
+    )?;
+    if let Some(secret) = oauth_client_secret {
+        let t = secret.trim();
+        if !t.is_empty() && !t.contains('•') {
+            let mut s = crate::mcp_oauth::store::load(&agent.app_data, &id);
+            s.client_secret = Some(t.to_string());
+            crate::mcp_oauth::store::save(&agent.app_data, &id, &s)?;
+        }
     }
+    Ok(id)
 }
 
 pub(crate) fn merge_env_update(
@@ -506,9 +465,18 @@ pub fn mcp_server_remove(
 ) -> Result<(), String> {
     let conn = now_conn(&store)?;
     delete_server(&conn, &id)?;
+    let _ = crate::mcp_oauth::flow::logout(&agent.app_data, &id);
     // Drop the live connection *after* the row is gone, so a failed delete
     // never leaves the pool pointing at nothing.
     agent.manager.remove(&id);
+    agent.statuses.clear(&id);
+    super::status::publish_agent(
+        &agent,
+        &id,
+        super::status::McpConnStatus::Disconnected,
+        None,
+    );
+    agent.logs.push(Some(&id), None, "remove", "info", "已删除");
     Ok(())
 }
 
@@ -541,14 +509,69 @@ pub async fn mcp_server_toggle(
             conn.execute("UPDATE mcp_servers SET enabled=0 WHERE id=?1", [&id])
                 .map_err(|e| e.to_string())?;
             agent.manager.remove(&id);
+            super::status::publish_agent(
+                &agent,
+                &id,
+                super::status::McpConnStatus::Disconnected,
+                None,
+            );
+            agent
+                .logs
+                .push(Some(&id), None, "toggle", "info", "已停用");
             return Ok(());
         }
         let row = row_from(&conn, &id)?;
-        let (client, _) = connect_and_cache(&conn, &row)?;
-        conn.execute("UPDATE mcp_servers SET enabled=1 WHERE id=?1", [&id])
-            .map_err(|e| e.to_string())?;
-        agent.manager.insert(id, client);
-        Ok(())
+        super::status::publish_agent(
+            &agent,
+            &id,
+            super::status::McpConnStatus::Connecting,
+            None,
+        );
+        agent.logs.push(
+            Some(&id),
+            Some(&row.name),
+            "connect",
+            "info",
+            "开始连接…",
+        );
+        let hook = Some(super::protocol::protocol_hook(&agent, &id, &row.name));
+        match connect_and_cache(&conn, &row, hook, Some(&agent.app_data)) {
+            Ok((client, descriptors)) => {
+                conn.execute("UPDATE mcp_servers SET enabled=1 WHERE id=?1", [&id])
+                    .map_err(|e| e.to_string())?;
+                agent.manager.insert(id.clone(), client);
+                super::status::publish_agent(
+                    &agent,
+                    &id,
+                    super::status::McpConnStatus::Ready,
+                    None,
+                );
+                agent.logs.push(
+                    Some(&id),
+                    Some(&row.name),
+                    "list_tools",
+                    "info",
+                    &format!("就绪，{} 个工具", descriptors.len()),
+                );
+                Ok(())
+            }
+            Err(e) => {
+                super::status::publish_agent(
+                    &agent,
+                    &id,
+                    super::status::McpConnStatus::Error,
+                    Some(e.clone()),
+                );
+                agent.logs.push(
+                    Some(&id),
+                    Some(&row.name),
+                    "connect",
+                    "error",
+                    &e,
+                );
+                Err(e)
+            }
+        }
     })
     .await
     .map_err(|e| e.to_string())?
@@ -560,12 +583,58 @@ pub async fn mcp_server_toggle(
 pub async fn mcp_server_test(app: tauri::AppHandle, id: String) -> Result<usize, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let store = app.state::<crate::memory::MemoryStore>();
+        let agent = app.state::<AgentState>();
         let conn = now_conn(&store)?;
         let row = row_from(&conn, &id)?;
-        let (client, descriptors) = connect_and_cache(&conn, &row)?;
-        let count = descriptors.len();
-        drop(client); // explicit shutdown — a test must not leave a process behind
-        Ok(count)
+        agent.logs.push(
+            Some(&id),
+            Some(&row.name),
+            "connect",
+            "info",
+            "测试连接…",
+        );
+        let hook = Some(super::protocol::protocol_hook(&agent, &id, &row.name));
+        match connect_and_cache(&conn, &row, hook, Some(&agent.app_data)) {
+            Ok((client, descriptors)) => {
+                let count = descriptors.len();
+                drop(client); // explicit shutdown — a test must not leave a process behind
+                // 测试不改变 enabled；若已在池中则标 ready，否则只记日志。
+                if row.enabled && agent.manager.get(&id).is_some() {
+                    super::status::publish_agent(
+                        &agent,
+                        &id,
+                        super::status::McpConnStatus::Ready,
+                        None,
+                    );
+                }
+                agent.logs.push(
+                    Some(&id),
+                    Some(&row.name),
+                    "list_tools",
+                    "info",
+                    &format!("测试成功，{count} 个工具"),
+                );
+                Ok(count)
+            }
+            Err(e) => {
+                if row.enabled {
+                    super::status::publish_agent(
+                        &agent,
+                        &id,
+                        super::status::McpConnStatus::Error,
+                        Some(e.clone()),
+                    );
+                }
+                agent.logs.push(
+                    Some(&id),
+                    Some(&row.name),
+                    "connect",
+                    "error",
+                    &e,
+                );
+                Err(e)
+            }
+        }
     })
     .await
     .map_err(|e| e.to_string())?

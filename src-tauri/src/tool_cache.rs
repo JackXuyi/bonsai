@@ -76,6 +76,7 @@ mod tests {
         ToolOutput {
             summary: summary.into(),
             full: summary.into(),
+            images: Vec::new(),
         }
     }
 

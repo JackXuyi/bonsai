@@ -131,6 +131,7 @@ impl ResourceProvider {
             return Ok(ToolOutput {
                 summary: "【untrusted：MCP 资源清单】\n没有可读资源".into(),
                 full: String::new(),
+                images: Vec::new(),
             });
         }
         let summary = crate::tool_paging::catalog_summary(
@@ -141,6 +142,7 @@ impl ResourceProvider {
         Ok(ToolOutput {
             summary,
             full: String::new(),
+                    images: Vec::new(),
         })
     }
 
@@ -163,6 +165,7 @@ impl ResourceProvider {
         Ok(ToolOutput {
             summary: format!("【untrusted：MCP 资源 {server}】\n{text}"),
             full: text,
+                    images: Vec::new(),
         })
     }
 }

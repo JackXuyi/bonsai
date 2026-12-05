@@ -19,8 +19,8 @@ export function McpFormModal({
   onSaved: () => Promise<void>;
 }) {
   const [name, setName] = useState(row?.name ?? "");
-  const [transport, setTransport] = useState<"stdio" | "http">(
-    row?.transport ?? "stdio"
+  const [transport, setTransport] = useState<"stdio" | "http" | "sse">(
+    row?.transport === "sse" ? "sse" : row?.transport === "http" ? "http" : "stdio"
   );
   const [command, setCommand] = useState(row?.command ?? "");
   const [args, setArgs] = useState(row?.args.join(" ") ?? "");
@@ -28,12 +28,17 @@ export function McpFormModal({
   const [auth, setAuth] = useState(
     row?.headers.find(([k]) => k.toLowerCase() === "authorization")?.[1] ?? ""
   );
+  const [oauthClientId, setOauthClientId] = useState(row?.oauthClientId ?? "");
+  const [oauthScopes, setOauthScopes] = useState(row?.oauthScopes ?? "");
+  const [oauthSecret, setOauthSecret] = useState("");
+  const [envFile, setEnvFile] = useState(row?.envFile ?? "");
   const [envValues, setEnvValues] = useState<Record<string, string>>(() =>
     Object.fromEntries((row?.env ?? []).map(([k, v]) => [k, v.includes("•") ? "" : v])),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const envKeys = Object.keys(envValues);
+  const isRemote = transport === "http" || transport === "sse";
 
   async function save() {
     setSaving(true);
@@ -54,12 +59,18 @@ export function McpFormModal({
           transport === "stdio"
             ? args.trim().split(/\s+/).filter(Boolean)
             : [],
-        url: transport === "http" ? url.trim() : null,
+        url: isRemote ? url.trim() : null,
         headers:
-          transport === "http" && auth.trim()
+          isRemote && auth.trim() && !auth.includes("•")
             ? [["Authorization", auth.trim()]]
-            : [],
+            : isRemote
+              ? undefined
+              : [],
         env: envPayload,
+        oauthClientId: isRemote ? oauthClientId.trim() || null : null,
+        oauthScopes: isRemote ? oauthScopes.trim() || null : null,
+        envFile: transport === "stdio" ? envFile.trim() || null : null,
+        oauthClientSecret: isRemote ? oauthSecret.trim() || null : null,
       });
       await onSaved();
     } catch (e) {
@@ -118,6 +129,13 @@ export function McpFormModal({
           >
             http（远程）
           </Button>
+          <Button
+            variant={transport === "sse" ? "secondary" : "ghost"}
+            size="xs"
+            onClick={() => setTransport("sse")}
+          >
+            sse
+          </Button>
         </div>
       </Field>
 
@@ -136,7 +154,15 @@ export function McpFormModal({
               size="sm"
               value={args}
               onChange={(e) => setArgs(e.target.value)}
-              placeholder="--root ~/docs"
+              placeholder="--root ~/docs 或 ${userHome}/docs"
+            />
+          </Field>
+          <Field label="envFile（可选）">
+            <Input
+              size="sm"
+              value={envFile}
+              onChange={(e) => setEnvFile(e.target.value)}
+              placeholder="~/.config/mcp.env"
             />
           </Field>
           {envKeys.map((key) => (
@@ -168,23 +194,50 @@ export function McpFormModal({
               placeholder="https://mcp.example.com/v1"
             />
           </Field>
-          <Field label="Authorization（可留空）">
+          <Field label="Authorization（可留空；OAuth 优先）">
             <Input
               size="sm"
               value={auth}
               onChange={(e) => setAuth(e.target.value)}
-              placeholder="Bearer sk-…"
+              placeholder="Bearer sk-…（已保存则留空）"
+            />
+          </Field>
+          <Field label="OAuth CLIENT_ID">
+            <Input
+              size="sm"
+              value={oauthClientId}
+              onChange={(e) => setOauthClientId(e.target.value)}
+              placeholder="静态 client id"
+            />
+          </Field>
+          <Field label="OAuth scopes（空格分隔）">
+            <Input
+              size="sm"
+              value={oauthScopes}
+              onChange={(e) => setOauthScopes(e.target.value)}
+              placeholder="例：mcp read"
+            />
+          </Field>
+          <Field label="OAuth CLIENT_SECRET（只写不读）">
+            <Input
+              size="sm"
+              type="password"
+              autoComplete="off"
+              value={oauthSecret}
+              onChange={(e) => setOauthSecret(e.target.value)}
+              placeholder="留空不改"
             />
           </Field>
         </>
       )}
 
-      {transport === "http" ? (
+      {isRemote ? (
         <p
           className="my-2 rounded-sm bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] px-2.5 py-2 text-sm text-warn"
           data-testid="privacy-hint"
         >
-          ⚠ 远程工具由外部服务处理：对话参数会发往 {url || "该地址"}。记忆与人格上下文不会出设备。
+          ⚠ 远程工具由外部服务处理：对话参数会发往 {url || "该地址"}。OAuth
+          token 仅存本机，不会进前端。记忆与人格上下文不会出设备。
         </p>
       ) : null}
 

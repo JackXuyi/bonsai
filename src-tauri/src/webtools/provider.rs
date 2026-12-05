@@ -119,6 +119,7 @@ fn web_search_tool(
         return Ok(ToolOutput {
             summary: format!("「{query}」没有搜索到结果"),
             full: String::new(),
+                    images: Vec::new(),
         });
     }
     let mut summary = format!("{} 条结果：", hits.len());
@@ -132,6 +133,7 @@ fn web_search_tool(
     Ok(ToolOutput {
         summary: crate::agent_tools::clip_chars(&summary, SEARCH_SUMMARY_CHARS),
         full,
+            images: Vec::new(),
     })
 }
 
@@ -148,6 +150,7 @@ fn web_fetch_tool(args: &serde_json::Value) -> Result<ToolOutput, WebError> {
     Ok(ToolOutput {
         summary,
         full: page.text,
+            images: Vec::new(),
     })
 }
 

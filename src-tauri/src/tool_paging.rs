@@ -437,6 +437,7 @@ pub fn page_tool_output(
     crate::agent_tools::ToolOutput {
         summary,
         full: text.to_string(),
+        images: Vec::new(),
     }
 }
 

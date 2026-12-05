@@ -34,9 +34,14 @@ pub mod llm_pull;
 pub mod mail;
 pub mod market;
 pub mod mcp;
+pub mod mcp_expand;
+pub mod mcp_handler;
+pub mod mcp_ops;
+pub mod mcp_oauth;
 pub mod mcp_stdio;
 pub mod mcp_admin;
 pub mod mcp_discover;
+pub mod mcp_images;
 pub mod mcp_proto;
 pub mod memory;
 pub mod memory_search;
@@ -196,12 +201,16 @@ pub fn run() {
             // plan-task-delivery M0：确保应用工作区与日 memory 目录存在。
             let _ = filetools::ensure_app_dirs(&data_dir);
 
+            mcp_images::set_image_dir(data_dir.join("mcp_images"));
+
             app.manage(mcp_admin::AgentState {
                 manager: mcp::McpManager::default(),
                 app_data: data_dir.clone(),
                 skills_dir,
                 approvals: std::sync::Arc::new(mcp_admin::ApprovalBroker::default()),
                 session_allow: std::sync::Arc::new(mcp_admin::SessionToolAllow::default()),
+                statuses: mcp_admin::status::empty_store(),
+                logs: mcp_admin::logs::empty_buffer(),
                 app: Some(app.handle().clone()),
             });
 
@@ -396,6 +405,22 @@ pub fn run() {
             mcp_admin::servers::mcp_server_test,
             mcp_admin::servers::mcp_server_tools,
             mcp_admin::servers::builtin_tools_list,
+            mcp_admin::logs::mcp_logs_list,
+            mcp_admin::logs::mcp_logs_clear,
+            mcp_admin::config_io::mcp_config_export,
+            mcp_admin::config_io::mcp_config_preview,
+            mcp_admin::config_io::mcp_config_import,
+            mcp_admin::catalog::mcp_enabled_catalog,
+            mcp_admin::protocol::mcp_server_resources,
+            mcp_admin::protocol::mcp_resource_quote,
+            mcp_admin::protocol::mcp_server_prompts,
+            mcp_admin::protocol::mcp_prompt_get,
+            mcp_admin::protocol::mcp_protocol_catalog,
+            mcp_oauth::cmds::mcp_oauth_status,
+            mcp_oauth::cmds::mcp_oauth_login,
+            mcp_oauth::cmds::mcp_oauth_logout,
+            mcp_oauth::cmds::mcp_oauth_set_secret,
+            mcp_images::mcp_tool_image_data_url,
             mcp_discover::mcp_discover_scan,
             mcp_discover::mcp_discover_import,
             market::cmds::market_catalog,

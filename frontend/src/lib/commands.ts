@@ -21,6 +21,14 @@ import type {
   McpSaveInput,
   McpServerRow,
   McpImportReport,
+  McpLogEntry,
+  McpEnabledServer,
+  McpOAuthStatus,
+  McpPromptItem,
+  McpPromptRender,
+  McpProtocolServer,
+  McpResourceItem,
+  McpResourceQuote,
   MarketCatalogView,
   MarketInstallResult,
   OllamaModelRow,
@@ -372,6 +380,55 @@ export const mcpDiscoverScan = () => call<DiscoveredServer[]>("mcp_discover_scan
 /** 导入选中的候选（按 signature，后端重扫落盘，明文不经过前端）。 */
 export const mcpDiscoverImport = (signatures: string[]) =>
   call<McpImportReport>("mcp_discover_import", { signatures });
+
+/** plan-mcp-parity M1：MCP 运行日志 / mcp.json 导入导出 */
+export const mcpLogsList = (serverId?: string | null, limit?: number) =>
+  call<McpLogEntry[]>("mcp_logs_list", {
+    serverId: serverId ?? null,
+    limit: limit ?? 200,
+  });
+export const mcpLogsClear = () => call<void>("mcp_logs_clear");
+export const mcpConfigExport = () => call<string>("mcp_config_export");
+export const mcpConfigPreview = (text: string) =>
+  call<DiscoveredServer[]>("mcp_config_preview", { text });
+export const mcpConfigImport = (text: string, signatures: string[]) =>
+  call<McpImportReport>("mcp_config_import", { text, signatures });
+
+/** plan-mcp-parity M2：已启用 MCP 工具目录 / 图片 data URL */
+export const mcpEnabledCatalog = () =>
+  call<McpEnabledServer[]>("mcp_enabled_catalog");
+export const mcpToolImageDataUrl = (relPath: string) =>
+  call<string>("mcp_tool_image_data_url", { relPath });
+
+/** plan-mcp-parity M3：Resources / Prompts */
+export const mcpServerResources = (serverId: string) =>
+  call<McpResourceItem[]>("mcp_server_resources", { serverId });
+export const mcpResourceQuote = (serverId: string, uri: string) =>
+  call<McpResourceQuote>("mcp_resource_quote", { serverId, uri });
+export const mcpServerPrompts = (serverId: string) =>
+  call<McpPromptItem[]>("mcp_server_prompts", { serverId });
+export const mcpPromptGet = (
+  serverId: string,
+  name: string,
+  args?: Record<string, string>,
+) =>
+  call<McpPromptRender>("mcp_prompt_get", {
+    serverId,
+    name,
+    args: args ?? null,
+  });
+export const mcpProtocolCatalog = () =>
+  call<McpProtocolServer[]>("mcp_protocol_catalog");
+
+/** plan-mcp-parity M4：OAuth（token 不出前端） */
+export const mcpOauthStatus = (serverId: string) =>
+  call<McpOAuthStatus>("mcp_oauth_status", { serverId });
+export const mcpOauthLogin = (serverId: string) =>
+  invokeWithTimeout<McpOAuthStatus>("mcp_oauth_login", { serverId }, 200000);
+export const mcpOauthLogout = (serverId: string) =>
+  call<void>("mcp_oauth_logout", { serverId });
+export const mcpOauthSetSecret = (serverId: string, clientSecret: string) =>
+  call<void>("mcp_oauth_set_secret", { serverId, clientSecret });
 
 /** 能力目录（plan-capability-market）：策展 ⋈ 本机。 */
 export const marketCatalog = (force?: boolean) =>

@@ -66,6 +66,7 @@ describe("types contract (AGENTS §12 barrel)", () => {
       env: [],
       enabled: false,
       toolCount: 0,
+      oauthStatus: "none",
     };
     expect("toolCount" in row).toBe(true);
   });

@@ -221,9 +221,14 @@ impl MountSource for MarketSource {
 }
 
 struct McpToolProvider {
+    server_id: String,
     server_name: String,
     descriptors: Vec<ToolDescriptor>,
     client: Option<std::sync::Arc<McpClient>>,
+    /// 可选：对话路径带回 AgentState 以便更新 live 状态 / 日志。
+    statuses: Option<std::sync::Arc<crate::mcp_admin::status::ConnStatusStore>>,
+    logs: Option<std::sync::Arc<crate::mcp_admin::logs::McpLogBuffer>>,
+    app: Option<tauri::AppHandle>,
 }
 
 impl ToolProvider for McpToolProvider {
@@ -238,16 +243,71 @@ impl ToolProvider for McpToolProvider {
         call: &crate::agent_tools::ToolCall,
         cancel: &std::sync::atomic::AtomicBool,
     ) -> Result<ToolOutput, String> {
-        let client = self
-            .client
-            .as_ref()
-            .ok_or_else(|| format!("{ERR_UNREACHABLE}: {} 未连接", self.server_name))?;
+        let client = self.client.as_ref().ok_or_else(|| {
+            let msg = format!("{ERR_UNREACHABLE}: {} 未连接", self.server_name);
+            self.note_call_err(&msg);
+            msg
+        })?;
         // 分页字段仅引擎认识，转发上游前剥离。
         let forward = crate::agent_tools::ToolCall {
             name: call.name.clone(),
             args: crate::tool_paging::strip_paging_args(&call.args),
         };
-        client.call_tool_cancellable(&forward, cancel)
+        if let Some(logs) = &self.logs {
+            logs.push(
+                Some(&self.server_id),
+                Some(&self.server_name),
+                "call_tool",
+                "info",
+                &format!("调用 {}", call.name),
+            );
+        }
+        match client.call_tool_cancellable(&forward, cancel) {
+            Ok(out) => {
+                if let Some(logs) = &self.logs {
+                    logs.push(
+                        Some(&self.server_id),
+                        Some(&self.server_name),
+                        "call_tool",
+                        "info",
+                        &format!("{} 完成", call.name),
+                    );
+                }
+                Ok(out)
+            }
+            Err(e) => {
+                self.note_call_err(&e);
+                Err(e)
+            }
+        }
+    }
+}
+
+impl McpToolProvider {
+    fn note_call_err(&self, err: &str) {
+        if let Some(statuses) = &self.statuses {
+            let status = if err.contains("mcp_timeout") {
+                crate::mcp_admin::status::McpConnStatus::Degraded
+            } else {
+                crate::mcp_admin::status::McpConnStatus::Error
+            };
+            crate::mcp_admin::status::publish(
+                statuses,
+                self.app.as_ref(),
+                &self.server_id,
+                status,
+                Some(err.to_string()),
+            );
+        }
+        if let Some(logs) = &self.logs {
+            logs.push(
+                Some(&self.server_id),
+                Some(&self.server_name),
+                "call_tool",
+                "error",
+                err,
+            );
+        }
     }
 }
 
@@ -286,9 +346,13 @@ impl MountSource for McpSource {
                 })
                 .collect();
             out.push(Box::new(McpToolProvider {
+                server_id: row.id.clone(),
                 server_name: row.name.clone(),
                 descriptors,
                 client: ctx.state.manager.get(&row.id),
+                statuses: Some(ctx.state.statuses.clone()),
+                logs: Some(ctx.state.logs.clone()),
+                app: ctx.state.app.clone(),
             }) as Box<dyn ToolProvider>);
         }
         out

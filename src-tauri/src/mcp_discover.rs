@@ -99,6 +99,11 @@ fn parse_entry(
     home: &str,
 ) -> Option<DiscoveredServer> {
     let obj = cfg.as_object()?;
+    let type_hint = obj
+        .get("type")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
     let url = obj
         .get("url")
         .and_then(|v| v.as_str())
@@ -111,9 +116,11 @@ fn parse_entry(
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
     if let Some(url) = url {
+        let transport = if type_hint == "sse" { "sse" } else { "http" };
+        // auth.CLIENT_ID / scopes 在导入落库时由 config_io / import 写入；发现预览不带 secret。
         Some(DiscoveredServer {
             name: name.to_string(),
-            transport: "http".into(),
+            transport: transport.into(),
             command: None,
             args: Vec::new(),
             url: Some(url),
@@ -166,33 +173,7 @@ fn kv_from(v: Option<&serde_json::Value>, home: &str) -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
-/// VS Code-style `${env:NAME}` / plain `${NAME}`; a missing var stays
-/// literal (visible in the UI instead of silently emptying a path).
-/// A leading `~/` expands to the home directory.
-pub(crate) fn expand_str(s: &str, home: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let bytes = s.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'$' && i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-            if let Some(end_rel) = s[i + 2..].find('}') {
-                let inner = &s[i + 2..i + 2 + end_rel];
-                let var = inner.strip_prefix("env:").unwrap_or(inner);
-                out.push_str(
-                    &std::env::var(var).unwrap_or_else(|_| s[i..i + end_rel + 3].to_string()),
-                );
-                i += end_rel + 3;
-                continue;
-            }
-        }
-        out.push(s[i..].chars().next().unwrap());
-        i += s[i..].chars().next().unwrap().len_utf8();
-    }
-    if let Some(rest) = out.strip_prefix("~/") {
-        return format!("{home}/{rest}");
-    }
-    out
-}
+pub(crate) use crate::mcp_expand::expand_str;
 
 // ---------------------------------------------------------------- sources
 

@@ -196,6 +196,7 @@ pub(crate) fn fs_search(roots: &[PathBuf], args: &serde_json::Value) -> Result<T
                 "未找到含「{query}」的文件（扫描上限 {MAX_SCAN_FILES} 个，一层子目录）"
             ),
             full: serde_json::to_string_pretty(&hits).unwrap_or_default(),
+                    images: Vec::new(),
         });
     }
     let lines: Vec<String> = hits
@@ -217,6 +218,7 @@ pub(crate) fn fs_search(roots: &[PathBuf], args: &serde_json::Value) -> Result<T
     Ok(ToolOutput {
         summary,
         full: serde_json::to_string_pretty(&hits).unwrap_or_default(),
+            images: Vec::new(),
     })
 }
 
@@ -249,6 +251,7 @@ pub(crate) fn fs_list(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
         return Ok(ToolOutput {
             summary: "目录为空".into(),
             full: "[]".into(),
+            images: Vec::new(),
         });
     }
     let lines: Vec<String> = entries
@@ -266,6 +269,7 @@ pub(crate) fn fs_list(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
     Ok(ToolOutput {
         summary,
         full: serde_json::to_string_pretty(&entries).unwrap_or_default(),
+            images: Vec::new(),
     })
 }
 
@@ -353,6 +357,7 @@ pub(crate) fn fs_read(
         return Ok(ToolOutput {
             summary: "(空文件)".into(),
             full: String::new(),
+            images: Vec::new(),
         });
     }
 
@@ -364,6 +369,7 @@ pub(crate) fn fs_read(
                 "文件存在：{display}（{kind_label}）。云端读取已关闭，内容不发送给模型，请在界面查看。"
             ),
             full: head,
+                    images: Vec::new(),
         });
     }
 
@@ -405,5 +411,6 @@ pub(crate) fn fs_read(
     Ok(ToolOutput {
         summary,
         full: content,
+            images: Vec::new(),
     })
 }
