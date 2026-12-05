@@ -66,7 +66,9 @@ fn consume_tasks(conn: &Connection, task_ids: &[String]) {
 
 fn draft_messages(prompt: &str) -> Vec<Msg> {
     vec![
-        Msg::system("你只输出技能草稿 JSON。拿不准就 skip=true。"),
+        Msg::system(
+            "你把一次成功执行提炼成可迁移技能，而不是抄写步骤或工具调用。只输出 JSON。若只能复述这次做了什么，skip=true。拿不准也 skip=true。",
+        ),
         Msg::user(prompt.to_string()),
     ]
 }

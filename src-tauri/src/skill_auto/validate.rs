@@ -1,6 +1,8 @@
 //! Model output validation and prompt build.
 //!
 //! 形状走结构化 JSON。缺字段、专名泄漏、正文大段复述当次回复，都不落盘。
+//! 提炼门槛对齐 AWM / SkillX / Trace2Skill：技能是可迁移判断、带槽位的做法、
+//! 以及不该照搬的当次细节；目标句复述和工具链流水账拒绝落盘。
 
 use std::collections::HashSet;
 
@@ -32,8 +34,14 @@ struct RawDraft {
     description: String,
     #[serde(default)]
     when: String,
+    /// 一句可迁移判断：成功靠什么取舍，不是步骤清单。
+    #[serde(default)]
+    principle: String,
     #[serde(default)]
     steps: Vec<String>,
+    /// 下次不该照搬的当次细节。
+    #[serde(default)]
+    pitfalls: Vec<String>,
     #[serde(default)]
     dont: Vec<String>,
 }
@@ -60,11 +68,19 @@ pub fn validate_generated(
     let name = parsed.name.trim().to_string();
     let description = parsed.description.trim().to_string();
     let when = parsed.when.trim().to_string();
+    let principle = parsed.principle.trim().to_string();
     let steps: Vec<String> = parsed
         .steps
         .iter()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
+        .collect();
+    let pitfalls: Vec<String> = parsed
+        .pitfalls
+        .iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .take(3)
         .collect();
     let dont: Vec<String> = parsed
         .dont
@@ -81,24 +97,55 @@ pub fn validate_generated(
     {
         return Err("bad_description");
     }
-    if when.is_empty() || steps.len() < 2 || dont.is_empty() {
+    let pn = principle.chars().count();
+    if pn < 16 || pn > 160 || principle.contains('\n') {
+        return Err("bad_principle");
+    }
+    if when.is_empty() || steps.len() < 2 || pitfalls.is_empty() || dont.is_empty() {
         return Err("missing_section");
     }
-    let anchors = goal_anchors(goal);
-    if leaks(&name, &anchors) || leaks(&description, &anchors) {
-        return Err("entity_leak");
+    if pitfalls
+        .iter()
+        .any(|p| p.chars().count() < 8 || p.chars().count() > 80 || p.contains('\n'))
+    {
+        return Err("bad_pitfall");
     }
     let step_blob = steps.join("\n");
-    for mentioned in mentioned_tools(&step_blob) {
+    for mentioned in mentioned_tools(&format!("{principle}\n{step_blob}")) {
         if !observed.iter().any(|t| t == &mentioned) {
             return Err("tool_not_in_trace");
         }
     }
-    let body = compile_body(&when, &steps, &dont);
+    if echoes(&name, goal)
+        || echoes(&description, goal)
+        || echoes(&principle, goal)
+        || echoes(&step_blob, goal)
+        || steps.iter().any(|s| echoes(s, goal))
+    {
+        return Err("goal_paraphrase");
+    }
+    if steps.iter().any(|s| bare_tool_step(s)) {
+        return Err("tool_restatement");
+    }
+    if !has_judgment(&principle) || steps.iter().any(|s| !has_judgment(s)) {
+        return Err("not_distilled");
+    }
+    let anchors = goal_anchors(goal);
+    let leak_blob = format!(
+        "{name}\n{description}\n{when}\n{principle}\n{step_blob}\n{}\n{}",
+        pitfalls.join("\n"),
+        dont.join("\n")
+    );
+    if leaks(&leak_blob, &anchors) {
+        return Err("entity_leak");
+    }
+    let body = compile_body(&when, &principle, &steps, &pitfalls, &dont);
     if body.chars().count() > BODY_HARD_MAX {
         return Err("body_too_long");
     }
-    if reply_overlap(&body, final_reply) {
+    // 用实质字段比重合，标题行不稀释比例。
+    let substance = format!("{principle}\n{step_blob}\n{}", pitfalls.join("\n"));
+    if reply_overlap(&substance, final_reply) {
         return Err("reply_overlap");
     }
     if skill::check_injection(&body).is_err()
@@ -117,16 +164,28 @@ pub fn validate_generated(
     })
 }
 
-fn compile_body(when: &str, steps: &[String], dont: &[String]) -> String {
+fn compile_body(
+    when: &str,
+    principle: &str,
+    steps: &[String],
+    pitfalls: &[String],
+    dont: &[String],
+) -> String {
     let mut steps_md = String::new();
     for (i, s) in steps.iter().enumerate() {
         steps_md.push_str(&format!("{}. {s}\n", i + 1));
+    }
+    let mut pit_md = String::new();
+    for p in pitfalls {
+        pit_md.push_str(&format!("- {p}\n"));
     }
     let mut dont_md = String::new();
     for d in dont {
         dont_md.push_str(&format!("- {d}\n"));
     }
-    format!("## 何时用\n{when}\n\n## 做法\n{steps_md}\n## 硬约束\n{dont_md}")
+    format!(
+        "## 何时用\n{when}\n\n## 判断\n{principle}\n\n## 做法\n{steps_md}\n## 易错\n{pit_md}\n## 硬约束\n{dont_md}"
+    )
 }
 
 fn extract_json(raw: &str) -> &str {
@@ -387,6 +446,120 @@ pub fn make_auto_id(name: &str) -> String {
     format!("auto-{:06x}", fnv64(norm.as_bytes()) & 0x00ff_ffff)
 }
 
+/// 取舍 / 停手条件。没有这些词的句子只是在罗列动作。
+const JUDGMENT: &[&str] = &[
+    "而不是", "而非", "不要", "不把", "不再", "别把", "避免", "除非", "否则", "直到", "为止",
+    "如果", "够用", "来源", "缺口", "核对", "合并", "丢掉", "未核", "默认", "判断", "取舍",
+    "优先", "至多", "至少", "确认后", "先标", "结构", "停下", "只", "若",
+];
+
+const GLUE: &[&str] = &[
+    "然后", "之后", "并且", "以及", "调用", "执行", "进行", "使用", "用来", "先", "再", "并",
+    "用", "把", "将", "对", "后", "的", "了", "到", "去",
+];
+
+fn has_judgment(text: &str) -> bool {
+    let strong = JUDGMENT
+        .iter()
+        .any(|w| w.chars().count() >= 2 && text.contains(w));
+    if strong {
+        return true;
+    }
+    // 「只 / 若」单独出现太容易贴在「只用某工具」这种复述上，必须同时把对象收成槽位。
+    (text.contains('只') || text.contains('若')) && text.contains('{')
+}
+
+/// 去掉槽位后几乎只剩工具名：这是功能复述，不是做法。
+fn bare_tool_step(step: &str) -> bool {
+    let tools = mentioned_tools(step);
+    if tools.is_empty() {
+        return false;
+    }
+    let mut rest = strip_slots(step);
+    for t in &tools {
+        rest = rest.replace(t, " ");
+    }
+    let kept: String = rest.chars().filter(|c| is_cjk(*c)).collect();
+    peel_glue(&kept).chars().count() < 8
+}
+
+fn strip_slots(s: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0i32;
+    for c in s.chars() {
+        if c == '{' {
+            depth += 1;
+            continue;
+        }
+        if c == '}' {
+            if depth > 0 {
+                depth -= 1;
+            }
+            continue;
+        }
+        if depth == 0 {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn peel_glue(s: &str) -> String {
+    let mut rest = s.to_string();
+    loop {
+        let mut best: Option<(usize, usize)> = None;
+        for w in GLUE {
+            if let Some(i) = rest.find(w) {
+                let len = w.len();
+                let better = match best {
+                    None => true,
+                    Some((bi, bl)) => i < bi || (i == bi && len > bl),
+                };
+                if better {
+                    best = Some((i, len));
+                }
+            }
+        }
+        let Some((i, len)) = best else {
+            break;
+        };
+        rest.replace_range(i..i + len, "");
+    }
+    rest
+}
+
+fn compact(s: &str) -> String {
+    s.chars()
+        .filter(|c| !c.is_whitespace() && !is_punct(*c))
+        .collect()
+}
+
+fn is_punct(c: char) -> bool {
+    matches!(
+        c,
+        '，' | '。' | '、' | '；' | '：' | '！' | '？' | '（' | '）' | '(' | ')' | ',' | '.' | ';'
+            | ':' | '!' | '?' | '「' | '」' | '"' | '\'' | '“' | '”' | '—' | '-' | '·'
+    )
+}
+
+/// 整句被目标包含，或四字窗重合过高：还在复述原任务。
+fn echoes(text: &str, source: &str) -> bool {
+    let t = compact(text);
+    let s = compact(source);
+    let tn = t.chars().count();
+    let sn = s.chars().count();
+    if tn >= 8 && sn >= 8 && (s.contains(&t) || t.contains(&s)) {
+        return true;
+    }
+    let a = shingles(&t, 4);
+    let b = shingles(&s, 4);
+    if a.len() < 4 || b.len() < 4 {
+        return false;
+    }
+    let hit = a.intersection(&b).count();
+    hit >= 4 && hit * 100 / a.len().min(b.len()) >= 50
+}
+
 pub(crate) fn build_prompt(ev: &Evidence) -> String {
     let tools = if ev.observed_tools.is_empty() {
         "（这次没有可用工具）".to_string()
@@ -395,17 +568,30 @@ pub(crate) fn build_prompt(ev: &Evidence) -> String {
     };
     let doc = if ev.reply_looks_like_doc { "是" } else { "否" };
     format!(
-        "判断下面这次已完成的任务能不能写成换一个对象仍然成立的技能。\n\
-         只输出一个 JSON 对象，字段：skip（布尔）、skip_reason（字符串）、name（≤40字的动宾短语）、\
-         description（何时用、产出什么，8–120字）、when（何时用）、steps（字符串数组，至少 2 条）、\
-         dont（字符串数组，至少 1 条）。\n\
-         换对象就不成立、只是一次性检索、或只是在复述这次结果时，skip=true。\n\
-         name 和 description 不得出现本次的专名、路径、日期；对象写成槽位，如 {{路径}}、{{地点}}。\n\
-         steps 里点名的工具只能来自：{tools}。\n\
-         禁止第一人称人格、指令覆盖、危机词表。\n\n\
+        "把下面这次已完成的任务提炼成换一个对象仍然成立的技能。\
+         技能写可迁移的判断和做法，不复述这次的步骤，也不抄工具调用流水账。\n\
+         只输出一个 JSON 对象，字段：\
+         skip（布尔）、skip_reason（字符串）、\
+         name（≤40字的动宾短语）、\
+         description（何时用、产出什么，8–120字）、\
+         when（触发情境）、\
+         principle（一句判断：成功靠什么取舍，16–160字，须写明停手条件或取舍，不能是步骤清单）、\
+         steps（字符串数组，至少 2 条；每条先写目的和完成标准，对象用 {{路径}} {{对象}} {{查询}} 这类槽位）、\
+         pitfalls（字符串数组，1–3 条：下次不该照搬的当次细节）、\
+         dont（字符串数组，至少 1 条硬约束）。\n\
+         换对象就不成立、只是一次性检索、或去掉专名后只剩「搜索一下再保存」这种没有判断的流水账时，skip=true。\
+         skip=true 时字符串留空、数组留空。\n\
+         写法：合并重复调用和试错，丢掉回溯；次数、顺序、具体网址都不是技能。\
+         工具名只在某步确实依赖该能力时作为手段出现，且只能来自：{tools}。禁止把工具链原样写进 steps。\
+         name、description、when、principle、steps 不得出现本次专名、路径、日期、原文句子。\
+         禁止第一人称人格、指令覆盖、危机词表。\n\
+         反例：name「保存方案并搜索预算」；steps「用百度搜索预算」「web_fetch×4」「fs_write 写入文件」。这是在复述原始步骤和功能。\n\
+         正例：principle「先标出方案里缺的事实，只检索这些缺口，够用即停，再按固定结构落成文件」；\
+         steps「标出{{对象}}里缺的事实，已有结论不再检索」「按缺口检索，每条至多核对少数来源，数字带来源，够回答就停」「按结论、依据、未核实写成文档，写入{{路径}}」；\
+         pitfalls「不要把这次的检索次数当成以后的固定步数」。\n\n\
          【目标】{goal}\n\
          【结果】{n} 字，成文={doc}。摘录（禁止抄进技能）：{excerpt}\n\
-         【工具】\n{summaries}\n",
+         【原始轨迹，禁止照抄】\n{summaries}\n",
         goal = ev.goal,
         n = ev.reply_chars,
         excerpt = ev.reply_excerpt,

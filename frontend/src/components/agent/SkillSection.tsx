@@ -141,7 +141,7 @@ export function SkillSection({
         <AgentRowMain>
           <AgentName>自动提取</AgentName>
           <span className={hintLine}>
-            夜间从成功任务生成草稿（默认关）；启用后需云端对话才会注入
+            夜间把成功任务提炼成草稿，不照抄步骤（默认关）；启用后需云端对话才会注入
           </span>
         </AgentRowMain>
         <AgentRowActions>

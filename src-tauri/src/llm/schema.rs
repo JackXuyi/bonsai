@@ -19,10 +19,12 @@ pub fn skill_draft() -> &'static Value {
                 "name": { "type": "string" },
                 "description": { "type": "string" },
                 "when": { "type": "string" },
+                "principle": { "type": "string" },
                 "steps": { "type": "array", "items": { "type": "string" } },
+                "pitfalls": { "type": "array", "items": { "type": "string" } },
                 "dont": { "type": "array", "items": { "type": "string" } }
             },
-            "required": ["skip", "name", "description", "when", "steps", "dont"]
+            "required": ["skip", "name", "description", "when", "principle", "steps", "pitfalls", "dont"]
         })
     })
 }
@@ -102,6 +104,27 @@ mod tests {
         for c in ["like", "habit", "context", "boundary"] {
             assert!(cats.iter().any(|v| v.as_str() == Some(c)), "缺 {c}");
         }
+        let skill = skill_draft();
+        for req in [
+            "skip",
+            "name",
+            "description",
+            "when",
+            "principle",
+            "steps",
+            "pitfalls",
+            "dont",
+        ] {
+            assert!(
+                skill["required"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|v| v.as_str() == Some(req)),
+                "skill_draft required 缺 {req}"
+            );
+        }
+
         for req in ["idx", "fact", "category"] {
             assert!(
                 schema["items"]["required"]
