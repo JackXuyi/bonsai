@@ -7,14 +7,18 @@ import {
   AgentName,
   AgentRow,
   AgentRowActions,
+  AgentRowHeader,
   AgentRowMain,
+  AgentRowTitle,
 } from "@/components/agent/AgentRow";
 import { transportBadge } from "@/components/agent/agentChrome";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
+import { Segmented } from "@/components/ui/Segmented";
 import {
   humanizeAgentError,
   marketCatalog,
@@ -32,6 +36,9 @@ import { cardTitle, hintLine } from "@/lib/uiText";
 
 export type CapabilityMarketKind = "mcp" | "skill";
 
+type StateFilter = "all" | "not_installed" | "installed" | "enabled";
+type KindFilter = "all" | "mcp" | "skill";
+
 function stateLabel(s: MarketInstallState): string {
   switch (s) {
     case "not_installed":
@@ -46,6 +53,20 @@ function stateLabel(s: MarketInstallState): string {
       return "本机已有";
     default:
       return s;
+  }
+}
+
+function stateTone(s: MarketInstallState): "neutral" | "accent" | "ok" | "warn" {
+  switch (s) {
+    case "installed_enabled":
+      return "ok";
+    case "update_available":
+      return "warn";
+    case "installed_disabled":
+    case "local_present":
+      return "accent";
+    default:
+      return "neutral";
   }
 }
 
@@ -84,6 +105,14 @@ function primaryAction(item: MarketMergedItem): "install" | "enable" | "disable"
   }
 }
 
+function actionVariant(
+  act: "install" | "enable" | "disable" | "scan",
+): "primary" | "secondary" | "danger" {
+  if (act === "disable") return "danger";
+  if (act === "scan") return "secondary";
+  return "primary";
+}
+
 function fieldLabel(key: string): string {
   if (key === "roots") return "授权目录 roots";
   if (key === "databaseUrl") return "数据库连接串 databaseUrl";
@@ -95,6 +124,19 @@ function fieldPlaceholder(key: string): string {
   if (key === "databaseUrl") return "postgresql://user:pass@localhost/db";
   return key;
 }
+
+const KIND_OPTIONS: { value: KindFilter; label: string }[] = [
+  { value: "all", label: "全部" },
+  { value: "mcp", label: "MCP" },
+  { value: "skill", label: "Skill" },
+];
+
+const STATE_OPTIONS: { value: StateFilter; label: string }[] = [
+  { value: "all", label: "全部" },
+  { value: "not_installed", label: "未安装" },
+  { value: "installed", label: "已装" },
+  { value: "enabled", label: "已启用" },
+];
 
 export function MarketSection({
   onManage,
@@ -108,10 +150,8 @@ export function MarketSection({
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<"all" | "mcp" | "skill">(kindFilter ?? "all");
-  const [stateFilter, setStateFilter] = useState<"all" | "not_installed" | "installed" | "enabled">(
-    "all",
-  );
+  const [kind, setKind] = useState<KindFilter>(kindFilter ?? "all");
+  const [stateFilter, setStateFilter] = useState<StateFilter>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [localOpen, setLocalOpen] = useState(false);
   const [installFor, setInstallFor] = useState<MarketMergedItem | null>(null);
@@ -236,6 +276,9 @@ export function MarketSection({
       : kindFilter === "skill"
         ? "发现并安装策展 Skill。安装后默认停用，启用才会进入云端对话。"
         : "发现并安装策展 MCP / Skill。安装后默认停用，启用才会进入云端对话。";
+  const searchLabel = kindFilter
+    ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…`
+    : "搜索能力…";
 
   return (
     <div className="card" data-testid="market-section">
@@ -244,54 +287,40 @@ export function MarketSection({
       <InlineAlert>{error}</InlineAlert>
       <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
-      <div className="mb-2 flex flex-wrap gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <Input
-          size="sm"
-          className="min-w-[140px] flex-1"
-          placeholder={kindFilter ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…` : "搜索能力…"}
+          size="md"
+          className="min-w-[180px] flex-1"
+          placeholder={searchLabel}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
         />
-        <Button variant="ghost" size="sm" onClick={() => void reload(true)}>
+        <Button variant="secondary" size="sm" onClick={() => void reload(true)}>
           刷新目录
         </Button>
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-2">
-        {!kindFilter &&
-          (["all", "mcp", "skill"] as const).map((k) => (
-            <Button
-              key={k}
-              variant={kind === k ? "secondary" : "ghost"}
-              size="xs"
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-            >
-              {k === "all" ? "全部" : k === "mcp" ? "MCP" : "Skill"}
-            </Button>
-          ))}
-        {(
-          [
-            ["all", "状态·全部"],
-            ["not_installed", "未安装"],
-            ["installed", "已装"],
-            ["enabled", "已启用"],
-          ] as const
-        ).map(([k, label]) => (
-          <Button
-            key={k}
-            variant={stateFilter === k ? "secondary" : "ghost"}
-            size="xs"
-            aria-pressed={stateFilter === k}
-            onClick={() => setStateFilter(k)}
-          >
-            {label}
-          </Button>
-        ))}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {!kindFilter ? (
+          <Segmented
+            size="sm"
+            aria-label="能力类型"
+            value={kind}
+            onChange={setKind}
+            options={KIND_OPTIONS}
+          />
+        ) : null}
+        <Segmented
+          size="sm"
+          aria-label="安装状态"
+          value={stateFilter}
+          onChange={setStateFilter}
+          options={STATE_OPTIONS}
+        />
       </div>
 
-      <p className={hintLine}>
+      <p className={`${hintLine} mb-2`}>
         数据源：
         {view?.source === "seed" ? "种子" : view?.source === "cache" ? "缓存" : "网络"}
         {view?.fetchedAt ? ` · ${view.fetchedAt}` : " · 发版内置"}
@@ -302,8 +331,8 @@ export function MarketSection({
           加载中…
         </p>
       ) : items.length === 0 ? (
-        <p className={hintLine}>
-          没有匹配的能力。
+        <div className="flex flex-wrap items-center gap-2 py-2">
+          <p className={`${hintLine} m-0`}>没有匹配的能力。</p>
           <Button
             variant="ghost"
             size="xs"
@@ -315,7 +344,7 @@ export function MarketSection({
           >
             清除筛选
           </Button>
-        </p>
+        </div>
       ) : (
         <AgentList>
           {items.map((it) => {
@@ -330,41 +359,52 @@ export function MarketSection({
                     : act === "scan"
                       ? "去扫描"
                       : null;
+            const meta = [
+              it.local ? originLabel(it.local.origin) : null,
+              it.state === "update_available" ? "有新版本（卸载后重装）" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
             return (
               <AgentRow key={it.id} data-testid="market-row">
-                <AgentRowMain>
-                  <span className={transportBadge}>{it.kind === "mcp" ? "MCP" : "Skill"}</span>
-                  <AgentName>{it.name}</AgentName>
-                  <span className={hintLine}>{it.summary}</span>
-                  <span className={hintLine}>
-                    {stateLabel(it.state)}
-                    {it.local ? ` · ${originLabel(it.local.origin)}` : ""}
-                    {it.state === "update_available" ? " · 有新版本（卸载后重装）" : ""}
-                  </span>
-                </AgentRowMain>
-                <AgentRowActions>
-                  {label ? (
-                    <Button
-                      variant={act === "disable" ? "danger" : "secondary"}
-                      size="xs"
-                      loading={busyId === it.id}
-                      onClick={() => onPrimary(it)}
-                    >
-                      {busyId === it.id ? "…" : label}
-                    </Button>
-                  ) : null}
-                  {it.local ? (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() =>
-                        onManage(it.kind === "mcp" ? "mcp" : "skill", it.local?.id)
-                      }
-                    >
-                      管理
-                    </Button>
-                  ) : null}
-                </AgentRowActions>
+                <AgentRowHeader>
+                  <AgentRowMain className="flex-col items-stretch gap-1 [&_>_.hint-line]:flex-none [&_>_.hint-line]:whitespace-normal [&_>_.hint-line]:overflow-visible">
+                    <AgentRowTitle>
+                      <span className={transportBadge}>
+                        {it.kind === "mcp" ? "MCP" : "Skill"}
+                      </span>
+                      <AgentName>{it.name}</AgentName>
+                      <Badge tone={stateTone(it.state)} className="ml-auto">
+                        {stateLabel(it.state)}
+                      </Badge>
+                    </AgentRowTitle>
+                    <p className={`${hintLine} m-0`}>{it.summary}</p>
+                    {meta ? <p className={`${hintLine} m-0`}>{meta}</p> : null}
+                  </AgentRowMain>
+                  <AgentRowActions>
+                    {label && act ? (
+                      <Button
+                        variant={actionVariant(act)}
+                        size="sm"
+                        loading={busyId === it.id}
+                        onClick={() => onPrimary(it)}
+                      >
+                        {label}
+                      </Button>
+                    ) : null}
+                    {it.local ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          onManage(it.kind === "mcp" ? "mcp" : "skill", it.local?.id)
+                        }
+                      >
+                        管理
+                      </Button>
+                    ) : null}
+                  </AgentRowActions>
+                </AgentRowHeader>
               </AgentRow>
             );
           })}
@@ -373,16 +413,21 @@ export function MarketSection({
 
       {localOnly.length > 0 && (
         <details
+          className="mt-3"
           open={localOpen}
           onToggle={(e) => setLocalOpen((e.target as HTMLDetailsElement).open)}
-          style={{ marginTop: 12 }}
         >
-          <summary className={hintLine} style={{ cursor: "pointer" }}>
+          <summary className={`${hintLine} cursor-pointer`}>
             本机另有 {localOnly.length} 项（策展未收录）
           </summary>
-          <AgentList style={{ marginTop: 8 }}>
+          <AgentList className="mt-2">
             {localOnly.map((row) => (
-              <LocalRow key={`${row.kind}:${row.id}`} row={row} onManage={onManage} reload={() => void reload(false)} />
+              <LocalRow
+                key={`${row.kind}:${row.id}`}
+                row={row}
+                onManage={onManage}
+                reload={() => void reload(false)}
+              />
             ))}
           </AgentList>
         </details>
@@ -449,7 +494,7 @@ export function MarketSection({
             {(installFor.install.requiresUserFields ?? []).map((key, idx) => (
               <Field key={key} label={fieldLabel(key)}>
                 <Input
-                  size="sm"
+                  size="md"
                   value={fieldValues[key] ?? ""}
                   onChange={(e) =>
                     setFieldValues((prev) => ({ ...prev, [key]: e.target.value }))
@@ -485,44 +530,50 @@ function LocalRow({
   const readonly = row.origin === "builtin";
   return (
     <AgentRow>
-      <AgentRowMain>
-        <span className={transportBadge}>{row.kind === "mcp" ? "MCP" : "Skill"}</span>
-        <AgentName>{row.name}</AgentName>
-        <span className={hintLine}>
-          {originLabel(row.origin)}
-          {row.draft ? " · 草稿" : ""}
-          {row.enabled ? " · 已启用" : " · 未启用"}
-        </span>
-      </AgentRowMain>
-      <AgentRowActions>
-        {!readonly ? (
+      <AgentRowHeader>
+        <AgentRowMain className="flex-col items-stretch gap-1 [&_>_.hint-line]:flex-none [&_>_.hint-line]:whitespace-normal [&_>_.hint-line]:overflow-visible">
+          <AgentRowTitle>
+            <span className={transportBadge}>{row.kind === "mcp" ? "MCP" : "Skill"}</span>
+            <AgentName>{row.name}</AgentName>
+            <Badge tone={row.enabled ? "ok" : "neutral"} className="ml-auto">
+              {row.enabled ? "已启用" : "未启用"}
+            </Badge>
+          </AgentRowTitle>
+          <p className={`${hintLine} m-0`}>
+            {originLabel(row.origin)}
+            {row.draft ? " · 草稿" : ""}
+          </p>
+        </AgentRowMain>
+        <AgentRowActions>
+          {!readonly ? (
+            <Button
+              variant={row.enabled ? "danger" : "primary"}
+              size="sm"
+              loading={busy}
+              onClick={() => {
+                setBusy(true);
+                const run =
+                  row.kind === "mcp"
+                    ? mcpServerToggle(row.id, !row.enabled)
+                    : skillToggle(row.id, !row.enabled);
+                void run
+                  .then(reload)
+                  .catch(() => undefined)
+                  .finally(() => setBusy(false));
+              }}
+            >
+              {row.enabled ? "停用" : "启用"}
+            </Button>
+          ) : null}
           <Button
-            variant={row.enabled ? "danger" : "secondary"}
-            size="xs"
-            loading={busy}
-            onClick={() => {
-              setBusy(true);
-              const run =
-                row.kind === "mcp"
-                  ? mcpServerToggle(row.id, !row.enabled)
-                  : skillToggle(row.id, !row.enabled);
-              void run
-                .then(reload)
-                .catch(() => undefined)
-                .finally(() => setBusy(false));
-            }}
+            variant="secondary"
+            size="sm"
+            onClick={() => onManage(row.kind === "mcp" ? "mcp" : "skill", row.id)}
           >
-            {row.enabled ? "停用" : "启用"}
+            {readonly ? "说明" : "管理"}
           </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => onManage(row.kind === "mcp" ? "mcp" : "skill", row.id)}
-        >
-          {readonly ? "说明" : "管理"}
-        </Button>
-      </AgentRowActions>
+        </AgentRowActions>
+      </AgentRowHeader>
     </AgentRow>
   );
 }
