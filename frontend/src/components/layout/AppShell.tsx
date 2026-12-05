@@ -6,6 +6,8 @@
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { ToastHost } from "@/components/ToastHost";
 import { InlineApprovalBar } from "@/components/agent/InlineApprovalBar";
+import { McpElicitationDialog } from "@/components/agent/McpElicitationDialog";
+import { McpRootsConfirmDialog } from "@/components/agent/McpRootsConfirmDialog";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { useAppEvents } from "@/hooks/useAppEvents";
@@ -35,6 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <OnboardingFlow />
       <ToastHost />
+      <McpElicitationDialog />
+      <McpRootsConfirmDialog />
       {!onChat ? <InlineApprovalBar placement="toast" /> : null}
     </main>
   );

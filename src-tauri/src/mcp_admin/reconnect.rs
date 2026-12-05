@@ -15,11 +15,18 @@ pub fn reconnect_enabled_servers(agent: &AgentState, store: &crate::memory::Memo
             Ok(c) => c,
             Err(_) => return 0,
         };
-        list_raw(&conn)
+        let rows: Vec<RawRow> = list_raw(&conn)
             .unwrap_or_default()
             .into_iter()
             .filter(|r| r.enabled)
-            .collect()
+            .collect();
+        for row in &rows {
+            let paths = crate::mcp_roots::read_paths(&conn, &row.id);
+            if !paths.is_empty() {
+                agent.roots.load_granted(&row.id, paths);
+            }
+        }
+        rows
     };
     if rows.is_empty() {
         return 0;
@@ -39,7 +46,12 @@ pub fn reconnect_enabled_servers(agent: &AgentState, store: &crate::memory::Memo
         thread::scope(|scope| {
             let mut joins = Vec::with_capacity(rows.len());
             for row in rows {
-                let hook = Some(super::protocol::protocol_hook(agent, &row.id, &row.name));
+                let hook = Some(super::protocol::protocol_hook(
+                    agent,
+                    &row.id,
+                    &row.name,
+                    None,
+                ));
                 let data = app_data.clone();
                 joins.push(scope.spawn(move || {
                     let outcome = connect_live(&row, hook, Some(data.as_path()));

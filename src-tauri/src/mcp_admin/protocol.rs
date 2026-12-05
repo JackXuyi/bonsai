@@ -25,8 +25,19 @@ pub struct McpProtocolNoticeEvent {
     pub server_name: Option<String>,
 }
 
-/// 连接时挂上的协议钩子：写日志 + emit `mcp:protocol_notice`。
-pub fn protocol_hook(agent: &AgentState, server_id: &str, server_name: &str) -> ProtocolHook {
+/// 连接时挂上的协议钩子：写日志 + emit `mcp:protocol_notice` + elicit/roots broker。
+pub fn protocol_hook(
+    agent: &AgentState,
+    server_id: &str,
+    server_name: &str,
+    conn: Option<&rusqlite::Connection>,
+) -> ProtocolHook {
+    if let Some(c) = conn {
+        let paths = crate::mcp_roots::read_paths(c, server_id);
+        if !paths.is_empty() {
+            agent.roots.load_granted(server_id, paths);
+        }
+    }
     let logs = agent.logs.clone();
     let app = agent.app.clone();
     let sid = server_id.to_string();
@@ -42,6 +53,11 @@ pub fn protocol_hook(agent: &AgentState, server_id: &str, server_name: &str) -> 
                 &n.level,
                 &n.message,
             );
+            // form/url elicitation 走 `mcp:elicitation`；roots 确认走 `mcp:roots_request`。
+            // info 级进度只写日志，避免与对话框抢 toast。
+            if n.level == "info" && (n.kind == "elicitation" || n.kind == "roots") {
+                return;
+            }
             if let Some(app) = &app {
                 let _ = app.emit(
                     "mcp:protocol_notice",
@@ -54,7 +70,53 @@ pub fn protocol_hook(agent: &AgentState, server_id: &str, server_name: &str) -> 
                 );
             }
         }),
+        elicit: Some(agent.elicit.clone()),
+        roots: Some(agent.roots.clone()),
+        app: agent.app.clone(),
     }
+}
+
+/// UI 回执 form/url elicitation（plan-mcp-parity v2）。
+#[tauri::command]
+pub fn mcp_elicitation_reply(
+    agent: tauri::State<'_, AgentState>,
+    id: u64,
+    action: String,
+    content: Option<serde_json::Value>,
+) -> Result<bool, String> {
+    agent.elicit.reply(id, &action, content)
+}
+
+/// 打开 URL elicitation 目标（系统浏览器；仅 http/https）。
+#[tauri::command]
+pub fn mcp_open_external_url(url: String) -> Result<(), String> {
+    crate::mcp_oauth::browser::open_url(&url)
+}
+
+/// UI 回执 roots 确认；allow 时写 settings 并唤醒 handler。
+#[tauri::command]
+pub fn mcp_roots_reply(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, AgentState>,
+    id: u64,
+    allow: bool,
+    paths: Option<Vec<String>>,
+    server_id: Option<String>,
+) -> Result<bool, String> {
+    let cleaned = if allow {
+        Some(crate::mcp_roots::validate_paths(&paths.unwrap_or_default())?)
+    } else {
+        None
+    };
+    let ok = agent.roots.reply(id, allow, cleaned.clone())?;
+    if ok {
+        if let (true, Some(sid), Some(p)) = (allow, server_id.as_deref(), cleaned.as_ref()) {
+            let conn = now_conn(&store)?;
+            crate::mcp_roots::write_paths(&conn, sid, p)?;
+            agent.roots.set_granted(sid, p.clone());
+        }
+    }
+    Ok(ok)
 }
 
 fn require_client(

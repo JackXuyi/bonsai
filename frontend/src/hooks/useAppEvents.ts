@@ -45,7 +45,8 @@ export function useAppEvents() {
     void useLlmStore.getState().load();
   });
 
-  // plan-mcp-parity M3：roots 拒绝 / elicitation 降级 → 用户可见 toast + 日志可复盘
+  // plan-mcp-parity：roots 拒绝；elicitation 降级（URL/无 UI）仍 toast。
+  // form 完整流走 `mcp:elicitation` + McpElicitationDialog，不在此抢 toast。
   useTauriEvent<McpProtocolNoticeEvent>("mcp:protocol_notice", (ev) => {
     const who = ev.serverName ? `「${ev.serverName}」` : "MCP";
     if (ev.kind === "elicitation") {

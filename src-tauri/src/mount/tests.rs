@@ -19,6 +19,8 @@ fn state() -> AgentState {
         app_data: std::env::temp_dir(),
         skills_dir: std::env::temp_dir(),
         approvals: std::sync::Arc::new(crate::mcp_admin::ApprovalBroker::default()),
+        elicit: std::sync::Arc::new(crate::mcp_elicit::ElicitBroker::default()),
+        roots: std::sync::Arc::new(crate::mcp_roots::RootsBroker::default()),
         session_allow: std::sync::Arc::new(crate::mcp_admin::SessionToolAllow::default()),
         statuses: crate::mcp_admin::status::empty_store(),
         logs: crate::mcp_admin::logs::empty_buffer(),

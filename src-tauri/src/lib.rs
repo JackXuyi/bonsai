@@ -35,9 +35,11 @@ pub mod mail;
 pub mod market;
 pub mod mcp;
 pub mod mcp_expand;
+pub mod mcp_elicit;
 pub mod mcp_handler;
 pub mod mcp_ops;
 pub mod mcp_oauth;
+pub mod mcp_roots;
 pub mod mcp_stdio;
 pub mod mcp_admin;
 pub mod mcp_discover;
@@ -208,6 +210,8 @@ pub fn run() {
                 app_data: data_dir.clone(),
                 skills_dir,
                 approvals: std::sync::Arc::new(mcp_admin::ApprovalBroker::default()),
+                elicit: std::sync::Arc::new(mcp_elicit::ElicitBroker::default()),
+                roots: std::sync::Arc::new(mcp_roots::RootsBroker::default()),
                 session_allow: std::sync::Arc::new(mcp_admin::SessionToolAllow::default()),
                 statuses: mcp_admin::status::empty_store(),
                 logs: mcp_admin::logs::empty_buffer(),
@@ -411,6 +415,9 @@ pub fn run() {
             mcp_admin::config_io::mcp_config_preview,
             mcp_admin::config_io::mcp_config_import,
             mcp_admin::catalog::mcp_enabled_catalog,
+            mcp_admin::protocol::mcp_elicitation_reply,
+            mcp_admin::protocol::mcp_open_external_url,
+            mcp_admin::protocol::mcp_roots_reply,
             mcp_admin::protocol::mcp_server_resources,
             mcp_admin::protocol::mcp_resource_quote,
             mcp_admin::protocol::mcp_server_prompts,

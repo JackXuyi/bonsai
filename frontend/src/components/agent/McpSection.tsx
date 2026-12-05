@@ -4,7 +4,6 @@
 // http 传输强制显示隐私提示（plan v0.4 D12）。
 import { useCallback, useEffect, useState } from "react";
 import {
-  AgentList,
   AgentName,
   AgentRow,
   AgentRowActions,
@@ -28,6 +27,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { VirtualList } from "@/components/ui/VirtualList";
+import { MCP_VIRTUALIZE_THRESHOLD } from "@/lib/virtualWindow";
 import {
   humanizeAgentError,
   mcpConfigExport,
@@ -264,10 +265,17 @@ export function McpSection({
             还没有接 MCP server。点「接入」或「扫描本机」；接上后可在对话里调用它的工具。
           </p>
         ) : (
-          <AgentList>
-            {rows.map((r) => (
+          <VirtualList
+            items={rows}
+            estimateHeight={expanded ? 240 : 76}
+            threshold={expanded ? 10_000 : MCP_VIRTUALIZE_THRESHOLD}
+            maxHeight={560}
+            className="my-2"
+            itemClassName="mb-2"
+            getKey={(r) => r.id}
+            data-testid="mcp-virtual-list"
+            renderItem={(r) => (
               <AgentRow
-                key={r.id}
                 data-testid="mcp-row"
                 capabilityId={r.id}
                 highlight={highlightId === r.id}
@@ -373,8 +381,8 @@ export function McpSection({
                   </div>
                 ) : null}
               </AgentRow>
-            ))}
-          </AgentList>
+            )}
+          />
         )}
 
         <p className={cn(hintLine, "mt-2.5")}>

@@ -19,6 +19,8 @@ import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
+import { VirtualList } from "@/components/ui/VirtualList";
+import { MCP_VIRTUALIZE_THRESHOLD } from "@/lib/virtualWindow";
 import {
   humanizeAgentError,
   marketCatalog,
@@ -346,8 +348,16 @@ export function MarketSection({
           </Button>
         </div>
       ) : (
-        <AgentList>
-          {items.map((it) => {
+        <VirtualList
+          items={items}
+          estimateHeight={88}
+          threshold={MCP_VIRTUALIZE_THRESHOLD}
+          maxHeight={560}
+          className="my-2"
+          itemClassName="mb-2"
+          getKey={(it) => it.id}
+          data-testid="market-virtual-list"
+          renderItem={(it) => {
             const act = primaryAction(it);
             const label =
               act === "install"
@@ -366,7 +376,7 @@ export function MarketSection({
               .filter(Boolean)
               .join(" · ");
             return (
-              <AgentRow key={it.id} data-testid="market-row">
+              <AgentRow data-testid="market-row">
                 <AgentRowHeader>
                   <AgentRowMain className="flex-col items-stretch gap-1 [&_>_.hint-line]:flex-none [&_>_.hint-line]:whitespace-normal [&_>_.hint-line]:overflow-visible">
                     <AgentRowTitle>
@@ -407,8 +417,8 @@ export function MarketSection({
                 </AgentRowHeader>
               </AgentRow>
             );
-          })}
-        </AgentList>
+          }}
+        />
       )}
 
       {localOnly.length > 0 && (

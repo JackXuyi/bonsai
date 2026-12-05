@@ -515,6 +515,24 @@ export const mcpApprovalReply = (
   scope: ApprovalReplyScope = "once",
 ) => call<boolean>("mcp_approval_reply", { id, allow, scope });
 
+/** plan-mcp-parity v2：form/url elicitation 回执。 */
+export const mcpElicitationReply = (
+  id: number,
+  action: "accept" | "decline" | "cancel",
+  content?: Record<string, unknown>,
+) => call<boolean>("mcp_elicitation_reply", { id, action, content });
+
+export const mcpOpenExternalUrl = (url: string) =>
+  call<void>("mcp_open_external_url", { url });
+
+/** plan-mcp-parity v2 M2：roots 确认回执。 */
+export const mcpRootsReply = (
+  id: number,
+  allow: boolean,
+  paths?: string[],
+  serverId?: string,
+) => call<boolean>("mcp_roots_reply", { id, allow, paths, serverId });
+
 /** 工具调用确认模式：auto（默认放行）/ ask（每次询问）。 */
 export const agentApprovalGet = () => call<"auto" | "ask">("agent_approval_get");
 export const agentApprovalSet = (mode: "auto" | "ask") =>
@@ -568,6 +586,15 @@ export function humanizeAgentError(err: unknown): string {
   }
   if (s.includes("skill_too_large")) return "技能包太大：SKILL.md ≤16KB，引用 ≤4KB×5";
   if (s.includes("skill_injection")) return "技能包试图改写人格边界，已拒绝载入";
+  if (s.includes("entity_leak"))
+    return "技能里还留着这次的专名，没有换成可替换的对象";
+  if (s.includes("goal_paraphrase"))
+    return "这次只是在复述原任务，没有抽象成可换对象的技能";
+  if (s.includes("tool_restatement"))
+    return "这次只是在复述工具调用，没有提炼成做法";
+  if (s.includes("not_distilled"))
+    return "缺少可迁移的判断：要写清取舍和停手条件，不能只罗列步骤";
+  if (s.includes("bad_principle")) return "提炼出的判断不合格，没有写成可复用的一句取舍";
   if (s.includes("skill_exists")) return "同名技能包已存在，换个 id 或先删掉旧的";
   if (s.includes("skill_reserved")) return "这个 id 是内置引擎包（日报/周报）保留的";
   if (s.includes("skill_io")) return "读写失败：源目录里要有 SKILL.md（引用为可选 references/*.md）";

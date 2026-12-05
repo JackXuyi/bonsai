@@ -138,6 +138,49 @@ export interface McpProtocolNoticeEvent {
   serverName?: string | null;
 }
 
+/** plan-mcp-parity v2 M1：form elicitation */
+export interface McpElicitProp {
+  type?: string;
+  title?: string;
+  description?: string;
+  enum?: string[];
+  default?: unknown;
+  format?: string;
+  minimum?: number;
+  maximum?: number;
+  sensitive?: boolean;
+  oneOf?: { const?: string; title?: string }[];
+}
+
+export interface McpElicitSchema {
+  type?: string;
+  title?: string;
+  description?: string;
+  required?: string[];
+  properties?: Record<string, McpElicitProp>;
+}
+
+export interface McpElicitationEvent {
+  id: number;
+  mode: string;
+  message: string;
+  schema: McpElicitSchema;
+  url?: string | null;
+  host?: string | null;
+  serverId?: string | null;
+  serverName?: string | null;
+  waitSecs: number;
+}
+
+/** plan-mcp-parity v2 M2：roots 确认 */
+export interface McpRootsRequestEvent {
+  id: number;
+  serverId?: string | null;
+  serverName?: string | null;
+  suggested: string[];
+  waitSecs: number;
+}
+
 export interface ToolImageRef {
   mime: string;
   relPath: string;

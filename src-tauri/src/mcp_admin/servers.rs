@@ -534,7 +534,12 @@ pub async fn mcp_server_toggle(
             "info",
             "开始连接…",
         );
-        let hook = Some(super::protocol::protocol_hook(&agent, &id, &row.name));
+        let hook = Some(super::protocol::protocol_hook(
+            &agent,
+            &id,
+            &row.name,
+            Some(&conn),
+        ));
         match connect_and_cache(&conn, &row, hook, Some(&agent.app_data)) {
             Ok((client, descriptors)) => {
                 conn.execute("UPDATE mcp_servers SET enabled=1 WHERE id=?1", [&id])
@@ -593,7 +598,12 @@ pub async fn mcp_server_test(app: tauri::AppHandle, id: String) -> Result<usize,
             "info",
             "测试连接…",
         );
-        let hook = Some(super::protocol::protocol_hook(&agent, &id, &row.name));
+        let hook = Some(super::protocol::protocol_hook(
+            &agent,
+            &id,
+            &row.name,
+            Some(&conn),
+        ));
         match connect_and_cache(&conn, &row, hook, Some(&agent.app_data)) {
             Ok((client, descriptors)) => {
                 let count = descriptors.len();

@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::mcp::McpManager;
+use crate::mcp_elicit::ElicitBroker;
+use crate::mcp_roots::RootsBroker;
 
 use super::approval::ApprovalBroker;
 use super::logs::McpLogBuffer;
@@ -18,6 +20,10 @@ pub struct AgentState {
     /// `approval_mode=ask` handshake slots (spec-s4). Separate from the DB
     /// on purpose: the chat turn holds the store mutex while it waits.
     pub approvals: Arc<ApprovalBroker>,
+    /// Form/URL elicitation pending（plan-mcp-parity v2）；与 Ask 分离。
+    pub elicit: Arc<ElicitBroker>,
+    /// Roots 确认 pending（plan-mcp-parity v2 M2）。
+    pub roots: Arc<RootsBroker>,
     /// 本会话「同工具批量授权」白名单（plan-chat-agent-inline v2）。
     pub session_allow: Arc<SessionToolAllow>,
     /// MCP 连接 live 状态（plan-mcp-parity M1）。

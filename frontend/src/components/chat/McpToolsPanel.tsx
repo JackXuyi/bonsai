@@ -8,6 +8,8 @@ import { McpPanelResources } from "@/components/chat/McpPanelResources";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
+import { VirtualList } from "@/components/ui/VirtualList";
+import { MCP_VIRTUALIZE_THRESHOLD } from "@/lib/virtualWindow";
 import {
   humanizeAgentError,
   mcpEnabledCatalog,
@@ -257,29 +259,33 @@ function ToolsTab({
                   </span>
                 </button>
                 {folded ? null : (
-                  <ul className="m-0 list-none p-0">
-                    {s.tools.map((t) => (
-                      <li key={t.name}>
-                        <button
-                          type="button"
-                          className="skill-slash-item w-full text-left"
-                          title={t.detail || t.summary}
-                          onClick={() => {
-                            onInsert(`请使用 ${s.name}/${t.name} `);
-                            onClose();
-                          }}
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            <ToolAccessBadge access={t.access} compact />
-                            <span className="skill-slash-name font-mono">{t.name}</span>
-                          </span>
-                          {t.summary ? (
-                            <span className="skill-slash-desc">{t.summary}</span>
-                          ) : null}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <VirtualList
+                    items={s.tools}
+                    estimateHeight={44}
+                    threshold={MCP_VIRTUALIZE_THRESHOLD}
+                    maxHeight={220}
+                    getKey={(t) => t.name}
+                    data-testid={`mcp-tools-virt-${s.id}`}
+                    renderItem={(t) => (
+                      <button
+                        type="button"
+                        className="skill-slash-item w-full text-left"
+                        title={t.detail || t.summary}
+                        onClick={() => {
+                          onInsert(`请使用 ${s.name}/${t.name} `);
+                          onClose();
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <ToolAccessBadge access={t.access} compact />
+                          <span className="skill-slash-name font-mono">{t.name}</span>
+                        </span>
+                        {t.summary ? (
+                          <span className="skill-slash-desc">{t.summary}</span>
+                        ) : null}
+                      </button>
+                    )}
+                  />
                 )}
               </div>
             );
