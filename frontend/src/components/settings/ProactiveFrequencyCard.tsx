@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Segmented } from "@/components/ui/Segmented";
 import {
   proactiveFrequencyGet,
   proactiveFrequencySet,
@@ -93,29 +94,21 @@ export function ProactiveFrequencyCard({
           </Button>
         </InlineAlert>
       ) : null}
-      <div
-        className="flex flex-wrap gap-2 mt-2"
-        role="radiogroup"
+
+      <Segmented
+        className="mt-2"
         aria-label="主动频率"
-        aria-disabled={loading || undefined}
-      >
-        {OPTIONS.map((o) => (
-          <Button
-            key={o.value}
-            variant={value === o.value ? "secondary" : "ghost"}
-            size="sm"
-            aria-checked={value === o.value}
-            role="radio"
-            title={o.hint}
-            disabled={loading}
-            onClick={() => void pick(o.value)}
-            data-testid={`proactive-freq-${o.value}`}
-            className={value === o.value ? "border-accent" : undefined}
-          >
-            {o.label}
-          </Button>
-        ))}
-      </div>
+        size="md"
+        value={value}
+        disabled={loading}
+        onChange={(next) => void pick(next)}
+        options={OPTIONS.map((o) => ({
+          value: o.value,
+          label: o.label,
+          title: o.hint,
+          testId: `proactive-freq-${o.value}`,
+        }))}
+      />
       {loading ? (
         <p className={hintLine} role="status">
           读取中…

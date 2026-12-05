@@ -10,13 +10,15 @@ export interface InputProps
   size?: InputSize;
 }
 
-// 形态参考 antd Input：细描边、悬停加深、聚焦 accent 环；颜色走语义 token。
+// 严格对齐 antd Input：6px 圆角、1px 描边、悬停/聚焦变强调色，不做胶囊。
 const baseClass =
-  "block w-full min-w-0 border border-line rounded-[6px] bg-card text-ink font-[inherit] leading-tight transition-[border-color,box-shadow] duration-150 ease-out hover:enabled:border-accent-ink focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed disabled:bg-bg-sunk placeholder:text-faint motion-reduce:transition-none";
+  "block w-full min-w-0 box-border border border-line rounded-[6px] bg-card text-ink font-[inherit] leading-tight transition-[border-color,box-shadow] duration-150 ease-out hover:enabled:border-accent focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed disabled:bg-bg-sunk placeholder:text-faint motion-reduce:transition-none";
 
 const sizeClass: Record<InputSize, string> = {
-  sm: "h-8 min-h-8 px-2.5 text-xs",
-  md: "h-9 min-h-9 px-3 text-sm",
+  /** antd small ≈ 24px */
+  sm: "h-6 min-h-6 px-2 text-xs",
+  /** antd middle = 32px */
+  md: "h-8 min-h-8 px-3 text-sm",
 };
 
 /** 设计系统输入框：单一 Input 覆盖 text/password/search 等原生 type。 */

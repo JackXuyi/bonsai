@@ -63,7 +63,7 @@ export function SettingsPanel({
     <Card
       // 保留 settings-panel 供 sidebar.css 子节点压平规则匹配
       className={cn(
-        "settings-panel flex-shrink-0 gap-0 p-0 overflow-hidden rounded-lg shadow-1",
+        "settings-panel flex-shrink-0 gap-0 p-0 overflow-hidden rounded-[8px] shadow-none",
         className
       )}
       {...rest}

@@ -18,8 +18,8 @@ export interface SelectProps
 }
 
 const sizeClass: Record<SelectSize, string> = {
-  sm: "h-8 min-h-8 py-0 pl-2.5 pr-7 text-xs",
-  md: "h-9 min-h-9 py-0 pl-3 pr-8 text-sm",
+  sm: "h-6 min-h-6 py-0 pl-2 pr-7 text-xs",
+  md: "h-8 min-h-8 py-0 pl-3 pr-8 text-sm",
 };
 
 /** 设计系统下拉：样式化原生 select，形态参考 antd Select。 */
@@ -39,7 +39,7 @@ export function Select({
     >
       <select
         className={cn(
-          "appearance-none w-full m-0 border border-line rounded-[6px] bg-card text-ink font-[inherit] leading-tight cursor-pointer transition-[border-color,box-shadow] duration-150 ease-out hover:enabled:border-accent-ink focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed disabled:bg-bg-sunk motion-reduce:transition-none",
+          "appearance-none w-full m-0 box-border border border-line rounded-[6px] bg-card text-ink font-[inherit] leading-tight cursor-pointer transition-[border-color,box-shadow] duration-150 ease-out hover:enabled:border-accent focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed disabled:bg-bg-sunk motion-reduce:transition-none",
           sizeClass[size],
           className
         )}

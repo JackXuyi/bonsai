@@ -145,11 +145,11 @@ export function FaceSkinCard({
               role="radio"
               aria-checked={selected}
               size="auto"
-              variant={selected ? "secondary" : "ghost"}
+              variant="secondary"
               data-testid={`skin-${s.id}`}
               className={cn(
-                "justify-start gap-2.5 text-left font-normal",
-                selected && "border-accent bg-accent-wash"
+                "justify-start gap-2.5 text-left font-normal shadow-none",
+                selected && "border-accent text-accent-ink bg-accent-wash"
               )}
               onClick={() => setSkin(s.id)}
             >
@@ -160,7 +160,7 @@ export function FaceSkinCard({
                 <SkinPreview skin={s} resolveCustom={resolveCustom} />
               </span>
               <span className="flex flex-col gap-0.5 items-start min-w-0">
-                <span className="text-sm font-semibold text-ink leading-tight">
+                <span className="text-sm font-normal text-ink leading-tight">
                   {s.name}
                 </span>
                 <span className="text-xs text-muted leading-snug">{s.desc}</span>
@@ -199,7 +199,7 @@ export function FaceSkinCard({
 
       <div className="flex gap-2 mt-3.5 items-center" data-testid="skin-create">
         <Input
-          size="sm"
+          size="md"
           className="flex-1 max-w-[240px] min-w-0"
           data-testid="skin-create-input"
           placeholder="给新样子起个名（如：我的猫）"
@@ -210,7 +210,7 @@ export function FaceSkinCard({
         />
         <Button
           variant="secondary"
-          size="sm"
+          size="md"
           data-testid="skin-create-btn"
           loading={busy}
           disabled={busy || !newName.trim()}

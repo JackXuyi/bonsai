@@ -14,12 +14,12 @@ const toneClass = {
     "border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_5%,var(--card))]",
 } as const;
 
-/** 形态参考 antd Card：细描边、8px 圆角、轻阴影靠层级而非厚重投影。 */
+/** 形态对齐 antd Card：细描边、8px 圆角，不用大圆角软卡片。 */
 export function Card({ className, tone = "default", ...rest }: CardProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 px-4 py-4 border border-line rounded-[8px]",
+        "flex flex-col gap-3 px-4 py-4 border border-line rounded-[8px] shadow-none",
         toneClass[tone],
         className
       )}

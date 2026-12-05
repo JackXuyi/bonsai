@@ -24,10 +24,12 @@
   --warn: #b07d22;
   --danger: #b5533c;
   /* Design System v1：结构 token（主题切换只改颜色，不改节奏） */
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  /* 控件圆角钉死 antd 6px；卡片容器仍可用更大半径 */
+  --control-radius: 6px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
   --space-1: 4px;
   --space-2: 8px;
@@ -43,8 +45,8 @@
   --font-size-md: 14px;
   --font-size-lg: 16px;
   --font-size-xl: 20px;
-  /* antd 式聚焦环：2px wash，颜色仍走 --accent-wash */
-  --focus-ring: 0 0 0 2px var(--accent-wash);
+  /* antd 式聚焦环：2px 半透明主色，不用大面积 wash 糊边 */
+  --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
   --touch-min: 44px;
 }
 

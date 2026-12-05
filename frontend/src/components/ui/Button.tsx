@@ -12,10 +12,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-// 形态参考 antd Button：6px 圆角、常规字重、靠描边/底色区分变体。
-// 底色 / 边框色 / 字色只放在 variant：cn 不做 tailwind-merge。
+// 严格对齐 antd Button 形态（保留语义色）：
+// - 圆角 6px（非胶囊）
+// - middle 高 32px / small 24px / large 40px
+// - 字重 400；靠描边 + 底色区分变体
+// - 悬停加深描边；聚焦 2px wash 环
 const baseClass =
-  "inline-flex items-center justify-center gap-1.5 border rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed motion-reduce:transition-none";
+  "inline-flex items-center justify-center gap-1.5 box-border border rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed motion-reduce:transition-none";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
@@ -29,13 +32,17 @@ const variantClass: Record<ButtonVariant, string> = {
 };
 
 const sizeClass: Record<ButtonSize, string> = {
+  /** antd small */
   xs: "h-6 min-h-6 px-2 text-xs",
-  sm: "h-8 min-h-8 px-3 text-xs",
-  md: "h-9 min-h-9 px-4 text-sm",
+  /** antd middle */
+  sm: "h-8 min-h-8 px-3 text-sm",
+  /** antd middle（同 sm，兼容旧调用） */
+  md: "h-8 min-h-8 px-4 text-sm",
+  /** antd large */
   lg: "h-10 min-h-10 px-5 text-md",
-  icon: "h-9 w-9 min-h-9 min-w-9 px-0",
-  /** 内容型选择卡（皮肤预览等）：高度随内容，最小仍够点按 */
-  auto: "h-auto min-h-9 px-3 py-2 text-sm",
+  icon: "h-8 w-8 min-h-8 min-w-8 px-0",
+  /** 内容型选择卡（皮肤预览等）：高度随内容，圆角仍 6px */
+  auto: "h-auto min-h-8 px-3 py-2 text-sm",
 };
 
 export function Button({

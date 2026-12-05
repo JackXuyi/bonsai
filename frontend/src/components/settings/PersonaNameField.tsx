@@ -55,7 +55,7 @@ export function PersonaNameField({
 
       <div className="flex gap-2 items-center mt-2">
         <Input
-          size="sm"
+          size="md"
           className="flex-1 min-w-0"
           data-testid="persona-name-input"
           value={draft}
@@ -69,7 +69,7 @@ export function PersonaNameField({
         />
         <Button
           variant="primary"
-          size="sm"
+          size="md"
           data-testid="persona-name-save"
           loading={busy}
           disabled={busy || draft.trim() === name || !draft.trim()}
