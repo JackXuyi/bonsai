@@ -44,13 +44,13 @@ function stateLabel(s: MarketInstallState): string {
     case "not_installed":
       return "未安装";
     case "installed_disabled":
-      return "已安装 · 未启用";
+      return "未启用";
     case "installed_enabled":
       return "已启用";
     case "update_available":
       return "可更新";
     case "local_present":
-      return "本机已有";
+      return "本机";
     default:
       return s;
   }
@@ -374,7 +374,7 @@ export function MarketSection({
                         {it.kind === "mcp" ? "MCP" : "Skill"}
                       </span>
                       <AgentName>{it.name}</AgentName>
-                      <Badge tone={stateTone(it.state)} className="ml-auto">
+                      <Badge variant="status" tone={stateTone(it.state)}>
                         {stateLabel(it.state)}
                       </Badge>
                     </AgentRowTitle>
@@ -535,7 +535,7 @@ function LocalRow({
           <AgentRowTitle>
             <span className={transportBadge}>{row.kind === "mcp" ? "MCP" : "Skill"}</span>
             <AgentName>{row.name}</AgentName>
-            <Badge tone={row.enabled ? "ok" : "neutral"} className="ml-auto">
+            <Badge variant="status" tone={row.enabled ? "ok" : "neutral"}>
               {row.enabled ? "已启用" : "未启用"}
             </Badge>
           </AgentRowTitle>
