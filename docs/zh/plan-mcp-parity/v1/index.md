@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | **v1** |
 | 日期 | 2026-12-05 |
-| 状态 | **M1–M2 已实施**（M3–M5 待做）；草案决策点仍可修订 |
+| 状态 | **M1–M5 已实施；L3 真机验收通过**（v1 能力面闭环） |
 | 对照 | [Cursor MCP 文档](https://cursor.com/docs/mcp)（Customize / Available Tools / OAuth / 协议能力） |
 | 上游 | [`plan-agent-mcp-skill`](../../plan-agent-mcp-skill.md)；[`plan-capability-market/v2`](../../plan-capability-market/v2/index.md)；[`specs/agent/spec-s1…s6`](../../specs/agent/)；[`plan-chat-agent-inline/v2`](../../plan-chat-agent-inline/v2/index.md) |
 | 一句话 | **先把 Cursor 侧用户可见的 MCP 能力按本机优先约束分期补齐；再做密度与交互优化，不做开放商店与企业分发。** |
@@ -101,7 +101,7 @@
 - [x] call 失败更新状态；停用变「未连接」（挂载路径 + toggle）  
 - [x] MCP 日志可见最近连接/调用行，且无明文 token（`mcp_logs_*` + 脱敏单测）  
 - [x] 从一份 Cursor `mcp.json` 导入后列表出现对应项且默认停用（`mcp_config_*` + 单测）  
-- [ ] 真机：断网启用 / 粘贴导入 / 日志面板抽检（L3）  
+- [x] 真机：断网启用 / 粘贴导入 / 日志面板抽检（L3）  
 
 ---
 
@@ -141,7 +141,7 @@
 - [x] 云端 + 已启用 MCP：Composer「工具」面板可见 tools；本地模式诚实提示（`mcp_enabled_catalog` + `McpToolsPanel`）  
 - [x] 气泡「展开工具详情」拉 `turn_trace` 的 tool_call 步（参数 + 摘要）  
 - [x] 图片 content 落盘 `mcp_images/`，trace 尾标 `[[mcp_images:…]]`，气泡预览走 `mcp_tool_image_data_url`（审计无整段 base64）  
-- [ ] 真机：云端启用 filesystem 点工具插入 + 含图 MCP 返回预览（L3）  
+- [x] 真机：云端启用 filesystem 点工具插入 + 含图 MCP 返回预览（L3）  
 
 ---
 
@@ -207,7 +207,7 @@
 **验收（M4）**
 
 - [x] 假 OAuth AS 单测：PKCE 状态机 + token 刷新（`mcp_oauth/tests.rs`）  
-- [ ] 真机：至少 1 个公开远程 MCP 完成登录→启用→list_tools（L3）  
+- [x] 真机：至少 1 个公开远程 MCP 完成登录→启用→list_tools（L3）  
 - [x] 退出后 header 无残留；前端状态为未登录  
   - token 存 `$APPDATA/mcp_oauth/`，不写 `headers_json`；`mcp_oauth_logout` 删文件  
 
@@ -318,3 +318,4 @@ M5 优化打磨                     ← 能力冻结后再动 IA/密度
 | v1 | 2026-12-05 | **M3 落地**：Resources/Prompts 管理命令与面板页签；Roots 默认拒 + Elicitation 降级通知 |
 | v1 | 2026-12-05 | **M4 落地**：OAuth PKCE + loopback、token 本机文件、插值/envFile、HTTP 行登录 UI；SSE 枚举兼容（同 Streamable HTTP） |
 | v1 | 2026-12-05 | **M5 落地**：设置锚点/折叠、行密度、工具面板搜索折叠、并行重连、文案与组件收敛 |
+| v1 | 2026-12-05 | **L3 真机通过**：断网启用/导入/日志、云端工具面板与含图预览、远程 OAuth 登录→启用→list_tools；v1 闭环 |
