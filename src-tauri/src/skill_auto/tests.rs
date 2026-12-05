@@ -545,3 +545,19 @@ fn extract_writes_slotted_draft_and_skips_near_duplicate() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn history_skips_pending_and_consumed() {
+    let conn = mem();
+    seed_read_task(&conn, "queued", "阅读简历并生成面试题");
+    seed_read_task(&conn, "used", "整理下载目录");
+    seed_read_task(&conn, "hist", "把方案补成可落盘的文档");
+    enqueue_candidate(&conn, "queued").unwrap();
+    let mut st = load_state(&conn);
+    st.consumed.push("used".into());
+    save_state(&conn, &st).unwrap();
+    let views = list_history_views(&conn, 40).unwrap();
+    let ids: Vec<_> = views.iter().map(|v| v.task_id.as_str()).collect();
+    assert_eq!(ids, vec!["hist"]);
+    assert_eq!(views[0].reason, "读后成文");
+}

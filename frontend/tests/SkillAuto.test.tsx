@@ -5,6 +5,7 @@ import type { SkillAutoCandidate, SkillView } from "@/lib/types";
 const skillListMock = vi.fn();
 const skillAutoGetEnabledMock = vi.fn();
 const skillAutoCandidatesMock = vi.fn();
+const skillAutoHistoryMock = vi.fn();
 const skillAutoSetEnabledMock = vi.fn();
 const skillExtractNowMock = vi.fn();
 const skillAutoDismissMock = vi.fn();
@@ -16,6 +17,7 @@ vi.mock("@/lib/commands", () => ({
   skillList: (...a: unknown[]) => skillListMock(...a),
   skillAutoGetEnabled: (...a: unknown[]) => skillAutoGetEnabledMock(...a),
   skillAutoCandidates: (...a: unknown[]) => skillAutoCandidatesMock(...a),
+  skillAutoHistory: (...a: unknown[]) => skillAutoHistoryMock(...a),
   skillAutoSetEnabled: (...a: unknown[]) => skillAutoSetEnabledMock(...a),
   skillExtractNow: (...a: unknown[]) => skillExtractNowMock(...a),
   skillAutoDismiss: (...a: unknown[]) => skillAutoDismissMock(...a),
@@ -35,6 +37,7 @@ describe("SkillAuto management surface", () => {
     skillListMock.mockReset();
     skillAutoGetEnabledMock.mockReset();
     skillAutoCandidatesMock.mockReset();
+    skillAutoHistoryMock.mockReset();
     skillAutoSetEnabledMock.mockReset();
     skillExtractNowMock.mockReset();
     skillAutoDismissMock.mockReset();
@@ -42,6 +45,7 @@ describe("SkillAuto management surface", () => {
     skillRemoveMock.mockReset();
     skillAutoGetEnabledMock.mockResolvedValue(false);
     skillAutoCandidatesMock.mockResolvedValue([]);
+    skillAutoHistoryMock.mockResolvedValue([]);
     skillListMock.mockResolvedValue([]);
   });
 
@@ -104,6 +108,29 @@ describe("SkillAuto management surface", () => {
     await waitFor(() => expect(screen.getByText("整理下载目录")).toBeTruthy());
     fireEvent.click(screen.getByTestId("skill-extract-task-1"));
     await waitFor(() => expect(skillExtractNowMock).toHaveBeenCalledWith("task-1"));
+  });
+
+  it("history scan lists a past task and extracts it", async () => {
+    const cand: SkillAutoCandidate = {
+      taskId: "hist-1",
+      goal: "把方案补成可落盘的文档",
+      status: "done",
+      okTools: 2,
+      explicit: false,
+      chainKey: "web_fetch>fs_write",
+      reason: "读后成文",
+    };
+    skillAutoHistoryMock.mockResolvedValue([cand]);
+    skillExtractNowMock.mockResolvedValue({ id: "auto-h", name: "补全方案" });
+    const { SkillSection } = await import("@/components/agent/SkillSection");
+    render(<SkillSection />);
+    await waitFor(() => expect(screen.getByTestId("skill-history-open")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("skill-history-open"));
+    await waitFor(() =>
+      expect(screen.getByText("把方案补成可落盘的文档")).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByTestId("skill-history-extract-hist-1"));
+    await waitFor(() => expect(skillExtractNowMock).toHaveBeenCalledWith("hist-1"));
   });
 
   it("auto toggle persists via skillAutoSetEnabled", async () => {

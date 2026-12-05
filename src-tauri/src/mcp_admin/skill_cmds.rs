@@ -250,6 +250,15 @@ pub fn skill_auto_candidates(
     crate::skill_auto::list_pending_views(&conn).map_err(|e| e.to_string())
 }
 
+/// 手动：扫描近期已完成任务，列出还能提炼、且不在待提取队列里的候选。
+#[tauri::command]
+pub fn skill_auto_history(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+) -> Result<Vec<crate::skill_auto::CandidateView>, String> {
+    let conn = now_conn(&store)?;
+    crate::skill_auto::list_history_views(&conn, 80).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn skill_auto_dismiss(
     store: tauri::State<'_, crate::memory::MemoryStore>,

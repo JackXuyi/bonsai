@@ -474,6 +474,9 @@ export const skillExtractNow = (taskId: string) =>
   );
 export const skillAutoCandidates = () =>
   call<SkillAutoCandidate[]>("skill_auto_candidates");
+/** 手动：近期已完成、尚未入队的可提炼任务。 */
+export const skillAutoHistory = () =>
+  call<SkillAutoCandidate[]>("skill_auto_history");
 export const skillAutoDismiss = (taskId: string) =>
   call<void>("skill_auto_dismiss", { taskId });
 export const skillAutoGetEnabled = () => call<boolean>("skill_auto_get_enabled");

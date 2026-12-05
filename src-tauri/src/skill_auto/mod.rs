@@ -27,7 +27,7 @@ pub use state::{
     set_feature_enabled, AutoMeta, AutoMetaEntry, AutoState, KEY_ENABLED, KEY_META, KEY_STATE,
 };
 pub use validate::{make_auto_id, validate_generated, Generated};
-pub use views::{dismiss_candidate, list_pending_views, CandidateView};
+pub use views::{dismiss_candidate, list_history_views, list_pending_views, CandidateView};
 
 /// 显式「固化流程」短语。
 pub const EXPLICIT_PHRASES: &[&str] = &[

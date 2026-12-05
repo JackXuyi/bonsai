@@ -444,6 +444,7 @@ pub fn run() {
             mcp_admin::skill_cmds::skill_load_remote,
             mcp_admin::skill_cmds::skill_extract_now,
             mcp_admin::skill_cmds::skill_auto_candidates,
+            mcp_admin::skill_cmds::skill_auto_history,
             mcp_admin::skill_cmds::skill_auto_dismiss,
             mcp_admin::skill_cmds::skill_auto_get_enabled,
             mcp_admin::skill_cmds::skill_auto_set_enabled,

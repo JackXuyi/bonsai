@@ -17,6 +17,7 @@ import {
   skillAutoCandidates,
   skillAutoDismiss,
   skillAutoGetEnabled,
+  skillAutoHistory,
   skillAutoPruneDrafts,
   skillAutoSetEnabled,
   skillExtractNow,
@@ -44,6 +45,8 @@ export function SkillSection({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [extracting, setExtracting] = useState<string | null>(null);
   const [pruning, setPruning] = useState(false);
+  const [history, setHistory] = useState<SkillAutoCandidate[] | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
@@ -90,16 +93,31 @@ export function SkillSection({
     }
   }
 
-  async function extract(taskId: string) {
+  async function extract(taskId: string): Promise<boolean> {
     setExtracting(taskId);
     try {
       const res = await skillExtractNow(taskId);
       setError(res?.skipped ? `未成包：${res.reason || "这次任务不适合做成技能"}` : null);
       await refresh();
+      setHistory((rows) => rows?.filter((c) => c.taskId !== taskId) ?? null);
+      return true;
+    } catch (e) {
+      setError(humanizeAgentError(e));
+      return false;
+    } finally {
+      setExtracting(null);
+    }
+  }
+
+  async function scanHistory() {
+    setScanning(true);
+    try {
+      setHistory(await skillAutoHistory());
+      setError(null);
     } catch (e) {
       setError(humanizeAgentError(e));
     } finally {
-      setExtracting(null);
+      setScanning(false);
     }
   }
 
@@ -158,6 +176,16 @@ export function SkillSection({
             </Button>
           ) : null}
           <Button
+            variant="ghost"
+            size="xs"
+            data-testid="skill-history-open"
+            loading={scanning}
+            title="扫描近期已完成、还没进待提取队列的任务"
+            onClick={() => void scanHistory()}
+          >
+            {scanning ? "扫描中…" : "从历史提取"}
+          </Button>
+          <Button
             variant={autoOn ? "danger" : "secondary"}
             size="xs"
             data-testid="skill-auto-enabled"
@@ -168,45 +196,40 @@ export function SkillSection({
         </AgentRowActions>
       </AgentRow>
 
+      {history ? (
+        history.length === 0 ? (
+          <p className={hintLine} data-testid="skill-history-empty">
+            近期完成的任务里没有还能提炼的流程。
+          </p>
+        ) : (
+          <ExtractCandidateList
+            testId="skill-history-list"
+            label="近期可提炼的任务"
+            items={history}
+            extracting={extracting}
+            extractTestId={(id) => `skill-history-extract-${id}`}
+            onExtract={(id) => void extract(id)}
+          />
+        )
+      ) : null}
+
       {cands.length > 0 ? (
-        <AgentList data-testid="skill-auto-candidates">
-          <p className={hintLine}>待提取候选</p>
-          {cands.map((c) => (
-            <AgentRow key={c.taskId}>
-              <AgentRowMain>
-                <AgentName>{c.goal || c.taskId}</AgentName>
-                <span className={hintLine}>
-                  {[c.reason, c.chainKey].filter(Boolean).join(" · ") || "—"}
-                </span>
-              </AgentRowMain>
-              <AgentRowActions>
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  loading={extracting === c.taskId}
-                  data-testid={`skill-extract-${c.taskId}`}
-                  onClick={() => void extract(c.taskId)}
-                >
-                  {extracting === c.taskId ? "生成中…" : "立即提取"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={async () => {
-                    try {
-                      await skillAutoDismiss(c.taskId);
-                      await refresh();
-                    } catch (e) {
-                      setError(humanizeAgentError(e));
-                    }
-                  }}
-                >
-                  丢弃
-                </Button>
-              </AgentRowActions>
-            </AgentRow>
-          ))}
-        </AgentList>
+        <ExtractCandidateList
+          testId="skill-auto-candidates"
+          label="待提取候选"
+          items={cands}
+          extracting={extracting}
+          extractTestId={(id) => `skill-extract-${id}`}
+          onExtract={(id) => void extract(id)}
+          onDismiss={async (taskId) => {
+            try {
+              await skillAutoDismiss(taskId);
+              await refresh();
+            } catch (e) {
+              setError(humanizeAgentError(e));
+            }
+          }}
+        />
       ) : null}
 
       {rows.length === 0 ? (
@@ -304,5 +327,55 @@ export function SkillSection({
         onChanged={() => void refresh()}
       />
     </div>
+  );
+}
+
+function ExtractCandidateList({
+  testId,
+  label,
+  items,
+  extracting,
+  extractTestId,
+  onExtract,
+  onDismiss,
+}: {
+  testId: string;
+  label: string;
+  items: SkillAutoCandidate[];
+  extracting: string | null;
+  extractTestId: (taskId: string) => string;
+  onExtract: (taskId: string) => void;
+  onDismiss?: (taskId: string) => void;
+}) {
+  return (
+    <AgentList data-testid={testId}>
+      <p className={hintLine}>{label}</p>
+      {items.map((c) => (
+        <AgentRow key={c.taskId}>
+          <AgentRowMain>
+            <AgentName>{c.goal || c.taskId}</AgentName>
+            <span className={hintLine}>
+              {[c.reason, c.chainKey].filter(Boolean).join(" · ") || "—"}
+            </span>
+          </AgentRowMain>
+          <AgentRowActions>
+            <Button
+              variant="secondary"
+              size="xs"
+              loading={extracting === c.taskId}
+              data-testid={extractTestId(c.taskId)}
+              onClick={() => onExtract(c.taskId)}
+            >
+              {extracting === c.taskId ? "生成中…" : "立即提取"}
+            </Button>
+            {onDismiss ? (
+              <Button variant="ghost" size="xs" onClick={() => onDismiss(c.taskId)}>
+                丢弃
+              </Button>
+            ) : null}
+          </AgentRowActions>
+        </AgentRow>
+      ))}
+    </AgentList>
   );
 }
