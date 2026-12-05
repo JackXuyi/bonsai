@@ -20,7 +20,7 @@ export function InlineAlert({
   return (
     <p
       className={cn(
-        "m-0 px-3 py-2 rounded-[6px] text-xs leading-relaxed border",
+        "m-0 px-3 py-2 rounded-[6px] text-xs leading-relaxed border border-solid",
         tone === "error"
           ? "text-danger border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))]"
           : "text-muted border-line-soft bg-[color-mix(in_srgb,var(--card)_80%,var(--bg))]",

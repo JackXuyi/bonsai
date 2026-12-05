@@ -16,7 +16,8 @@
   --accent: #4c8c2b;
   --accent-ink: #3f7024;
   --accent-wash: rgba(76, 140, 43, 0.1);
-  --line: #e3ddcb;
+  /* 默认（苔绿）描边略深于卡片，保证 1px 框可见 */
+  --line: #d4ccb8;
   --line-soft: rgba(60, 50, 30, 0.07);
   --shadow: 0 2px 8px rgba(60, 50, 30, 0.07);
   /* 语义态色（计划进度等只读状态面共用；不直接散写十六进制） */

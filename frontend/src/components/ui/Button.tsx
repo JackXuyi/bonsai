@@ -17,8 +17,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 // - middle 高 32px / small 24px / large 40px
 // - 字重 400；靠描边 + 底色区分变体
 // - 悬停加深描边；聚焦 2px wash 环
+// preflight 关闭时必须显式 border-solid，否则 width 有了但 style 仍是 none，描边看不见。
 const baseClass =
-  "inline-flex items-center justify-center gap-1.5 box-border border rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed motion-reduce:transition-none";
+  "inline-flex items-center justify-center gap-1.5 box-border border border-solid rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed motion-reduce:transition-none";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:

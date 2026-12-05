@@ -47,7 +47,7 @@ export function Segmented<T extends string>({
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
       className={cn(
-        "inline-flex max-w-full flex-wrap gap-0.5 p-0.5 rounded-[6px] border border-line bg-bg-sunk",
+        "inline-flex max-w-full flex-wrap gap-0.5 p-0.5 rounded-[6px] border border-solid border-line bg-bg-sunk",
         disabled && "opacity-[0.45]",
         className
       )}
@@ -65,7 +65,7 @@ export function Segmented<T extends string>({
             data-testid={opt.testId}
             disabled={itemDisabled}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 border border-transparent rounded-[6px] font-[inherit] font-normal leading-none cursor-pointer select-none transition-[background,color,box-shadow,border-color] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed motion-reduce:transition-none",
+              "inline-flex items-center justify-center gap-1.5 border border-solid border-transparent rounded-[6px] font-[inherit] font-normal leading-none cursor-pointer select-none transition-[background,color,box-shadow,border-color] duration-150 ease-out focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed motion-reduce:transition-none",
               sizeClass[size],
               selected
                 ? "bg-card text-ink shadow-1"

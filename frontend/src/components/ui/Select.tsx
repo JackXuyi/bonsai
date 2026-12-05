@@ -39,7 +39,7 @@ export function Select({
     >
       <select
         className={cn(
-          "appearance-none w-full m-0 box-border border border-line rounded-[6px] bg-card text-ink font-[inherit] leading-tight cursor-pointer transition-[border-color,box-shadow] duration-150 ease-out hover:enabled:border-accent focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed disabled:bg-bg-sunk motion-reduce:transition-none",
+          "appearance-none w-full m-0 box-border border border-solid border-line rounded-[6px] bg-card text-ink font-[inherit] leading-tight cursor-pointer transition-[border-color,box-shadow] duration-150 ease-out hover:enabled:border-accent focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed disabled:bg-bg-sunk motion-reduce:transition-none",
           sizeClass[size],
           className
         )}

@@ -44,7 +44,7 @@ export function Dialog({
     >
       <div
         className={cn(
-          "w-[520px] max-w-[92vw] border border-line rounded-[8px] bg-card shadow-3 overflow-hidden",
+          "w-[520px] max-w-[92vw] border border-solid border-line rounded-[8px] bg-card shadow-3 overflow-hidden",
           boxClassName
         )}
         data-testid={testId}

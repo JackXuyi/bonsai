@@ -19,7 +19,7 @@ export function Card({ className, tone = "default", ...rest }: CardProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 px-4 py-4 border border-line rounded-[8px] shadow-none",
+        "flex flex-col gap-3 px-4 py-4 border border-solid border-line rounded-[8px] shadow-none",
         toneClass[tone],
         className
       )}

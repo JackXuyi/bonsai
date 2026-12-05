@@ -102,7 +102,8 @@ export const THEMES: ThemeDef[] = [
       "--accent": "#a66f38",
       "--accent-ink": "#8b5a2b",
       "--accent-wash": "rgba(166, 111, 56, 0.12)",
-      "--line": "#e0d2c3",
+      /* 比卡片底略深，避免 1px 描边在 WebView 里糊成「只有底边」 */
+      "--line": "#cbb7a4",
       "--line-soft": "rgba(58, 42, 31, 0.07)",
       "--shadow": "0 2px 8px rgba(58, 42, 31, 0.08)",
       "--ok": "#6a8f4e",
