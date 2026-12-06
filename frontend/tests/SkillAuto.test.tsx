@@ -124,7 +124,7 @@ describe("SkillAuto management surface", () => {
       okTools: 2,
       explicit: false,
       chainKey: "fs_list>fs_read",
-      reason: "读后成文",
+      reason: "模型提炼",
     };
     skillAutoCandidatesMock.mockResolvedValue([cand]);
     skillExtractNowMock.mockResolvedValue({ id: "auto-x", name: "整理下载" });
@@ -161,7 +161,7 @@ describe("SkillAuto management surface", () => {
       okTools: 2,
       explicit: false,
       chainKey: "web_fetch>fs_write",
-      reason: "读后成文",
+      reason: "模型提炼",
     };
     skillAutoHistoryMock.mockResolvedValue([cand]);
     skillExtractNowMock.mockResolvedValue({ id: "auto-h", name: "补全方案" });

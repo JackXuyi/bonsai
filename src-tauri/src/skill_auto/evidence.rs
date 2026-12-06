@@ -15,6 +15,8 @@ pub struct Evidence {
     pub reply_excerpt: String,
     /// 全文只用于落盘前的重合校验，不进入提示词。
     pub reply_full: String,
+    /// 同会话近期用户话（去重、截断），给模型当对话上下文；无工具时尤其重要。
+    pub dialogue_lines: Vec<String>,
     pub tool_summaries: Vec<String>,
     pub observed_tools: Vec<String>,
 }
@@ -166,12 +168,31 @@ pub fn project_evidence(conn: &Connection, task_ids: &[String]) -> rusqlite::Res
         }
     }
 
+    let mut dialogue_lines = Vec::new();
+    for u in &snap.user_texts {
+        let Some(clean) = scrub(u) else { continue };
+        let line: String = clean.chars().take(120).collect();
+        if line.trim().is_empty() {
+            continue;
+        }
+        if line == goal {
+            continue;
+        }
+        if !dialogue_lines.iter().any(|x| x == &line) {
+            dialogue_lines.push(line);
+        }
+        if dialogue_lines.len() >= 4 {
+            break;
+        }
+    }
+
     Ok(Evidence {
         goal,
         reply_chars,
         reply_looks_like_doc,
         reply_excerpt,
         reply_full,
+        dialogue_lines,
         tool_summaries,
         observed_tools,
     })
@@ -184,6 +205,7 @@ fn empty() -> Evidence {
         reply_looks_like_doc: false,
         reply_excerpt: String::new(),
         reply_full: String::new(),
+        dialogue_lines: Vec::new(),
         tool_summaries: Vec::new(),
         observed_tools: Vec::new(),
     }

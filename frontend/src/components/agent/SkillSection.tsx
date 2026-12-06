@@ -173,7 +173,7 @@ export function SkillSection({
         <AgentRowMain>
           <AgentName>自动提取</AgentName>
           <span className={hintLine}>
-            先抽成未启用草稿，预览检查流程后再决定是否启用（默认关）；启用后需云端对话才会注入
+            显式说「做成技能」走规则；其余由模型从对话抽象方法论成草稿，预览后再启用（默认关）
           </span>
         </AgentRowMain>
         <AgentRowActions>

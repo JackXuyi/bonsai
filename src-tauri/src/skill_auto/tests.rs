@@ -35,7 +35,7 @@ fn snap(
 }
 
 #[test]
-fn select_keeps_success_drops_crisis_fail_chat() {
+fn select_keeps_success_drops_crisis_fail() {
     let mut explicit = snap("e", "done", "ok", 0, &[], &["下次照这个来整理"], false);
     explicit.goal = "下次照这个来整理".into();
     let snaps = vec![
@@ -48,10 +48,15 @@ fn select_keeps_success_drops_crisis_fail_chat() {
     let c = select_candidates(&snaps, &HashSet::new());
     let ids: HashSet<_> = c.iter().flat_map(|x| x.task_ids.iter().cloned()).collect();
     assert!(ids.contains("a"));
+    assert!(ids.contains("b"), "无工具对话也交模型提炼");
     assert!(ids.contains("e"));
-    assert!(!ids.contains("b"));
     assert!(!ids.contains("c"));
     assert!(!ids.contains("d"));
+    let e = c.iter().find(|x| x.task_ids[0] == "e").unwrap();
+    assert_eq!(e.reason, AdmitReason::Explicit);
+    let b = c.iter().find(|x| x.task_ids[0] == "b").unwrap();
+    assert_eq!(b.reason, AdmitReason::Model);
+    assert_eq!(b.chain_key, "对话");
 }
 
 #[test]
@@ -244,7 +249,7 @@ fn shot(id: &str, goal: &str, chain: &[&str]) -> TaskSnap {
 }
 
 #[test]
-fn screenshot_queue_keeps_resume_only() {
+fn queue_admits_all_done_goals_for_model_except_grouping() {
     let resume = "阅读桌面上的「Agent 应用」目录下的简历，生成详细的面试文档及相关题目";
     let snaps = vec![
         shot(
@@ -291,28 +296,35 @@ fn screenshot_queue_keeps_resume_only() {
             resume,
             &["builtin:fs_search", "builtin:fs_list", "builtin:fs_read"],
         ),
+        shot("chat", "做方案先列假设再验证，够用就停", &[]),
     ];
     let c = select_candidates(&snaps, &HashSet::new());
-    assert_eq!(c.len(), 1, "{c:?}");
-    assert_eq!(c[0].task_ids[0], "r3");
-    assert_eq!(c[0].task_ids.len(), 3);
-    assert!(c[0].chain_key.contains("fs_read"), "{}", c[0].chain_key);
-    assert!(!c[0].chain_key.contains("market_install"));
-    assert_eq!(c[0].reason.label(), "读后成文");
+    // 规则不再按工具形状过滤：各目标一条；同一 resume 合并，证据取最像流程的 r3。
+    assert_eq!(c.len(), 7, "{c:?}");
+    let resume_c = c.iter().find(|x| x.task_ids[0] == "r3").expect("resume");
+    assert_eq!(resume_c.task_ids.len(), 3);
+    assert!(resume_c.chain_key.contains("fs_read"), "{}", resume_c.chain_key);
+    assert_eq!(resume_c.reason.label(), "模型提炼");
+    let chat = c.iter().find(|x| x.task_ids[0] == "chat").expect("chat");
+    assert_eq!(chat.chain_key, "对话");
+    assert_eq!(chat.reason.label(), "模型提炼");
 }
 
 #[test]
-fn explicit_phrase_keeps_lookup_skill_load_still_dropped() {
+fn explicit_phrase_is_the_only_rule_leg() {
     let weather = shot(
         "w",
         "以后都这样查天气",
         &["builtin:web_search", "builtin:web_fetch"],
     );
     let note = shot("n", "做成技能：把对话整理成笔记", &["builtin:skill_load"]);
-    let c = select_candidates(&[weather, note], &HashSet::new());
-    assert_eq!(c.len(), 1);
-    assert_eq!(c[0].task_ids, vec!["w".to_string()]);
-    assert_eq!(c[0].reason.label(), "显式固化");
+    let plain = shot("p", "帮我查一下天气", &["builtin:web_search"]);
+    let c = select_candidates(&[weather, note, plain], &HashSet::new());
+    assert_eq!(c.len(), 3, "{c:?}");
+    let by_id = |id: &str| c.iter().find(|x| x.task_ids[0] == id).unwrap();
+    assert_eq!(by_id("w").reason.label(), "显式固化");
+    assert_eq!(by_id("n").reason.label(), "显式固化");
+    assert_eq!(by_id("p").reason.label(), "模型提炼");
 }
 
 #[test]
@@ -382,6 +394,7 @@ fn prompt_demands_distillation_not_a_tool_log() {
         reply_looks_like_doc: false,
         reply_excerpt: "已写入".into(),
         reply_full: String::new(),
+        dialogue_lines: vec!["先列假设再验证".into()],
         tool_summaries: vec!["web_fetch×4 查询：{查询}".into()],
         observed_tools: vec!["web_fetch".into()],
     };
@@ -390,6 +403,8 @@ fn prompt_demands_distillation_not_a_tool_log() {
     assert!(p.contains("principle"));
     assert!(p.contains("web_fetch×4"));
     assert!(p.contains("不能是步骤清单"));
+    assert!(p.contains("纯方法论") || p.contains("对话摘录"));
+    assert!(p.contains("先列假设再验证"));
 }
 
 #[test]
@@ -476,7 +491,7 @@ fn skip_consumes_without_writing_pack() {
         task_ids: vec!["t1".into()],
         chain_key: "fs_read".into(),
         explicit: false,
-        reason: AdmitReason::Composed,
+        reason: AdmitReason::Model,
     };
     let client = Scripted(
         r#"{"skip":true,"skip_reason":"一次性检索","name":"","description":"","when":"","steps":[],"dont":[]}"#
@@ -501,7 +516,7 @@ fn extract_writes_slotted_draft_and_skips_near_duplicate() {
         task_ids: vec!["t1".into()],
         chain_key: "fs_read".into(),
         explicit: false,
-        reason: AdmitReason::Composed,
+        reason: AdmitReason::Model,
     };
     let raw = draft_json(
         "根据简历整理面试题",
@@ -536,7 +551,7 @@ fn extract_writes_slotted_draft_and_skips_near_duplicate() {
         task_ids: vec!["t2".into()],
         chain_key: "fs_read".into(),
         explicit: false,
-        reason: AdmitReason::Composed,
+        reason: AdmitReason::Model,
     };
     let status = extract_candidate(&conn, &dir, &again, &Scripted(raw)).unwrap();
     match status {
@@ -559,5 +574,5 @@ fn history_skips_pending_and_consumed() {
     let views = list_history_views(&conn, 40).unwrap();
     let ids: Vec<_> = views.iter().map(|v| v.task_id.as_str()).collect();
     assert_eq!(ids, vec!["hist"]);
-    assert_eq!(views[0].reason, "读后成文");
+    assert_eq!(views[0].reason, "模型提炼");
 }

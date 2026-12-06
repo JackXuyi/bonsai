@@ -67,7 +67,8 @@ fn consume_tasks(conn: &Connection, task_ids: &[String]) {
 fn draft_messages(prompt: &str) -> Vec<Msg> {
     vec![
         Msg::system(
-            "你把一次成功执行提炼成可迁移技能，而不是抄写步骤或工具调用。只输出 JSON。若只能复述这次做了什么，skip=true。拿不准也 skip=true。",
+            "你从对话里抽象可迁移的处理问题方法论（skill），类似记忆抽取：只留换场景仍成立的判断与做法。\
+             不要求必须有工具。一次性见闻、游记补记、纯事实应 skip=true。只输出 JSON；拿不准也 skip=true。",
         ),
         Msg::user(prompt.to_string()),
     ]
@@ -76,8 +77,7 @@ fn draft_messages(prompt: &str) -> Vec<Msg> {
 fn confidence_of(reason: AdmitReason) -> f64 {
     match reason {
         AdmitReason::Explicit => 0.9,
-        AdmitReason::Repeated(_) => 0.8,
-        AdmitReason::Composed => 0.7,
+        AdmitReason::Model => 0.7,
     }
 }
 

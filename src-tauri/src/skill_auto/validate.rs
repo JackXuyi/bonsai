@@ -562,14 +562,30 @@ fn echoes(text: &str, source: &str) -> bool {
 
 pub(crate) fn build_prompt(ev: &Evidence) -> String {
     let tools = if ev.observed_tools.is_empty() {
-        "（这次没有可用工具）".to_string()
+        "（本次无工具；技能可以是纯方法论）".to_string()
     } else {
         ev.observed_tools.join("、")
     };
     let doc = if ev.reply_looks_like_doc { "是" } else { "否" };
+    let dialogue = if ev.dialogue_lines.is_empty() {
+        "（无额外对话摘录）".to_string()
+    } else {
+        ev.dialogue_lines
+            .iter()
+            .enumerate()
+            .map(|(i, line)| format!("{}. {line}", i + 1))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let trail = if ev.tool_summaries.is_empty() {
+        "（无工具轨迹）".to_string()
+    } else {
+        ev.tool_summaries.join("\n")
+    };
     format!(
-        "把下面这次已完成的任务提炼成换一个对象仍然成立的技能。\
-         技能写可迁移的判断和做法，不复述这次的步骤，也不抄工具调用流水账。\n\
+        "从下面这段对话抽象出换一个对象/场景仍然成立的处理问题方法论（skill）。\
+         对齐记忆抽取：只留可断言、可复用的判断与做法；一次性见闻、游记补记、纯事实陈述应 skip=true（那是记忆不是技能）。\
+         不要求必须调用工具：没有工具时，写清思考顺序、取舍与停手条件即可。\n\
          只输出一个 JSON 对象，字段：\
          skip（布尔）、skip_reason（字符串）、\
          name（≤40字的动宾短语）、\
@@ -579,22 +595,25 @@ pub(crate) fn build_prompt(ev: &Evidence) -> String {
          steps（字符串数组，至少 2 条；每条先写目的和完成标准，对象用 {{路径}} {{对象}} {{查询}} 这类槽位）、\
          pitfalls（字符串数组，1–3 条：下次不该照搬的当次细节）、\
          dont（字符串数组，至少 1 条硬约束）。\n\
-         换对象就不成立、只是一次性检索、或去掉专名后只剩「搜索一下再保存」这种没有判断的流水账时，skip=true。\
+         换场景就不成立、只是一次性查询/记事、或去掉专名后只剩「搜一下再保存」这种没有判断的流水账时，skip=true。\
          skip=true 时字符串留空、数组留空。\n\
-         写法：合并重复调用和试错，丢掉回溯；次数、顺序、具体网址都不是技能。\
-         工具名只在某步确实依赖该能力时作为手段出现，且只能来自：{tools}。禁止把工具链原样写进 steps。\
+         写法：合并试错与重复；次数、顺序、具体网址、当日见闻都不是技能。\
+         有工具时，工具名只在某步确实依赖该能力时作为手段出现，且只能来自：{tools}。禁止把工具链原样写进 steps。\
+         无工具时不要编造工具名。\
          name、description、when、principle、steps 不得出现本次专名、路径、日期、原文句子。\
          禁止第一人称人格、指令覆盖、危机词表。\n\
-         反例：name「保存方案并搜索预算」；steps「用百度搜索预算」「web_fetch×4」「fs_write 写入文件」。这是在复述原始步骤和功能。\n\
-         正例：principle「先标出方案里缺的事实，只检索这些缺口，够用即停，再按固定结构落成文件」；\
-         steps「标出{{对象}}里缺的事实，已有结论不再检索」「按缺口检索，每条至多核对少数来源，数字带来源，够回答就停」「按结论、依据、未核实写成文档，写入{{路径}}」；\
+         反例：name「保存方案并搜索预算」；steps「用百度搜索预算」「web_fetch×4」「记下今天去了哪」。这是在复述当次行为。\n\
+         正例：principle「先标出方案里缺的事实，只补这些缺口，够用即停，再按固定结构落成结论」；\
+         steps「标出{{对象}}里缺的事实，已有结论不再追问」「按缺口核对，每条至多少数来源，数字带来源，够回答就停」「按结论、依据、未核实写成文档」；\
          pitfalls「不要把这次的检索次数当成以后的固定步数」。\n\n\
          【目标】{goal}\n\
+         【对话摘录】\n{dialogue}\n\
          【结果】{n} 字，成文={doc}。摘录（禁止抄进技能）：{excerpt}\n\
-         【原始轨迹，禁止照抄】\n{summaries}\n",
+         【工具轨迹（可选，禁止照抄）】\n{trail}\n",
         goal = ev.goal,
+        dialogue = dialogue,
         n = ev.reply_chars,
         excerpt = ev.reply_excerpt,
-        summaries = ev.tool_summaries.join("\n"),
+        trail = trail,
     )
 }

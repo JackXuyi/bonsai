@@ -3,8 +3,8 @@
 //! 事件入队（KV）+ 夜间/手动成包；落盘只走 `skill::create_skill_pack`。
 //! 严禁投影 `trace_steps.prompt`（防自噬）。SCHEMA 不 bump，状态在 settings KV。
 //! M3：草稿超时淘汰 + 启用后使用计数（见 `run::gc_stale_drafts` / `record_skill_use`）。
-//! 入选只留可复用流程：纯检索与仅 `skill_load` 丢弃，同一目标合并后取最像流程的那次。
-//! 成包走后台腿结构化输出；专名泄漏、复述当次回复、复述原任务或工具链、或模型 `skip` 都不落盘。
+//! 入选对齐 memory：规则只认显式固化指令；其余成功对话交给模型抽象方法论（可不含工具）。
+//! 成包走后台腿结构化输出；一次性见闻 / 专名泄漏 / 复述当次或工具流水账 / 模型 `skip` 都不落盘。
 
 mod evidence;
 mod run;

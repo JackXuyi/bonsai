@@ -1,7 +1,7 @@
 //! Candidate selection from task snaps.
 //!
-//! 入选看「换一个对象还成立的流程」，不看成功次数。纯检索、只加载已有技能的轨迹丢弃。
-//! 同一归一目标的多次尝试合成一条，证据取最像流程的那次。
+//! 对齐 memory extract：规则只认「当前用户指令」里的显式固化短语；其余一律入队交给
+//! LLM 抽象（可无工具，方法论也算）。同一归一目标合并，有工具链时证据取更像流程的一次。
 
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -152,17 +152,17 @@ pub struct TaskSnap {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AdmitReason {
+    /// 当前用户指令命中显式固化短语（唯一规则腿）。
     Explicit,
-    Repeated(usize),
-    Composed,
+    /// 其余成功对话：由模型判断是否值得抽成可迁移方法论。
+    Model,
 }
 
 impl AdmitReason {
     pub fn label(self) -> String {
         match self {
             AdmitReason::Explicit => "显式固化".into(),
-            AdmitReason::Repeated(n) => format!("重复 {n} 次"),
-            AdmitReason::Composed => "读后成文".into(),
+            AdmitReason::Model => "模型提炼".into(),
         }
     }
 }
@@ -256,23 +256,12 @@ pub fn select_candidates(snaps: &[TaskSnap], consumed: &std::collections::HashSe
         });
         let Some(winner) = winner else { continue };
         let steps = fold_chain(&winner.chain);
-        let only_meta = !steps.is_empty() && steps.iter().all(|s| s.class == ToolClass::Meta);
-        if only_meta {
-            continue;
-        }
         let explicit = group.iter().any(|s| explicit_for(s));
-        let lookup_only = !steps.is_empty() && steps.iter().all(|s| s.class == ToolClass::Lookup);
-        let has_procedure = steps
-            .iter()
-            .any(|s| matches!(s.class, ToolClass::Read | ToolClass::Mutate));
+        // 规则腿只抬 Explicit；其它成功对话一律交给模型（含无工具 / 纯检索 / 仅 skill_load）。
         let reason = if explicit {
             AdmitReason::Explicit
-        } else if has_procedure {
-            AdmitReason::Composed
-        } else if group.len() >= 2 && !lookup_only && !steps.is_empty() {
-            AdmitReason::Repeated(group.len())
         } else {
-            continue;
+            AdmitReason::Model
         };
         let mut task_ids = vec![winner.id.clone()];
         for s in &group {
@@ -280,9 +269,14 @@ pub fn select_candidates(snaps: &[TaskSnap], consumed: &std::collections::HashSe
                 task_ids.push(s.id.clone());
             }
         }
+        let chain_key = if steps.is_empty() {
+            "对话".into()
+        } else {
+            signature(&steps)
+        };
         out.push(Candidate {
             task_ids,
-            chain_key: signature(&steps),
+            chain_key,
             explicit,
             reason,
         });

@@ -20,7 +20,7 @@ pub struct CandidateView {
     pub explicit: bool,
     /// 折叠后的工具签名（叶名，连续重试合并）。
     pub chain_key: String,
-    /// 入选理由：显式固化 / 重复 N 次 / 读后成文。
+    /// 入选理由：显式固化 / 模型提炼。
     pub reason: String,
 }
 

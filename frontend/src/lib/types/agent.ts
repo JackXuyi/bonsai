@@ -285,7 +285,7 @@ export interface SkillAutoCandidate {
   explicit: boolean;
   /** 折叠后的工具签名。 */
   chainKey: string;
-  /** 显式固化 / 重复 N 次 / 读后成文。 */
+  /** 显式固化 / 模型提炼。 */
   reason: string;
 }
 
