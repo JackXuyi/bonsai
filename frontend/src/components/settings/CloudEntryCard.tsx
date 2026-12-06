@@ -5,6 +5,14 @@
 import { Button } from "@/components/ui/Button";
 import { tagOk, tagRam } from "@/lib/uiText";
 import type { CloudEntryView } from "@/lib/types";
+import {
+  cloudCard,
+  cloudCardActions,
+  cloudCardHead,
+  cloudCardMeta,
+  cloudCardName,
+  cloudCardTags,
+} from "./settingsClasses";
 
 const KIND_LABEL: Record<CloudEntryView["kind"], string> = {
   custom: "自定义兼容",
@@ -29,13 +37,9 @@ export function CloudEntryCard({
   onEdit,
   onRemove,
 }: CloudEntryCardProps) {
-  const cls = ["ccard", active ? "on" : "", testing ? "testing" : ""]
-    .filter(Boolean)
-    .join(" ");
-
   return (
     <div
-      className={cls}
+      className={cloudCard(active)}
       role="button"
       tabIndex={0}
       aria-pressed={active}
@@ -48,15 +52,15 @@ export function CloudEntryCard({
         }
       }}
     >
-      <div className="ccard-head">
-        <span className="ccard-name">{entry.name}</span>
+      <div className={cloudCardHead}>
+        <span className={cloudCardName}>{entry.name}</span>
         {testing ? (
           <span
-            className="w-[9px] h-[9px] rounded-full border-2 border-line border-t-accent animate-ui-spin motion-reduce:animate-none"
+            className="h-[9px] w-[9px] animate-ui-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none"
             aria-label="测试中"
           />
         ) : (
-          <span className="ccard-actions">
+          <span className={cloudCardActions}>
             <Button
               variant="ghost"
               size="xs"
@@ -82,10 +86,10 @@ export function CloudEntryCard({
           </span>
         )}
       </div>
-      <div className="ccard-meta">
+      <div className={cloudCardMeta}>
         {entry.model} · {entry.baseUrl.replace(/^https?:\/\//, "")}
       </div>
-      <div className="ccard-tags">
+      <div className={cloudCardTags}>
         <span className={tagRam}>{KIND_LABEL[entry.kind]}</span>
         <span className={tagRam}>key {entry.maskedKey || "—"}</span>
         {active ? <span className={tagOk}>使用中</span> : null}

@@ -9,6 +9,15 @@ import { debugOpenLogDir } from "@/lib/commands";
 import { classifyLine } from "@/lib/logLines";
 import { useLogsPolling } from "@/hooks/useLogsPolling";
 import type { LogFile } from "@/lib/types";
+import {
+  logBox,
+  logDirBtn,
+  logEmpty,
+  logLevel,
+  logTabBtn,
+  logTabs,
+  logTabsSpacer,
+} from "./settingsClasses";
 
 const TABS: { id: LogFile; label: string }[] = [
   { id: "app_log", label: "应用日志" },
@@ -23,36 +32,36 @@ export function LogsCard() {
     <div className="card">
       <CardHead title="日志" sub="本地落盘 · 尾部 200 行" />
 
-      <div className="log-tabs" role="tablist" aria-label="日志来源">
+      <div className={logTabs} role="tablist" aria-label="日志来源">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             aria-selected={file === t.id}
-            className={file === t.id ? "on" : ""}
+            className={logTabBtn(file === t.id)}
             onClick={() => setFile(t.id)}
           >
             {t.label}
           </button>
         ))}
-        <span className="log-tabs-spacer" />
+        <span className={logTabsSpacer} />
         <Button
           variant="ghost"
           size="sm"
-          className="log-dir-btn"
+          className={logDirBtn}
           onClick={() => void debugOpenLogDir()}
         >
           打开目录
         </Button>
       </div>
 
-      <div className="logbox" data-testid="logbox">
+      <div className={logBox} data-testid="logbox">
         {rows.length === 0 ? (
-          <div className="log-empty">{loading ? "读取中…" : "暂无日志"}</div>
+          <div className={logEmpty}>{loading ? "读取中…" : "暂无日志"}</div>
         ) : (
           rows.map((line, i) => (
-            <div key={i} className={`lv-${classifyLine(line)}`}>
+            <div key={i} className={logLevel(classifyLine(line))}>
               {line}
             </div>
           ))

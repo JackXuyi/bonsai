@@ -11,6 +11,10 @@ import {
   planConfirmSub,
   planConfirmTitle,
 } from "@/components/chat/composerClasses";
+import {
+  settingsBtn,
+  settingsBtnGhost,
+} from "@/components/settings/settingsClasses";
 
 export interface PlanConfirmCardProps {
   argsSummary: string;
@@ -64,7 +68,11 @@ export function PlanConfirmCard({
             这次确认已过期（1 分钟未回应即视为取消）。
           </p>
           <div className={planConfirmActions}>
-            <button type="button" className="btn-ghost" onClick={onDismissStale}>
+            <button
+              type="button"
+              className={settingsBtnGhost}
+              onClick={onDismissStale}
+            >
               知道了
             </button>
           </div>
@@ -77,7 +85,7 @@ export function PlanConfirmCard({
           <div className={planConfirmActions}>
             <button
               type="button"
-              className="btn-ghost"
+              className={settingsBtnGhost}
               disabled={busy}
               onClick={onCancel}
             >
@@ -85,7 +93,7 @@ export function PlanConfirmCard({
             </button>
             <button
               type="button"
-              className="btn-ghost"
+              className={settingsBtnGhost}
               disabled={busy}
               onClick={onRevise}
             >
@@ -93,7 +101,7 @@ export function PlanConfirmCard({
             </button>
             <button
               type="button"
-              className="btn"
+              className={settingsBtn}
               ref={execRef}
               disabled={busy}
               onClick={onExecute}

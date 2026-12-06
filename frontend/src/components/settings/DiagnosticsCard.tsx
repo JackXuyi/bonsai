@@ -10,6 +10,15 @@ import { toast } from "@/lib/stores/uiStore";
 import type { FailureRecent, StoreLockStats } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import {
+  diagnosticsBody,
+  diagnosticsHint,
+  diagnosticsHintText,
+  diagnosticsItem,
+  diagnosticsList,
+  diagnosticsMeta,
+  diagnosticsSource,
+} from "./settingsClasses";
 
 const SOURCE_LABEL: Record<string, string> = {
   turn: "对话",
@@ -58,7 +67,7 @@ export function DiagnosticsCard() {
     <div className="card">
       <CardHead title="诊断" sub="最近失败 · 写锁采样 · 只读" />
 
-      <p className={cn(hintLine, "diagnostics-hint")}>
+      <p className={cn(hintLine, diagnosticsHint)}>
         对话失败轮与夜间整理失败会落在这里；不弹 toast，也不在此重跑。
       </p>
 
@@ -78,15 +87,15 @@ export function DiagnosticsCard() {
           最近没有记到失败
         </p>
       ) : (
-        <ul className="diagnostics-list" data-testid="diagnostics-list">
+        <ul className={diagnosticsList} data-testid="diagnostics-list">
           {rows.map((r, i) => (
-            <li key={`${r.source}-${r.at}-${i}`}>
-              <span className="diagnostics-source">
+            <li key={`${r.source}-${r.at}-${i}`} className={diagnosticsItem}>
+              <span className={diagnosticsSource}>
                 {SOURCE_LABEL[r.source] ?? r.source}
               </span>
-              <span className="diagnostics-body">
-                <span className="diagnostics-hint-text">{r.hint}</span>
-                <span className="diagnostics-meta">
+              <span className={diagnosticsBody}>
+                <span className={diagnosticsHintText}>{r.hint}</span>
+                <span className={diagnosticsMeta}>
                   {r.kind} · {fmtAt(r.at)}
                 </span>
               </span>

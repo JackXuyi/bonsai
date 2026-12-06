@@ -7,6 +7,18 @@ import { Button } from "@/components/ui/Button";
 import { formatBytes } from "@/lib/format";
 import { hintLine, tagRam, tagWarn } from "@/lib/uiText";
 import type { CatalogRow, PullProgress } from "@/lib/types";
+import {
+  dlActions,
+  dlBar,
+  dlBarFill,
+  dlInfo,
+  dlList,
+  dlMeta,
+  dlName,
+  dlPct,
+  dlRow,
+  moreToggle,
+} from "./settingsClasses";
 
 interface DownloadListProps {
   catalog: CatalogRow[];
@@ -45,33 +57,37 @@ function DownloadRow({
   const indeterminate = !!active && !(pull && pull.total > 0 && percent > 0);
 
   return (
-    <div className={`dl-row${active ? " running" : ""}`}>
-      <div className="dl-info">
-        <p className="dl-name">
+    <div className={dlRow(!!active)}>
+      <div className={dlInfo}>
+        <p className={dlName}>
           {row.tag}
           {row.thinkOk ? null : <span className={tagWarn}>⚠ 思维链不可关</span>}
           {row.ramHint ? <span className={tagRam}>{row.ramHint}</span> : null}
         </p>
-        <p className="dl-meta">
+        <p className={dlMeta}>
           {row.sizeLabel} · {row.note}
           {pull?.status === "warn_disk" && " · 磁盘可能不够"}
         </p>
         {active && (
           <div
-            className={`dl-bar${indeterminate ? " indeterminate" : ""}`}
+            className={dlBar(indeterminate)}
             role="progressbar"
             aria-valuenow={indeterminate ? undefined : percent}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={indeterminate ? "下载中" : `已下载 ${percent}%`}
           >
-            <i style={{ width: indeterminate ? undefined : `${percent}%` }} />
+            {/* 动态宽度：确定进度百分比；不确定态由 CSS 动画 */}
+            <i
+              className={dlBarFill}
+              style={{ width: indeterminate ? undefined : `${percent}%` }}
+            />
           </div>
         )}
       </div>
       {active ? (
-        <div className="dl-actions">
-          <span className="dl-pct">{progressLabel(pull!)}</span>
+        <div className={dlActions}>
+          <span className={dlPct}>{progressLabel(pull!)}</span>
           <Button variant="secondary" size="sm" onClick={onCancel}>
             取消
           </Button>
@@ -103,12 +119,12 @@ export function DownloadList({
   const [showMore, setShowMore] = useState(false);
 
   const candidates = catalog.filter(
-    (c) => !installedNames.some((n) => n === c.tag || n === `${c.tag}:latest`)
+    (c) => !installedNames.some((n) => n === c.tag || n === `${c.tag}:latest`),
   );
   const primary = candidates.filter((c) => c.recommended);
   const more = candidates.filter((c) => !c.recommended);
   const busy = Object.values(pulls).some(
-    (p) => p.status === "pulling" || p.status === "warn_disk"
+    (p) => p.status === "pulling" || p.status === "warn_disk",
   );
 
   if (candidates.length === 0) {
@@ -116,7 +132,7 @@ export function DownloadList({
   }
 
   return (
-    <div id="dl-list">
+    <div id="dl-list" className={dlList}>
       {primary.map((row, i) => (
         <DownloadRow
           key={row.tag}
@@ -133,7 +149,7 @@ export function DownloadList({
           <Button
             variant="ghost"
             size="xs"
-            className="more-toggle"
+            className={moreToggle}
             aria-expanded={showMore}
             onClick={() => setShowMore((v) => !v)}
           >

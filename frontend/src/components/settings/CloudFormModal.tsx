@@ -16,6 +16,7 @@ import type {
   CloudTestReport,
 } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
+import { settingsField, testError, testLine } from "./settingsClasses";
 
 const OPENAI_BASE = "https://api.openai.com/v1";
 // 与 Rust 侧 ANTHROPIC_BASE_URL 一致：不带 /v1，客户端自己拼 /v1/messages。
@@ -147,7 +148,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
         </>
       }
     >
-      <Field label="名称" className="field">
+      <Field label="名称" className={settingsField}>
         <Input
           size="sm"
           value={name}
@@ -157,7 +158,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
         />
       </Field>
 
-      <Field label="类型" className="field">
+      <Field label="类型" className={settingsField}>
         <Select
           size="sm"
           value={kind}
@@ -170,7 +171,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
       {official ? (
         <p className={hintLine}>官方端点固定为 {official}</p>
       ) : (
-        <Field label="接口地址（/v1）" className="field">
+        <Field label="接口地址（/v1）" className={settingsField}>
           <Input
             size="sm"
             value={baseUrl}
@@ -180,7 +181,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
         </Field>
       )}
 
-      <Field label="API Key" className="field">
+      <Field label="API Key" className={settingsField}>
         <Input
           size="sm"
           type="password"
@@ -190,7 +191,7 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
         />
       </Field>
 
-      <Field label="模型名" className="field">
+      <Field label="模型名" className={settingsField}>
         <Input
           size="sm"
           value={model}
@@ -199,11 +200,11 @@ export function CloudFormModal({ entry, onClose, onSave, onTest }: CloudFormModa
         />
       </Field>
 
-      <div className={`test-line ${test.kind}`} role="status">
+      <div className={testLine(test.kind)} role="status">
         {test.kind === "testing" && "测试中…"}
         {test.kind === "ok" && `✓ 测试通过 · 1 token · ${(test.latencyMs / 1000).toFixed(1)}s`}
         {test.kind === "fail" && "✕ 没通过：检查地址 / Key / 模型名"}
-        {error && <span className="test-error">{error}</span>}
+        {error && <span className={testError}>{error}</span>}
       </div>
     </Dialog>
   );

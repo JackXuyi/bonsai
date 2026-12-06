@@ -15,6 +15,12 @@ import { CloudFormModal } from "./CloudFormModal";
 import { CloudOptinModal } from "./CloudOptinModal";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import {
+  cloudAdd,
+  cloudList,
+  cloudPaneFoot,
+  cloudPaneLead,
+} from "./settingsClasses";
 
 export function CloudSection() {
   const cloudEntries = useLlmStore((s) => s.cloudEntries);
@@ -47,7 +53,7 @@ export function CloudSection() {
 
   return (
     <>
-      <p className={cn(hintLine, "cloud-pane-lead")}>
+      <p className={cn(hintLine, cloudPaneLead)}>
         已配置的云端模型（点卡片选中生效 · 右上角可编辑 / 删除）
       </p>
 
@@ -62,7 +68,7 @@ export function CloudSection() {
           />
         </div>
       ) : (
-        <div className="clist">
+        <div className={cloudList}>
           {cloudEntries.map((entry) => (
             <CloudEntryCard
               key={entry.id}
@@ -80,12 +86,12 @@ export function CloudSection() {
       <Button
         variant="secondary"
         size="sm"
-        className="cloud-add"
+        className={cloudAdd}
         onClick={() => setForm({})}
       >
         ＋ 添加模型
       </Button>
-      <p className={cn(hintLine, "cloud-pane-foot")}>
+      <p className={cn(hintLine, cloudPaneFoot)}>
         支持 OpenAI 兼容端点（DeepSeek / Moonshot / GLM / Qwen 兼容模式 /
         OpenRouter）、OpenAI 官方与 Claude 官方。首次选中任一云端条目会弹出授权警示。
       </p>

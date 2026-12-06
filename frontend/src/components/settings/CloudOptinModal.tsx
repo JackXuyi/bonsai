@@ -4,6 +4,7 @@
 // 文本上传 / 人格与记忆不出机器 / key 明文存在本机。
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { optinList } from "./settingsClasses";
 
 interface CloudOptinModalProps {
   onCancel: () => void;
@@ -29,7 +30,7 @@ export function CloudOptinModal({ onCancel, onConfirm }: CloudOptinModalProps) {
         </>
       }
     >
-      <ul className="optin-list">
+      <ul className={optinList}>
         <li>人格卡与记忆库不出机器</li>
         <li>危机拦截、年龄门禁照常生效</li>
         <li>API Key 明文存在本机数据库</li>

@@ -8,6 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { memoryConsolidate, memoryForgetAll } from "@/lib/commands";
 import { toast } from "@/lib/stores/uiStore";
 import type { ConsolidateResult } from "@/lib/types";
+import {
+  settingsBtn,
+  settingsBtnDanger,
+  settingsBtnGhost,
+} from "@/components/settings/settingsClasses";
 import { memActions, memHint } from "./classes";
 
 /** 二段确认的窗口：够看清，不够误触。 */
@@ -83,7 +88,7 @@ export function MemoryActions({
     <div className={memActions}>
       <button
         type="button"
-        className="btn"
+        className={settingsBtn}
         onClick={consolidateClick}
         disabled={busy !== null}
         aria-label="整理记忆"
@@ -92,7 +97,7 @@ export function MemoryActions({
       </button>
       <button
         type="button"
-        className={`btn ${armed ? "btn-danger" : "btn-ghost"}`}
+        className={armed ? settingsBtnDanger : settingsBtnGhost}
         onClick={forgetClick}
         disabled={busy !== null}
         aria-label="忘记全部"

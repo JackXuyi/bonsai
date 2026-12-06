@@ -16,6 +16,15 @@ import { toast } from "@/lib/stores/uiStore";
 import type { LoopStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import {
+  loopsDot,
+  loopsHint,
+  loopsId,
+  loopsItem,
+  loopsList,
+  loopsMeta,
+  loopsName,
+} from "./settingsClasses";
 
 const LABELS: Record<string, string> = {
   scheduler: "夜间整理",
@@ -105,7 +114,7 @@ export function LoopsCard() {
         }
       />
 
-      <p className={cn(hintLine, "loops-hint")}>
+      <p className={cn(hintLine, loopsHint)}>
         打开后：某个循环连续崩溃到上限时，本趟进程里最多自动再起一次；默认关闭。
       </p>
 
@@ -114,20 +123,20 @@ export function LoopsCard() {
       ) : !inTauri ? (
         <p className={hintLine}>浏览器预览：后端未连接</p>
       ) : (
-        <ul className="loops-list" data-testid="loops-list">
+        <ul className={loopsList} data-testid="loops-list">
           {rows.map((r) => {
             const running = r.state === "running";
             return (
-              <li key={r.name} className={running ? "on" : "off"}>
+              <li key={r.name} className={loopsItem(!running)}>
                 <span
-                  className={`loops-dot ${running ? "ok" : "bad"}`}
+                  className={loopsDot(running)}
                   aria-hidden
                 />
-                <span className="loops-name">
+                <span className={loopsName}>
                   {LABELS[r.name] ?? r.name}
-                  <span className="loops-id">{r.name}</span>
+                  <span className={loopsId}>{r.name}</span>
                 </span>
-                <span className="loops-meta">
+                <span className={loopsMeta}>
                   {running
                     ? `心跳 ${fmtBeat(r.last_beat)}`
                     : r.detail

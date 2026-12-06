@@ -17,6 +17,10 @@ import { useTauriEvent } from "@/lib/tauriListen";
 import { inTauri } from "@/lib/tauriInvoke";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 import { PlanConfirmCard } from "@/components/agent/PlanConfirmCard";
+import {
+  settingsBtn,
+  settingsBtnGhost,
+} from "@/components/settings/settingsClasses";
 import { cn } from "@/lib/cn";
 import {
   inlineApproval,
@@ -239,7 +243,7 @@ export function InlineApprovalBar({
           <div className={inlineApprovalActions}>
             <button
               type="button"
-              className="btn-ghost"
+              className={settingsBtnGhost}
               onClick={() => {
                 setReq(null);
                 setStale(false);
@@ -257,7 +261,7 @@ export function InlineApprovalBar({
           <div className={inlineApprovalActions}>
             <button
               type="button"
-              className="btn-ghost"
+              className={settingsBtnGhost}
               disabled={busy}
               onClick={() => void reply(false)}
             >
@@ -266,7 +270,7 @@ export function InlineApprovalBar({
             {showSessionAllow(req.tool) ? (
               <button
                 type="button"
-                className="btn-ghost"
+                className={settingsBtnGhost}
                 disabled={busy}
                 title="本会话内再次调用同一工具不再询问"
                 onClick={() => void reply(true, "session")}
@@ -276,7 +280,7 @@ export function InlineApprovalBar({
             ) : null}
             <button
               type="button"
-              className="btn"
+              className={settingsBtn}
               ref={allowRef}
               disabled={busy}
               onClick={() => void reply(true, "once")}
