@@ -77,9 +77,9 @@ function DownloadRow({
             aria-valuemax={100}
             aria-label={indeterminate ? "下载中" : `已下载 ${percent}%`}
           >
-            {/* 动态宽度：确定进度百分比；不确定态由 CSS 动画 */}
+            {/* 动态宽度：确定进度百分比；不确定态用 animate-dl-indeterminate */}
             <i
-              className={dlBarFill}
+              className={dlBarFill(indeterminate)}
               style={{ width: indeterminate ? undefined : `${percent}%` }}
             />
           </div>

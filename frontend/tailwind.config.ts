@@ -74,11 +74,16 @@ const config: Config = {
         "tool-pulse": {
           "50%": { opacity: "0.3" },
         },
+        "dl-indeterminate": {
+          "0%": { transform: "translateX(-120%)" },
+          "100%": { transform: "translateX(280%)" },
+        },
       },
       animation: {
         "ui-spin": "ui-spin 0.7s linear infinite",
         "ui-shimmer": "ui-shimmer 1.2s linear infinite",
         "tool-pulse": "tool-pulse 1s ease-in-out infinite",
+        "dl-indeterminate": "dl-indeterminate 1.1s ease-in-out infinite",
       },
     },
   },

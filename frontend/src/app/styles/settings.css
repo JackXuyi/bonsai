@@ -1,39 +1,5 @@
-/* plan-tailwind-migration：下载等已迁 settingsClasses；skill 壳布局已迁 skillClasses。
-   白名单：dl 不确定进度动画；skill-dialog 开合 display；skill-preview-doc markdown。 */
-
-.dl-bar.indeterminate i {
-  width: 36% !important;
-  animation: dl-indeterminate 1.1s ease-in-out infinite;
-}
-
-@keyframes dl-indeterminate {
-  0% {
-    transform: translateX(-120%);
-  }
-  100% {
-    transform: translateX(280%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dl-bar.indeterminate i {
-    animation: none;
-    width: 100% !important;
-    opacity: 0.45;
-  }
-}
-
-/* native dialog：flex 会覆盖 UA :not([open]){display:none} */
-dialog.skill-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-dialog.skill-dialog:not([open]) {
-  display: none;
-}
-.skill-dialog .dialog-head {
-  flex: none;
-}
+/* plan-tailwind-migration：下载/skill 壳已迁 settingsClasses / skillClasses。
+   白名单：skill-preview-doc markdown（react-markdown 生成 DOM）。 */
 
 .skill-preview-doc .md {
   white-space: normal;

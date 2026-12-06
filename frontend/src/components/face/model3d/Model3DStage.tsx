@@ -4,7 +4,10 @@
 // PERSONA_3D_SHELVED 时默认回落 PNG（3D 方案暂搁）。
 import { useCallback, useRef, useState } from "react";
 import { PokeFace } from "@/components/face/PokeFace";
-import { model3dStageClass } from "@/components/face/faceClasses";
+import {
+  model3dCanvasClass,
+  model3dStageClass,
+} from "@/components/face/faceClasses";
 import { POKE_LINES } from "@/components/face/frames";
 import { facePoke } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -111,7 +114,7 @@ export function Model3DStage({
     >
       <canvas
         ref={canvasRef}
-        className="model3d-canvas"
+        className={model3dCanvasClass(size)}
         role="img"
         aria-label={
           mode === "stage"

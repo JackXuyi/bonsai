@@ -1,14 +1,14 @@
-// 脸尺寸 / 位图 / 舞台壳 → Tailwind（plan-tailwind-migration M5）。
-// 白名单留 face.css：ripple、SVG 形态、img 帧/休眠、chat-pet/empty 嵌套尺寸以外的动画。
+// 脸尺寸 / hover / 位图 / 舞台壳 / canvas → Tailwind（plan-tailwind-migration M5）。
+// 白名单留 face.css：ripple、SVG 形态、img 帧/休眠、皮肤伪元素。
 import { cn } from "@/lib/cn";
 
 export type FaceSize = "xs" | "msg" | "sm" | "md" | "lg";
 
 const FACE_SIZE: Record<FaceSize, string> = {
-  xs: "face-xs h-7 w-7 overflow-hidden rounded-lg border border-solid border-line bg-card box-border [&_svg]:overflow-hidden [&_img]:object-contain [&_img[data-frame='1']]:!translate-y-0",
+  xs: "face-xs h-7 w-7 overflow-hidden rounded-lg border border-solid border-line bg-card box-border hover:scale-[1.04] [&_svg]:overflow-hidden [&_img]:object-contain [&_img[data-frame='1']]:!translate-y-0",
   msg: "face-msg h-11 w-11 overflow-hidden rounded-full border border-solid border-line bg-card box-border [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
   sm: "face-sm h-[52px] w-[52px] overflow-hidden rounded-[10px] bg-card",
-  md: "face-md box-border h-24 w-24 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none [&_img]:object-contain [&_img]:p-0",
+  md: "face-md box-border h-24 w-24 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none hover:scale-[1.03] [&_img]:object-contain [&_img]:p-0",
   lg: "face-lg box-border h-32 w-32 overflow-hidden rounded-[18px] border-0 bg-transparent [&_img]:object-contain [&_img]:p-0",
 };
 
@@ -18,7 +18,7 @@ export function pokeFaceClass(
   extra?: string,
 ): string {
   return cn(
-    "face relative aspect-square flex-none cursor-pointer border-0 bg-transparent p-0 transition-[width,height,transform] duration-[260ms] ease-[ease] [-webkit-tap-highlight-color:transparent]",
+    "face relative aspect-square flex-none cursor-pointer border-0 bg-transparent p-0 transition-[width,height,transform] duration-[260ms] ease-[ease] hover:-translate-y-px active:scale-[0.97] [-webkit-tap-highlight-color:transparent] before:content-none",
     FACE_SIZE[size],
     poked && "poked",
     extra,
@@ -50,8 +50,18 @@ export function model3dStageClass(
   );
 }
 
+/** 3D canvas 尺寸（原 face.css model3d-stage-*）。 */
+export function model3dCanvasClass(size: "md" | "lg"): string {
+  return cn(
+    "model3d-canvas touch-none bg-transparent",
+    size === "lg" &&
+      "h-[min(36vh,340px)] min-h-[280px] w-full cursor-grab rounded-none active:cursor-grabbing max-[560px]:min-h-[220px] max-[560px]:h-[min(32vh,280px)]",
+    size === "md" && "h-24 w-24 rounded-2xl",
+  );
+}
+
 export const stageBleed =
-  "stage-bleed relative mb-2 flex w-full flex-col items-stretch overflow-hidden border-0 bg-transparent p-0 shadow-none max-[560px]:shrink-0";
+  "stage-bleed relative mb-2 flex w-full flex-col items-stretch overflow-hidden border-0 bg-transparent p-0 shadow-none max-[560px]:shrink-0 [&_.model3d-stage-lg_.face-lg]:h-[120px] [&_.model3d-stage-lg_.face-lg]:w-[120px] [&_.model3d-stage-lg_.face-lg]:p-0";
 
 export const stageBleedHint =
   "stage-bleed-hint pointer-events-none absolute bottom-2.5 left-0 right-0 z-[1] m-0 px-3 text-center text-[10.5px] leading-[1.5] text-faint [text-shadow:0_1px_2px_rgba(255,255,255,0.85)]";

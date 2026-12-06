@@ -1,5 +1,5 @@
 // 设置页语义 CSS → Tailwind（plan-tailwind-migration M2/M3）。
-// skill-dialog / skill-preview markdown 与 dl 不确定动画留 settings.css。
+// skill-preview-doc markdown 嵌套仍留 settings.css（D4）。
 import { cn } from "@/lib/cn";
 
 export const dlList = "flex flex-col gap-2";
@@ -27,8 +27,13 @@ export function dlBar(indeterminate: boolean): string {
   );
 }
 
-export const dlBarFill =
-  "block h-full rounded-[inherit] bg-accent transition-[width] duration-300 ease-[ease]";
+export function dlBarFill(indeterminate: boolean): string {
+  return cn(
+    "block h-full rounded-[inherit] bg-accent transition-[width] duration-300 ease-[ease]",
+    indeterminate &&
+      "w-[36%] animate-dl-indeterminate motion-reduce:animate-none motion-reduce:w-full motion-reduce:opacity-45",
+  );
+}
 
 export const dlActions =
   "dl-actions flex flex-none flex-col items-end gap-1";

@@ -1,5 +1,5 @@
 // Skill 弹窗壳 / 预览布局 → Tailwind（plan-tailwind-migration）。
-// dialog 开合 display 与 skill-preview-doc .md 嵌套留 settings.css。
+// 开合 display 走 base.css 通用 dialog；skill-preview-doc .md 留 settings.css（D4）。
 import { cn } from "@/lib/cn";
 
 export const skillDialog =
