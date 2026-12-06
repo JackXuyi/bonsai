@@ -109,7 +109,8 @@ fn session_list_hints(conn: &Connection, id: &str) -> (i64, bool) {
              JOIN tasks t ON t.id = tc.task_id
              WHERE t.session_id = ?1
                AND tc.outcome = 'ok'
-               AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')",
+               AND (tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
+                    OR tc.action IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit'))",
             params![id],
             |r| r.get(0),
         )

@@ -29,6 +29,18 @@ use crate::task_memory::deliverable_path;
 
 const WRITE_TOOLS: &[&str] = &["fs_write", "fs_copy", "fs_move", "fs_edit"];
 const READ_TOOLS: &[&str] = &["fs_read"];
+/// 运行时 `tool` 是种类（`builtin`），工具名在 `action`。测试与旧行把名字写在 `tool`。
+const WRITE_MATCH: &str = "(tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit') OR tc.action IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit'))";
+
+fn named_tool<'a>(tool: &'a str, action: &'a str, names: &[&str]) -> Option<&'a str> {
+    if names.contains(&action) {
+        Some(action)
+    } else if names.contains(&tool) {
+        Some(tool)
+    } else {
+        None
+    }
+}
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Artifact {
@@ -68,15 +80,14 @@ fn push_unique(out: &mut Vec<Artifact>, item: Artifact) {
 fn map_write_row(
     ts: String,
     tool: String,
+    action: String,
     summary: String,
     task_id: String,
     session_id: String,
 ) -> Option<Artifact> {
-    let op = tool_op(&tool)?.to_string();
-    if !WRITE_TOOLS.contains(&tool.as_str()) {
-        return None;
-    }
-    let path = deliverable_path(&tool, &summary)?;
+    let name = named_tool(&tool, &action, WRITE_TOOLS)?;
+    let op = tool_op(name)?.to_string();
+    let path = deliverable_path(name, &summary)?;
     Some(Artifact {
         path,
         op,
@@ -90,16 +101,16 @@ fn map_write_row(
 /// 本任务成功写家族产物（路径去重，保留最后一次）。
 pub fn task_artifacts(conn: &Connection, task_id: &str) -> Result<Vec<Artifact>, String> {
     let mut stmt = conn
-        .prepare(
-            "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
+        .prepare(&format!(
+            "SELECT tc.ts, tc.tool, tc.action, COALESCE(tc.params_summary, ''),
                 COALESCE(t.session_id, '')
          FROM tool_calls tc
          LEFT JOIN tasks t ON t.id = tc.task_id
          WHERE tc.task_id = ?1
            AND tc.outcome = 'ok'
-           AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
-         ORDER BY tc.id ASC",
-        )
+           AND {WRITE_MATCH}
+         ORDER BY tc.id ASC"
+        ))
         .map_err(|e| format!("artifact_query:{e}"))?;
     let rows = stmt
         .query_map(rusqlite::params![task_id], |row| {
@@ -108,13 +119,22 @@ pub fn task_artifacts(conn: &Connection, task_id: &str) -> Result<Vec<Artifact>,
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
             ))
         })
         .map_err(|e| format!("artifact_query:{e}"))?;
     let mut out = Vec::new();
     for row in rows {
-        let (ts, tool, summary, session_id) = row.map_err(|e| format!("artifact_query:{e}"))?;
-        if let Some(a) = map_write_row(ts, tool, summary, task_id.to_string(), session_id) {
+        let (ts, tool, action, summary, session_id) =
+            row.map_err(|e| format!("artifact_query:{e}"))?;
+        if let Some(a) = map_write_row(
+            ts,
+            tool,
+            action,
+            summary,
+            task_id.to_string(),
+            session_id,
+        ) {
             push_unique(&mut out, a);
         }
     }
@@ -129,17 +149,17 @@ pub fn session_artifacts(
 ) -> Result<Vec<Artifact>, String> {
     let lim = limit.clamp(1, 100);
     let mut stmt = conn
-        .prepare(
-            "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
+        .prepare(&format!(
+            "SELECT tc.ts, tc.tool, tc.action, COALESCE(tc.params_summary, ''),
                 COALESCE(tc.task_id, ''), COALESCE(t.session_id, '')
          FROM tool_calls tc
          JOIN tasks t ON t.id = tc.task_id
          WHERE t.session_id = ?1
            AND tc.outcome = 'ok'
-           AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
+           AND {WRITE_MATCH}
          ORDER BY tc.id DESC
-         LIMIT ?2",
-        )
+         LIMIT ?2"
+        ))
         .map_err(|e| format!("artifact_query:{e}"))?;
     let rows = stmt
         .query_map(rusqlite::params![session_id, lim], |row| {
@@ -149,13 +169,15 @@ pub fn session_artifacts(
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
                 row.get::<_, String>(4)?,
+                row.get::<_, String>(5)?,
             ))
         })
         .map_err(|e| format!("artifact_query:{e}"))?;
     let mut out = Vec::new();
     for row in rows {
-        let (ts, tool, summary, task_id, sid) = row.map_err(|e| format!("artifact_query:{e}"))?;
-        if let Some(mut a) = map_write_row(ts, tool, summary, task_id, sid) {
+        let (ts, tool, action, summary, task_id, sid) =
+            row.map_err(|e| format!("artifact_query:{e}"))?;
+        if let Some(mut a) = map_write_row(ts, tool, action, summary, task_id, sid) {
             // DESC 扫描：首次见到的 path 即最新，后续同 path 跳过
             if out.iter().any(|x: &Artifact| x.path == a.path) {
                 continue;
@@ -172,16 +194,16 @@ pub fn session_artifacts(
 /// 某日写家族产物（按 tool ts 的日期）。
 pub fn day_artifacts(conn: &Connection, day: &str) -> Result<Vec<Artifact>, String> {
     let mut stmt = conn
-        .prepare(
-            "SELECT tc.ts, tc.tool, COALESCE(tc.params_summary, ''),
+        .prepare(&format!(
+            "SELECT tc.ts, tc.tool, tc.action, COALESCE(tc.params_summary, ''),
                 COALESCE(tc.task_id, ''), COALESCE(t.session_id, '')
          FROM tool_calls tc
          LEFT JOIN tasks t ON t.id = tc.task_id
          WHERE tc.outcome = 'ok'
-           AND tc.tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_edit')
+           AND {WRITE_MATCH}
            AND substr(tc.ts, 1, 10) = ?1
-         ORDER BY tc.id ASC",
-        )
+         ORDER BY tc.id ASC"
+        ))
         .map_err(|e| format!("artifact_query:{e}"))?;
     let rows = stmt
         .query_map(rusqlite::params![day], |row| {
@@ -191,13 +213,15 @@ pub fn day_artifacts(conn: &Connection, day: &str) -> Result<Vec<Artifact>, Stri
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
                 row.get::<_, String>(4)?,
+                row.get::<_, String>(5)?,
             ))
         })
         .map_err(|e| format!("artifact_query:{e}"))?;
     let mut out = Vec::new();
     for row in rows {
-        let (ts, tool, summary, task_id, sid) = row.map_err(|e| format!("artifact_query:{e}"))?;
-        if let Some(mut a) = map_write_row(ts, tool, summary, task_id, sid) {
+        let (ts, tool, action, summary, task_id, sid) =
+            row.map_err(|e| format!("artifact_query:{e}"))?;
+        if let Some(mut a) = map_write_row(ts, tool, action, summary, task_id, sid) {
             if a.task_id.as_deref() == Some("") {
                 a.task_id = None;
             }
@@ -208,23 +232,29 @@ pub fn day_artifacts(conn: &Connection, day: &str) -> Result<Vec<Artifact>, Stri
 }
 
 fn count_tools(conn: &Connection, day: &str, tools: &[&str]) -> Result<i64, String> {
-    let placeholders = tools
-        .iter()
-        .enumerate()
-        .map(|(i, _)| format!("?{}", i + 2))
+    let n = tools.len();
+    let tool_ph = (0..n)
+        .map(|i| format!("?{}", i + 2))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let action_ph = (0..n)
+        .map(|i| format!("?{}", i + 2 + n))
         .collect::<Vec<_>>()
         .join(", ");
     let sql = format!(
         "SELECT COUNT(*) FROM tool_calls
          WHERE outcome = 'ok'
            AND substr(ts, 1, 10) = ?1
-           AND tool IN ({placeholders})"
+           AND (tool IN ({tool_ph}) OR action IN ({action_ph}))"
     );
     let mut stmt = conn
         .prepare(&sql)
         .map_err(|e| format!("artifact_query:{e}"))?;
-    let mut params: Vec<rusqlite::types::Value> = Vec::with_capacity(1 + tools.len());
+    let mut params: Vec<rusqlite::types::Value> = Vec::with_capacity(1 + n * 2);
     params.push(day.to_string().into());
+    for t in tools {
+        params.push((*t).to_string().into());
+    }
     for t in tools {
         params.push((*t).to_string().into());
     }
@@ -492,6 +522,45 @@ mod tests {
         let counts = day_fs_counts(&conn, day).unwrap();
         assert_eq!(counts.writes, 2);
         assert_eq!(counts.reads, 1);
+        drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn task_artifacts_reads_action_when_tool_is_kind() {
+        let dir = std::env::temp_dir().join(format!(
+            "bonsai-art-kind-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = crate::memory::MemoryStore::open(&dir.join("t.sqlite3")).unwrap();
+        let conn = store.write_guard().unwrap();
+        let id = db::task_start_in(&conn, "改笔记", Some("sess-b")).unwrap();
+        db::log_agent_tool_call(
+            &conn,
+            "builtin",
+            "fs_edit",
+            "ok",
+            "ok",
+            Some("path：notes/lake.md\nnew_string：正文"),
+            None,
+            false,
+            Some(1),
+            Some(&id),
+        )
+        .unwrap();
+        let arts = task_artifacts(&conn, &id).unwrap();
+        assert_eq!(arts.len(), 1, "{arts:?}");
+        assert_eq!(arts[0].path, "notes/lake.md");
+        assert_eq!(arts[0].op, "write");
+        let sess = session_artifacts(&conn, "sess-b", 10).unwrap();
+        assert_eq!(sess.len(), 1);
+        let day = arts[0].created_at.get(..10).unwrap_or("");
+        assert_eq!(day_fs_counts(&conn, day).unwrap().writes, 1);
         drop(conn);
         let _ = std::fs::remove_dir_all(&dir);
     }

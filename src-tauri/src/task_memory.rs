@@ -26,7 +26,8 @@ pub fn task_fs_touches(conn: &Connection, task_id: &str) -> Vec<FsTouch> {
          FROM tool_calls
          WHERE task_id = ?1
            AND outcome = 'ok'
-           AND tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_delete', 'fs_edit', 'fs_read')
+           AND (tool IN ('fs_write', 'fs_copy', 'fs_move', 'fs_delete', 'fs_edit', 'fs_read')
+                OR action IN ('fs_write', 'fs_copy', 'fs_move', 'fs_delete', 'fs_edit', 'fs_read'))
          ORDER BY id ASC",
     ) else {
         return Vec::new();
@@ -45,8 +46,16 @@ pub fn task_fs_touches(conn: &Connection, task_id: &str) -> Vec<FsTouch> {
     };
     let mut out = Vec::new();
     for row in rows.flatten() {
-        let (ts, tool, _action, outcome, summary) = row;
-        let op = match tool.as_str() {
+        let (ts, tool, action, outcome, summary) = row;
+        let name = if matches!(
+            tool.as_str(),
+            "fs_write" | "fs_copy" | "fs_move" | "fs_delete" | "fs_edit" | "fs_read"
+        ) {
+            tool
+        } else {
+            action
+        };
+        let op = match name.as_str() {
             "fs_write" | "fs_edit" => "write",
             "fs_copy" => "copy",
             "fs_move" => "move",
@@ -54,7 +63,7 @@ pub fn task_fs_touches(conn: &Connection, task_id: &str) -> Vec<FsTouch> {
             "fs_read" => "read",
             _ => continue,
         };
-        for path in paths_from_summary(&tool, &summary) {
+        for path in paths_from_summary(&name, &summary) {
             out.push(FsTouch {
                 path,
                 op,
