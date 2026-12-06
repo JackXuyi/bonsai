@@ -470,6 +470,7 @@ pub fn run() {
             artifacts::artifact_list_session,
             artifacts::artifact_day_counts,
             artifacts::artifact_open,
+            artifacts::artifact_preview,
             artifacts::artifact_reveal,
             webtools::provider::web_status,
             webtools::provider::web_set_config,

@@ -3,6 +3,7 @@
 // Companion 对话页：自适应左会话栏/抽屉 + ChatChrome + 居中阅读栏消息流 + 浮起 Composer。
 // 主动搭话等事件在 useAppEvents；消息在 chatStore。
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArtifactPreview, usePreviewWide } from "./ArtifactPreview";
 import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
 import { SessionDrawer } from "./SessionDrawer";
@@ -68,6 +69,9 @@ export function ChatPane() {
   const currentId = useSessionStore((s) => s.currentId);
   const drawerOpen = useUiStore((s) => s.sessionDrawerOpen);
   const setDrawerOpen = useUiStore((s) => s.setSessionDrawerOpen);
+  const previewPath = useUiStore((s) => s.artifactPreviewPath);
+  const previewReload = useUiStore((s) => s.artifactPreviewReload);
+  const previewWide = usePreviewWide();
   const closeDrawer = useCallback(() => setDrawerOpen(false), [setDrawerOpen]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showToBottom, setShowToBottom] = useState(false);
@@ -186,6 +190,9 @@ export function ChatPane() {
 
   const loadedSessionRef = useRef<string | null>(null);
   useEffect(() => {
+    if (useUiStore.getState().artifactPreviewPath !== null) {
+      useUiStore.getState().setArtifactPreviewPath(null);
+    }
     const switching =
       loadedSessionRef.current !== null && loadedSessionRef.current !== currentId;
     loadedSessionRef.current = currentId;
@@ -253,6 +260,7 @@ export function ChatPane() {
         <ChatChrome />
 
         <div className="relative flex min-h-0 flex-1">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className={messagesClass} ref={scrollRef} onScroll={onMessagesScroll}>
             <div
               className={cn(
@@ -347,6 +355,32 @@ export function ChatPane() {
               </svg>
             </button>
           )}
+          </div>
+          {previewPath && previewWide ? (
+            <ArtifactPreview
+              path={previewPath}
+              reload={previewReload}
+              layout="dock"
+              onClose={() => useUiStore.getState().setArtifactPreviewPath(null)}
+            />
+          ) : null}
+          {previewPath && !previewWide ? (
+            <>
+              <button
+                type="button"
+                data-testid="artifact-preview-scrim"
+                aria-label="关闭预览"
+                className="absolute inset-0 z-20 border-0 bg-[color-mix(in_srgb,var(--ink)_18%,transparent)]"
+                onClick={() => useUiStore.getState().setArtifactPreviewPath(null)}
+              />
+              <ArtifactPreview
+                path={previewPath}
+                reload={previewReload}
+                layout="overlay"
+                onClose={() => useUiStore.getState().setArtifactPreviewPath(null)}
+              />
+            </>
+          ) : null}
         </div>
 
         <Composer onSend={send} onCancel={cancel} chatBusy={chatting} showPet={!empty} />

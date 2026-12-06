@@ -15,7 +15,10 @@ const listMock = vi.fn();
 const openMock = vi.fn();
 const revealMock = vi.fn();
 const prefillMock = vi.fn();
+const previewMock = vi.fn();
+const bumpMock = vi.fn();
 const toastMock = vi.fn();
+let openPath: string | null = null;
 
 vi.mock("@/lib/commands", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/commands")>();
@@ -33,7 +36,12 @@ vi.mock("@/lib/stores/uiStore", () => ({
     (sel: (s: { setComposerPrefill: (t: string | null) => void }) => unknown) =>
       sel({ setComposerPrefill: prefillMock }),
     {
-      getState: () => ({ setComposerPrefill: prefillMock }),
+      getState: () => ({
+        setComposerPrefill: prefillMock,
+        setArtifactPreviewPath: previewMock,
+        bumpArtifactPreview: bumpMock,
+        artifactPreviewPath: openPath,
+      }),
     }
   ),
 }));
@@ -51,7 +59,8 @@ function art(over: Partial<Artifact> = {}): Artifact {
 }
 
 beforeEach(() => {
-  for (const m of [listMock, openMock, revealMock, prefillMock, toastMock]) {
+  openPath = null;
+  for (const m of [listMock, openMock, revealMock, prefillMock, previewMock, bumpMock, toastMock]) {
     m.mockReset();
   }
   listMock.mockResolvedValue([art()]);
@@ -75,6 +84,15 @@ describe("ArtifactBar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "再改一版" }));
     expect(prefillMock).toHaveBeenCalledWith("按这个再改一版：notes/a.md");
+
+    fireEvent.click(screen.getByRole("button", { name: "a.md" }));
+    expect(previewMock).toHaveBeenCalledWith("notes/a.md");
+  });
+
+  it("预览已打开同一路径时，列表回来会要求刷新", async () => {
+    openPath = "notes/a.md";
+    render(<ArtifactBar taskId="t1" />);
+    await waitFor(() => expect(bumpMock).toHaveBeenCalledWith("notes/a.md"));
   });
 
   it("列表失败时显示错误", async () => {

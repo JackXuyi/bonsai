@@ -1,5 +1,20 @@
 //! 产物投影（plan-task-delivery M2）：只读 `tool_calls`，无第二权威表。
-//! UI：打开 / 访达显示；正文不进 IPC。
+//! 打开 / 访达不回正文。预览（plan-artifact-preview）另走 `artifact_preview`：
+//! 校验路径后只回有限文本，密钥类不回正文，也不写入日志。
+
+mod preview;
+
+pub use preview::ArtifactPreview;
+
+#[tauri::command]
+pub fn artifact_preview(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
+    path: String,
+) -> Result<ArtifactPreview, String> {
+    let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+    preview::load_preview(&agent.app_data, &conn, &path)
+}
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

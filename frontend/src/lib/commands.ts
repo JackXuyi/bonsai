@@ -14,6 +14,7 @@ import type {
   DialogueBubble,
   DiscoveredServer,
   Artifact,
+  ArtifactPreview,
   DayFsCounts,
   FsStatus,
   GrowthStatus,
@@ -248,6 +249,8 @@ export const artifactOpen = (path: string) =>
   call<void>("artifact_open", { path });
 export const artifactReveal = (path: string) =>
   call<void>("artifact_reveal", { path });
+export const artifactPreview = (path: string) =>
+  call<ArtifactPreview>("artifact_preview", { path });
 
 // ---------- faceskins（表情自定义皮肤，plan-face-custom-skins.md §5.1） ----------
 export const faceSkinList = () => call<FaceSkinManifest[]>("face_skin_list");

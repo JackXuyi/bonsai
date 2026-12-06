@@ -39,6 +39,10 @@ interface UiState {
   sessionDrawerOpen: boolean;
   /** 产物条「再改一版」等预填 Composer；消费后清空 */
   composerPrefill: string | null;
+  /** 右侧产物预览的路径；null = 关闭。不持久化。 */
+  artifactPreviewPath: string | null;
+  /** 同一路径再次打开或写成功时递增，驱动预览重读。 */
+  artifactPreviewReload: number;
   /** persona-3d L2：递增触发舞台 reset 微演（重新认识） */
   model3dOneShotAt: number;
   toasts: Toast[];
@@ -53,6 +57,9 @@ interface UiState {
   setSessionDrawerOpen: (open: boolean) => void;
   toggleSessionDrawer: () => void;
   setComposerPrefill: (text: string | null) => void;
+  setArtifactPreviewPath: (path: string | null) => void;
+  /** 仅当当前预览就是该路径时递增 reload。 */
+  bumpArtifactPreview: (path: string) => void;
   pulseModel3DReset: () => void;
   pushToast: (text: string) => void;
   dismissToast: (id: number) => void;
@@ -72,6 +79,8 @@ export const useUiStore = create<UiState>((set) => ({
   windowShownAt: 0,
   sessionDrawerOpen: false,
   composerPrefill: null,
+  artifactPreviewPath: null,
+  artifactPreviewReload: 0,
   model3dOneShotAt: 0,
   toasts: [],
   setFaceState: (s) => {
@@ -89,6 +98,25 @@ export const useUiStore = create<UiState>((set) => ({
   toggleSessionDrawer: () =>
     set((st) => ({ sessionDrawerOpen: !st.sessionDrawerOpen })),
   setComposerPrefill: (text) => set({ composerPrefill: text }),
+  setArtifactPreviewPath: (path) =>
+    set((st) => {
+      if (path === null) {
+        return st.artifactPreviewPath === null ? st : { artifactPreviewPath: null };
+      }
+      if (path === st.artifactPreviewPath) {
+        return { artifactPreviewReload: st.artifactPreviewReload + 1 };
+      }
+      return {
+        artifactPreviewPath: path,
+        artifactPreviewReload: st.artifactPreviewReload + 1,
+      };
+    }),
+  bumpArtifactPreview: (path) =>
+    set((st) =>
+      st.artifactPreviewPath === path
+        ? { artifactPreviewReload: st.artifactPreviewReload + 1 }
+        : st
+    ),
   pulseModel3DReset: () =>
     set((st) => ({ model3dOneShotAt: st.model3dOneShotAt + 1 })),
   pushToast: (text) => {

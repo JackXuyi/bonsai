@@ -50,6 +50,7 @@ pub(crate) use app_workspace::{
 };
 pub use app_workspace::workspace_dir;
 pub(crate) use caps::{cloud_read_enabled, fs_enabled, load_roots};
+pub(crate) use caps::{SENSITIVE_EXTENSIONS, TEXT_EXTENSIONS};
 
 #[cfg(test)]
 pub(crate) use caps::{
