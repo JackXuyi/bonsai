@@ -1,16 +1,17 @@
 "use client";
 
 // 产物只读预览（plan-artifact-preview）。一次一个路径；不编辑。
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
-  ArtifactOpenButtons,
   artifactBaseName,
   artifactErrText,
 } from "@/components/chat/ArtifactActions";
 import { MarkdownText } from "@/components/chat/MarkdownText";
 import { StatePanel } from "@/components/ui/StatePanel";
-import { artifactPreview } from "@/lib/commands";
-import { useUiStore } from "@/lib/stores/uiStore";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useArtifactPreviewWidth } from "@/hooks/useArtifactPreviewWidth";
+import { artifactOpen, artifactPreview, artifactReveal } from "@/lib/commands";
+import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
 import type { ArtifactPreview as ArtifactPreviewData } from "@/lib/types";
 
@@ -39,6 +40,28 @@ export function usePreviewWide(): boolean {
   return wide;
 }
 
+function PreviewIconBtn({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="artifact-preview-icon"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function ArtifactPreview({
   path,
   reload,
@@ -53,6 +76,14 @@ export function ArtifactPreview({
   const [data, setData] = useState<ArtifactPreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const { width, startResize } = useArtifactPreviewWidth();
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [path]);
+
+  useEscapeKey(expanded, () => setExpanded(false));
 
   useEffect(() => {
     if (!inTauri) {
@@ -83,31 +114,100 @@ export function ArtifactPreview({
     };
   }, [path, reload]);
 
+  function onOpen() {
+    void artifactOpen(path).catch((e) =>
+      toast(artifactErrText(e) || "打不开这个文件")
+    );
+  }
+
+  function onReveal() {
+    void artifactReveal(path).catch((e) =>
+      toast(artifactErrText(e) || "无法在访达中显示")
+    );
+  }
+
   function onRevise() {
     useUiStore.getState().setComposerPrefill(`按这个再改一版：${path}`);
   }
 
   const title = data?.name || artifactBaseName(path);
+  const paneWidth = expanded
+    ? undefined
+    : layout === "overlay"
+      ? `min(calc(100% - 48px), ${width}px)`
+      : `${width}px`;
 
   return (
     <aside
       data-testid="artifact-preview"
       data-layout={layout}
+      data-expanded={expanded ? "true" : "false"}
       aria-label="产物预览"
-      className="artifact-preview"
+      className={`artifact-preview${expanded ? " is-expanded" : ""}`}
+      style={paneWidth ? { width: paneWidth } : undefined}
     >
+      {!expanded ? (
+        <button
+          type="button"
+          className="artifact-preview-resizer"
+          data-testid="artifact-preview-resizer"
+          aria-label="调整预览宽度"
+          title="拖拽调整宽度"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            startResize(e.clientX);
+          }}
+        />
+      ) : null}
       <header className="artifact-preview-head">
         <p className="artifact-preview-title" title={path}>
           {title}
         </p>
         <div className="artifact-preview-actions">
-          <ArtifactOpenButtons path={path} revealLabel="访达显示" />
-          <button type="button" onClick={onRevise}>
-            再改一版
-          </button>
-          <button type="button" onClick={onClose}>
-            关闭
-          </button>
+          <PreviewIconBtn label="打开" onClick={onOpen}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 3h7v7" />
+              <path d="M10 14 21 3" />
+              <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+            </svg>
+          </PreviewIconBtn>
+          <PreviewIconBtn label="访达显示" onClick={onReveal}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+          </PreviewIconBtn>
+          <PreviewIconBtn label="再改一版" onClick={onRevise}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            </svg>
+          </PreviewIconBtn>
+          <PreviewIconBtn
+            label={expanded ? "退出全屏" : "全屏"}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 3h6v6" />
+                <path d="M9 21H3v-6" />
+                <path d="M21 3l-7 7" />
+                <path d="M3 21l7-7" />
+              </svg>
+            )}
+          </PreviewIconBtn>
+          <PreviewIconBtn label="关闭" onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </PreviewIconBtn>
         </div>
       </header>
       <div className="artifact-preview-body">

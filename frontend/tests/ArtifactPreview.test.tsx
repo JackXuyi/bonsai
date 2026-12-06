@@ -92,6 +92,7 @@ function mdPreview(text: string): Preview {
 beforeEach(() => {
   h.tauri = true;
   setWide(true);
+  localStorage.removeItem("bonsai.artifactPreviewWidth");
   listTask.mockReset().mockResolvedValue([
     {
       path: "notes/a.md",
@@ -178,6 +179,43 @@ describe("ArtifactPreview 正文", () => {
     expect(pane.querySelector("pre")).toBeNull();
     expect(pane.textContent).not.toContain("NOT-TEXT");
     expect(within(pane).getByRole("button", { name: "打开" })).toBeTruthy();
+  });
+
+  it("顶栏是图标操作，可全屏与拖宽", async () => {
+    render(
+      <ArtifactPreview path="notes/a.md" reload={1} layout="dock" onClose={() => {}} />
+    );
+    const pane = await screen.findByTestId("artifact-preview");
+    expect(within(pane).getByRole("button", { name: "打开" }).querySelector("svg")).toBeTruthy();
+    expect(within(pane).getByRole("button", { name: "访达显示" })).toBeTruthy();
+    expect(within(pane).getByRole("button", { name: "再改一版" })).toBeTruthy();
+    expect(within(pane).getByRole("button", { name: "关闭" })).toBeTruthy();
+    expect(within(pane).getByTestId("artifact-preview-resizer")).toBeTruthy();
+
+    fireEvent.click(within(pane).getByRole("button", { name: "全屏" }));
+    expect(pane.getAttribute("data-expanded")).toBe("true");
+    expect(pane.classList.contains("is-expanded")).toBe(true);
+    expect(within(pane).queryByTestId("artifact-preview-resizer")).toBeNull();
+    expect(within(pane).getByRole("button", { name: "退出全屏" })).toBeTruthy();
+
+    fireEvent.click(within(pane).getByRole("button", { name: "退出全屏" }));
+    expect(pane.getAttribute("data-expanded")).toBe("false");
+    expect(within(pane).getByTestId("artifact-preview-resizer")).toBeTruthy();
+  });
+
+  it("拖拽左边可改变宽度并写入 localStorage", async () => {
+    render(
+      <ArtifactPreview path="notes/a.md" reload={1} layout="dock" onClose={() => {}} />
+    );
+    const pane = await screen.findByTestId("artifact-preview");
+    const handle = within(pane).getByTestId("artifact-preview-resizer");
+    fireEvent.mouseDown(handle, { clientX: 500 });
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 420 }));
+    window.dispatchEvent(new MouseEvent("mouseup", { clientX: 420 }));
+    await waitFor(() => {
+      expect(pane.style.width).toBe("460px");
+      expect(localStorage.getItem("bonsai.artifactPreviewWidth")).toBe("460");
+    });
   });
 
   it("html 以原文显示，不插入脚本", async () => {
