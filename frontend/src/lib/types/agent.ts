@@ -294,6 +294,8 @@ export interface SkillExtractResult {
   name?: string;
   skipped?: boolean;
   reason?: string;
+  /** M5：合并改写已有自动包。 */
+  updated?: boolean;
 }
 
 /** 技能预览：元信息 + 全文 + 已加载引用（skill_read）。 */

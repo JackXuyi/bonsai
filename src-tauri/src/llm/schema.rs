@@ -20,17 +20,30 @@ pub fn skill_draft() -> &'static Value {
                     "type": "string",
                     "enum": ["methodology", "episodic_note", "thin_tool"]
                 },
+                "action": {
+                    "type": "string",
+                    "enum": ["add", "modify", "keep"]
+                },
+                "target_id": { "type": "string" },
+                "layer": {
+                    "type": "string",
+                    "enum": ["planning", "functional", "atomic"]
+                },
                 "name": { "type": "string" },
                 "description": { "type": "string" },
                 "when": { "type": "string" },
                 "principle": { "type": "string" },
                 "steps": { "type": "array", "items": { "type": "string" } },
                 "pitfalls": { "type": "array", "items": { "type": "string" } },
-                "dont": { "type": "array", "items": { "type": "string" } }
+                "dont": { "type": "array", "items": { "type": "string" } },
+                "functional": { "type": "array", "items": { "type": "string" } },
+                "atomic": { "type": "array", "items": { "type": "string" } }
             },
             "required": [
                 "skip",
                 "kind",
+                "action",
+                "layer",
                 "name",
                 "description",
                 "when",
@@ -122,6 +135,8 @@ mod tests {
         for req in [
             "skip",
             "kind",
+            "action",
+            "layer",
             "name",
             "description",
             "when",
@@ -142,6 +157,18 @@ mod tests {
         let kinds = skill["properties"]["kind"]["enum"].as_array().expect("kind enum");
         for k in ["methodology", "episodic_note", "thin_tool"] {
             assert!(kinds.iter().any(|v| v.as_str() == Some(k)), "缺 kind {k}");
+        }
+        let actions = skill["properties"]["action"]["enum"]
+            .as_array()
+            .expect("action enum");
+        for a in ["add", "modify", "keep"] {
+            assert!(actions.iter().any(|v| v.as_str() == Some(a)), "缺 action {a}");
+        }
+        let layers = skill["properties"]["layer"]["enum"]
+            .as_array()
+            .expect("layer enum");
+        for l in ["planning", "functional", "atomic"] {
+            assert!(layers.iter().any(|v| v.as_str() == Some(l)), "缺 layer {l}");
         }
 
         for req in ["idx", "fact", "category"] {

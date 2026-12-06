@@ -234,7 +234,10 @@ pub fn skill_extract_now(
     let r = crate::skill_auto::extract_now(&store, &agent.skills_dir, &task_id, true)?;
     Ok(match r {
         crate::skill_auto::ExtractStatus::Created(r) => {
-            serde_json::json!({ "id": r.id, "name": r.name, "skipped": false })
+            serde_json::json!({ "id": r.id, "name": r.name, "skipped": false, "updated": false })
+        }
+        crate::skill_auto::ExtractStatus::Updated(r) => {
+            serde_json::json!({ "id": r.id, "name": r.name, "skipped": false, "updated": true })
         }
         crate::skill_auto::ExtractStatus::Skipped(reason) => {
             serde_json::json!({ "skipped": true, "reason": reason })

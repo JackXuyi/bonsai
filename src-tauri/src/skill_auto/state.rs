@@ -39,6 +39,9 @@ pub struct AutoMetaEntry {
     /// 草稿硬约束，设置页最多展示 3 条。
     #[serde(default)]
     pub constraints: Vec<String>,
+    /// M5：modify 合并后的最近改写时间。
+    #[serde(default)]
+    pub last_modified_at: Option<String>,
 }
 
 pub type AutoMeta = HashMap<String, AutoMetaEntry>;

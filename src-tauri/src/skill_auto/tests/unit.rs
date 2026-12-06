@@ -1,38 +1,7 @@
 use std::collections::HashSet;
 
-use rusqlite::Connection;
-
 use super::*;
-use crate::memory::db::init_schema_for_test;
 use crate::memory::MemoryStore;
-
-fn mem() -> Connection {
-    let conn = Connection::open_in_memory().unwrap();
-    init_schema_for_test(&conn).unwrap();
-    conn
-}
-
-fn snap(
-    id: &str,
-    status: &str,
-    reply: &str,
-    ok: usize,
-    chain: &[&str],
-    users: &[&str],
-    crisis: bool,
-) -> TaskSnap {
-    TaskSnap {
-        id: id.into(),
-        status: status.into(),
-        goal: id.into(),
-        final_reply: Some(reply.into()),
-        session_id: None,
-        ok_tools: ok,
-        chain: chain.iter().map(|s| (*s).into()).collect(),
-        user_texts: users.iter().map(|s| (*s).into()).collect(),
-        crisis,
-    }
-}
 
 #[test]
 fn select_keeps_success_drops_crisis_fail() {
@@ -79,11 +48,6 @@ fn consumed_skipped() {
     assert!(select_candidates(&snaps, &consumed).is_empty());
 }
 
-fn draft_json(name: &str, steps: &str, dont: &str) -> String {
-    format!(
-        r#"{{"skip":false,"kind":"methodology","name":"{name}","description":"当用户给出材料并要求整理成可复用产出时使用","when":"用户要按同一做法再做一次","principle":"先标出材料里真正缺的判断，只补这些缺口，够用即停，再按固定结构成文","steps":{steps},"pitfalls":["不要把这次的检索次数当成以后的固定步数"],"dont":{dont}}}"#
-    )
-}
 
 #[test]
 fn validate_rejects_injection_and_missing_sections() {
@@ -159,6 +123,7 @@ fn record_skill_use_bumps_meta() {
             use_count: 0,
             last_used_at: None,
             constraints: Vec::new(),
+            last_modified_at: None,
         },
     );
     save_meta(&conn, &meta).unwrap();
@@ -208,6 +173,7 @@ fn gc_stale_drafts_removes_old_disabled_only() {
             use_count: 0,
             last_used_at: None,
             constraints: Vec::new(),
+            last_modified_at: None,
         },
     );
     let today = chrono::Local::now()
@@ -223,6 +189,7 @@ fn gc_stale_drafts_removes_old_disabled_only() {
             use_count: 0,
             last_used_at: None,
             constraints: Vec::new(),
+            last_modified_at: None,
         },
     );
     save_meta(&conn, &meta).unwrap();
@@ -232,20 +199,6 @@ fn gc_stale_drafts_removes_old_disabled_only() {
     assert!(root.join("auto-new").exists());
     assert!(!load_meta(&conn).contains_key("auto-old"));
     let _ = std::fs::remove_dir_all(&root);
-}
-
-fn shot(id: &str, goal: &str, chain: &[&str]) -> TaskSnap {
-    TaskSnap {
-        id: id.into(),
-        status: "done".into(),
-        goal: goal.into(),
-        final_reply: Some("完成了一份结果".into()),
-        session_id: None,
-        ok_tools: chain.len(),
-        chain: chain.iter().map(|s| (*s).to_string()).collect(),
-        user_texts: vec![goal.into()],
-        crisis: false,
-    }
 }
 
 #[test]
@@ -398,12 +351,22 @@ fn prompt_demands_distillation_not_a_tool_log() {
         tool_summaries: vec!["web_fetch×4 查询：{查询}".into()],
         observed_tools: vec!["web_fetch".into()],
     };
-    let p = super::validate::build_prompt(&ev);
+    let lib = vec![super::prompt::LibraryEntry {
+        id: "auto-demo".into(),
+        name: "规划周边一日游".into(),
+        description: "当用户要按车程约束选周边目的地时使用".into(),
+    }];
+    let p = super::prompt::build_prompt(&ev, &lib);
     assert!(p.contains("kind"));
+    assert!(p.contains("action"));
+    assert!(p.contains("layer"));
+    assert!(p.contains("planning"));
+    assert!(p.contains("modify"));
     assert!(p.contains("methodology"));
     assert!(p.contains("episodic_note"));
     assert!(p.contains("thin_tool"));
     assert!(p.contains("周边一日游") || p.contains("一小时车程"));
+    assert!(p.contains("auto-demo"));
     assert!(p.contains("web_fetch×4"));
     assert!(p.contains("对话摘录"));
     assert!(p.contains("先列假设再验证"));
@@ -444,163 +407,29 @@ fn auto_id_hashes_cjk_name() {
     assert_ne!(a, make_auto_id("查询多日天气"));
 }
 
-struct Scripted(String);
-
-impl crate::llm::ChatClient for Scripted {
-    fn chat(
-        &self,
-        _: &[crate::llm::Msg],
-        _: f64,
-        _: u64,
-    ) -> Result<String, crate::llm::LlmError> {
-        Ok(self.0.clone())
-    }
-    fn chat_stream(
-        &self,
-        _: &[crate::llm::Msg],
-        _: f64,
-        _: u64,
-        _: &mut dyn FnMut(&str),
-    ) -> Result<crate::llm::StreamOutcome, crate::llm::LlmError> {
-        Ok(crate::llm::StreamOutcome::default())
-    }
-    fn is_up(&self) -> bool {
-        true
-    }
-    fn label(&self) -> String {
-        "test".into()
-    }
-    fn chat_structured(
-        &self,
-        _: &[crate::llm::Msg],
-        _: &serde_json::Value,
-        _: f64,
-        _: u64,
-    ) -> Result<String, crate::llm::LlmError> {
-        Ok(self.0.clone())
-    }
-}
-
-fn seed_read_task(conn: &Connection, id: &str, goal: &str) {
-    conn.execute(
-        "INSERT INTO tasks (id, created_at, goal, status, final_reply)
-         VALUES (?1, '2026-01-01T00:00:00+08:00', ?2, 'done', '已写好面试题')",
-        rusqlite::params![id, goal],
-    )
-    .unwrap();
-    conn.execute(
-        "INSERT INTO tool_calls (ts, tool, action, outcome, result_status, task_id, params_summary)
-         VALUES ('2026-01-01T00:00:00+08:00', 'builtin', 'fs_read', 'ok', 'ok', ?1, '路径：/Users/a/简历.pdf')",
-        rusqlite::params![id],
-    )
-    .unwrap();
-}
-
-fn temp_skills() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "bonsai-skill-gen-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
 #[test]
-fn skip_consumes_without_writing_pack() {
-    let conn = mem();
-    seed_read_task(&conn, "t1", "阅读简历并生成面试题");
-    let dir = temp_skills();
-    let cand = Candidate {
-        task_ids: vec!["t1".into()],
-        chain_key: "fs_read".into(),
-        explicit: false,
-        reason: AdmitReason::Model,
-    };
-    let client = Scripted(
-        r#"{"skip":true,"kind":"episodic_note","skip_reason":"一次性检索","name":"","description":"","when":"","principle":"","steps":[],"pitfalls":[],"dont":[]}"#
-            .into(),
-    );
-    let status = extract_candidate(&conn, &dir, &cand, &client).unwrap();
-    match status {
-        ExtractStatus::Skipped(reason) => assert_eq!(reason, "一次性检索"),
-        other => panic!("expected skip, got {other:?}"),
-    }
-    assert!(load_state(&conn).consumed.iter().any(|id| id == "t1"));
-    assert!(std::fs::read_dir(&dir).unwrap().next().is_none());
-    let _ = std::fs::remove_dir_all(&dir);
-}
+fn layer_rail_only_planning_lands() {
+    let atomic = r#"{"skip":false,"kind":"methodology","layer":"atomic","action":"add","target_id":"","name":"记住证件生效窗口","description":"当用户要确认入园证件是否生效时使用","when":"入园前","principle":"先核对生效窗口够用即停，未生效不检票","steps":["核对{门票手段}的生效窗口","未生效则先外围安排"],"pitfalls":["不要把某次等待时长写成固定步数"],"dont":["不要编造未提供的生效规则"]}"#;
+    let g = validate_generated(atomic, "文旅卡两小时生效", "", &[]).unwrap();
+    assert!(g.skip);
+    assert_eq!(g.layer, "atomic");
+    assert!(g.skip_reason.contains("分层"));
 
-#[test]
-fn extract_writes_slotted_draft_and_skips_near_duplicate() {
-    let conn = mem();
-    seed_read_task(&conn, "t1", "阅读简历并生成面试题");
-    let dir = temp_skills();
-    let cand = Candidate {
-        task_ids: vec!["t1".into()],
-        chain_key: "fs_read".into(),
-        explicit: false,
-        reason: AdmitReason::Model,
-    };
-    let raw = draft_json(
-        "根据简历整理面试题",
-        r#"["读取{路径}时只抽取能支撑结论的经历，不整份照抄","按经历收成题目，丢掉与结论无关的原文"]"#,
-        r#"["不要写入材料里的姓名"]"#,
+    let planning = draft_json(
+        "规划周边一日游",
+        r#"["按{半径}与天气筛{地点}候选，不够用就停或放宽一层","核对{门票手段}生效窗口，未生效则外围安排，够用即停","回写{路径}时只留可核对事实，不编造"]"#,
+        r#"["不要写入未核实的票价"]"#,
     );
-    let status = extract_candidate(&conn, &dir, &cand, &Scripted(raw.clone())).unwrap();
-    let id = match status {
-        ExtractStatus::Created(r) => r.id,
-        other => panic!("expected create, got {other:?}"),
-    };
-    assert!(id.starts_with("auto-"));
-    assert!(!id.contains("flow"));
-    let body = std::fs::read_to_string(dir.join(&id).join("SKILL.md")).unwrap();
-    assert!(body.contains("## 何时用"));
-    assert!(body.contains("## 判断"));
-    assert!(body.contains("## 做法"));
-    assert!(body.contains("## 易错"));
-    assert!(body.contains("## 硬约束"));
-    assert!(body.contains("够用即停"));
-    assert!(body.contains("{路径}"));
-    assert!(!body.contains("/Users/a"));
-    let meta = load_meta(&conn);
-    assert_eq!(
-        meta.get(&id).unwrap().constraints,
-        vec!["不要写入材料里的姓名".to_string()]
+    // inject functional/atomic into planning payload
+    let planning = planning.replacen(
+        r#""functional":[],"atomic":[]"#,
+        r#""functional":["核对{门票手段}生效窗口，未生效先外围安排"],"atomic":["证件未生效不要入园检票"]"#,
+        1,
     );
-    assert!((meta.get(&id).unwrap().confidence - 0.7).abs() < f64::EPSILON);
-
-    seed_read_task(&conn, "t2", "阅读简历并生成面试题");
-    let again = Candidate {
-        task_ids: vec!["t2".into()],
-        chain_key: "fs_read".into(),
-        explicit: false,
-        reason: AdmitReason::Model,
-    };
-    let status = extract_candidate(&conn, &dir, &again, &Scripted(raw)).unwrap();
-    match status {
-        ExtractStatus::Skipped(reason) => assert_eq!(reason, "已有相近技能"),
-        other => panic!("expected duplicate skip, got {other:?}"),
-    }
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn history_skips_pending_and_consumed() {
-    let conn = mem();
-    seed_read_task(&conn, "queued", "阅读简历并生成面试题");
-    seed_read_task(&conn, "used", "整理下载目录");
-    seed_read_task(&conn, "hist", "把方案补成可落盘的文档");
-    enqueue_candidate(&conn, "queued").unwrap();
-    let mut st = load_state(&conn);
-    st.consumed.push("used".into());
-    save_state(&conn, &st).unwrap();
-    let views = list_history_views(&conn, 40).unwrap();
-    let ids: Vec<_> = views.iter().map(|v| v.task_id.as_str()).collect();
-    assert_eq!(ids, vec!["hist"]);
-    assert_eq!(views[0].reason, "模型提炼");
+    let g = validate_generated(&planning, "推荐一小时车程周边游", "", &[]).unwrap();
+    assert!(!g.skip);
+    assert_eq!(g.layer, "planning");
+    assert!(g.body.contains("## 功能子流程"));
+    assert!(g.body.contains("## 原子坑点"));
+    assert!(g.body.contains("证件未生效"));
 }

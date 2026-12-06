@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v4 |
 | 日期 | 2026-12-06 |
-| 状态 | **部分实施**（M4 T2 分轨 + T4 提示 + T5 日志已落地；T1/T3 情节聚类未做） |
+| 状态 | **部分实施**（M4 T2/T4/T5 + M5 + M6 已落地；M4 T1/T3 情节聚类未做） |
 | 上游 | [`../v3`](../v3/index.md)；[`../../plan-skill-auto-extract.md`](../../plan-skill-auto-extract.md)；AGENTS 模型/能力约束 |
 | 案例驱动 | 青山湖：应抽「周边游攻略」方法论，实为 `personal-notes` 写 `notes/2026-12-05-青山湖.md`；自动包零产出 |
 | 外部对照 | AWM（Agent Workflow Memory）、SkillX、Trace2Skill、SkillWeaver |
