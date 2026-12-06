@@ -127,20 +127,19 @@ export function PermissionAccessCatalog() {
             data-testid="builtin-access-search"
             aria-label="搜索内置工具"
           />
-          <div className="w-[7.5rem] flex-none">
-            <Select
-              size="sm"
-              aria-label="按档位筛选"
-              value={accessFilter}
-              onChange={(e) => setAccessFilter(e.target.value as AccessFilter)}
-              options={[
-                { value: "all", label: "全部档位" },
-                { value: "read", label: "只读" },
-                { value: "ask", label: "询问" },
-                { value: "forbidden", label: "禁止" },
-              ]}
-            />
-          </div>
+          <Select
+            size="sm"
+            className="w-auto min-w-[5.5rem]"
+            aria-label="按档位筛选"
+            value={accessFilter}
+            onChange={(e) => setAccessFilter(e.target.value as AccessFilter)}
+            options={[
+              { value: "all", label: "全部" },
+              { value: "read", label: "只读" },
+              { value: "ask", label: "询问" },
+              { value: "forbidden", label: "禁止" },
+            ]}
+          />
         </div>
 
         {builtins.length === 0 ? (
@@ -157,13 +156,16 @@ export function PermissionAccessCatalog() {
                     {g.tools.length}
                   </span>
                 </p>
-                <ul className="m-0 list-none divide-y divide-[color-mix(in_srgb,var(--line)_70%,transparent)] border-y border-solid border-line-soft p-0">
-                  {g.tools.map((t) => {
+                <ul className="m-0 list-none p-0">
+                  {g.tools.map((t, i) => {
                     const access = normalizeToolAccess(t.access);
                     return (
                       <li
                         key={t.name}
-                        className="flex min-w-0 items-baseline gap-2 px-0.5 py-2"
+                        className={cn(
+                          "flex min-w-0 items-baseline gap-2 py-2",
+                          i > 0 && "border-t border-solid border-line-soft",
+                        )}
                         data-testid="builtin-access-row"
                       >
                         <ToolAccessBadge access={access} compact />
@@ -197,18 +199,20 @@ export function PermissionAccessCatalog() {
             。
           </p>
         ) : (
-          <div
-            className="divide-y divide-[color-mix(in_srgb,var(--line)_70%,transparent)] border-y border-solid border-line-soft"
-            data-testid="mcp-access-list"
-          >
-            {enabledMcp.map((s) => {
+          <div className="flex flex-col" data-testid="mcp-access-list">
+            {enabledMcp.map((s, idx) => {
               const open = expanded === s.id;
               const tools = mcpTools[s.id];
               return (
-                <div key={s.id}>
+                <div
+                  key={s.id}
+                  className={cn(
+                    idx > 0 && "border-t border-solid border-line-soft",
+                  )}
+                >
                   <button
                     type="button"
-                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent px-0.5 py-2.5 text-left font-[inherit] text-inherit hover:bg-[color-mix(in_srgb,var(--ink)_3%,transparent)]"
+                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-2.5 text-left font-[inherit] text-inherit"
                     data-testid="mcp-access-server"
                     aria-expanded={open}
                     onClick={() => setExpanded(open ? null : s.id)}
@@ -235,7 +239,7 @@ export function PermissionAccessCatalog() {
                           暂无缓存工具；可在「MCP」里测试连接刷新。
                         </p>
                       ) : (
-                        <ul className="m-0 list-none border-l-2 border-solid border-line-soft pl-2.5">
+                        <ul className="m-0 list-none border-l border-solid border-line-soft pl-2.5">
                           {tools.map((t) => (
                             <li
                               key={t.name}

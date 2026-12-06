@@ -37,13 +37,11 @@ export function ApprovalModeRow({ onError }: ApprovalModeRowProps) {
 
   return (
     <div className="flex flex-col gap-1.5" data-testid="approval-mode-row">
-      <label className="text-xs text-ink" htmlFor="approval-mode-select">
-        只读工具确认
-      </label>
-      <div className="max-w-[220px]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="text-xs text-ink">只读工具确认</span>
         <Select
-          id="approval-mode-select"
           size="sm"
+          className="w-auto min-w-[7.5rem]"
           aria-label="只读工具确认"
           value={approval}
           onChange={(e) =>

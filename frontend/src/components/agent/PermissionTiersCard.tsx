@@ -39,13 +39,11 @@ export function PermissionTiersCard() {
       data-testid="permission-tiers-card"
     >
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs text-ink" htmlFor="session-tool-preset">
-          本会话工具预设
-        </label>
-        <div className="max-w-[220px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="text-xs text-ink">本会话工具预设</span>
           <Select
-            id="session-tool-preset"
             size="sm"
+            className="w-auto min-w-[6.5rem]"
             aria-label="本会话工具预设"
             value={presetValue}
             onChange={(e) => {
@@ -103,7 +101,7 @@ export function PermissionTiersCard() {
 
       <InlineAlert>{error}</InlineAlert>
 
-      <div className="flex flex-col gap-3 border-t border-solid border-line-soft pt-3">
+      <div className="flex flex-col gap-3.5">
         <ApprovalModeRow onError={setError} />
         <BudgetCapsRow onError={setError} />
         <RouterModeRow onError={setError} />
