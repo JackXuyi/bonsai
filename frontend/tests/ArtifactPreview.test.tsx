@@ -194,7 +194,6 @@ describe("ArtifactPreview 正文", () => {
 
     fireEvent.click(within(pane).getByRole("button", { name: "全屏" }));
     expect(pane.getAttribute("data-expanded")).toBe("true");
-    expect(pane.classList.contains("is-expanded")).toBe(true);
     expect(within(pane).queryByTestId("artifact-preview-resizer")).toBeNull();
     expect(within(pane).getByRole("button", { name: "退出全屏" })).toBeTruthy();
 

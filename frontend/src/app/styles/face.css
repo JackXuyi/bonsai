@@ -137,6 +137,26 @@
   padding: 0;
 }
 
+/* 对话空态大舞台（原 empty.css；D4 舞台白名单） */
+.empty-face .empty-model3d.model3d-stage-lg .model3d-canvas {
+  width: min(210px, 56vw);
+  height: min(210px, 56vw);
+  min-height: 0;
+  border-radius: 20px;
+}
+
+.empty-face .face-lg {
+  width: 124px;
+  height: 124px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.empty-face .face-lg img {
+  padding: 0;
+}
+
 .face::before {
   content: none;
 }

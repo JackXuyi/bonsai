@@ -1,6 +1,7 @@
 "use client";
 
 // 产物只读预览（plan-artifact-preview）。一次一个路径；不编辑。
+// plan-tailwind-migration M4：布局已 Tailwind；`artifact-preview` 仅作 bubble.md prose 钩子。
 import { useEffect, useState, type ReactNode } from "react";
 import {
   artifactBaseName,
@@ -11,6 +12,7 @@ import { StatePanel } from "@/components/ui/StatePanel";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useArtifactPreviewWidth } from "@/hooks/useArtifactPreviewWidth";
 import { artifactOpen, artifactPreview, artifactReveal } from "@/lib/commands";
+import { cn } from "@/lib/cn";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
 import type { ArtifactPreview as ArtifactPreviewData } from "@/lib/types";
@@ -18,6 +20,12 @@ import type { ArtifactPreview as ArtifactPreviewData } from "@/lib/types";
 export type ArtifactPreviewLayout = "dock" | "overlay";
 
 const PREVIEW_QUERY = "(min-width: 880px)";
+
+const iconSvgClass =
+  "h-[14px] w-[14px] fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]";
+
+const iconBtnClass =
+  "m-0 grid h-7 w-7 flex-none cursor-pointer place-items-center rounded-[7px] border-0 bg-transparent p-0 text-muted transition-[color,background] duration-[140ms] ease-[ease] hover:bg-accent-wash hover:text-ink focus-visible:text-ink focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none";
 
 export function readPreviewWide(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -52,7 +60,7 @@ function PreviewIconBtn({
   return (
     <button
       type="button"
-      className="artifact-preview-icon"
+      className={iconBtnClass}
       aria-label={label}
       title={label}
       onClick={onClick}
@@ -77,7 +85,7 @@ export function ArtifactPreview({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
-  const { width, startResize } = useArtifactPreviewWidth();
+  const { width, resizing, startResize } = useArtifactPreviewWidth();
 
   useEffect(() => {
     setExpanded(false);
@@ -143,13 +151,24 @@ export function ArtifactPreview({
       data-layout={layout}
       data-expanded={expanded ? "true" : "false"}
       aria-label="产物预览"
-      className={`artifact-preview${expanded ? " is-expanded" : ""}`}
+      className={cn(
+        // artifact-preview：bubble.css `.artifact-preview .md` prose 钩子
+        "artifact-preview relative flex flex-none flex-col gap-2 self-stretch overflow-hidden border-0 border-l border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_68%,var(--bg))] px-[14px] pb-[14px] pt-3",
+        layout === "overlay" &&
+          !expanded &&
+          "fixed bottom-0 right-0 top-0 z-[31] border-line bg-card shadow-[-8px_0_24px_rgba(20,24,34,0.1)]",
+        expanded &&
+          "fixed inset-0 z-40 max-w-none border-l-0 bg-card px-[22px] pb-5 pt-4 shadow-none"
+      )}
       style={paneWidth ? { width: paneWidth } : undefined}
     >
       {!expanded ? (
         <button
           type="button"
-          className="artifact-preview-resizer"
+          className={cn(
+            "absolute bottom-0 left-0 top-0 z-[2] m-0 w-1.5 cursor-col-resize touch-none border-0 bg-transparent p-0 hover:bg-[color-mix(in_srgb,var(--accent)_35%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--accent)_35%,transparent)] focus-visible:outline-none",
+            resizing && "bg-[color-mix(in_srgb,var(--accent)_35%,transparent)]"
+          )}
           data-testid="artifact-preview-resizer"
           aria-label="调整预览宽度"
           title="拖拽调整宽度"
@@ -159,25 +178,28 @@ export function ArtifactPreview({
           }}
         />
       ) : null}
-      <header className="artifact-preview-head">
-        <p className="artifact-preview-title" title={path}>
+      <header className="flex flex-none items-center justify-between gap-2 py-0.5 pl-1 pr-0.5">
+        <p
+          className="m-0 min-w-0 flex-[1_1_8rem] overflow-hidden text-ellipsis whitespace-nowrap text-[12.5px] font-[650] text-ink"
+          title={path}
+        >
           {title}
         </p>
-        <div className="artifact-preview-actions">
+        <div className="flex flex-none flex-nowrap justify-end gap-px">
           <PreviewIconBtn label="打开" onClick={onOpen}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
               <path d="M14 3h7v7" />
               <path d="M10 14 21 3" />
               <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
             </svg>
           </PreviewIconBtn>
           <PreviewIconBtn label="访达显示" onClick={onReveal}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             </svg>
           </PreviewIconBtn>
           <PreviewIconBtn label="再改一版" onClick={onRevise}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
             </svg>
@@ -187,14 +209,14 @@ export function ArtifactPreview({
             onClick={() => setExpanded((v) => !v)}
           >
             {expanded ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
                 <path d="M8 3v3a2 2 0 0 1-2 2H3" />
                 <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
                 <path d="M3 16h3a2 2 0 0 1 2 2v3" />
                 <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
               </svg>
             ) : (
-              <svg viewBox="0 0 24 24" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
                 <path d="M15 3h6v6" />
                 <path d="M9 21H3v-6" />
                 <path d="M21 3l-7 7" />
@@ -203,14 +225,19 @@ export function ArtifactPreview({
             )}
           </PreviewIconBtn>
           <PreviewIconBtn label="关闭" onClick={onClose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
             </svg>
           </PreviewIconBtn>
         </div>
       </header>
-      <div className="artifact-preview-body">
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto px-1 pb-0 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          expanded && "mx-auto w-full max-w-[820px] px-2 pt-2"
+        )}
+      >
         {loading ? (
           <StatePanel kind="loading" title="正在读取" />
         ) : error ? (

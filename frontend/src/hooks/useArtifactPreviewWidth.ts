@@ -29,8 +29,23 @@ export function readArtifactPreviewWidth(): number {
   return Number.isFinite(n) ? clampArtifactPreviewWidth(n) : ARTIFACT_PREVIEW_DEFAULT_WIDTH;
 }
 
+function setResizeDocumentLock(on: boolean) {
+  const root = document.documentElement;
+  if (on) {
+    root.style.cursor = "col-resize";
+    root.style.userSelect = "none";
+  } else {
+    root.style.cursor = "";
+    root.style.userSelect = "";
+  }
+  document.querySelectorAll("iframe").forEach((el) => {
+    (el as HTMLIFrameElement).style.pointerEvents = on ? "none" : "";
+  });
+}
+
 export function useArtifactPreviewWidth() {
   const [width, setWidth] = useState(ARTIFACT_PREVIEW_DEFAULT_WIDTH);
+  const [resizing, setResizing] = useState(false);
   const widthRef = useRef(width);
   widthRef.current = width;
 
@@ -50,15 +65,17 @@ export function useArtifactPreviewWidth() {
       setWidth(next);
     };
     const onUp = () => {
-      document.documentElement.classList.remove("artifact-preview-resizing");
+      setResizeDocumentLock(false);
+      setResizing(false);
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
       writeLocalString(ARTIFACT_PREVIEW_WIDTH_KEY, String(widthRef.current));
     };
-    document.documentElement.classList.add("artifact-preview-resizing");
+    setResizeDocumentLock(true);
+    setResizing(true);
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
   }, []);
 
-  return { width, startResize };
+  return { width, resizing, startResize };
 }
