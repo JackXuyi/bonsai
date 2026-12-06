@@ -81,7 +81,7 @@ fn consumed_skipped() {
 
 fn draft_json(name: &str, steps: &str, dont: &str) -> String {
     format!(
-        r#"{{"skip":false,"name":"{name}","description":"当用户给出材料并要求整理成可复用产出时使用","when":"用户要按同一做法再做一次","principle":"先标出材料里真正缺的判断，只补这些缺口，够用即停，再按固定结构成文","steps":{steps},"pitfalls":["不要把这次的检索次数当成以后的固定步数"],"dont":{dont}}}"#
+        r#"{{"skip":false,"kind":"methodology","name":"{name}","description":"当用户给出材料并要求整理成可复用产出时使用","when":"用户要按同一做法再做一次","principle":"先标出材料里真正缺的判断，只补这些缺口，够用即停，再按固定结构成文","steps":{steps},"pitfalls":["不要把这次的检索次数当成以后的固定步数"],"dont":{dont}}}"#
     )
 }
 
@@ -399,12 +399,40 @@ fn prompt_demands_distillation_not_a_tool_log() {
         observed_tools: vec!["web_fetch".into()],
     };
     let p = super::validate::build_prompt(&ev);
-    assert!(p.contains("禁止照抄"));
-    assert!(p.contains("principle"));
+    assert!(p.contains("kind"));
+    assert!(p.contains("methodology"));
+    assert!(p.contains("episodic_note"));
+    assert!(p.contains("thin_tool"));
+    assert!(p.contains("周边一日游") || p.contains("一小时车程"));
     assert!(p.contains("web_fetch×4"));
-    assert!(p.contains("不能是步骤清单"));
-    assert!(p.contains("纯方法论") || p.contains("对话摘录"));
+    assert!(p.contains("对话摘录"));
     assert!(p.contains("先列假设再验证"));
+}
+
+#[test]
+fn kind_rail_forces_skip_for_notes_and_thin_tools() {
+    let note = r#"{"skip":false,"kind":"episodic_note","name":"记录湖区见闻","description":"当用户口述当日游玩细节时使用","when":"补记出行","principle":"只记录可核对事实，够用即停，不外推未发生的行程","steps":["写下{地点}当日可核对事实","按停车门票时长分节，不编造"],"pitfalls":["不要把网图色度当成实况标准"],"dont":["不要写入未核实的票价"]}"#;
+    let g = validate_generated(note, "记录一下今天去了湖", "", &["fs_edit".into()]).unwrap();
+    assert!(g.skip);
+    assert_eq!(g.kind, "episodic_note");
+    assert!(g.skip_reason.contains("见闻") || g.skip_reason.contains("笔记"));
+
+    let thin = r#"{"skip":false,"kind":"thin_tool","name":"补写笔记一行","description":"当用户追加一句出行细节时使用","when":"改已有笔记","principle":"打开原笔记只追加可核对句，够用即停，不重写全文","steps":["读取{路径}确认章节","把新句写入对应小节"],"pitfalls":["不要把单次补记次数当成固定步骤"],"dont":["不要编造未提供的细节"]}"#;
+    let g = validate_generated(thin, "补充门口饮料贵", "", &["fs_read".into(), "fs_edit".into()])
+        .unwrap();
+    assert!(g.skip);
+    assert_eq!(g.kind, "thin_tool");
+
+    assert_eq!(
+        validate_generated(
+            r#"{"skip":false,"kind":"","name":"x","description":"当用户要整理材料时使用一下","when":"w","principle":"先标缺口只补这些够用即停再成文结构","steps":["a{对象}","b"],"pitfalls":["不要照搬这次次数"],"dont":["不要编造"]}"#,
+            "再做一次",
+            "",
+            &[]
+        )
+        .unwrap_err(),
+        "bad_kind"
+    );
 }
 
 #[test]
@@ -494,7 +522,7 @@ fn skip_consumes_without_writing_pack() {
         reason: AdmitReason::Model,
     };
     let client = Scripted(
-        r#"{"skip":true,"skip_reason":"一次性检索","name":"","description":"","when":"","steps":[],"dont":[]}"#
+        r#"{"skip":true,"kind":"episodic_note","skip_reason":"一次性检索","name":"","description":"","when":"","principle":"","steps":[],"pitfalls":[],"dont":[]}"#
             .into(),
     );
     let status = extract_candidate(&conn, &dir, &cand, &client).unwrap();

@@ -16,6 +16,10 @@ pub fn skill_draft() -> &'static Value {
             "properties": {
                 "skip": { "type": "boolean" },
                 "skip_reason": { "type": "string" },
+                "kind": {
+                    "type": "string",
+                    "enum": ["methodology", "episodic_note", "thin_tool"]
+                },
                 "name": { "type": "string" },
                 "description": { "type": "string" },
                 "when": { "type": "string" },
@@ -24,7 +28,17 @@ pub fn skill_draft() -> &'static Value {
                 "pitfalls": { "type": "array", "items": { "type": "string" } },
                 "dont": { "type": "array", "items": { "type": "string" } }
             },
-            "required": ["skip", "name", "description", "when", "principle", "steps", "pitfalls", "dont"]
+            "required": [
+                "skip",
+                "kind",
+                "name",
+                "description",
+                "when",
+                "principle",
+                "steps",
+                "pitfalls",
+                "dont"
+            ]
         })
     })
 }
@@ -107,6 +121,7 @@ mod tests {
         let skill = skill_draft();
         for req in [
             "skip",
+            "kind",
             "name",
             "description",
             "when",
@@ -123,6 +138,10 @@ mod tests {
                     .any(|v| v.as_str() == Some(req)),
                 "skill_draft required 缺 {req}"
             );
+        }
+        let kinds = skill["properties"]["kind"]["enum"].as_array().expect("kind enum");
+        for k in ["methodology", "episodic_note", "thin_tool"] {
+            assert!(kinds.iter().any(|v| v.as_str() == Some(k)), "缺 kind {k}");
         }
 
         for req in ["idx", "fact", "category"] {

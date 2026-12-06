@@ -4,7 +4,8 @@
 //! 严禁投影 `trace_steps.prompt`（防自噬）。SCHEMA 不 bump，状态在 settings KV。
 //! M3：草稿超时淘汰 + 启用后使用计数（见 `run::gc_stale_drafts` / `record_skill_use`）。
 //! 入选对齐 memory：规则只认显式固化指令；其余成功对话交给模型抽象方法论（可不含工具）。
-//! 成包走后台腿结构化输出；一次性见闻 / 专名泄漏 / 复述当次或工具流水账 / 模型 `skip` 都不落盘。
+//! M4：模型先标 kind；仅 methodology 建包，episodic_note / thin_tool 强制 skip；成包/skip 打结构化日志。
+//! 成包走后台腿结构化输出；专名泄漏 / 复述当次或工具流水账 / 模型 `skip` 都不落盘。
 
 mod evidence;
 mod run;

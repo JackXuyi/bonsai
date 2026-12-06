@@ -2,10 +2,11 @@
 
 | 文档信息 | 内容 |
 |---|---|
-| 版本 | v0.3（已实施） |
-| 日期 | 2026-11-25 |
-| 状态 | **已实施**（M0–M3；云端增强仍不做） |
+| 版本 | v0.3（已实施）+ v4 方案 |
+| 日期 | 2026-12-06 |
+| 状态 | **M0–M3 已实施**；质量/抽象优化见 v4 方案 |
 | M3 权威 | [`plan-skill-auto-extract/v3`](plan-skill-auto-extract/v3/index.md) |
+| v4 方案 | [`plan-skill-auto-extract/v4`](plan-skill-auto-extract/v4/index.md)（情节聚类 + 与笔记分轨） |
 | 上游输入 | `skill.rs` / `memory/scheduler.rs` / `dialogue/cloud_loop.rs` / AGENTS.md 模型与能力约束 |
 | 定位约束 | 本地零工具调用；能力不重复实现；草稿默认禁用；SCHEMA 不 bump（只用 settings KV） |
 | 一句话 | 成功任务入队 → 夜间/手动裸 chat 成包 → 用户确认后启用 |
@@ -83,3 +84,4 @@
 | v0.1 | 2026-11-23 | 初稿，待确认 |
 | v0.3 | 2026-11-25 | M3 淘汰+使用反馈；模块目录化 |
 | v0.2 | 2026-11-24 | M0–M2 落地；Q1–Q6 按推荐闭合 |
+| v4 | 2026-12-06 | 方案：情节聚类、方法论/记事分轨、库内 merge（见 v4/index） |

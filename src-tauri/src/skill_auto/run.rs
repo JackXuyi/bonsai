@@ -67,11 +67,21 @@ fn consume_tasks(conn: &Connection, task_ids: &[String]) {
 fn draft_messages(prompt: &str) -> Vec<Msg> {
     vec![
         Msg::system(
-            "你从对话里抽象可迁移的处理问题方法论（skill），类似记忆抽取：只留换场景仍成立的判断与做法。\
-             不要求必须有工具。一次性见闻、游记补记、纯事实应 skip=true。只输出 JSON；拿不准也 skip=true。",
+            "先标 kind（methodology / episodic_note / thin_tool），再决定是否成包。\
+             只有 methodology 可建技能；见闻笔记与薄工具包装必须 skip=true。\
+             类似记忆抽取：只留换场景仍成立的判断与做法。不要求必须有工具。只输出 JSON；拿不准也 skip。",
         ),
         Msg::user(prompt.to_string()),
     ]
+}
+
+fn log_extract(event: &str, cand: &Candidate, kind: &str, detail: &str) {
+    log::info!(
+        "skill_auto event={event} kind={kind} reason={detail} tasks={} chain={} admit={}",
+        cand.task_ids.join(","),
+        cand.chain_key,
+        cand.reason.label()
+    );
 }
 
 fn confidence_of(reason: AdmitReason) -> f64 {
@@ -91,7 +101,10 @@ fn commit_extract(
     prepared: &Prepared,
 ) -> Result<ExtractStatus, String> {
     let gen = validate_generated(raw, &prepared.goal, &prepared.reply_full, &prepared.observed)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            log_extract("validate_fail", cand, "", e);
+            e.to_string()
+        })?;
     if gen.skip {
         consume_tasks(conn, &cand.task_ids);
         let reason = {
@@ -102,6 +115,7 @@ fn commit_extract(
                 t.chars().take(80).collect()
             }
         };
+        log_extract("skip", cand, &gen.kind, &reason);
         return Ok(ExtractStatus::Skipped(reason));
     }
 
@@ -114,26 +128,34 @@ fn commit_extract(
         .any(|(_, _, desc)| descriptions_similar(desc, &gen.description))
     {
         consume_tasks(conn, &cand.task_ids);
+        log_extract("skip", cand, &gen.kind, "已有相近技能");
         return Ok(ExtractStatus::Skipped("已有相近技能".into()));
     }
 
     let mut id = make_auto_id(&gen.name);
     if skill::validate_id(&id).is_err() {
+        log_extract("validate_fail", cand, &gen.kind, "bad_id");
         return Err("bad_id".into());
     }
     if packs.iter().any(|(eid, name, _)| eid == &id && name == &gen.name) {
         consume_tasks(conn, &cand.task_ids);
+        log_extract("skip", cand, &gen.kind, "已有相近技能");
         return Ok(ExtractStatus::Skipped("已有相近技能".into()));
     }
     if packs.iter().any(|(eid, _, _)| eid == &id) {
         id = format!("{id}-2");
     }
     if packs.iter().any(|(eid, _, _)| eid == &id) || skill::validate_id(&id).is_err() {
+        log_extract("validate_fail", cand, &gen.kind, "id_exists");
         return Err("id_exists".into());
     }
 
     skill::create_skill_pack(skills_dir, &id, &gen.name, &gen.description, &gen.body)
-        .map_err(|e: SkillError| e.map_key().to_string())?;
+        .map_err(|e: SkillError| {
+            let key = e.map_key().to_string();
+            log_extract("validate_fail", cand, &gen.kind, &key);
+            key
+        })?;
 
     let mut meta = load_meta(conn);
     meta.insert(
@@ -150,6 +172,7 @@ fn commit_extract(
     );
     let _ = save_meta(conn, &meta);
     consume_tasks(conn, &cand.task_ids);
+    log_extract("created", cand, &gen.kind, &id);
     Ok(ExtractStatus::Created(ExtractResult { id, name: gen.name }))
 }
 

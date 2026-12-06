@@ -3,6 +3,7 @@
 //! 形状走结构化 JSON。缺字段、专名泄漏、正文大段复述当次回复，都不落盘。
 //! 提炼门槛对齐 AWM / SkillX / Trace2Skill：技能是可迁移判断、带槽位的做法、
 //! 以及不该照搬的当次细节；目标句复述和工具链流水账拒绝落盘。
+//! M4：模型先标 kind；仅 `methodology` 可建包，`episodic_note` / `thin_tool` 强制 skip。
 
 use std::collections::HashSet;
 
@@ -20,6 +21,8 @@ pub struct Generated {
     pub constraints: Vec<String>,
     pub skip: bool,
     pub skip_reason: String,
+    /// methodology | episodic_note | thin_tool（空=未标）。
+    pub kind: String,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -28,6 +31,9 @@ struct RawDraft {
     skip: bool,
     #[serde(default)]
     skip_reason: String,
+    /// methodology=可迁移方法论；episodic_note=当次见闻/笔记；thin_tool=薄工具包装。
+    #[serde(default)]
+    kind: String,
     #[serde(default)]
     name: String,
     #[serde(default)]
@@ -46,6 +52,27 @@ struct RawDraft {
     dont: Vec<String>,
 }
 
+fn normalize_kind(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "methodology" | "method" => "methodology".into(),
+        "episodic_note" | "episodic" | "note" => "episodic_note".into(),
+        "thin_tool" | "thin" | "tool" => "thin_tool".into(),
+        other => other.to_string(),
+    }
+}
+
+fn skipped(kind: String, reason: impl Into<String>) -> Generated {
+    Generated {
+        name: String::new(),
+        description: String::new(),
+        body: String::new(),
+        constraints: Vec::new(),
+        skip: true,
+        skip_reason: reason.into(),
+        kind,
+    }
+}
+
 /// 结构与可复用性门槛。`skip=true` 时返回 Ok 且不检查其余字段。
 pub fn validate_generated(
     raw: &str,
@@ -55,15 +82,32 @@ pub fn validate_generated(
 ) -> Result<Generated, &'static str> {
     let parsed: RawDraft =
         serde_json::from_str(extract_json(raw)).map_err(|_| "parse_failed")?;
+    let kind = normalize_kind(&parsed.kind);
     if parsed.skip {
-        return Ok(Generated {
-            name: String::new(),
-            description: String::new(),
-            body: String::new(),
-            constraints: Vec::new(),
-            skip: true,
-            skip_reason: parsed.skip_reason,
-        });
+        return Ok(skipped(kind, parsed.skip_reason));
+    }
+    // 分轨：只有方法论可建包；见闻/薄工具包装强制 skip（对齐 memory：宁漏勿误）。
+    match kind.as_str() {
+        "methodology" => {}
+        "episodic_note" => {
+            return Ok(skipped(
+                kind,
+                "分轨：当次见闻/笔记，应进 memory 或 notes，不是技能",
+            ));
+        }
+        "thin_tool" => {
+            return Ok(skipped(
+                kind,
+                "分轨：薄工具包装或单次读写，不是可迁移方法论",
+            ));
+        }
+        "" => return Err("bad_kind"),
+        _ => {
+            return Ok(skipped(
+                kind.clone(),
+                format!("分轨：未知 kind={kind}，不建包"),
+            ));
+        }
     }
     let name = parsed.name.trim().to_string();
     let description = parsed.description.trim().to_string();
@@ -161,6 +205,7 @@ pub fn validate_generated(
         body,
         skip: false,
         skip_reason: String::new(),
+        kind,
     })
 }
 
@@ -583,29 +628,29 @@ pub(crate) fn build_prompt(ev: &Evidence) -> String {
         ev.tool_summaries.join("\n")
     };
     format!(
-        "从下面这段对话抽象出换一个对象/场景仍然成立的处理问题方法论（skill）。\
-         对齐记忆抽取：只留可断言、可复用的判断与做法；一次性见闻、游记补记、纯事实陈述应 skip=true（那是记忆不是技能）。\
-         不要求必须调用工具：没有工具时，写清思考顺序、取舍与停手条件即可。\n\
+        "先判断这条对话属于哪一类，再决定是否抽象成 skill。\
+         kind 只能是：methodology（换场景仍成立的处理问题方法论）、\
+         episodic_note（当次见闻/游记/补记，应进 memory 或 notes）、\
+         thin_tool（只是加载笔记技能后读写文件，或单次查询无取舍）。\n\
+         仅 kind=methodology 且 skip=false 时可建包；\
+         episodic_note / thin_tool 必须 skip=true（可把理由写入 skip_reason）。\
+         对齐记忆抽取：专名、日期、当日事实不进技能正文。\n\
          只输出一个 JSON 对象，字段：\
-         skip（布尔）、skip_reason（字符串）、\
-         name（≤40字的动宾短语）、\
-         description（何时用、产出什么，8–120字）、\
-         when（触发情境）、\
-         principle（一句判断：成功靠什么取舍，16–160字，须写明停手条件或取舍，不能是步骤清单）、\
-         steps（字符串数组，至少 2 条；每条先写目的和完成标准，对象用 {{路径}} {{对象}} {{查询}} 这类槽位）、\
-         pitfalls（字符串数组，1–3 条：下次不该照搬的当次细节）、\
-         dont（字符串数组，至少 1 条硬约束）。\n\
-         换场景就不成立、只是一次性查询/记事、或去掉专名后只剩「搜一下再保存」这种没有判断的流水账时，skip=true。\
-         skip=true 时字符串留空、数组留空。\n\
-         写法：合并试错与重复；次数、顺序、具体网址、当日见闻都不是技能。\
-         有工具时，工具名只在某步确实依赖该能力时作为手段出现，且只能来自：{tools}。禁止把工具链原样写进 steps。\
-         无工具时不要编造工具名。\
-         name、description、when、principle、steps 不得出现本次专名、路径、日期、原文句子。\
+         skip、skip_reason、kind、\
+         name（≤40字动宾短语）、description（8–120字）、when、\
+         principle（16–160字，须写停手条件或取舍，不能是步骤清单）、\
+         steps（≥2 条，对象用 {{地点}} {{半径}} {{路径}} {{对象}} {{查询}} 等槽位）、\
+         pitfalls（1–3 条）、dont（≥1 条）。\
+         skip=true 时其余字符串/数组留空。\n\
+         不要求必须有工具；有工具时工具名只能来自：{tools}，且只作手段，禁止照抄工具链。\
+         name/description/when/principle/steps 不得出现本次专名、路径、日期、原文。\
          禁止第一人称人格、指令覆盖、危机词表。\n\
-         反例：name「保存方案并搜索预算」；steps「用百度搜索预算」「web_fetch×4」「记下今天去了哪」。这是在复述当次行为。\n\
-         正例：principle「先标出方案里缺的事实，只补这些缺口，够用即停，再按固定结构落成结论」；\
-         steps「标出{{对象}}里缺的事实，已有结论不再追问」「按缺口核对，每条至多少数来源，数字带来源，够回答就停」「按结论、依据、未核实写成文档」；\
-         pitfalls「不要把这次的检索次数当成以后的固定步数」。\n\n\
+         反例 kind=episodic_note：记下某湖一日游细节、停车费、水杉颜色。\n\
+         反例 kind=thin_tool：skill_load 后 fs_write/fs_edit 补一句；或 web_search×N 无判断。\n\
+         正例 kind=methodology：name「规划一小时车程周边一日游」；\
+         principle「先定车程/天气约束筛点，再核对门票时效与停车规则，够用即停，最后按固定结构回写笔记」；\
+         steps「按{{半径}}与天气筛{{地点}}候选，备选不足再放宽一层」「核对门票/证件生效窗口，未生效先外围安排」「记录停车规则与总时长，回写{{路径}}时只留可核对事实」；\
+         pitfalls「不要把某次实走的专名景点写进技能名」。\n\n\
          【目标】{goal}\n\
          【对话摘录】\n{dialogue}\n\
          【结果】{n} 字，成文={doc}。摘录（禁止抄进技能）：{excerpt}\n\
