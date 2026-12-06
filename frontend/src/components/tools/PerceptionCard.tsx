@@ -2,6 +2,12 @@
 
 // 感知层卡：总开关 + 子源 + P2-4 窗口标题白名单 / 教名词。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
+import {
+  ConnectorOffHint,
+  ConnectorStatus,
+  type ConnectorStatusTone,
+} from "@/components/tools/ConnectorStatus";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Input } from "@/components/ui/Input";
@@ -10,6 +16,8 @@ import { perceptionGetConfig, perceptionSetConfig, perceptionStatus } from "@/li
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { PerceptionConfig, TaughtNoun } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 function fmtIdle(secs: number) {
   if (!Number.isFinite(secs) || secs > 24 * 3600) return "未知";
@@ -37,14 +45,18 @@ export function PerceptionCard({ active }: { active: boolean }) {
   const [frontApp, setFrontApp] = useState<string | undefined>();
   const [frontTitle, setFrontTitle] = useState<string | null | undefined>();
   const [line, setLine] = useState("感知层未开启");
+  const [tone, setTone] = useState<ConnectorStatusTone>("muted");
   const [dotOn, setDotOn] = useState(false);
   const [needle, setNeedle] = useState("");
   const [nounLabel, setNounLabel] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   const refreshStatus = useCallback(async () => {
     if (!inTauri) {
       setLine("浏览器预览模式：后端未连接");
+      setTone("muted");
       setDotOn(false);
+      setLoaded(true);
       return;
     }
     try {
@@ -53,6 +65,7 @@ export function PerceptionCard({ active }: { active: boolean }) {
       setFrontTitle(s.front_title);
       if (!s.enabled) {
         setLine("感知层未开启（默认关闭）");
+        setTone("muted");
         setDotOn(false);
         return;
       }
@@ -60,10 +73,14 @@ export function PerceptionCard({ active }: { active: boolean }) {
       if (s.front_app) parts.push(`前台 ${s.front_app}`);
       if (s.front_title) parts.push(`窗口 ${s.front_title}`);
       setLine(parts.join(" · "));
+      setTone("ok");
       setDotOn(true);
     } catch {
       setLine("感知状态读取失败");
+      setTone("danger");
       setDotOn(false);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -77,13 +94,13 @@ export function PerceptionCard({ active }: { active: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (active) refreshStatus();
+    if (active) void refreshStatus();
   }, [active, refreshStatus]);
 
   useEffect(() => {
-    loadConfig();
-    refreshStatus();
-    const t = setInterval(refreshStatus, 15000);
+    void loadConfig();
+    void refreshStatus();
+    const t = setInterval(() => void refreshStatus(), 15000);
     return () => clearInterval(t);
   }, [loadConfig, refreshStatus]);
 
@@ -102,7 +119,7 @@ export function PerceptionCard({ active }: { active: boolean }) {
       setToolResult({ title: "感知设置保存失败", text: String(err) });
       toast("感知设置没存上");
     }
-    refreshStatus();
+    void refreshStatus();
   }
 
   const enabled = !!cfg?.enabled;
@@ -121,12 +138,12 @@ export function PerceptionCard({ active }: { active: boolean }) {
       toast("已在白名单里");
       return;
     }
-    save({ ...cfg, title_allowlist: [...allowlist, name] });
+    void save({ ...cfg, title_allowlist: [...allowlist, name] });
   }
 
   function removeAllowlisted(name: string) {
     if (!cfg) return;
-    save({
+    void save({
       ...cfg,
       title_allowlist: allowlist.filter((a) => a !== name),
     });
@@ -144,14 +161,14 @@ export function PerceptionCard({ active }: { active: boolean }) {
       ...nouns.filter((x) => x.needle.toLowerCase() !== n.toLowerCase()),
       { needle: n, label: l },
     ];
-    save({ ...cfg, taught_nouns: next });
+    void save({ ...cfg, taught_nouns: next });
     setNeedle("");
     setNounLabel("");
   }
 
   function removeTaught(n: string) {
     if (!cfg) return;
-    save({
+    void save({
       ...cfg,
       taught_nouns: nouns.filter((x) => x.needle !== n),
     });
@@ -169,8 +186,9 @@ export function PerceptionCard({ active }: { active: boolean }) {
             label="总开关"
             srLabel="开启感知层"
             checked={enabled}
+            disabled={!loaded && inTauri}
             onCheckedChange={(on) =>
-              save(
+              void save(
                 {
                   enabled: on,
                   clipboard: !!cfg?.clipboard,
@@ -187,65 +205,81 @@ export function PerceptionCard({ active }: { active: boolean }) {
         }
       />
 
-      <div className={`subs${off ? " off" : ""}`}>
-        <label className="row">
-          <span className="row-label">剪贴板</span>
+      {!enabled ? (
+        <ConnectorOffHint>
+          打开总开关后可选择剪贴板、前台应用等子源；原文仅本地处理。
+        </ConnectorOffHint>
+      ) : null}
+
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          off && "pointer-events-none opacity-40"
+        )}
+      >
+        <PolicyControlRow label="剪贴板">
           <Toggle
             checked={!!cfg?.clipboard}
-            disabled={off}
-            onCheckedChange={(on) => cfg && save({ ...cfg, clipboard: on })}
+            disabled={off || !loaded}
+            onCheckedChange={(on) => cfg && void save({ ...cfg, clipboard: on })}
           />
-        </label>
+        </PolicyControlRow>
 
-        <label className="row">
-          <span className="row-label">前台应用</span>
+        <PolicyControlRow label="前台应用">
           <Toggle
             checked={!!cfg?.active_app}
-            disabled={off}
-            onCheckedChange={(on) => cfg && save({ ...cfg, active_app: on })}
+            disabled={off || !loaded}
+            onCheckedChange={(on) =>
+              cfg && void save({ ...cfg, active_app: on })
+            }
           />
-        </label>
+        </PolicyControlRow>
 
-        <label className="row">
-          <span className="row-label">下载目录</span>
+        <PolicyControlRow label="下载目录">
           <Toggle
             checked={!!cfg?.downloads}
-            disabled={off}
-            onCheckedChange={(on) => cfg && save({ ...cfg, downloads: on })}
+            disabled={off || !loaded}
+            onCheckedChange={(on) => cfg && void save({ ...cfg, downloads: on })}
           />
-        </label>
+        </PolicyControlRow>
 
-        <label className="row">
-          <span className="row-label">窗口标题（白名单）</span>
+        <PolicyControlRow label="窗口标题（白名单）">
           <Toggle
             checked={windowOn}
-            disabled={off}
-            onCheckedChange={(on) => cfg && save({ ...cfg, window_title: on })}
+            disabled={off || !loaded}
+            onCheckedChange={(on) =>
+              cfg && void save({ ...cfg, window_title: on })
+            }
           />
-        </label>
+        </PolicyControlRow>
 
-        {windowOn && !off && (
-          <div className="perc-screen">
-            <p className="row-label">
-              ⓘ 仅勾选的 App 会记窗口粗标签；未勾选的 App 事件里没有窗口信息。可能需要「屏幕录制」权限才能读到标题。
+        {windowOn && !off ? (
+          <div className="flex flex-col gap-2 pl-0.5">
+            <p className={cn(hintLine, "m-0")}>
+              仅勾选的 App 会记窗口粗标签；未勾选的 App 事件里没有窗口信息。可能需要「屏幕录制」权限才能读到标题。
             </p>
-            <div className="row">
+            <div>
               <Button
                 variant="secondary"
-                size="sm"
+                size="xs"
                 onClick={addFrontToAllowlist}
               >
                 加入当前前台{frontApp ? `（${frontApp}）` : ""}
               </Button>
             </div>
-            {allowlist.length > 0 && (
-              <ul className="row-label perc-screen-list">
+            {allowlist.length > 0 ? (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {allowlist.map((name) => (
-                  <li key={name}>
-                    {name}{" "}
+                  <li
+                    key={name}
+                    className="flex min-w-0 items-center gap-2 py-0.5"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink">
+                      {name}
+                    </span>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="xs"
                       onClick={() => removeAllowlisted(name)}
                     >
                       移除
@@ -253,11 +287,14 @@ export function PerceptionCard({ active }: { active: boolean }) {
                   </li>
                 ))}
               </ul>
-            )}
-            <p className="row-label">教名词：标题含匹配词时，只存你给的粗标签</p>
-            <div className="perc-screen-form">
+            ) : null}
+            <p className={cn(hintLine, "m-0")}>
+              教名词：标题含匹配词时，只存你给的粗标签
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
               <Input
                 size="sm"
+                className="min-w-[100px] flex-1"
                 placeholder="匹配词"
                 value={needle}
                 onChange={(e) => setNeedle(e.target.value)}
@@ -265,23 +302,29 @@ export function PerceptionCard({ active }: { active: boolean }) {
               />
               <Input
                 size="sm"
+                className="min-w-[100px] flex-1"
                 placeholder="粗标签"
                 value={nounLabel}
                 onChange={(e) => setNounLabel(e.target.value)}
                 aria-label="教名词粗标签"
               />
-              <Button variant="secondary" size="sm" onClick={addTaughtNoun}>
+              <Button variant="secondary" size="xs" onClick={addTaughtNoun}>
                 教给盆栽
               </Button>
             </div>
-            {nouns.length > 0 && (
-              <ul className="row-label perc-screen-list">
+            {nouns.length > 0 ? (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {nouns.map((n) => (
-                  <li key={n.needle}>
-                    「{n.needle}」→ {n.label}{" "}
+                  <li
+                    key={n.needle}
+                    className="flex min-w-0 items-center gap-2 py-0.5"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink">
+                      「{n.needle}」→ {n.label}
+                    </span>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="xs"
                       onClick={() => removeTaught(n.needle)}
                     >
                       删除
@@ -289,18 +332,19 @@ export function PerceptionCard({ active }: { active: boolean }) {
                   </li>
                 ))}
               </ul>
-            )}
+            ) : null}
             {frontTitle ? (
-              <p className="row-label">当前窗口粗标签：{frontTitle}</p>
+              <p className={cn(hintLine, "m-0")}>
+                当前窗口粗标签：{frontTitle}
+              </p>
             ) : null}
           </div>
-        )}
+        ) : null}
       </div>
 
-      <p className="status-line">
-        <span className={`dot${dotOn ? " on" : ""}`} />
-        <span>{line}</span>
-      </p>
+      <ConnectorStatus tone={dotOn ? "ok" : tone} dot>
+        {line}
+      </ConnectorStatus>
     </section>
   );
 }

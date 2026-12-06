@@ -207,7 +207,10 @@ function AccessSection() {
         </SettingsPanel>
       </SettingsSection>
 
-      <SettingsSection title="连接器">
+      <SettingsSection
+        title="连接器"
+        description="系统能力接入；默认最小权限，开启后才授权与配置。"
+      >
         <SettingsPanel>
           <CalendarCard active />
           <MailCard active />

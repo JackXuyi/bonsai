@@ -2,6 +2,11 @@
 
 // 邮件卡（P3-1，plan-mail/v1）：只读未读 + 草稿；默认关；仅 Mail.app。
 import { useCallback, useEffect, useState } from "react";
+import {
+  ConnectorOffHint,
+  ConnectorStatus,
+  type ConnectorStatusTone,
+} from "@/components/tools/ConnectorStatus";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
@@ -15,18 +20,25 @@ import { hintLine } from "@/lib/uiText";
 export function MailCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<MailStatus | null>(null);
   const [line, setLine] = useState("邮件未开启");
+  const [tone, setTone] = useState<ConnectorStatusTone>("muted");
   const [probing, setProbing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const windowShownAt = useUiStore((s) => s.windowShownAt);
 
   const refresh = useCallback(async () => {
     if (!inTauri) {
       setLine("浏览器预览模式：后端未连接");
+      setTone("muted");
+      setLoaded(true);
       return;
     }
     try {
       setSt(await mailStatus());
     } catch {
       setLine("邮件状态读取失败");
+      setTone("danger");
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -34,19 +46,22 @@ export function MailCard({ active }: { active: boolean }) {
     if (!st) return;
     if (!st.supported) {
       setLine("仅支持 macOS Mail.app");
+      setTone("warn");
       return;
     }
     if (!st.enabled) {
       setLine("邮件未开启（默认关闭）");
+      setTone("muted");
       return;
     }
     setLine(
       `已开启 · 今日读 ${st.today_reads} · 标已读 ${st.today_marks ?? 0} · 草稿 ${st.today_drafts} · ${st.note}`
     );
+    setTone("ok");
   }, [st]);
 
   useEffect(() => {
-    if (active) refresh();
+    if (active) void refresh();
   }, [active, refresh, windowShownAt]);
 
   async function toggleEnabled(on: boolean) {
@@ -86,10 +101,17 @@ export function MailCard({ active }: { active: boolean }) {
             label="总开关"
             srLabel="开启邮件"
             checked={enabled}
+            disabled={!loaded && inTauri}
             onCheckedChange={toggleEnabled}
           />
         }
       />
+
+      {!enabled ? (
+        <ConnectorOffHint>
+          打开总开关后可试读未读；需 Mail.app 运行并授权「自动化」。
+        </ConnectorOffHint>
+      ) : null}
 
       <div
         className={cn(
@@ -98,10 +120,7 @@ export function MailCard({ active }: { active: boolean }) {
         )}
       >
         <p className={cn(hintLine, "m-0")}>
-          需要 Mail.app 正在运行，并授权「自动化」。主题与发件人仅当次可见，不进长期记忆。
-        </p>
-        <p className={cn(hintLine, "m-0")}>
-          草稿只会打开编辑窗口，绝不会代你发送。
+          主题与发件人仅当次可见，不进长期记忆。草稿只会打开编辑窗口，绝不会代你发送。
         </p>
         {enabled && st?.supported ? (
           <div>
@@ -117,7 +136,7 @@ export function MailCard({ active }: { active: boolean }) {
         ) : null}
       </div>
 
-      <p className="status-line">{line}</p>
+      <ConnectorStatus tone={tone}>{line}</ConnectorStatus>
     </section>
   );
 }

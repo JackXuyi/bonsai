@@ -4,8 +4,14 @@
 // 首次启动就弹会被拒，而 macOS 的拒绝是粘性的。卡片只报计数，不显示标题。
 import { useCallback, useEffect, useState } from "react";
 import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
+import {
+  ConnectorOffHint,
+  ConnectorStatus,
+  type ConnectorStatusTone,
+} from "@/components/tools/ConnectorStatus";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Toggle } from "@/components/ui/Toggle";
 import {
   calendarClearCache,
@@ -27,7 +33,6 @@ const CAL_ACCESS_TEXT: Record<string, string> = {
   not_determined: "还没授权",
 };
 
-// macOS only: deep link into the calendar privacy pane.
 function openCalendarSettings() {
   if (!inTauri) return;
   calendarOpenSettings().catch(() =>
@@ -38,29 +43,37 @@ function openCalendarSettings() {
 export function CalendarCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<CalendarStatus | null>(null);
   const [line, setLine] = useState("日历未开启");
+  const [tone, setTone] = useState<ConnectorStatusTone>("muted");
+  const [loaded, setLoaded] = useState(false);
   const windowShownAt = useUiStore((s) => s.windowShownAt);
 
   const refresh = useCallback(async () => {
     if (!inTauri) {
       setLine("浏览器预览模式：后端未连接");
+      setTone("muted");
+      setLoaded(true);
       return;
     }
     try {
       setSt(await calendarStatus());
     } catch {
       setLine("日历状态读取失败");
+      setTone("danger");
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
-  // 状态渲染（旧 renderCalendar 原样）
   useEffect(() => {
     if (!st) return;
     if (!st.enabled) {
       setLine("日历未开启（默认关闭）");
+      setTone("muted");
       return;
     }
     if (!st.can_read) {
       setLine("看不到日程，先授权");
+      setTone("warn");
       return;
     }
     const bits: string[] = [];
@@ -74,11 +87,11 @@ export function CalendarCard({ active }: { active: boolean }) {
     }
     bits.push(`今天读 ${st.today_reads ?? 0} 次 · 提醒 ${st.today_reminds ?? 0} 次`);
     setLine(bits.join(" · "));
+    setTone("ok");
   }, [st]);
 
-  // 工具页激活或开窗断点时刷新
   useEffect(() => {
-    if (active) refresh();
+    if (active) void refresh();
   }, [active, refresh, windowShownAt]);
 
   async function toggleEnabled(on: boolean) {
@@ -86,8 +99,6 @@ export function CalendarCard({ active }: { active: boolean }) {
     try {
       const next = await calendarSetConfig({ enabled: on });
       setSt(next);
-      // Turning it on is the ONLY moment we ask: user-initiated prompts are
-      // the ones people actually accept.
       if (on && !next.can_read) {
         setSt(await calendarRequestAccess());
       }
@@ -128,9 +139,11 @@ export function CalendarCard({ active }: { active: boolean }) {
 
   const enabled = !!st?.enabled;
   const needGrant = enabled && !st?.can_read;
+  const stickyDeny =
+    needGrant && (st?.access === "denied" || st?.access === "write_only");
 
   return (
-    <section className="card">
+    <section className="card" data-testid="calendar-card">
       <CardHead
         title="日历"
         sub="只读 · 日程不进记忆"
@@ -141,10 +154,17 @@ export function CalendarCard({ active }: { active: boolean }) {
             label="总开关"
             srLabel="开启日历"
             checked={enabled}
+            disabled={!loaded && inTauri}
             onCheckedChange={toggleEnabled}
           />
         }
       />
+
+      {!enabled ? (
+        <ConnectorOffHint>
+          打开总开关后才会请求系统日历权限；默认关闭以免启动即弹窗。
+        </ConnectorOffHint>
+      ) : null}
 
       <div
         className={cn(
@@ -155,19 +175,24 @@ export function CalendarCard({ active }: { active: boolean }) {
         <PolicyControlRow label="会前提醒">
           <Toggle
             checked={!!st?.remind}
-            disabled={!enabled}
+            disabled={!enabled || !loaded}
             onCheckedChange={toggleRemind}
           />
         </PolicyControlRow>
+
+        {stickyDeny ? (
+          <InlineAlert>
+            {CAL_ACCESS_TEXT[st?.access ?? "denied"]}。请到系统设置打开日历权限。
+          </InlineAlert>
+        ) : null}
+
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1 text-xs text-ink">
             {st ? CAL_ACCESS_TEXT[st.access] ?? st.access : "还没授权"}
           </span>
           {needGrant ? (
             <Button variant="secondary" size="xs" onClick={grant}>
-              {st?.access === "denied" || st?.access === "write_only"
-                ? "打开系统设置"
-                : "去授权"}
+              {stickyDeny ? "打开系统设置" : "去授权"}
             </Button>
           ) : null}
           {!!st?.cache_count ? (
@@ -178,7 +203,7 @@ export function CalendarCard({ active }: { active: boolean }) {
         </div>
       </div>
 
-      <p className="status-line">{line}</p>
+      <ConnectorStatus tone={tone}>{line}</ConnectorStatus>
     </section>
   );
 }
