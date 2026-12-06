@@ -1,4 +1,5 @@
 // 权限档徽标：只读 / 询问 / 禁止（roadmap G-10）。
+// 有意不用 ui/Badge：档位要无描边胶囊色块；Badge tag 是描边标签，语义不同。
 import {
   TOOL_ACCESS_HINT,
   TOOL_ACCESS_LABEL,

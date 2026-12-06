@@ -2,10 +2,9 @@
 
 // 云端循环预算开关（plan-chat-agent-inline）：默认关；开启后上限固定 32。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Toggle } from "@/components/ui/Toggle";
 import { agentBudgetGet, agentBudgetSet, humanizeAgentError } from "@/lib/commands";
-import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
 
 export interface BudgetCapsRowProps {
   onError?: (msg: string | null) => void;
@@ -49,8 +48,16 @@ export function BudgetCapsRow({ onError }: BudgetCapsRowProps) {
   );
 
   return (
-    <div className="flex flex-col gap-1.5" data-testid="budget-caps-row">
-      <span className="text-xs text-ink">云端循环上限</span>
+    <PolicyControlRow
+      data-testid="budget-caps-row"
+      label="云端循环上限"
+      hintTestId="budget-caps-hint"
+      hint={
+        toolOn || requestOn
+          ? `已开启的项按 ${Math.max(toolCap, requestCap)} 强制收尾；未开启的项仍有安全上限 ${toolCap}。`
+          : `默认不主动限制；仍有安全上限 ${toolCap}（防失控）。`
+      }
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Toggle
           checked={toolOn}
@@ -67,11 +74,6 @@ export function BudgetCapsRow({ onError }: BudgetCapsRowProps) {
           onCheckedChange={(c) => void persist(toolOn, c)}
         />
       </div>
-      <p className={cn(hintLine, "m-0")} data-testid="budget-caps-hint">
-        {toolOn || requestOn
-          ? `已开启的项按 ${Math.max(toolCap, requestCap)} 强制收尾；未开启的项仍有安全上限 ${toolCap}。`
-          : `默认不主动限制；仍有安全上限 ${toolCap}（防失控）。`}
-      </p>
-    </div>
+    </PolicyControlRow>
   );
 }

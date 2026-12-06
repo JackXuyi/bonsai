@@ -310,9 +310,7 @@ describe("PermissionTiersCard + AuditTimeline", () => {
     expect(screen.getByText("list_dir")).toBeTruthy();
 
     await waitFor(() => expect(approvalGetMock).toHaveBeenCalled());
-    fireEvent.change(screen.getByLabelText("只读工具确认"), {
-      target: { value: "ask" },
-    });
+    fireEvent.click(screen.getByRole("radio", { name: "每次询问" }));
     await waitFor(() => expect(approvalSetMock).toHaveBeenCalledWith("ask"));
     await waitFor(() =>
       expect(screen.getByTestId("approval-mode-hint").textContent).toContain("1 分钟不回应视为拒绝")

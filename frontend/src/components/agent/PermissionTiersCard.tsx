@@ -5,10 +5,12 @@
 import { useEffect, useState } from "react";
 import { ApprovalModeRow } from "@/components/agent/ApprovalModeRow";
 import { BudgetCapsRow } from "@/components/agent/BudgetCapsRow";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { RouterModeRow } from "@/components/agent/RouterModeRow";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
+import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Select } from "@/components/ui/Select";
+import { Segmented } from "@/components/ui/Segmented";
 import { humanizeAgentError, sessionSetPreset } from "@/lib/commands";
 import { presetChoices } from "@/lib/sessionPolicy";
 import { useSessionStore } from "@/lib/stores/sessionStore";
@@ -34,35 +36,26 @@ export function PermissionTiersCard() {
   }, [loadSessions]);
 
   return (
-    <div
-      className="flex flex-col gap-4 px-4 py-3"
-      data-testid="permission-tiers-card"
-    >
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="text-xs text-ink">本会话工具预设</span>
-          <Select
-            size="sm"
-            className="w-auto min-w-[6.5rem]"
-            aria-label="本会话工具预设"
-            value={presetValue}
-            onChange={(e) => {
-              const next =
-                e.target.value === "read_only" ? "read_only" : "standard";
-              void sessionSetPreset(sessionId, next)
-                .then(() => loadSessions())
-                .catch((err) => setError(humanizeAgentError(err)));
-            }}
-            options={presetChoices().map((choice) => ({
-              value: choice.id,
-              label: choice.label,
-            }))}
-          />
-        </div>
-        <p className={cn(hintLine, "m-0")}>
-          与对话「问 / 想 / 做」同步：只读≈问，标准≈做。细粒度计划模式请用输入框切换。
-        </p>
-      </div>
+    <div className="flex flex-col gap-4" data-testid="permission-tiers-card">
+      <PolicyControlRow
+        label="本会话工具预设"
+        hint="与对话「问 / 想 / 做」同步：只读≈问，标准≈做。细粒度计划模式请用输入框切换。"
+      >
+        <Segmented
+          size="sm"
+          aria-label="本会话工具预设"
+          value={presetValue}
+          onChange={(next) => {
+            void sessionSetPreset(sessionId, next)
+              .then(() => loadSessions())
+              .catch((err) => setError(humanizeAgentError(err)));
+          }}
+          options={presetChoices().map((choice) => ({
+            value: choice.id,
+            label: choice.label,
+          }))}
+        />
+      </PolicyControlRow>
 
       <div data-testid="access-tier-legend">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -76,13 +69,14 @@ export function PermissionTiersCard() {
               <span className="text-xs text-muted">{TOOL_ACCESS_LABEL[tier]}</span>
             </span>
           ))}
-          <button
-            type="button"
-            className="border-0 bg-transparent p-0 text-xs text-accent cursor-pointer underline-offset-2 hover:underline"
+          <Button
+            variant="ghost"
+            size="xs"
+            className="text-accent underline-offset-2 hover:underline"
             onClick={() => setLegendOpen((v) => !v)}
           >
             {legendOpen ? "收起说明" : "说明"}
-          </button>
+          </Button>
         </div>
         {legendOpen ? (
           <ul className="m-0 mt-2 list-none space-y-1 p-0">
