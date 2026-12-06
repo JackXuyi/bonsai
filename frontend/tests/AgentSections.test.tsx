@@ -285,8 +285,17 @@ describe("SkillSection + ToolCallRecords (light checks)", () => {
 describe("PermissionTiersCard + AuditTimeline", () => {
   it("shows tier legend, approval switch, builtin and MCP access rows", async () => {
     const { PermissionTiersCard } = await import("@/components/agent/PermissionTiersCard");
+    const { PermissionAccessCatalog } = await import(
+      "@/components/agent/PermissionAccessCatalog"
+    );
     listMock.mockResolvedValue([{ ...row, enabled: true }]);
-    render(<PermissionTiersCard />);
+    const { Fragment } = await import("react");
+    render(
+      <Fragment>
+        <PermissionTiersCard />
+        <PermissionAccessCatalog />
+      </Fragment>,
+    );
     await waitFor(() => expect(screen.getByTestId("permission-tiers-card")).toBeTruthy());
     expect(screen.getByTestId("access-tier-legend")).toBeTruthy();
     await waitFor(() => expect(builtinMock).toHaveBeenCalled());

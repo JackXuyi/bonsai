@@ -2,8 +2,7 @@
 
 // 全局审批模式：auto | ask（spec-s4/s6）。只影响 read 档；ask/forbidden 档由引擎硬约束。
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { approvalNote, approvalRow } from "@/components/agent/agentChrome";
+import { Segmented } from "@/components/ui/Segmented";
 import { agentApprovalGet, agentApprovalSet, humanizeAgentError } from "@/lib/commands";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
@@ -37,23 +36,21 @@ export function ApprovalModeRow({ onError }: ApprovalModeRowProps) {
   );
 
   return (
-    <div className={approvalRow} data-testid="approval-mode-row">
-      <span className={hintLine}>只读工具确认</span>
-      <Button
-        variant={approval === "auto" ? "secondary" : "ghost"}
-        size="sm"
-        onClick={() => void switchApproval("auto")}
-      >
-        自动放行
-      </Button>
-      <Button
-        variant={approval === "ask" ? "secondary" : "ghost"}
-        size="sm"
-        onClick={() => void switchApproval("ask")}
-      >
-        每次询问
-      </Button>
-      <p className={cn(hintLine, approvalNote)} data-testid="approval-mode-hint">
+    <div className="flex flex-col gap-1.5" data-testid="approval-mode-row">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="text-xs text-ink">只读工具确认</span>
+        <Segmented
+          size="sm"
+          aria-label="只读工具确认"
+          value={approval}
+          onChange={(v) => void switchApproval(v)}
+          options={[
+            { value: "auto", label: "自动放行" },
+            { value: "ask", label: "每次询问" },
+          ]}
+        />
+      </div>
+      <p className={cn(hintLine, "m-0")} data-testid="approval-mode-hint">
         {approval === "ask"
           ? "只读工具也会在聊天里确认；写类工具本来就会询问。1 分钟不回应视为拒绝。"
           : "只读工具直接执行；写类仍强制询问，禁止类永不执行。"}

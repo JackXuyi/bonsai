@@ -38,6 +38,7 @@ import { BoundaryCard } from "@/components/tools/BoundaryCard";
 import { PlanProgressCard } from "@/components/tools/PlanProgressCard";
 import { AuditNavCard } from "@/components/agent/AuditNavCard";
 import { AuditTimeline } from "@/components/agent/AuditTimeline";
+import { PermissionAccessCatalog } from "@/components/agent/PermissionAccessCatalog";
 import { PermissionTiersCard } from "@/components/agent/PermissionTiersCard";
 import { ToolResult } from "@/components/tools/ToolResult";
 import { ReportDialog } from "@/components/tools/ReportDialog";
@@ -187,9 +188,21 @@ function PresenceSection() {
 function AccessSection() {
   return (
     <>
-      <SettingsSection title="权限档位">
+      <SettingsSection
+        title="工具策略"
+        description="本会话预设、只读确认与云端循环上限。"
+      >
         <SettingsPanel>
           <PermissionTiersCard />
+        </SettingsPanel>
+      </SettingsSection>
+
+      <SettingsSection
+        title="档位一览"
+        description="引擎声明的只读表；不可在此改写档位。"
+      >
+        <SettingsPanel>
+          <PermissionAccessCatalog />
           <AuditNavCard />
         </SettingsPanel>
       </SettingsSection>

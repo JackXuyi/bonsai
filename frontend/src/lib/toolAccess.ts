@@ -22,3 +22,39 @@ export function normalizeToolAccess(raw: string | null | undefined): ToolAccess 
   if (raw === "ask" || raw === "forbidden" || raw === "read") return raw;
   return "read";
 }
+
+/** 内置工具一览分组（权限页扫读用；非引擎权威）。 */
+export type BuiltinToolGroupId =
+  | "memory"
+  | "files"
+  | "web"
+  | "connectors"
+  | "other";
+
+export const BUILTIN_GROUP_ORDER: BuiltinToolGroupId[] = [
+  "memory",
+  "files",
+  "web",
+  "connectors",
+  "other",
+];
+
+export const BUILTIN_GROUP_LABEL: Record<BuiltinToolGroupId, string> = {
+  memory: "记忆与感知",
+  files: "文件",
+  web: "网络",
+  connectors: "日历与邮件",
+  other: "其它",
+};
+
+export function builtinToolGroup(name: string): BuiltinToolGroupId {
+  if (name.startsWith("memory_") || name.startsWith("perception_")) {
+    return "memory";
+  }
+  if (name.startsWith("fs_")) return "files";
+  if (name.startsWith("web_")) return "web";
+  if (name.startsWith("calendar_") || name.startsWith("mail_")) {
+    return "connectors";
+  }
+  return "other";
+}
