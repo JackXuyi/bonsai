@@ -38,12 +38,15 @@ export interface SettingsPanelProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   /** 预览等非列表舞台 */
   stage?: boolean;
+  /** 无描边相框：靠分区标题与内部分割，避免边框套边框 */
+  flush?: boolean;
 }
 
 export function SettingsPanel({
   children,
   className,
   stage = false,
+  flush = false,
   ...rest
 }: SettingsPanelProps) {
   if (stage) {
@@ -51,6 +54,19 @@ export function SettingsPanel({
       <div
         className={cn(
           "settings-panel settings-panel-stage flex-shrink-0 flex flex-col items-center gap-1.5 py-2 px-0 pb-3 text-center bg-transparent shadow-none border-0",
+          className
+        )}
+        {...rest}
+      >
+        {children}
+      </div>
+    );
+  }
+  if (flush) {
+    return (
+      <div
+        className={cn(
+          "settings-panel flex-shrink-0 flex flex-col gap-0 overflow-hidden rounded-[8px] border-0 bg-[color-mix(in_srgb,var(--card)_72%,var(--bg))] shadow-none",
           className
         )}
         {...rest}

@@ -192,7 +192,7 @@ function AccessSection() {
         title="工具策略"
         description="本会话预设、只读确认与云端循环上限。"
       >
-        <SettingsPanel>
+        <SettingsPanel flush>
           <PermissionTiersCard />
         </SettingsPanel>
       </SettingsSection>
@@ -201,14 +201,14 @@ function AccessSection() {
         title="档位一览"
         description="引擎声明的只读表；不可在此改写档位。"
       >
-        <SettingsPanel>
+        <SettingsPanel flush>
           <PermissionAccessCatalog />
           <AuditNavCard />
         </SettingsPanel>
       </SettingsSection>
 
       <SettingsSection title="连接器">
-        <SettingsPanel>
+        <SettingsPanel flush>
           <CalendarCard active />
           <MailCard active />
           <FileCard active />
@@ -217,7 +217,7 @@ function AccessSection() {
       </SettingsSection>
 
       <SettingsSection title="边界与感知">
-        <SettingsPanel>
+        <SettingsPanel flush>
           <PerceptionCard active />
           <BoundaryCard active />
           <PlanProgressCard active />

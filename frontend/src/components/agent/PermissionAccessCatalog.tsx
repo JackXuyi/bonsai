@@ -7,7 +7,7 @@ import { auditLink } from "@/components/agent/agentChrome";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
-import { Segmented } from "@/components/ui/Segmented";
+import { Select } from "@/components/ui/Select";
 import {
   builtinToolsList,
   humanizeAgentError,
@@ -127,18 +127,20 @@ export function PermissionAccessCatalog() {
             data-testid="builtin-access-search"
             aria-label="搜索内置工具"
           />
-          <Segmented
-            size="sm"
-            aria-label="按档位筛选"
-            value={accessFilter}
-            onChange={setAccessFilter}
-            options={[
-              { value: "all", label: "全部" },
-              { value: "read", label: "只读" },
-              { value: "ask", label: "询问" },
-              { value: "forbidden", label: "禁止" },
-            ]}
-          />
+          <div className="w-[7.5rem] flex-none">
+            <Select
+              size="sm"
+              aria-label="按档位筛选"
+              value={accessFilter}
+              onChange={(e) => setAccessFilter(e.target.value as AccessFilter)}
+              options={[
+                { value: "all", label: "全部档位" },
+                { value: "read", label: "只读" },
+                { value: "ask", label: "询问" },
+                { value: "forbidden", label: "禁止" },
+              ]}
+            />
+          </div>
         </div>
 
         {builtins.length === 0 ? (
@@ -146,22 +148,22 @@ export function PermissionAccessCatalog() {
         ) : filteredBuiltins.length === 0 ? (
           <p className={cn(hintLine, "m-0")}>没有匹配的工具。</p>
         ) : (
-          <div className="overflow-hidden rounded-[6px] border border-solid border-line">
+          <div className="flex flex-col gap-3">
             {grouped.map((g) => (
               <div key={g.id}>
-                <p className="m-0 border-b border-solid border-line-soft bg-bg-sunk px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted">
+                <p className="m-0 mb-1 text-[11px] font-medium tracking-wide text-muted">
                   {g.label}
                   <span className="ml-1.5 font-normal text-faint">
                     {g.tools.length}
                   </span>
                 </p>
-                <ul className="m-0 list-none p-0">
+                <ul className="m-0 list-none divide-y divide-[color-mix(in_srgb,var(--line)_70%,transparent)] border-y border-solid border-line-soft p-0">
                   {g.tools.map((t) => {
                     const access = normalizeToolAccess(t.access);
                     return (
                       <li
                         key={t.name}
-                        className="flex min-w-0 items-baseline gap-2 border-b border-solid border-line-soft px-3 py-2 last:border-b-0"
+                        className="flex min-w-0 items-baseline gap-2 px-0.5 py-2"
                         data-testid="builtin-access-row"
                       >
                         <ToolAccessBadge access={access} compact />
@@ -196,22 +198,17 @@ export function PermissionAccessCatalog() {
           </p>
         ) : (
           <div
-            className="overflow-hidden rounded-[6px] border border-solid border-line"
+            className="divide-y divide-[color-mix(in_srgb,var(--line)_70%,transparent)] border-y border-solid border-line-soft"
             data-testid="mcp-access-list"
           >
-            {enabledMcp.map((s, idx) => {
+            {enabledMcp.map((s) => {
               const open = expanded === s.id;
               const tools = mcpTools[s.id];
               return (
-                <div
-                  key={s.id}
-                  className={cn(
-                    idx > 0 && "border-t border-solid border-line-soft",
-                  )}
-                >
+                <div key={s.id}>
                   <button
                     type="button"
-                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2.5 text-left font-[inherit] text-inherit hover:bg-[color-mix(in_srgb,var(--ink)_3%,transparent)]"
+                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent px-0.5 py-2.5 text-left font-[inherit] text-inherit hover:bg-[color-mix(in_srgb,var(--ink)_3%,transparent)]"
                     data-testid="mcp-access-server"
                     aria-expanded={open}
                     onClick={() => setExpanded(open ? null : s.id)}
@@ -228,7 +225,7 @@ export function PermissionAccessCatalog() {
                   </button>
                   {open ? (
                     <div
-                      className="border-t border-solid border-line-soft bg-[color-mix(in_srgb,var(--bg)_55%,var(--card))] px-3 py-2"
+                      className="pb-2 pl-4"
                       data-testid={`mcp-access-tools-${s.id}`}
                     >
                       {toolsLoading && !tools ? (
@@ -238,7 +235,7 @@ export function PermissionAccessCatalog() {
                           暂无缓存工具；可在「MCP」里测试连接刷新。
                         </p>
                       ) : (
-                        <ul className="m-0 list-none border-l-2 border-solid border-line pl-2.5">
+                        <ul className="m-0 list-none border-l-2 border-solid border-line-soft pl-2.5">
                           {tools.map((t) => (
                             <li
                               key={t.name}

@@ -8,7 +8,7 @@ import { BudgetCapsRow } from "@/components/agent/BudgetCapsRow";
 import { RouterModeRow } from "@/components/agent/RouterModeRow";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Segmented } from "@/components/ui/Segmented";
+import { Select } from "@/components/ui/Select";
 import { humanizeAgentError, sessionSetPreset } from "@/lib/commands";
 import { presetChoices } from "@/lib/sessionPolicy";
 import { useSessionStore } from "@/lib/stores/sessionStore";
@@ -39,21 +39,28 @@ export function PermissionTiersCard() {
       data-testid="permission-tiers-card"
     >
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-ink">本会话工具预设</span>
-        <Segmented
-          size="sm"
-          aria-label="本会话工具预设"
-          value={presetValue}
-          onChange={(next) => {
-            void sessionSetPreset(sessionId, next)
-              .then(() => loadSessions())
-              .catch((err) => setError(humanizeAgentError(err)));
-          }}
-          options={presetChoices().map((choice) => ({
-            value: choice.id,
-            label: choice.label,
-          }))}
-        />
+        <label className="text-xs text-ink" htmlFor="session-tool-preset">
+          本会话工具预设
+        </label>
+        <div className="max-w-[220px]">
+          <Select
+            id="session-tool-preset"
+            size="sm"
+            aria-label="本会话工具预设"
+            value={presetValue}
+            onChange={(e) => {
+              const next =
+                e.target.value === "read_only" ? "read_only" : "standard";
+              void sessionSetPreset(sessionId, next)
+                .then(() => loadSessions())
+                .catch((err) => setError(humanizeAgentError(err)));
+            }}
+            options={presetChoices().map((choice) => ({
+              value: choice.id,
+              label: choice.label,
+            }))}
+          />
+        </div>
         <p className={cn(hintLine, "m-0")}>
           与对话「问 / 想 / 做」同步：只读≈问，标准≈做。细粒度计划模式请用输入框切换。
         </p>

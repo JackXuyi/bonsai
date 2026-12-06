@@ -2,7 +2,7 @@
 
 // 全局审批模式：auto | ask（spec-s4/s6）。只影响 read 档；ask/forbidden 档由引擎硬约束。
 import { useCallback, useEffect, useState } from "react";
-import { Segmented } from "@/components/ui/Segmented";
+import { Select } from "@/components/ui/Select";
 import { agentApprovalGet, agentApprovalSet, humanizeAgentError } from "@/lib/commands";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
@@ -37,13 +37,18 @@ export function ApprovalModeRow({ onError }: ApprovalModeRowProps) {
 
   return (
     <div className="flex flex-col gap-1.5" data-testid="approval-mode-row">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="text-xs text-ink">只读工具确认</span>
-        <Segmented
+      <label className="text-xs text-ink" htmlFor="approval-mode-select">
+        只读工具确认
+      </label>
+      <div className="max-w-[220px]">
+        <Select
+          id="approval-mode-select"
           size="sm"
           aria-label="只读工具确认"
           value={approval}
-          onChange={(v) => void switchApproval(v)}
+          onChange={(e) =>
+            void switchApproval(e.target.value === "ask" ? "ask" : "auto")
+          }
           options={[
             { value: "auto", label: "自动放行" },
             { value: "ask", label: "每次询问" },
