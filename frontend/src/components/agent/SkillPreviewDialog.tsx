@@ -10,6 +10,24 @@ import { humanizeAgentError, skillRead } from "@/lib/commands";
 import type { SkillDetail } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import {
+  skillDialogBody,
+  skillDialogFoot,
+  skillPreview,
+  skillPreviewDialog,
+  skillPreviewDoc,
+  skillPreviewHero,
+  skillPreviewId,
+  skillPreviewLoading,
+  skillPreviewMeta,
+  skillPreviewMetaDd,
+  skillPreviewMetaDesc,
+  skillPreviewMetaDt,
+  skillPreviewMetaRow,
+  skillPreviewSection,
+  skillPreviewSectionTitle,
+  skillPreviewTitle,
+} from "./skillClasses";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -59,7 +77,7 @@ export function SkillPreviewDialog({
   return (
     <dialog
       ref={ref}
-      className="skill-dialog skill-preview-dialog"
+      className={skillPreviewDialog}
       data-testid="skill-preview-dialog"
       onClick={(e) => {
         if (e.target === ref.current) onClose();
@@ -77,45 +95,58 @@ export function SkillPreviewDialog({
       </div>
       <InlineAlert>{error}</InlineAlert>
       {loading && !detail && !error && (
-        <p className={cn(hintLine, "skill-preview-loading")}>读取中…</p>
+        <p className={cn(hintLine, skillPreviewLoading)}>读取中…</p>
       )}
       {detail && (
-        <div className="dialog-body skill-preview" data-testid="skill-preview-body">
-          <header className="skill-preview-hero">
-            <h1 className="skill-preview-title">{detail.name}</h1>
-            <p className="skill-preview-id">
+        <div
+          className={cn(skillDialogBody, skillPreview)}
+          data-testid="skill-preview-body"
+        >
+          <header className={skillPreviewHero}>
+            <h1 className={skillPreviewTitle}>{detail.name}</h1>
+            <p className={skillPreviewId}>
               <code>{detail.id}</code>
             </p>
           </header>
 
-          <dl className="skill-preview-meta" data-testid="skill-preview-meta">
-            <div className="skill-preview-meta-row">
-              <dt>名称</dt>
-              <dd>{detail.name}</dd>
+          <dl className={skillPreviewMeta} data-testid="skill-preview-meta">
+            <div className={skillPreviewMetaRow}>
+              <dt className={skillPreviewMetaDt}>名称</dt>
+              <dd className={skillPreviewMetaDd}>{detail.name}</dd>
             </div>
-            <div className="skill-preview-meta-row">
-              <dt>版本</dt>
-              <dd data-testid="skill-preview-version">
+            <div className={skillPreviewMetaRow}>
+              <dt className={skillPreviewMetaDt}>版本</dt>
+              <dd
+                className={skillPreviewMetaDd}
+                data-testid="skill-preview-version"
+              >
                 {detail.version?.trim() ? detail.version : "—"}
               </dd>
             </div>
-            <div className="skill-preview-meta-row">
-              <dt>状态</dt>
-              <dd>{detail.enabled ? "已启用" : "未启用草稿"}</dd>
+            <div className={skillPreviewMetaRow}>
+              <dt className={skillPreviewMetaDt}>状态</dt>
+              <dd className={skillPreviewMetaDd}>
+                {detail.enabled ? "已启用" : "未启用草稿"}
+              </dd>
             </div>
-            <div className="skill-preview-meta-row">
-              <dt>体积</dt>
-              <dd>{formatBytes(detail.sizeBytes)}</dd>
+            <div className={skillPreviewMetaRow}>
+              <dt className={skillPreviewMetaDt}>体积</dt>
+              <dd className={skillPreviewMetaDd}>
+                {formatBytes(detail.sizeBytes)}
+              </dd>
             </div>
-            <div className="skill-preview-meta-row skill-preview-meta-desc">
-              <dt>描述</dt>
-              <dd>{detail.description}</dd>
+            <div className={skillPreviewMetaDesc}>
+              <dt className={skillPreviewMetaDt}>描述</dt>
+              <dd className={skillPreviewMetaDd}>{detail.description}</dd>
             </div>
           </dl>
 
-          <section className="skill-preview-section" aria-label="正文">
-            <h2 className="skill-preview-section-title">正文</h2>
-            <div className="skill-preview-doc" data-testid="skill-preview-markdown">
+          <section className={skillPreviewSection} aria-label="正文">
+            <h2 className={skillPreviewSectionTitle}>正文</h2>
+            <div
+              className={skillPreviewDoc}
+              data-testid="skill-preview-markdown"
+            >
               <MarkdownText text={detail.body} />
             </div>
           </section>
@@ -123,18 +154,21 @@ export function SkillPreviewDialog({
           {detail.refs.map((r) => (
             <section
               key={r.name}
-              className="skill-preview-section"
+              className={skillPreviewSection}
               aria-label={`引用 ${r.name}`}
             >
-              <h2 className="skill-preview-section-title">引用 · {r.name}</h2>
-              <div className="skill-preview-doc">
+              <h2 className={skillPreviewSectionTitle}>引用 · {r.name}</h2>
+              <div className={skillPreviewDoc}>
                 <MarkdownText text={r.content} />
               </div>
             </section>
           ))}
 
           {canEnable ? (
-            <div className="skill-dialog-foot" data-testid="skill-preview-enable-foot">
+            <div
+              className={skillDialogFoot}
+              data-testid="skill-preview-enable-foot"
+            >
               <p className={cn(hintLine, "mr-auto")}>确认流程可复用后再启用</p>
               <Button variant="ghost" size="sm" onClick={onClose}>
                 稍后再说

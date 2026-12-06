@@ -8,6 +8,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { humanizeAgentError, skillCreate } from "@/lib/commands";
+import { skillDialogFoot } from "./skillClasses";
 
 export function SkillCreateForm({ onDone }: { onDone: () => void }) {
   const [id, setId] = useState("");
@@ -64,7 +65,7 @@ export function SkillCreateForm({ onDone }: { onDone: () => void }) {
           placeholder="注入给模型的提示段内容"
         />
       </Field>
-      <div className="skill-dialog-foot">
+      <div className={skillDialogFoot}>
         <Button variant="primary" size="sm" loading={busy} onClick={() => void submit()}>
           {busy ? "创建中…" : "创建"}
         </Button>

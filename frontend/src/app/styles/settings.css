@@ -1,5 +1,5 @@
-/* plan-tailwind-migration M2/M3：下载/云端/日志/循环/诊断等已迁 settingsClasses。
-   白名单：dl 不确定进度动画；skill-dialog 壳与 skill-preview markdown。 */
+/* plan-tailwind-migration：下载等已迁 settingsClasses；skill 壳布局已迁 skillClasses。
+   白名单：dl 不确定进度动画；skill-dialog 开合 display；skill-preview-doc markdown。 */
 
 .dl-bar.indeterminate i {
   width: 36% !important;
@@ -23,222 +23,18 @@
   }
 }
 
-/* ── skill dialog（添加/预览）─────────────────────────────────
-   原生 dialog 默认宽度随内容撑开，长提示语会把弹窗拉成又宽又扁；
-   这里钉死宽度 + 内部滚动，三段式：头 / 可滚 body / 右对齐动作区。 */
-dialog.skill-dialog {
-  width: min(540px, 92vw);
-  max-height: min(620px, 84vh);
-  border-radius: 15px;
-}
-/* 技能详情：更宽的文档页布局 */
-dialog.skill-dialog.skill-preview-dialog {
-  width: min(720px, 94vw);
-  max-height: min(780px, 90vh);
-}
+/* native dialog：flex 会覆盖 UA :not([open]){display:none} */
 dialog.skill-dialog[open] {
   display: flex;
   flex-direction: column;
 }
-/* flex 会覆盖 UA 的 dialog:not([open]){display:none} */
 dialog.skill-dialog:not([open]) {
   display: none;
-}
-.skill-dialog .dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0; /* flex 子项允许收缩，超出时才滚 */
-  padding: 14px 16px 16px;
-  overflow-y: auto;
 }
 .skill-dialog .dialog-head {
   flex: none;
 }
 
-.skill-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-sunk);
-}
-.skill-tab {
-  flex: 1;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  cursor: pointer;
-  transition: 0.15s;
-}
-.skill-tab:hover {
-  color: var(--ink);
-}
-.skill-tab[data-active="true"] {
-  background: var(--card);
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(40, 36, 24, 0.12);
-}
-.skill-tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
-.skill-note {
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.65;
-}
-.skill-note code {
-  padding: 0 3px;
-  border-radius: 4px;
-  background: var(--bg-sunk);
-  color: var(--ink);
-  font-size: 11px;
-}
-.skill-note ul {
-  margin: 4px 0 0;
-  padding-left: 16px;
-}
-
-.skill-input-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.skill-input-row > input {
-  flex: 1;
-  min-width: 0;
-}
-.skill-input-row > button {
-  flex: none;
-  white-space: nowrap;
-}
-.skill-dialog-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 2px;
-}
-/* 主操作在弹窗脚更有分量 */
-.skill-dialog-foot button {
-  min-width: 88px;
-}
-
-/* ── 技能详情页（SkillPreviewDialog）─────────────────────────── */
-.skill-preview-loading {
-  margin: 0;
-  padding: 16px;
-}
-.skill-preview {
-  gap: 18px;
-}
-.skill-preview-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.skill-preview-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 650;
-  line-height: 1.3;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.skill-preview-id {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--faint);
-}
-.skill-preview-id code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--bg-sunk);
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.skill-preview-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-  overflow: hidden;
-}
-.skill-preview-meta-row {
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 10px;
-  align-items: start;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-}
-.skill-preview-meta-row:nth-child(odd) {
-  border-right: 1px solid var(--line);
-}
-/* 第二行（状态/体积）与描述之间只留描述的 top 线，避免双线 */
-.skill-preview-meta-row:nth-child(3),
-.skill-preview-meta-row:nth-child(4) {
-  border-bottom: none;
-}
-.skill-preview-meta-desc {
-  grid-column: 1 / -1;
-  border-right: none;
-  border-top: 1px solid var(--line);
-  border-bottom: none;
-}
-.skill-preview-meta dt {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--faint);
-  line-height: 1.55;
-}
-.skill-preview-meta dd {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--ink);
-  word-break: break-word;
-}
-
-.skill-preview-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.skill-preview-section-title {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.skill-preview-doc {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--ink);
-}
 .skill-preview-doc .md {
   white-space: normal;
 }

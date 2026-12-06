@@ -6,6 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { SkillCreateForm } from "./SkillCreateForm";
 import { SkillImportForm } from "./SkillImportForm";
 import { SkillRemoteForm } from "./SkillRemoteForm";
+import {
+  skillDialog,
+  skillDialogBody,
+  skillTab,
+  skillTabs,
+} from "./skillClasses";
 
 type Mode = "import" | "create" | "remote";
 
@@ -45,7 +51,7 @@ export function SkillAddDialog({
   return (
     <dialog
       ref={ref}
-      className="skill-dialog"
+      className={skillDialog}
       data-testid="skill-add-dialog"
       onClick={(e) => {
         if (e.target === ref.current) onClose();
@@ -61,15 +67,15 @@ export function SkillAddDialog({
           </svg>
         </button>
       </div>
-      <div className="dialog-body">
-        <div className="skill-tabs" role="tablist">
+      <div className={skillDialogBody}>
+        <div className={skillTabs} role="tablist">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
               role="tab"
               aria-selected={mode === t.key}
-              className="skill-tab"
+              className={skillTab(mode === t.key)}
               data-active={mode === t.key}
               onClick={() => setMode(t.key)}
             >

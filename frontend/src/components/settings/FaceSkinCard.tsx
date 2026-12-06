@@ -27,6 +27,11 @@ import {
   faceSkinPickAndImport,
 } from "@/lib/commands";
 import { useUiStore } from "@/lib/stores/uiStore";
+import {
+  skinManage,
+  skinManageHead,
+  skinManageTitle,
+} from "@/components/face/faceClasses";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
 
@@ -171,9 +176,9 @@ export function FaceSkinCard({
       </div>
 
       {skin.kind === "custom" && (
-        <div className="skin-manage" data-testid="skin-manage">
-          <div className="skin-manage-head">
-            <span className="skin-manage-title">「{skin.name}」的表情图</span>
+        <div className={skinManage} data-testid="skin-manage">
+          <div className={skinManageHead}>
+            <span className={skinManageTitle}>「{skin.name}」的表情图</span>
             <Button
               variant="danger"
               size="sm"

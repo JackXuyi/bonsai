@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { humanizeAgentError, skillLoadRemote } from "@/lib/commands";
+import { skillDialogFoot, skillNote } from "./skillClasses";
 
 export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
   const [url, setUrl] = useState("");
@@ -34,7 +35,7 @@ export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <p className="skill-note">
+      <p className={skillNote}>
         支持 GitHub 仓库（<code>github.com/owner/repo</code>）、子目录
         （<code>…/tree/main/skills/gmp</code>）、<code>raw.githubusercontent.com</code> 的
         SKILL.md 链接，以及任意以 <code>.md</code> 结尾的 https 链接（单文件，不带引用）。
@@ -61,7 +62,7 @@ export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
           placeholder="gmp-assistant"
         />
       </Field>
-      <div className="skill-dialog-foot">
+      <div className={skillDialogFoot}>
         <Button
           variant="primary"
           size="sm"

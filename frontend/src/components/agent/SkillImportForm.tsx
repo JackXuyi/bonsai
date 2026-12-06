@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { fsPickDirectory, humanizeAgentError, skillImport } from "@/lib/commands";
+import { skillDialogFoot, skillInputRow, skillNote } from "./skillClasses";
 
 export function SkillImportForm({ onDone }: { onDone: () => void }) {
   const [source, setSource] = useState("");
@@ -40,13 +41,13 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <p className="skill-note">
+      <p className={skillNote}>
         选一个含 <code>SKILL.md</code>（≤16KB，可选 <code>references/*.md</code>）的文件夹，
         目录名即技能 id（小写字母/数字/连字符）。导入先过运行时同一套校验，不通过就整体不落盘。
       </p>
       <InlineAlert>{error}</InlineAlert>
       <Field label="技能包目录">
-        <div className="skill-input-row">
+        <div className={skillInputRow}>
           <Input
             size="sm"
             data-testid="skill-import-source"
@@ -59,7 +60,7 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
           </Button>
         </div>
       </Field>
-      <div className="skill-dialog-foot">
+      <div className={skillDialogFoot}>
         <Button variant="primary" size="sm" loading={busy} onClick={() => void submit()}>
           {busy ? "导入中…" : "导入"}
         </Button>

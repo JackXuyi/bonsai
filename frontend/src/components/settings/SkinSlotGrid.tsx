@@ -4,6 +4,12 @@
 // 7 个表情槽位——已传显示缩略图 + 清除 ×，未传显示虚线占位 + 上传按钮。
 // 事件回调由 FaceSkinCard 注入（本组件不做 invoke，保持纯展示 + 动作转发）。
 import { Button } from "@/components/ui/Button";
+import {
+  skinSlot,
+  skinSlotEmpty,
+  skinSlotGrid,
+  skinSlotImg,
+} from "@/components/face/faceClasses";
 import { SLOTS_ORDER } from "./skinSlots";
 import { convertFileSrc } from "@tauri-apps/api/core";
 
@@ -19,17 +25,27 @@ export interface SkinSlotGridProps {
 
 export function SkinSlotGrid({ skinId, slots, resolveSrc, onUpload, onClear }: SkinSlotGridProps) {
   return (
-    <div className="skin-slot-grid" data-testid={`slot-grid-${skinId}`}>
+    <div className={skinSlotGrid} data-testid={`slot-grid-${skinId}`}>
       {SLOTS_ORDER.map((slot) => {
         const file = slots[slot];
         const src = file && resolveSrc ? resolveSrc(skinId, file) : undefined;
         return (
-          <div key={slot} className="skin-slot" data-testid={`slot-${slot}`} data-filled={file ? "true" : "false"}>
+          <div
+            key={slot}
+            className={skinSlot}
+            data-testid={`slot-${slot}`}
+            data-filled={file ? "true" : "false"}
+          >
             {src ? (
               /* eslint-disable-next-line @next/next/no-img-element -- 本地 asset 资源，同 skins.tsx 豁免理由 */
-              <img className="skin-slot-img" src={src} alt={slot} draggable={false} />
+              <img
+                className={skinSlotImg}
+                src={src}
+                alt={slot}
+                draggable={false}
+              />
             ) : (
-              <span className="skin-slot-empty">{slot}</span>
+              <span className={skinSlotEmpty}>{slot}</span>
             )}
             {file ? (
               <Button

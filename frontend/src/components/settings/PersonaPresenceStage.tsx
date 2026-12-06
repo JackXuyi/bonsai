@@ -2,6 +2,7 @@
 
 // 人格页第一屏舞台（spec-l0/l1 · v3 P1）：stage-bleed 去相框；hint 叠舞台下沿。
 import { useEffect, useState } from "react";
+import { stageBleed, stageBleedHint } from "@/components/face/faceClasses";
 import { Model3DStage } from "@/components/face/model3d/Model3DStage";
 
 const HINT_KEY = "bonsai-persona-3d-hint-v1";
@@ -21,11 +22,11 @@ export function PersonaPresenceStage() {
 
   return (
     <div
-      className="stage-bleed persona-presence-stage"
+      className={`${stageBleed} persona-presence-stage`}
       data-testid="persona-presence-stage"
     >
       <Model3DStage size="lg" />
-      <p className="stage-bleed-hint" data-testid="persona-stage-hint">
+      <p className={stageBleedHint} data-testid="persona-stage-hint">
         {showHint
           ? "点一点跟它打招呼"
           : "点一下跟它打招呼。"}
