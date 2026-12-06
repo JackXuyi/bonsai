@@ -1,9 +1,10 @@
 "use client";
 
 // 技能预览页（skill_read）：通用文档布局——名称 / 版本 / 描述等元信息 +
-// markdown 正文与引用。用 MarkdownText（GFM），不用旧 renderMarkdown 子集。
+// markdown 正文与引用。自动草稿：先看流程，再在页脚决定启用。
 import { useEffect, useRef, useState } from "react";
 import { MarkdownText } from "@/components/chat/MarkdownText";
+import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { humanizeAgentError, skillRead } from "@/lib/commands";
 import type { SkillDetail } from "@/lib/types";
@@ -20,10 +21,15 @@ export function SkillPreviewDialog({
   open,
   id,
   onClose,
+  onEnable,
+  enabling = false,
 }: {
   open: boolean;
   id: string | null;
   onClose: () => void;
+  /** 未启用包：页脚「启用」；启用后由父级关窗并刷新。 */
+  onEnable?: (id: string) => void | Promise<void>;
+  enabling?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<SkillDetail | null>(null);
@@ -48,6 +54,8 @@ export function SkillPreviewDialog({
       .finally(() => setLoading(false));
   }, [open, id]);
 
+  const canEnable = Boolean(detail && !detail.enabled && onEnable && id);
+
   return (
     <dialog
       ref={ref}
@@ -59,7 +67,7 @@ export function SkillPreviewDialog({
       onClose={onClose}
     >
       <div className="dialog-head">
-        <span>技能详情</span>
+        <span>{canEnable ? "检查流程后再启用" : "技能详情"}</span>
         <button type="button" aria-label="关闭" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
@@ -93,7 +101,7 @@ export function SkillPreviewDialog({
             </div>
             <div className="skill-preview-meta-row">
               <dt>状态</dt>
-              <dd>{detail.enabled ? "已启用" : "未启用"}</dd>
+              <dd>{detail.enabled ? "已启用" : "未启用草稿"}</dd>
             </div>
             <div className="skill-preview-meta-row">
               <dt>体积</dt>
@@ -124,6 +132,24 @@ export function SkillPreviewDialog({
               </div>
             </section>
           ))}
+
+          {canEnable ? (
+            <div className="skill-dialog-foot" data-testid="skill-preview-enable-foot">
+              <p className={cn(hintLine, "mr-auto")}>确认流程可复用后再启用</p>
+              <Button variant="ghost" size="sm" onClick={onClose}>
+                稍后再说
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={enabling}
+                data-testid="skill-preview-enable"
+                onClick={() => void onEnable?.(detail.id)}
+              >
+                {enabling ? "启用中…" : "启用此技能"}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </dialog>

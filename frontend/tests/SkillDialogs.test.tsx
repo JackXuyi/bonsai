@@ -79,6 +79,19 @@ describe("SkillPreviewDialog", () => {
       expect(screen.getByText(/技能包格式不对/)).toBeTruthy()
     );
   });
+
+  it("draft preview shows enable after reviewing the flow", async () => {
+    const onEnable = vi.fn();
+    readMock.mockResolvedValue({ ...detail, enabled: false });
+    render(
+      <SkillPreviewDialog open id="gmp-qa" onClose={onClose} onEnable={onEnable} />,
+    );
+    await waitFor(() => expect(screen.getByTestId("skill-preview-enable-foot")).toBeTruthy());
+    expect(screen.getByText(/检查流程后再启用/)).toBeTruthy();
+    expect(screen.getByText(/未启用草稿/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("skill-preview-enable"));
+    await waitFor(() => expect(onEnable).toHaveBeenCalledWith("gmp-qa"));
+  });
 });
 
 describe("SkillAddDialog", () => {

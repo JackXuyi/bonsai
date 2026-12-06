@@ -1,6 +1,7 @@
 "use client";
 
 // Skill 管理卡（spec-s6 §2）+ 自动提取草稿（plan-skill-auto-extract M2）。
+// 流程：候选 → 抽成未启用草稿 → 预览检查流程 → 再决定启用。
 import { useCallback, useEffect, useState } from "react";
 import {
   AgentList,
@@ -76,6 +77,9 @@ export function SkillSection({
       await skillToggle(id, enable);
       setError(null);
       await refresh();
+      if (enable && previewId === id) {
+        setPreviewId(null);
+      }
     } catch (e) {
       setError(humanizeAgentError(e));
     } finally {
@@ -97,9 +101,17 @@ export function SkillSection({
     setExtracting(taskId);
     try {
       const res = await skillExtractNow(taskId);
-      setError(res?.skipped ? `未成包：${res.reason || "这次任务不适合做成技能"}` : null);
-      await refresh();
       setHistory((rows) => rows?.filter((c) => c.taskId !== taskId) ?? null);
+      if (res?.skipped) {
+        setError(`未成包：${res.reason || "这次任务不适合做成技能"}`);
+        await refresh();
+        return true;
+      }
+      await refresh();
+      if (res?.id) {
+        setError(null);
+        setPreviewId(res.id);
+      }
       return true;
     } catch (e) {
       setError(humanizeAgentError(e));
@@ -135,7 +147,9 @@ export function SkillSection({
   }
 
   const enabledCount = rows.filter((r) => r.enabled).length;
-  const staleDrafts = rows.filter((r) => r.autoExtracted && !r.enabled).length;
+  const drafts = rows.filter((r) => r.autoExtracted && !r.enabled);
+  const listed = rows.filter((r) => !(r.autoExtracted && !r.enabled));
+  const staleDrafts = drafts.length;
 
   return (
     <div className="card" data-testid="skill-section">
@@ -159,7 +173,7 @@ export function SkillSection({
         <AgentRowMain>
           <AgentName>自动提取</AgentName>
           <span className={hintLine}>
-            夜间把成功任务提炼成草稿，不照抄步骤（默认关）；启用后需云端对话才会注入
+            先抽成未启用草稿，预览检查流程后再决定是否启用（默认关）；启用后需云端对话才会注入
           </span>
         </AgentRowMain>
         <AgentRowActions>
@@ -216,7 +230,7 @@ export function SkillSection({
       {cands.length > 0 ? (
         <ExtractCandidateList
           testId="skill-auto-candidates"
-          label="待提取候选"
+          label="待提取候选 · 成包后先预览流程，再决定启用"
           items={cands}
           extracting={extracting}
           extractTestId={(id) => `skill-extract-${id}`}
@@ -232,84 +246,50 @@ export function SkillSection({
         />
       ) : null}
 
-      {rows.length === 0 ? (
+      {drafts.length > 0 ? (
+        <SkillPackList
+          testId="skill-auto-drafts"
+          label="待审阅草稿 · 先预览流程，再启用"
+          rows={drafts}
+          highlightId={highlightId}
+          busyId={busyId}
+          onPreview={setPreviewId}
+          onToggle={(id, enable) => void toggle(id, enable)}
+          onRemove={async (id) => {
+            try {
+              await skillRemove(id);
+              await refresh();
+            } catch (e) {
+              setError(humanizeAgentError(e));
+            }
+          }}
+        />
+      ) : null}
+
+      {listed.length === 0 && drafts.length === 0 ? (
         <p className={hintLine}>
           点「添加技能」目录导入 / 手写创建 / 从远端加载，或把包放进应用数据
           skills/&lt;id&gt;/。列表实时扫描，无需手动刷新。
         </p>
-      ) : (
-        <AgentList>
-          {rows.map((s) => (
-            <AgentRow
-              key={s.id}
-              capabilityId={s.id}
-              highlight={highlightId === s.id}
-              valid={s.valid}
-            >
-              <AgentRowMain>
-                <AgentName>{s.name}</AgentName>
-                <span className={hintLine} title={s.autoSource ?? undefined}>
-                  {s.valid
-                    ? s.autoExtracted && !s.enabled
-                      ? ["未启用", s.description, ...(s.autoConstraints ?? []).slice(0, 3)]
-                          .filter((x) => x && x.trim())
-                          .join(" · ")
-                      : s.autoExtracted && s.enabled
-                        ? `${s.description || "自动提取"} · 已用 ${s.autoUseCount ?? 0} 次`
-                        : s.description
-                    : "拒载"}
-                </span>
-              </AgentRowMain>
-              <AgentRowActions>
-                {s.valid ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      disabled={busyId === s.id}
-                      data-testid={`skill-preview-${s.id}`}
-                      onClick={() => setPreviewId(s.id)}
-                    >
-                      预览
-                    </Button>
-                    <Button
-                      variant={s.enabled ? "danger" : "secondary"}
-                      size="xs"
-                      disabled={busyId === s.id}
-                      onClick={() => void toggle(s.id, !s.enabled)}
-                    >
-                      {s.enabled ? "停用" : "启用"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      disabled={busyId === s.id}
-                      onClick={async () => {
-                        try {
-                          await skillRemove(s.id);
-                          await refresh();
-                        } catch (e) {
-                          setError(humanizeAgentError(e));
-                        }
-                      }}
-                    >
-                      {s.autoExtracted && !s.enabled ? "丢弃" : "删除"}
-                    </Button>
-                  </>
-                ) : (
-                  <span className="text-sm text-danger">
-                    {s.errorCode === "skill_injection"
-                      ? "试图改写人格边界，已拦截"
-                      : s.errorCode === "skill_too_large"
-                        ? "超出大小上限"
-                        : "格式错误"}
-                  </span>
-                )}
-              </AgentRowActions>
-            </AgentRow>
-          ))}
-        </AgentList>
-      )}
+      ) : listed.length > 0 ? (
+        <SkillPackList
+          testId="skill-pack-list"
+          label={drafts.length > 0 ? "已入库技能" : undefined}
+          rows={listed}
+          highlightId={highlightId}
+          busyId={busyId}
+          onPreview={setPreviewId}
+          onToggle={(id, enable) => void toggle(id, enable)}
+          onRemove={async (id) => {
+            try {
+              await skillRemove(id);
+              await refresh();
+            } catch (e) {
+              setError(humanizeAgentError(e));
+            }
+          }}
+        />
+      ) : null}
 
       <p className={cn(hintLine, "mt-2.5")}>
         已启用 {enabledCount} 个 · 云端对话只注入名称与简介，正文按需
@@ -319,7 +299,9 @@ export function SkillSection({
       <SkillPreviewDialog
         open={previewId !== null}
         id={previewId}
+        enabling={busyId !== null && busyId === previewId}
         onClose={() => setPreviewId(null)}
+        onEnable={(id) => toggle(id, true)}
       />
       <SkillAddDialog
         open={addOpen}
@@ -327,6 +309,96 @@ export function SkillSection({
         onChanged={() => void refresh()}
       />
     </div>
+  );
+}
+
+function SkillPackList({
+  testId,
+  label,
+  rows,
+  highlightId,
+  busyId,
+  onPreview,
+  onToggle,
+  onRemove,
+}: {
+  testId: string;
+  label?: string;
+  rows: SkillView[];
+  highlightId?: string | null;
+  busyId: string | null;
+  onPreview: (id: string) => void;
+  onToggle: (id: string, enable: boolean) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <AgentList data-testid={testId}>
+      {label ? <p className={hintLine}>{label}</p> : null}
+      {rows.map((s) => (
+        <AgentRow
+          key={s.id}
+          capabilityId={s.id}
+          highlight={highlightId === s.id}
+          valid={s.valid}
+        >
+          <AgentRowMain>
+            <AgentName>{s.name}</AgentName>
+            <span className={hintLine} title={s.autoSource ?? undefined}>
+              {s.valid
+                ? s.autoExtracted && !s.enabled
+                  ? ["待审阅", s.description, ...(s.autoConstraints ?? []).slice(0, 3)]
+                      .filter((x) => x && x.trim())
+                      .join(" · ")
+                  : s.autoExtracted && s.enabled
+                    ? `${s.description || "自动提取"} · 已用 ${s.autoUseCount ?? 0} 次`
+                    : s.description
+                : "拒载"}
+            </span>
+          </AgentRowMain>
+          <AgentRowActions>
+            {s.valid ? (
+              <>
+                <Button
+                  variant={s.autoExtracted && !s.enabled ? "secondary" : "ghost"}
+                  size="xs"
+                  disabled={busyId === s.id}
+                  data-testid={`skill-preview-${s.id}`}
+                  onClick={() => onPreview(s.id)}
+                >
+                  预览
+                </Button>
+                {s.autoExtracted && !s.enabled ? null : (
+                  <Button
+                    variant={s.enabled ? "danger" : "secondary"}
+                    size="xs"
+                    disabled={busyId === s.id}
+                    onClick={() => onToggle(s.id, !s.enabled)}
+                  >
+                    {s.enabled ? "停用" : "启用"}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={busyId === s.id}
+                  onClick={() => onRemove(s.id)}
+                >
+                  {s.autoExtracted && !s.enabled ? "丢弃" : "删除"}
+                </Button>
+              </>
+            ) : (
+              <span className="text-sm text-danger">
+                {s.errorCode === "skill_injection"
+                  ? "试图改写人格边界，已拦截"
+                  : s.errorCode === "skill_too_large"
+                    ? "超出大小上限"
+                    : "格式错误"}
+              </span>
+            )}
+          </AgentRowActions>
+        </AgentRow>
+      ))}
+    </AgentList>
   );
 }
 
@@ -366,7 +438,7 @@ function ExtractCandidateList({
               data-testid={extractTestId(c.taskId)}
               onClick={() => onExtract(c.taskId)}
             >
-              {extracting === c.taskId ? "生成中…" : "立即提取"}
+              {extracting === c.taskId ? "生成中…" : "抽成草稿"}
             </Button>
             {onDismiss ? (
               <Button variant="ghost" size="xs" onClick={() => onDismiss(c.taskId)}>

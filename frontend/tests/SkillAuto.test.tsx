@@ -11,6 +11,7 @@ const skillExtractNowMock = vi.fn();
 const skillAutoDismissMock = vi.fn();
 const skillToggleMock = vi.fn();
 const skillRemoveMock = vi.fn();
+const skillAutoPruneDraftsMock = vi.fn();
 
 vi.mock("@/lib/commands", () => ({
   humanizeAgentError: (e: unknown) => String(e),
@@ -19,6 +20,7 @@ vi.mock("@/lib/commands", () => ({
   skillAutoCandidates: (...a: unknown[]) => skillAutoCandidatesMock(...a),
   skillAutoHistory: (...a: unknown[]) => skillAutoHistoryMock(...a),
   skillAutoSetEnabled: (...a: unknown[]) => skillAutoSetEnabledMock(...a),
+  skillAutoPruneDrafts: (...a: unknown[]) => skillAutoPruneDraftsMock(...a),
   skillExtractNow: (...a: unknown[]) => skillExtractNowMock(...a),
   skillAutoDismiss: (...a: unknown[]) => skillAutoDismissMock(...a),
   skillToggle: (...a: unknown[]) => skillToggleMock(...a),
@@ -29,7 +31,24 @@ vi.mock("@/components/agent/SkillAddDialog", () => ({
   SkillAddDialog: () => null,
 }));
 vi.mock("@/components/agent/SkillPreviewDialog", () => ({
-  SkillPreviewDialog: () => null,
+  SkillPreviewDialog: ({
+    open,
+    id,
+    onEnable,
+  }: {
+    open: boolean;
+    id: string | null;
+    onEnable?: (id: string) => void;
+  }) =>
+    open && id ? (
+      <div data-testid="skill-preview-open" data-id={id}>
+        {onEnable ? (
+          <button type="button" data-testid="skill-preview-enable" onClick={() => onEnable(id)}>
+            启用此技能
+          </button>
+        ) : null}
+      </div>
+    ) : null,
 }));
 
 describe("SkillAuto management surface", () => {
@@ -43,10 +62,13 @@ describe("SkillAuto management surface", () => {
     skillAutoDismissMock.mockReset();
     skillToggleMock.mockReset();
     skillRemoveMock.mockReset();
+    skillAutoPruneDraftsMock.mockReset();
     skillAutoGetEnabledMock.mockResolvedValue(false);
     skillAutoCandidatesMock.mockResolvedValue([]);
     skillAutoHistoryMock.mockResolvedValue([]);
     skillListMock.mockResolvedValue([]);
+    skillToggleMock.mockResolvedValue(undefined);
+    skillAutoPruneDraftsMock.mockResolvedValue([]);
   });
 
   it("shows draft badge and source for auto-extracted packs", async () => {
@@ -64,11 +86,14 @@ describe("SkillAuto management surface", () => {
     skillListMock.mockResolvedValue([draft]);
     const { SkillSection } = await import("@/components/agent/SkillSection");
     render(<SkillSection />);
-    const hint = await screen.findByText(/未启用 · 当用户要整理一份材料时使用/);
+    const hint = await screen.findByText(/待审阅 · 当用户要整理一份材料时使用/);
     expect(hint.textContent).toMatch(/不要编造日期/);
     expect(hint.textContent).toMatch(/缺信息就列缺口/);
     expect(hint.getAttribute("title")).toMatch(/来源任务 t1/);
+    expect(screen.getByTestId("skill-auto-drafts")).toBeTruthy();
     expect(screen.getByRole("button", { name: "丢弃" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "启用" })).toBeNull();
+    expect(screen.getByTestId("skill-preview-auto-flow-abc")).toBeTruthy();
   });
 
   it("renders long unbroken chainKey without dropping the goal text", async () => {
@@ -91,7 +116,7 @@ describe("SkillAuto management surface", () => {
     expect(screen.getByText(/显式固化 · web_search×4>/)).toBeTruthy();
   });
 
-  it("extract button calls skillExtractNow and refreshes", async () => {
+  it("extract opens draft preview for review before enable", async () => {
     const cand: SkillAutoCandidate = {
       taskId: "task-1",
       goal: "整理下载目录",
@@ -103,11 +128,29 @@ describe("SkillAuto management surface", () => {
     };
     skillAutoCandidatesMock.mockResolvedValue([cand]);
     skillExtractNowMock.mockResolvedValue({ id: "auto-x", name: "整理下载" });
+    skillListMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([
+        {
+          id: "auto-x",
+          name: "整理下载",
+          description: "整理目录时使用",
+          enabled: false,
+          valid: true,
+          autoExtracted: true,
+        },
+      ]);
     const { SkillSection } = await import("@/components/agent/SkillSection");
     render(<SkillSection />);
     await waitFor(() => expect(screen.getByText("整理下载目录")).toBeTruthy());
     fireEvent.click(screen.getByTestId("skill-extract-task-1"));
     await waitFor(() => expect(skillExtractNowMock).toHaveBeenCalledWith("task-1"));
+    await waitFor(() => {
+      const preview = screen.getByTestId("skill-preview-open");
+      expect(preview.getAttribute("data-id")).toBe("auto-x");
+    });
+    fireEvent.click(screen.getByTestId("skill-preview-enable"));
+    await waitFor(() => expect(skillToggleMock).toHaveBeenCalledWith("auto-x", true));
   });
 
   it("history scan lists a past task and extracts it", async () => {
