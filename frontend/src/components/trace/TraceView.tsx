@@ -9,6 +9,17 @@ import type { TurnTrace } from "@/lib/types";
 import { TraceTimeline } from "./TraceTimeline";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import {
+  traceBadge,
+  traceBadges,
+  traceEmpty,
+  traceHintLine,
+  traceLine,
+  traceObs,
+  traceObsPill,
+  traceSummary,
+  traceView,
+} from "./traceClasses";
 
 const KIND_LABEL: Record<TurnTrace["kind"], string> = {
   model: "模型回合",
@@ -82,11 +93,11 @@ export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: numb
   }, [turnId, eventId]);
 
   if (state === "loading") {
-    return <p className={cn(hintLine, "trace-empty")}>链路读取中…</p>;
+    return <p className={cn(hintLine, traceEmpty)}>链路读取中…</p>;
   }
   if (state === "missing" || state === "error") {
     return (
-      <div className="trace-empty">
+      <div className={traceEmpty}>
         <p className="empty-title">{state === "error" ? "链路读取失败" : "没有留下记录"}</p>
         <p className="empty-sub">
           {state === "error"
@@ -107,17 +118,21 @@ export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: numb
     inTok == null && trace.promptTokensEst != null ? trace.promptTokensEst : null;
 
   return (
-    <div className="trace-view">
-      <div className="trace-summary card">
-        <div className="trace-badges">
-          <span className="trace-badge kind">{KIND_LABEL[trace.kind]}</span>
-          {trace.toolLabel && <span className="trace-badge">{trace.toolLabel}</span>}
+    <div className={traceView}>
+      <div className={traceSummary}>
+        <div className={traceBadges}>
+          <span className={traceBadge("kind")}>{KIND_LABEL[trace.kind]}</span>
+          {trace.toolLabel && (
+            <span className={traceBadge()}>{trace.toolLabel}</span>
+          )}
           {trace.durationMs != null && (
-            <span className="trace-badge">总耗时 {Math.max(1, Math.round(trace.durationMs))}ms</span>
+            <span className={traceBadge()}>
+              总耗时 {Math.max(1, Math.round(trace.durationMs))}ms
+            </span>
           )}
           {trace.filterReport && <FilterBadge report={trace.filterReport} />}
           {trace.errorKind && (
-            <span className="trace-badge bad">
+            <span className={traceBadge("bad")}>
               失败 {trace.errorKind}
               {trace.attempts != null ? ` ×${trace.attempts}` : ""}
             </span>
@@ -130,25 +145,35 @@ export function TraceView({ turnId, eventId }: { turnId?: number; eventId?: numb
           ttft ||
           tps ||
           (trace.droppedTurns != null && trace.droppedTurns > 0)) && (
-          <div className="trace-obs" aria-label="本轮观测">
-            {inTok != null && <span className="trace-obs-pill">入 {formatTok(inTok)}</span>}
-            {outTok != null && <span className="trace-obs-pill">出 {formatTok(outTok)}</span>}
+          <div className={traceObs} aria-label="本轮观测">
+            {inTok != null && (
+              <span className={traceObsPill}>入 {formatTok(inTok)}</span>
+            )}
+            {outTok != null && (
+              <span className={traceObsPill}>出 {formatTok(outTok)}</span>
+            )}
             {estOnly != null && (
-              <span className="trace-obs-pill">估 {formatTok(estOnly)} tok</span>
+              <span className={traceObsPill}>估 {formatTok(estOnly)} tok</span>
             )}
             {hit != null && (
-              <span className="trace-obs-pill">缓存命中 {Math.round(hit * 100)}%</span>
+              <span className={traceObsPill}>
+                缓存命中 {Math.round(hit * 100)}%
+              </span>
             )}
-            {ttft && <span className="trace-obs-pill">{ttft}</span>}
-            {tps && <span className="trace-obs-pill">{tps}</span>}
+            {ttft && <span className={traceObsPill}>{ttft}</span>}
+            {tps && <span className={traceObsPill}>{tps}</span>}
             {trace.droppedTurns != null && trace.droppedTurns > 0 && (
-              <span className="trace-obs-pill">丢 {trace.droppedTurns} 轮</span>
+              <span className={traceObsPill}>丢 {trace.droppedTurns} 轮</span>
             )}
           </div>
         )}
-        {trace.userText && <p className="trace-line user-line">用户：{trace.userText}</p>}
-        {trace.replyText && <p className="trace-line">回复：{trace.replyText}</p>}
-        <p className="trace-hint-line">
+        {trace.userText && (
+          <p className={traceLine(true)}>用户：{trace.userText}</p>
+        )}
+        {trace.replyText && (
+          <p className={traceLine()}>回复：{trace.replyText}</p>
+        )}
+        <p className={traceHintLine}>
           {formatWhen(trace.ts)} · {trace.steps.length} 步 · 会话 {trace.sessionId}
         </p>
       </div>
@@ -169,7 +194,7 @@ function FilterBadge({ report }: { report: string }) {
     // 坏 JSON 就当没看见——摘要卡不是排障工具本身
   }
   if (explicit || hedged) {
-    return <span className="trace-badge warn">过滤：有顶嘴证据</span>;
+    return <span className={traceBadge("warn")}>过滤：有顶嘴证据</span>;
   }
-  return <span className="trace-badge ok">过滤通过</span>;
+  return <span className={traceBadge("ok")}>过滤通过</span>;
 }

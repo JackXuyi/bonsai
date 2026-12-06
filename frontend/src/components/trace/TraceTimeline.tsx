@@ -8,6 +8,59 @@ import { toast } from "@/lib/stores/uiStore";
 import type { TraceStep } from "@/lib/types";
 import { TraceStepCard } from "./TraceStepCard";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
+import {
+  traceCopyBtn,
+  traceDetail,
+  traceDot,
+  traceFold,
+  traceFoldSum,
+  traceNode,
+  traceNodeBody,
+  tracePlan,
+  tracePlanAttempts,
+  tracePlanAudit,
+  tracePlanBadge,
+  tracePlanGoal,
+  tracePlanHead,
+  tracePlanIntent,
+  tracePlanMode,
+  tracePlanSeq,
+  tracePlanState,
+  tracePlanStatus,
+  tracePlanStep,
+  tracePlanSteps,
+  tracePlanTool,
+  tracePre,
+  tracePreBlock,
+  tracePreCode,
+  tracePreHead,
+  tracePreLabel,
+  tracePrompt,
+  tracePromptBadge,
+  tracePromptBody,
+  tracePromptCall,
+  tracePromptCallArgs,
+  tracePromptCallName,
+  tracePromptCalls,
+  tracePromptEmpty,
+  tracePromptIndex,
+  tracePromptMsg,
+  tracePromptRole,
+  traceTimeline,
+  traceToolCount,
+  traceToolDegraded,
+  traceToolEmpty,
+  traceToolFacts,
+  traceToolFactsLabel,
+  traceToolFactsList,
+  traceToolHead,
+  traceToolLines,
+  traceToolResult,
+  traceToolText,
+  traceToolTs,
+  traceToolWho,
+  traceToolWindow,
+} from "./traceClasses";
 
 const STEP_TONE: Record<TraceStep["stepKind"], string> = {
   user_input: "tone-ok",
@@ -63,7 +116,7 @@ function outcomeText(step: TraceStep): string {
 
 export function TraceTimeline({ steps }: { steps: TraceStep[] }) {
   return (
-    <div className="trace-timeline">
+    <div className={traceTimeline}>
       {steps.map((step) => (
         <TraceNode key={step.seq} step={step} />
       ))}
@@ -88,13 +141,13 @@ function TraceNode({ step }: { step: TraceStep }) {
         step.stepKind === "closing" ||
         step.stepKind === "fallback" ||
         step.stepKind === "task_resume") &&
-        step.output
+        step.output,
     );
 
   return (
-    <div className="trace-node">
-      <span className={`trace-dot ${toneFor(step)}`} aria-hidden="true" />
-      <div className="trace-node-body">
+    <div className={traceNode}>
+      <span className={traceDot(toneFor(step))} aria-hidden="true" />
+      <div className={traceNodeBody}>
         <TraceStepCard
           step={step}
           outcomeText={outcomeText(step)}
@@ -113,24 +166,33 @@ function TraceStepDetail({ step }: { step: TraceStep }) {
   const isPlan = step.stepKind === "plan_submit" || step.stepKind === "step_state";
   const isLlm = step.stepKind === "llm_round";
   const toolCallsSummary =
-    isLlm && step.summary && looksLikeToolCallsJson(step.summary) ? step.summary : null;
+    isLlm && step.summary && looksLikeToolCallsJson(step.summary)
+      ? step.summary
+      : null;
   return (
-    <div className="trace-detail">
+    <div className={traceDetail}>
       {step.userText && step.stepKind !== "user_input" && (
-        <PreBlock label="当前输入（user message，不在 system prompt 里）" text={step.userText} />
+        <PreBlock
+          label="当前输入（user message，不在 system prompt 里）"
+          text={step.userText}
+        />
       )}
       {step.stepKind === "user_input" && step.output && (
         <PreBlock label="对话输入全文" text={step.output} />
       )}
       {isLlm && step.output && <PreBlock label="Output" text={step.output} />}
       {isLlm && step.prompt && (
-        <details className="trace-fold">
-          <summary className="trace-fold-sum">Prompt（ToolMsg[] / 系统提示）</summary>
+        <details className={traceFold}>
+          <summary className={traceFoldSum}>Prompt（ToolMsg[] / 系统提示）</summary>
           <PromptBlock label="本轮 prompt（全文）" text={step.prompt} />
         </details>
       )}
-      {toolCallsSummary && <PreBlock label="本跳工具调用" text={prettyJson(toolCallsSummary)} />}
-      {!isLlm && step.prompt && <PromptBlock label="本轮 prompt（全文）" text={step.prompt} />}
+      {toolCallsSummary && (
+        <PreBlock label="本跳工具调用" text={prettyJson(toolCallsSummary)} />
+      )}
+      {!isLlm && step.prompt && (
+        <PromptBlock label="本轮 prompt（全文）" text={step.prompt} />
+      )}
       {step.stepKind === "plan_submit" && step.output && (
         <PlanSubmitBlock text={step.output} />
       )}
@@ -138,7 +200,10 @@ function TraceStepDetail({ step }: { step: TraceStep }) {
         <PlanStateBlock text={step.output} />
       )}
       {step.stepKind === "context_budget" && step.output && (
-        <PreBlock label="本轮预算（估算 / 可用 / 窗口 / 丢弃轮数）" text={step.output} />
+        <PreBlock
+          label="本轮预算（估算 / 可用 / 窗口 / 丢弃轮数）"
+          text={step.output}
+        />
       )}
       {step.output &&
         !isPlan &&
@@ -148,12 +213,14 @@ function TraceStepDetail({ step }: { step: TraceStep }) {
           <PreBlock label="模型原始输出" text={step.output} />
         )}
       {step.argsJson && (
-        <div className="trace-pre-block">
-          <p className="trace-pre-label">工具请求参数</p>
+        <div className={tracePreBlock}>
+          <p className={tracePreLabel}>工具请求参数</p>
           <ToolArgsView raw={step.argsJson} />
         </div>
       )}
-      {step.summary && step.stepKind === "tool_call" && <ToolResultBlock text={step.summary} />}
+      {step.summary && step.stepKind === "tool_call" && (
+        <ToolResultBlock text={step.summary} />
+      )}
       {step.summary && step.stepKind !== "tool_call" && !toolCallsSummary && (
         <PreBlock label="工具返回摘要" text={step.summary} />
       )}
@@ -208,7 +275,9 @@ export function ToolResultBlock({ text }: { text: string }) {
       return <MemoryResultCard data={j as MemoryResultData} />;
     }
     if (j && typeof j === "object") {
-      return <PreBlock label="工具返回（JSON）" text={JSON.stringify(j, null, 2)} />;
+      return (
+        <PreBlock label="工具返回（JSON）" text={JSON.stringify(j, null, 2)} />
+      );
     }
   } catch {
     // 非 JSON → 原样兜底
@@ -221,32 +290,40 @@ function MemoryResultCard({ data }: { data: MemoryResultData }) {
   const facts = data.facts ?? [];
   const beyond = data.beyond ?? [];
   return (
-    <div className="trace-tool-result">
-      <div className="trace-tool-head">
-        <span className="trace-tool-window">{data.window}</span>
-        <span className="trace-tool-count">
-          对话 {data.dialogue_count ?? lines.length} 条 · 记忆 {data.fact_count ?? facts.length} 条
+    <div className={traceToolResult}>
+      <div className={traceToolHead}>
+        <span className={traceToolWindow}>{data.window}</span>
+        <span className={traceToolCount}>
+          对话 {data.dialogue_count ?? lines.length} 条 · 记忆{" "}
+          {data.fact_count ?? facts.length} 条
         </span>
-        {data.degraded && <span className="trace-tool-degraded">关键词未命中 · 已退回整窗</span>}
+        {data.degraded && (
+          <span className={traceToolDegraded}>关键词未命中 · 已退回整窗</span>
+        )}
       </div>
       {lines.length === 0 && facts.length === 0 && beyond.length === 0 && (
-        <p className="trace-tool-empty">没有找到对话记录。</p>
+        <p className={traceToolEmpty}>没有找到对话记录。</p>
       )}
       {lines.length > 0 && (
-        <ul className="trace-tool-lines">
+        <ul className={traceToolLines}>
           {lines.map((l, i) => (
-            <li key={`${l.ts ?? ""}-${i}`} className={l.who === "用户" ? "from-user" : "from-agent"}>
-              <span className="trace-tool-ts">{l.ts ?? ""}</span>
-              <span className="trace-tool-who">{l.who ?? "—"}</span>
-              <span className="trace-tool-text">{l.text ?? ""}</span>
+            <li
+              key={`${l.ts ?? ""}-${i}`}
+              className={l.who === "用户" ? "from-user" : "from-agent"}
+            >
+              <span className={traceToolTs}>{l.ts ?? ""}</span>
+              <span className={traceToolWho(l.who === "用户")}>
+                {l.who ?? "—"}
+              </span>
+              <span className={traceToolText}>{l.text ?? ""}</span>
             </li>
           ))}
         </ul>
       )}
       {facts.length > 0 && (
-        <div className="trace-tool-facts">
-          <span className="trace-tool-facts-label">记忆</span>
-          <ul className="trace-tool-facts-list">
+        <div className={traceToolFacts()}>
+          <span className={traceToolFactsLabel}>记忆</span>
+          <ul className={traceToolFactsList}>
             {facts.map((f, i) => (
               <li key={i}>{f}</li>
             ))}
@@ -254,12 +331,12 @@ function MemoryResultCard({ data }: { data: MemoryResultData }) {
         </div>
       )}
       {beyond.length > 0 && (
-        <div className="trace-tool-facts trace-tool-beyond">
-          <span className="trace-tool-facts-label">更早的记忆（窗口外）</span>
-          <ul className="trace-tool-facts-list">
+        <div className={traceToolFacts(true)}>
+          <span className={traceToolFactsLabel}>更早的记忆（窗口外）</span>
+          <ul className={traceToolFactsList}>
             {beyond.map((b, i) => (
               <li key={i}>
-                {b.tag && <span className="trace-tool-ts">{b.tag}</span>}
+                {b.tag && <span className={traceToolTs}>{b.tag}</span>}
                 {b.text ?? ""}
               </li>
             ))}
@@ -281,14 +358,14 @@ function PreBlock({ label, text }: { label: string; text: string }) {
     }
   };
   return (
-    <div className="trace-pre">
-      <div className="trace-pre-head">
-        <span className="trace-pre-label">{label}</span>
-        <button type="button" className="msg-act" onClick={copy}>
+    <div className={tracePre}>
+      <div className={tracePreHead}>
+        <span className={tracePreLabel}>{label}</span>
+        <button type="button" className={traceCopyBtn} onClick={copy}>
           复制
         </button>
       </div>
-      <pre>{text}</pre>
+      <pre className={tracePreCode}>{text}</pre>
     </div>
   );
 }
@@ -329,8 +406,14 @@ export function parsePromptMessages(text: string): PromptMsg[] | null {
       if (!m || typeof m !== "object") return false;
       const msg = m as Record<string, unknown>;
       if (typeof msg.role !== "string") return false;
-      if (msg.content !== undefined && msg.content !== null && typeof msg.content !== "string") return false;
-      if (msg.tool_calls !== undefined && !Array.isArray(msg.tool_calls)) return false;
+      if (
+        msg.content !== undefined &&
+        msg.content !== null &&
+        typeof msg.content !== "string"
+      )
+        return false;
+      if (msg.tool_calls !== undefined && !Array.isArray(msg.tool_calls))
+        return false;
       return true;
     });
     return ok ? (j as PromptMsg[]) : null;
@@ -347,50 +430,58 @@ export function PromptBlock({ label, text }: { label: string; text: string }) {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(
         () => {},
-        () => {}
+        () => {},
       );
     }
   };
   const msgs = parsePromptMessages(text);
   if (!msgs) return <PreBlock label={label} text={text} />;
   return (
-    <div className="trace-pre">
-      <div className="trace-pre-head">
-        <span className="trace-pre-label">{label}</span>
-        <button type="button" className="msg-act" onClick={copy}>
+    <div className={tracePre}>
+      <div className={tracePreHead}>
+        <span className={tracePreLabel}>{label}</span>
+        <button type="button" className={traceCopyBtn} onClick={copy}>
           复制
         </button>
       </div>
-      <ol className="trace-prompt">
+      <ol className={tracePrompt}>
         {msgs.map((m, i) => (
-          <li key={i} className={`trace-prompt-msg role-${m.role}`}>
-            <div className="trace-prompt-role">
-              <span className={`trace-prompt-badge role-${m.role}`}>
+          <li key={i} className={tracePromptMsg(m.role)}>
+            <div className={tracePromptRole}>
+              <span className={tracePromptBadge(m.role)}>
                 {ROLE_LABEL[m.role] ?? m.role}
               </span>
-              {m.tool_call_id && <span className="trace-prompt-index">id: {m.tool_call_id}</span>}
-              <span className="trace-prompt-index">
+              {m.tool_call_id && (
+                <span className={tracePromptIndex}>id: {m.tool_call_id}</span>
+              )}
+              <span className={tracePromptIndex}>
                 {i + 1}/{msgs.length}
               </span>
             </div>
             {m.content && (
               <div
-                className="trace-prompt-body"
+                className={tracePromptBody}
                 dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }}
               />
             )}
             {m.tool_calls && m.tool_calls.length > 0 && (
-              <ul className="trace-prompt-calls">
+              <ul className={tracePromptCalls}>
                 {m.tool_calls.map((c, ci) => (
-                  <li key={c.id ?? ci} className="trace-prompt-call">
-                    <span className="trace-prompt-call-name">{c.function?.name ?? "未知工具"}</span>
-                    <pre className="trace-prompt-call-args">{prettyArgs(c.function?.arguments)}</pre>
+                  <li key={c.id ?? ci} className={tracePromptCall}>
+                    <span className={tracePromptCallName}>
+                      {c.function?.name ?? "未知工具"}
+                    </span>
+                    <pre className={tracePromptCallArgs}>
+                      {prettyArgs(c.function?.arguments)}
+                    </pre>
                   </li>
                 ))}
               </ul>
             )}
             {!m.content && (!m.tool_calls || m.tool_calls.length === 0) && (
-              <div className="trace-prompt-body trace-prompt-empty">（无正文）</div>
+              <div className={`${tracePromptBody} ${tracePromptEmpty}`}>
+                （无正文）
+              </div>
             )}
           </li>
         ))}
@@ -478,23 +569,32 @@ export function PlanSubmitBlock({ text }: { text: string }) {
   const plan = parseSubmittedPlan(text);
   if (!plan) return <PreBlock label="计划（原文）" text={text} />;
   return (
-    <div className="trace-plan">
-      <div className="trace-plan-head">
-        <span className="trace-plan-badge">计划</span>
-        <span className="trace-plan-goal">{plan.goal}</span>
-        {plan.plan_mode && <span className="trace-plan-mode">模式 {plan.plan_mode}</span>}
+    <div className={tracePlan}>
+      <div className={tracePlanHead}>
+        <span className={tracePlanBadge}>计划</span>
+        <span className={tracePlanGoal}>{plan.goal}</span>
+        {plan.plan_mode && (
+          <span className={tracePlanMode}>模式 {plan.plan_mode}</span>
+        )}
       </div>
-      <ol className="trace-plan-steps">
+      <ol className={tracePlanSteps}>
         {(plan.steps ?? []).map((st, i) => (
-          <li key={st.seq ?? i} className={`trace-plan-step status-${st.status ?? "pending"}`}>
-            <span className="trace-plan-seq">{st.seq != null ? st.seq + 1 : i + 1}</span>
-            <span className="trace-plan-intent">{st.intent ?? "—"}</span>
+          <li
+            key={st.seq ?? i}
+            className={tracePlanStep(st.status ?? "pending")}
+          >
+            <span className={tracePlanSeq}>
+              {st.seq != null ? st.seq + 1 : i + 1}
+            </span>
+            <span className={tracePlanIntent}>{st.intent ?? "—"}</span>
             {st.tool_hint && st.tool_hint !== "*" && (
-              <span className="trace-plan-tool">{st.tool_hint}</span>
+              <span className={tracePlanTool}>{st.tool_hint}</span>
             )}
-            <span className="trace-plan-status">{planStatusText(st.status)}</span>
+            <span className={tracePlanStatus}>
+              {planStatusText(st.status)}
+            </span>
             {st.tool_call_id != null && (
-              <span className="trace-plan-audit">审计 #{st.tool_call_id}</span>
+              <span className={tracePlanAudit}>审计 #{st.tool_call_id}</span>
             )}
           </li>
         ))}
@@ -508,13 +608,17 @@ export function PlanStateBlock({ text }: { text: string }) {
   const st = parsePlanState(text);
   if (!st) return <PreBlock label="步骤状态（原文）" text={text} />;
   return (
-    <div className={`trace-plan-state status-${st.status ?? "pending"}`}>
-      <span className="trace-plan-badge">步骤 {st.seq != null ? st.seq + 1 : "?"}</span>
-      <span className="trace-plan-status">{planStatusText(st.status)}</span>
+    <div className={tracePlanState(st.status ?? "pending")}>
+      <span className={tracePlanBadge}>
+        步骤 {st.seq != null ? st.seq + 1 : "?"}
+      </span>
+      <span className={tracePlanStatus}>{planStatusText(st.status)}</span>
       {st.attempts != null && st.attempts > 1 && (
-        <span className="trace-plan-attempts">尝试 {st.attempts} 次</span>
+        <span className={tracePlanAttempts}>尝试 {st.attempts} 次</span>
       )}
-      {st.tool_call_id != null && <span className="trace-plan-audit">审计 #{st.tool_call_id}</span>}
+      {st.tool_call_id != null && (
+        <span className={tracePlanAudit}>审计 #{st.tool_call_id}</span>
+      )}
     </div>
   );
 }
