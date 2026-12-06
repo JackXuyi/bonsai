@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { cn } from "@/lib/cn";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
-import { cardTitle, hintLine } from "@/lib/uiText";
+import { uiCard, cardTitle, hintLine } from "@/lib/uiText";
 
 export function PersonaNameField({
   embedded = false,
@@ -47,7 +48,7 @@ export function PersonaNameField({
 
   return (
     <div
-      className={`card persona-name-card${embedded ? " settings-embed" : ""}`}
+      className={cn(uiCard, "persona-name-card", embedded && "settings-embed")}
       data-testid="persona-name-field"
     >
       {embedded ? null : <h3 className={cardTitle}>称呼</h3>}

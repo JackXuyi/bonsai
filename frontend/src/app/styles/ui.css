@@ -1,2 +1,0 @@
-/* plan-tailwind-migration M1：原 .ui-* 已迁入 components/ui/* 工具类。
-   本文件暂留为空壳，便于 globals @import 稳定；无选择器后可在 M5 删除 import。 */

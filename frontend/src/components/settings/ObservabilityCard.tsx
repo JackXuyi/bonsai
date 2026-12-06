@@ -9,7 +9,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { DayTimelineExport } from "@/lib/types";
 import { toolsObsPreview } from "@/components/tools/toolsClasses";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export function ObservabilityCard() {
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ export function ObservabilityCard() {
   }, []);
 
   return (
-    <section className="card" data-testid="observability-card">
+    <section className={uiCard} data-testid="observability-card">
       <CardHead
         title="可观测"
         sub="导出今日决策 / 工具 / 安全时间线"

@@ -7,7 +7,7 @@ import { formatWhen } from "@/lib/format";
 import type { Boundary } from "@/lib/types";
 import type { MemoryFactRow, MemoryPrefRow } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { cardSub, cardTitle } from "@/lib/uiText";
+import { uiCard, cardSub, cardTitle } from "@/lib/uiText";
 import {
   memEmpty,
   memGroup,
@@ -72,7 +72,7 @@ function Group({
 
 export function FactsPrefsList({ facts, preferences, boundaries }: FactsPrefsListProps) {
   return (
-    <div className={cn("card", memGroups)}>
+    <div className={cn(uiCard, memGroups)}>
       <Group
         id="mem-facts"
         title="事实"

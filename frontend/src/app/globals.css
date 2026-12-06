@@ -5,14 +5,10 @@
    - 引入顺序：语义 CSS 在前，@tailwind 在后（utilities 可覆盖）
    - preflight 关闭至 M5 */
 @import "./styles/base.css";
-@import "./styles/ui.css";
 @import "./styles/sidebar.css";
 @import "./styles/face.css";
 @import "./styles/chat.css";
-@import "./styles/tools.css";
 @import "./styles/settings.css";
-@import "./styles/memory.css";
-@import "./styles/onboarding.css";
 @import "./styles/trace.css";
 
 @tailwind base;

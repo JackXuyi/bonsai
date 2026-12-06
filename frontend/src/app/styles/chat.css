@@ -1,10 +1,5 @@
-/* 主对话页样式入口：按区块拆分（plan-line-budget-split/v1） */
+/* 主对话页样式入口：按区块拆分（plan-line-budget-split/v1）
+   空壳区块已删；白名单：bubble prose/keyframes、composer ink 阴影。 */
 
-@import "./chat/shell.css";
-@import "./chat/empty.css";
 @import "./chat/bubble.css";
-@import "./chat/presence.css";
 @import "./chat/composer.css";
-@import "./chat/model-chip.css";
-@import "./chat/session-drawer.css";
-@import "./chat/artifact-preview.css";

@@ -15,7 +15,7 @@ import { useTauriEvent } from "@/lib/tauriListen";
 import { toast } from "@/lib/stores/uiStore";
 import type { LoopStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 import {
   loopsDot,
   loopsHint,
@@ -100,7 +100,7 @@ export function LoopsCard() {
   }
 
   return (
-    <div className="card">
+    <div className={uiCard}>
       <CardHead
         title="后台循环"
         sub="八条常驻 · 挂掉可查"

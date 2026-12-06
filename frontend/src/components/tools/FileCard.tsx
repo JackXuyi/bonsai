@@ -30,7 +30,7 @@ import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import type { DayFsCounts, FsStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 /** 后端 MAX_ROOTS = 5（plan §7-1）；前端提前拦，少一次无效往返。 */
 const MAX_ROOTS = 5;
@@ -154,7 +154,7 @@ export function FileCard({ active }: { active: boolean }) {
   const masterDisabled = !loaded && inTauri;
 
   return (
-    <section className="card" data-testid="file-card">
+    <section className={uiCard} data-testid="file-card">
       <CardHead
         title="文件"
         sub="应用工作区默认可写；用户目录需授权，变更前询问"

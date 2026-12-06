@@ -1,2 +1,0 @@
-/* plan-tailwind-migration M4：对话壳层已迁到 ChatPane 的 Tailwind。
-   组件仍保留 .messages，供 composer.css 窄屏 padding 钩住。 */

@@ -8,7 +8,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { useTauriEvent } from "@/lib/tauriListen";
 import type { PersonaSnapshot, RelationshipMode } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 import {
   toolsPersonaCount,
   toolsPersonaDormant,
@@ -70,7 +70,7 @@ export function PersonaCard() {
 
   if (error) {
     return (
-      <div className="card">
+      <div className={uiCard}>
         <CardHead title="此刻" />
         <p className={toolsStatusLine}>读不到它现在的状态：{error}</p>
       </div>
@@ -87,7 +87,7 @@ export function PersonaCard() {
     snap.card.constitutionItems.length + snap.card.bannedForms.length;
 
   return (
-    <div className="card" data-testid="persona-card">
+    <div className={uiCard} data-testid="persona-card">
       <CardHead title="此刻" sub="底子定了；换模型也还是它" />
 
       <div className={toolsPersonaNow} data-testid="persona-now">

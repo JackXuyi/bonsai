@@ -1,3 +1,0 @@
-/* 记忆页样式已迁到组件 Tailwind（plan-tailwind-migration M2）。
-   类名见 frontend/src/components/memory/classes.ts。
-   面板内 .card 压平与直接子项 padding 仍由 sidebar.css 提供。 */

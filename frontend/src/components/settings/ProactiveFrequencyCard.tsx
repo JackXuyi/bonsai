@@ -11,8 +11,9 @@ import {
   proactiveFrequencySet,
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
+import { cn } from "@/lib/cn";
 import { toast } from "@/lib/stores/uiStore";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export type ProactiveFrequency = "low" | "default" | "high";
 
@@ -70,7 +71,7 @@ export function ProactiveFrequencyCard({
 
   return (
     <section
-      className={`card${embedded ? " settings-embed" : ""}`}
+      className={cn(uiCard, embedded && "settings-embed")}
       data-testid="proactive-frequency-card"
       aria-busy={loading || undefined}
     >

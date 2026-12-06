@@ -30,7 +30,7 @@ import type { SkillAutoCandidate, SkillView } from "@/lib/types";
 import { SkillAddDialog } from "./SkillAddDialog";
 import { SkillPreviewDialog } from "./SkillPreviewDialog";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export function SkillSection({
   highlightId = null,
@@ -152,7 +152,7 @@ export function SkillSection({
   const staleDrafts = drafts.length;
 
   return (
-    <div className="card" data-testid="skill-section">
+    <div className={uiCard} data-testid="skill-section">
       <AgentSectionHead
         title={embedded ? undefined : "Skill"}
         actions={

@@ -9,7 +9,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { FailureRecent, StoreLockStats } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 import {
   diagnosticsBody,
   diagnosticsHint,
@@ -64,7 +64,7 @@ export function DiagnosticsCard() {
   }, [refresh]);
 
   return (
-    <div className="card">
+    <div className={uiCard}>
       <CardHead title="诊断" sub="最近失败 · 写锁采样 · 只读" />
 
       <p className={cn(hintLine, diagnosticsHint)}>

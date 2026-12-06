@@ -8,6 +8,7 @@ import { boundaryDelete, boundaryList } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { Boundary } from "@/lib/types";
+import { uiCard } from "@/lib/uiText";
 import {
   toolsBoundaryDel,
   toolsBoundaryRow,
@@ -58,7 +59,7 @@ export function BoundaryCard({ active }: { active: boolean }) {
   }
 
   return (
-    <section className="card">
+    <section className={uiCard}>
       <CardHead title="边界清单" sub="它不许自己碰的线 · 点 × 删除" />
       <div className={toolsSubs}>
         {list.map((r) => (

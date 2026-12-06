@@ -8,6 +8,7 @@ import { relationshipReset } from "@/lib/commands";
 import { drainRelationshipAnnouncements } from "@/lib/announcements";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { toolsRelReset, toolsStatusLine } from "./toolsClasses";
+import { uiCard } from "@/lib/uiText";
 
 const RELATIONSHIP_LABELS = ["拘谨", "熟络", "会顶嘴"];
 
@@ -55,7 +56,7 @@ export function RelationshipCard() {
   }
 
   return (
-    <section className="card" data-testid="relationship-card">
+    <section className={uiCard} data-testid="relationship-card">
       <CardHead
         title="它对你的理解"
         sub={sub()}

@@ -9,6 +9,7 @@ import { debugOpenLogDir } from "@/lib/commands";
 import { classifyLine } from "@/lib/logLines";
 import { useLogsPolling } from "@/hooks/useLogsPolling";
 import type { LogFile } from "@/lib/types";
+import { uiCard } from "@/lib/uiText";
 import {
   logBox,
   logDirBtn,
@@ -29,7 +30,7 @@ export function LogsCard() {
   const { rows, loading, refresh } = useLogsPolling(file);
 
   return (
-    <div className="card">
+    <div className={uiCard}>
       <CardHead title="日志" sub="本地落盘 · 尾部 200 行" />
 
       <div className={logTabs} role="tablist" aria-label="日志来源">

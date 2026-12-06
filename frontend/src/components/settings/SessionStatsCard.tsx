@@ -8,7 +8,7 @@ import { sessionStatsUiGet, sessionStatsUiSet } from "@/lib/commands";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { toast } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export function SessionStatsCard() {
   const enabled = useSessionStatsStore((s) => s.enabled);
@@ -46,7 +46,7 @@ export function SessionStatsCard() {
   }
 
   return (
-    <section className="card" data-testid="session-stats-card">
+    <section className={uiCard} data-testid="session-stats-card">
       <CardHead
         title="会话统计"
         sub="输入框下方的轮次与用量"

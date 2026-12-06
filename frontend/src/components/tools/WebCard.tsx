@@ -16,7 +16,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { WebStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export function WebCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<WebStatus | null>(null);
@@ -69,7 +69,7 @@ export function WebCard({ active }: { active: boolean }) {
   const enabled = !!st?.enabled;
 
   return (
-    <section className="card" data-testid="web-card">
+    <section className={uiCard} data-testid="web-card">
       <CardHead
         title="Web 检索"
         sub="搜索网页 · 读取正文 · 总结引用"

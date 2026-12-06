@@ -48,7 +48,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { useTauriEvent } from "@/lib/tauriListen";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 /** null = 关闭；"new" = 添加；id = 编辑 */
 type FormState = null | "new" | string;
@@ -208,7 +208,7 @@ export function McpSection({
 
   return (
     <>
-      <div className="card" data-testid="mcp-section">
+      <div className={uiCard} data-testid="mcp-section">
         <AgentSectionHead
           title={embedded ? undefined : "MCP"}
           actions={

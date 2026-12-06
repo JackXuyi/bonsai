@@ -71,10 +71,14 @@ const config: Config = {
           "0%": { backgroundPosition: "100% 0" },
           "100%": { backgroundPosition: "-100% 0" },
         },
+        "tool-pulse": {
+          "50%": { opacity: "0.3" },
+        },
       },
       animation: {
         "ui-spin": "ui-spin 0.7s linear infinite",
         "ui-shimmer": "ui-shimmer 1.2s linear infinite",
+        "tool-pulse": "tool-pulse 1s ease-in-out infinite",
       },
     },
   },

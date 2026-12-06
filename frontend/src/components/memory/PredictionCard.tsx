@@ -6,6 +6,7 @@ import { CardHead } from "@/components/ui/CardHead";
 import { cn } from "@/lib/cn";
 import type { MemoryPredictionRow } from "@/lib/types";
 import { memEmpty, memKind, memRow, memRowMain, memRowMeta, memText, memTs } from "./classes";
+import { uiCard } from "@/lib/uiText";
 
 const FEEDBACK_LABEL: Record<string, string> = {
   hit: "猜对了",
@@ -29,7 +30,7 @@ export function predictionStatus(row: MemoryPredictionRow): string {
 
 export function PredictionCard({ row }: { row: MemoryPredictionRow | null }) {
   return (
-    <div className="card" id="mem-prediction">
+    <div className={uiCard} id="mem-prediction">
       <CardHead title="最近一次预测" sub="预测-验证循环" />
       {row === null ? (
         <p className={memEmpty}>还没有预测。它还在学你的作息。</p>

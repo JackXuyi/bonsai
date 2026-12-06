@@ -12,7 +12,7 @@ import {
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export function PortabilityCard() {
   const [scores, setScores] = useState(false);
@@ -85,7 +85,7 @@ export function PortabilityCard() {
 
   return (
     <section
-      className="card"
+      className={uiCard}
       data-testid="portability-card"
       aria-busy={busy !== null || undefined}
     >

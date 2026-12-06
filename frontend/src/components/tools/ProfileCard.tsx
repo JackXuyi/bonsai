@@ -13,6 +13,7 @@ import { profileDelete, profileList, profileSet } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { ProfileEntry } from "@/lib/types";
+import { uiCard } from "@/lib/uiText";
 import {
   toolsProfileBadge,
   toolsProfileInput,
@@ -108,7 +109,7 @@ export function ProfileCard({
         };
 
   return (
-    <section className="card" data-testid="profile-card" data-surface={surface}>
+    <section className={uiCard} data-testid="profile-card" data-surface={surface}>
       <CardHead title={head.title} sub={head.sub} />
       <div className={toolsSubs}>
         {list.map((r) =>

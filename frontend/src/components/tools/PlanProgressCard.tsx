@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { doneCount, PlanStepsView, taskStatusLabel } from "./PlanStepsView";
+import { uiCard } from "@/lib/uiText";
 import {
   planHistory,
   planHistoryCount,
@@ -31,7 +32,7 @@ export function PlanProgressCard({ active }: { active: boolean }) {
   const older = history.filter((p) => p.id !== current?.id);
 
   return (
-    <section className="card">
+    <section className={uiCard}>
       <CardHead
         title="计划进度"
         sub="完整历史在此；进行中也可在对话里看"

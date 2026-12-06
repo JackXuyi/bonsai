@@ -8,6 +8,7 @@ import { abilityReset } from "@/lib/commands";
 import { drainAbilityAnnouncements } from "@/lib/announcements";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { toolsRelReset, toolsStatusLine } from "./toolsClasses";
+import { uiCard } from "@/lib/uiText";
 
 const ABILITY_LABELS = ["陪聊", "能办事", "真帮手"];
 
@@ -50,7 +51,7 @@ export function AbilityCard() {
   }
 
   return (
-    <section className="card" data-testid="ability-card">
+    <section className={uiCard} data-testid="ability-card">
       <CardHead
         title="它办事的本事"
         sub={sub()}

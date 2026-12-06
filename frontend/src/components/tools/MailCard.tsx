@@ -15,7 +15,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { MailStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 export function MailCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<MailStatus | null>(null);
@@ -90,7 +90,7 @@ export function MailCard({ active }: { active: boolean }) {
   const enabled = !!st?.enabled;
 
   return (
-    <section className="card" data-testid="mail-card">
+    <section className={uiCard} data-testid="mail-card">
       <CardHead
         title="邮件（实验）"
         sub="未读 · 标已读 · 草稿不发送 · 仅 Mail.app"

@@ -13,7 +13,7 @@ import { toolCallRecords } from "@/lib/commands";
 import { settingsHref } from "@/lib/settingsSections";
 import type { ToolCallRecord } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { cardTitle, hintLine, modelError } from "@/lib/uiText";
+import { uiCard, cardTitle, hintLine, modelError } from "@/lib/uiText";
 
 const OUTCOME_OPTIONS = [
   { value: "all", label: "全部" },
@@ -143,7 +143,7 @@ export function AuditTimeline({
 
   return (
     <div
-      className="card"
+      className={uiCard}
       data-testid={full ? "audit-timeline" : "tool-records"}
     >
       <div className="flex items-center justify-between">

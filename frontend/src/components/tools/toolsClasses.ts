@@ -1,6 +1,6 @@
 // 工具页语义 CSS → Tailwind（plan-tailwind-migration M3）。
 // 保留 hook 名（tools/tool/status-line/…）给 memory 覆盖与测试；
-// `.card` 壳仍在 tools.css（settings-panel 压平 + 全站卡共用）。
+// 全站卡壳见 uiText.uiCard（hook `card` 供 sidebar settings-panel 压平）。
 import { cn } from "@/lib/cn";
 
 export const toolsGrid =
@@ -14,7 +14,7 @@ export function toolBtn(busy: boolean): string {
 }
 
 export const toolIco =
-  "tool-ico block [&_svg]:block [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-none [&_svg]:stroke-accent-ink [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [.busy_&_svg]:animate-[pulse_1s_ease-in-out_infinite]";
+  "tool-ico block [&_svg]:block [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-none [&_svg]:stroke-accent-ink [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] [.busy_&_svg]:animate-tool-pulse";
 
 export const toolName =
   "tool-name whitespace-nowrap text-[11.5px] font-medium";

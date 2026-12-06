@@ -3,8 +3,9 @@
 // 设置 · 外观主题色（plan-presence-im v2/v4）。
 import { useEffect, useState } from "react";
 import { Segmented } from "@/components/ui/Segmented";
+import { cn } from "@/lib/cn";
 import { THEMES, applyTheme, readStoredThemeId, type ThemeId } from "@/lib/theme";
-import { cardTitle, hintLine } from "@/lib/uiText";
+import { uiCard, cardTitle, hintLine } from "@/lib/uiText";
 
 export function ThemeCard({
   embedded = false,
@@ -26,7 +27,7 @@ export function ThemeCard({
 
   return (
     <div
-      className={`card theme-card${embedded ? " settings-embed" : ""}`}
+      className={cn(uiCard, "theme-card", embedded && "settings-embed")}
       data-testid="theme-card"
     >
       <h3 className={cardTitle}>主题色</h3>

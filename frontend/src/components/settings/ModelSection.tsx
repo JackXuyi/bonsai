@@ -11,7 +11,7 @@ import { useLlmStore } from "@/lib/stores/llmStore";
 import { CloudSection } from "./CloudSection";
 import { LocalModelPane } from "./LocalModelPane";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 import { routingHint, routingRow } from "./settingsClasses";
 
 type ModelTab = "local" | "cloud";
@@ -63,7 +63,7 @@ export function ModelSection({
   }
 
   return (
-    <div className={`card${embedded ? " settings-embed" : ""}`}>
+    <div className={cn(uiCard, embedded && "settings-embed")}>
       <CardHead title={embedded ? null : "模型"} sub="点卡片切换 · 即时生效" />
 
       <div

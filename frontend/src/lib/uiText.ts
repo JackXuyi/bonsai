@@ -2,6 +2,9 @@
 /** 含 hook 类名 hint-line，供 AgentRowMain 截断直接子描述。 */
 export const hintLine =
   "hint-line text-[10.5px] leading-relaxed text-faint";
+/** 全站卡壳；保留 hook `card` 供 settings-panel 压平。 */
+export const uiCard =
+  "card flex flex-none flex-col gap-[7px] rounded-xl border border-solid border-line bg-card px-2.5 py-[9px]";
 export const cardTitle = "m-0 text-[11.5px] font-semibold text-ink";
 export const cardSub = "m-0 mt-px text-[9.5px] text-faint";
 export const modelError =

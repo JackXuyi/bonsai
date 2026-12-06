@@ -24,6 +24,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { CalendarStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { uiCard } from "@/lib/uiText";
 
 const CAL_ACCESS_TEXT: Record<string, string> = {
   full: "已授权",
@@ -143,7 +144,7 @@ export function CalendarCard({ active }: { active: boolean }) {
     needGrant && (st?.access === "denied" || st?.access === "write_only");
 
   return (
-    <section className="card" data-testid="calendar-card">
+    <section className={uiCard} data-testid="calendar-card">
       <CardHead
         title="日历"
         sub="只读 · 日程不进记忆"

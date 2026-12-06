@@ -17,7 +17,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { PerceptionConfig, TaughtNoun } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 function fmtIdle(secs: number) {
   if (!Number.isFinite(secs) || secs > 24 * 3600) return "未知";
@@ -175,7 +175,7 @@ export function PerceptionCard({ active }: { active: boolean }) {
   }
 
   return (
-    <section className="card" data-testid="perception-card">
+    <section className={uiCard} data-testid="perception-card">
       <CardHead
         title="感知层"
         sub="默认关闭 · 原文不出机器"

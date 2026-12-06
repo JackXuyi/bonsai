@@ -33,7 +33,7 @@ import {
   skinManageTitle,
 } from "@/components/face/faceClasses";
 import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
+import { uiCard, hintLine } from "@/lib/uiText";
 
 /** Rust 结构化错误 `face_<reason>: 中文说明` → 只取说明。 */
 function errText(e: unknown): string {
@@ -131,7 +131,7 @@ export function FaceSkinCard({
 
   return (
     <div
-      className={`card${embedded ? " settings-embed" : ""}`}
+      className={cn(uiCard, embedded && "settings-embed")}
       data-testid="face-skin-card"
     >
       <CardHead title="皮肤" sub="选一个顺眼的样子" />

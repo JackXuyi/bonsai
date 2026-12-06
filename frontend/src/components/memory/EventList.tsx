@@ -6,6 +6,7 @@ import { CardHead } from "@/components/ui/CardHead";
 import { cn } from "@/lib/cn";
 import { formatWhen } from "@/lib/format";
 import type { KindCount, MemoryEventRow } from "@/lib/types";
+import { uiCard } from "@/lib/uiText";
 import {
   memEmpty,
   memEventScroll,
@@ -53,7 +54,7 @@ export function EventList({ rows, byKind }: EventListProps) {
   }
 
   return (
-    <div className="card" id="mem-events">
+    <div className={uiCard} id="mem-events">
       <CardHead
         title="最近事件"
         sub="时间倒序 · 派生默认隐藏"

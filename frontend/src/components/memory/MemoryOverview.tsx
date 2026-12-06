@@ -23,6 +23,7 @@ import { EventList } from "./EventList";
 import { FactsPrefsList } from "./FactsPrefsList";
 import { MemoryActions } from "./MemoryActions";
 import { PredictionCard } from "./PredictionCard";
+import { uiCard } from "@/lib/uiText";
 
 export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
   const { data, boundaries, loading, error, refresh } = useMemoryOverview();
@@ -70,7 +71,7 @@ export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
 
       <PredictionCard row={data.recentPredictions[0] ?? null} />
 
-      <div className="card" id="mem-consolidate">
+      <div className={uiCard} id="mem-consolidate">
         <CardHead title="上次整理" sub="夜间自动跑 · 也可以手动触发" />
         {lastRun === null ? (
           <p className={memEmpty}>还没跑过整理。</p>

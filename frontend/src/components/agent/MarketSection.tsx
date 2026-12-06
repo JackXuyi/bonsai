@@ -34,7 +34,7 @@ import type {
   MarketLocalCapability,
   MarketMergedItem,
 } from "@/lib/types";
-import { cardTitle, hintLine } from "@/lib/uiText";
+import { uiCard, cardTitle, hintLine } from "@/lib/uiText";
 
 export type CapabilityMarketKind = "mcp" | "skill";
 
@@ -283,7 +283,7 @@ export function MarketSection({
     : "搜索能力…";
 
   return (
-    <div className="card" data-testid="market-section">
+    <div className={uiCard} data-testid="market-section">
       <p className={cardTitle}>{title}</p>
       <p className={hintLine}>{blurb}</p>
       <InlineAlert>{error}</InlineAlert>
