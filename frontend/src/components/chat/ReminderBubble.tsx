@@ -5,6 +5,7 @@ import { useState } from "react";
 import { calendarMuteToday } from "@/lib/commands";
 import { toast } from "@/lib/stores/uiStore";
 import type { ChatMessage } from "@/lib/stores/chatStore";
+import { bubbleBadge, bubbleBot } from "./bubbleClasses";
 
 export function ReminderBubble({
   message,
@@ -28,12 +29,12 @@ export function ReminderBubble({
   }
 
   return (
-    <div className="bubble bot prediction">
+    <div className={bubbleBot("prediction")}>
       <span className="body">
         {r?.title}，{r?.minutes_left} 分钟后开始。
       </span>
       <br />
-      <span className="badge">会前提醒</span>
+      <span className={bubbleBadge}>会前提醒</span>
       {!muted && (
         <>
           <br />

@@ -10,6 +10,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { formatWhen } from "@/lib/format";
 import { toast } from "@/lib/stores/uiStore";
 import type { ChatMessage } from "@/lib/stores/chatStore";
+import { msgAct, msgActTrace, msgActions, msgTime } from "./bubbleClasses";
 
 export function MessageActions({
   message,
@@ -48,22 +49,22 @@ export function MessageActions({
   }, [message.turnId, message.eventId, router]);
 
   return (
-    <div className={`msg-actions${message.kind === "user" ? " user" : ""}`}>
-      {message.ts && <span className="msg-time">{formatWhen(message.ts)}</span>}
-      <button type="button" className="msg-act" onClick={copy}>
+    <div className={msgActions(message.kind === "user")}>
+      {message.ts && <span className={msgTime}>{formatWhen(message.ts)}</span>}
+      <button type="button" className={msgAct} onClick={copy}>
         复制
       </button>
       {onRegenerate ? (
         <button
           type="button"
-          className="msg-act"
+          className={msgAct}
           onClick={() => onRegenerate(message.id)}
         >
           换个说法
         </button>
       ) : null}
       {canTrace && (
-        <button type="button" className="msg-act trace" onClick={openTrace}>
+        <button type="button" className={msgActTrace} onClick={openTrace}>
           查看详情 →
         </button>
       )}

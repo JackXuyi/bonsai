@@ -3,6 +3,13 @@
 // W1-T3：助手气泡立场轻量标记（非 Trace 专用）。文案稳定，便于测试断言。
 import { useId, useState } from "react";
 import type { DialogueFilter } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import {
+  stanceMark,
+  stanceMarkBtn,
+  stanceMarkBtnExplicit,
+  stanceMarkDetail,
+} from "./bubbleClasses";
 
 export type StanceKind = "explicit" | "hedged" | "affirmation";
 
@@ -47,10 +54,10 @@ export function StanceMark({
   const { label, detail } = COPY[kind];
 
   return (
-    <span className={`stance-mark stance-${kind}`} data-testid="stance-mark">
+    <span className={stanceMark} data-testid="stance-mark">
       <button
         type="button"
-        className="stance-mark-btn"
+        className={cn(stanceMarkBtn, kind === "explicit" && stanceMarkBtnExplicit)}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
@@ -58,7 +65,7 @@ export function StanceMark({
         {label}
       </button>
       {open ? (
-        <span id={panelId} className="stance-mark-detail" role="note">
+        <span id={panelId} className={stanceMarkDetail} role="note">
           {detail}
         </span>
       ) : null}

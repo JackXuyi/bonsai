@@ -3,10 +3,7 @@
 // W3-T6：主动气泡「别烦我」→ 降频 3 天。
 import { useState } from "react";
 import { proactiveShutUp } from "@/lib/commands";
-
-/** 与预测行芯片同形（原 .chip + .predict-row .chip）。 */
-const predictChipClass =
-  "chip min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-[11px] py-1 font-[inherit] font-normal text-[11.5px] leading-normal text-ink shadow-1 transition-[color,border-color,background,transform] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus disabled:transform-none disabled:cursor-default disabled:opacity-[0.45] motion-reduce:transition-none";
+import { bubbleBadge, predictChipClass, predictRow } from "./bubbleClasses";
 
 export function ProactiveShutUp({ onStick }: { onStick?: () => void }) {
   const [done, setDone] = useState(false);
@@ -27,7 +24,7 @@ export function ProactiveShutUp({ onStick }: { onStick?: () => void }) {
     return (
       <>
         <br />
-        <span className="badge">已记下。主动搭话先少三天。</span>
+        <span className={bubbleBadge}>已记下。主动搭话先少三天。</span>
       </>
     );
   }
@@ -35,7 +32,7 @@ export function ProactiveShutUp({ onStick }: { onStick?: () => void }) {
   return (
     <>
       <br />
-      <div className="predict-row">
+      <div className={predictRow}>
         <button
           type="button"
           className={predictChipClass}
@@ -48,7 +45,7 @@ export function ProactiveShutUp({ onStick }: { onStick?: () => void }) {
       {err ? (
         <>
           <br />
-          <span className="badge">没记下：{err}</span>
+          <span className={bubbleBadge}>没记下：{err}</span>
         </>
       ) : null}
     </>

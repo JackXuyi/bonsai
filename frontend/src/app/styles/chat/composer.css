@@ -526,10 +526,6 @@
     padding: 4px 12px max(12px, env(safe-area-inset-bottom));
   }
 
-  .bubble {
-    max-width: 92%;
-  }
-
   .chat-pet .face-md,
   .chat-pet .model3d-stage-md .model3d-canvas {
     width: 68px;

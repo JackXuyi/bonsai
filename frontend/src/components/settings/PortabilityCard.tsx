@@ -110,7 +110,7 @@ export function PortabilityCard() {
         data-testid="portability-scores"
         disabled={busy !== null}
       />
-      <div className="predict-row">
+      <div className="mt-2 flex flex-wrap gap-1.5">
         <Button
           variant="secondary"
           size="sm"

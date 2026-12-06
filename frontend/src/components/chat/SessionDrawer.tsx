@@ -22,6 +22,31 @@ import type { SessionRow } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { SessionArtifacts } from "./SessionArtifacts";
+import {
+  sessArch,
+  sessDrawer,
+  sessEdit,
+  sessEmpty,
+  sessHead,
+  sessHeadCount,
+  sessHeadTitle,
+  sessHint,
+  sessList,
+  sessMain,
+  sessMenu,
+  sessMenuBtn,
+  sessMenuBtnDanger,
+  sessMenuNote,
+  sessMore,
+  sessMoreSvg,
+  sessNew,
+  sessRow,
+  sessRowMark,
+  sessRowMeta,
+  sessRowTitle,
+  sessRowTitleText,
+  sessScrim,
+} from "./sessionDrawerClasses";
 
 interface SessionDrawerProps {
   open: boolean;
@@ -117,22 +142,22 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
   return (
     <>
       <div
-        className={`sess-scrim ${open ? "on" : ""}`}
+        className={sessScrim(open)}
         onClick={onClose}
         aria-hidden="true"
       />
       <aside
-        className={`sess-drawer ${open ? "on" : ""}`}
+        className={sessDrawer(open)}
         aria-hidden={!open}
         aria-label="会话列表"
       >
-        <div className="sess-head">
-          <span className="sess-head-title">会话</span>
-          <span className="sess-head-count">{active.length} 个</span>
+        <div className={sessHead}>
+          <span className={sessHeadTitle}>会话</span>
+          <span className={sessHeadCount}>{active.length} 个</span>
         </div>
         <button
           type="button"
-          className="sess-new"
+          className={sessNew}
           onClick={() => void onCreate()}
           disabled={locked}
           title={busy ? "等这一轮说完再新建" : "新建会话"}
@@ -140,9 +165,9 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
           ＋ 新对话
         </button>
 
-        <div className="sess-list" onClick={() => setMenuId(null)}>
+        <div className={sessList} onClick={() => setMenuId(null)}>
           {active.length === 0 && (
-            <p className="sess-empty">
+            <p className={sessEmpty}>
               {busy ? "等它说完就能开新会话。" : "还没有别的会话。"}
             </p>
           )}
@@ -174,9 +199,9 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
         </div>
 
         {archived.length > 0 && (
-          <details className="sess-arch">
+          <details className={sessArch}>
             <summary>已归档（{archived.length}）</summary>
-            <div className="sess-list">
+            <div className={sessList}>
               {archived.map((row) => (
                 <SessionItem
                   key={row.id}
@@ -208,7 +233,7 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
 
         <SessionArtifacts sessionId={currentId} active={open} />
 
-        {busy && <p className="sess-hint">等它说完再切换。</p>}
+        {busy && <p className={sessHint}>等它说完再切换。</p>}
       </aside>
 
       <Dialog
@@ -269,10 +294,10 @@ function SessionItem({
 }: ItemProps) {
   const isDefault = row.id === DEFAULT_SESSION_ID;
   return (
-    <div className={`sess-row ${current ? "on" : ""}`}>
+    <div className={sessRow(current)}>
       {editing ? (
         <input
-          className="sess-edit"
+          className={sessEdit}
           autoFocus
           value={draft}
           maxLength={TITLE_MAX_CHARS}
@@ -291,20 +316,20 @@ function SessionItem({
       ) : (
         <button
           type="button"
-          className="sess-main"
+          className={sessMain}
           onClick={onPick}
           disabled={locked}
           title={locked ? "等这一轮说完再切换" : sessionTitle(row)}
         >
-          <span className="sess-row-title">
-            <span className="sess-row-title-text">{sessionTitle(row)}</span>
+          <span className={sessRowTitle(current)}>
+            <span className={sessRowTitleText}>{sessionTitle(row)}</span>
             {row.hasActivePlan ? (
-              <span className="sess-row-mark" title="有进行中的计划">
+              <span className={sessRowMark} title="有进行中的计划">
                 计划中
               </span>
             ) : null}
           </span>
-          <span className="sess-row-meta">
+          <span className={sessRowMeta}>
             {dayLabel(row.updatedAt)} · {row.messageCount} 条
             {row.artifactCount && row.artifactCount > 0
               ? ` · ${row.artifactCount} 产物`
@@ -316,7 +341,7 @@ function SessionItem({
       {!editing && (
         <button
           type="button"
-          className="sess-more"
+          className={sessMore(menuOpen, current)}
           aria-label="会话操作"
           aria-expanded={menuOpen}
           onClick={(e) => {
@@ -324,7 +349,7 @@ function SessionItem({
             onMenu();
           }}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className={sessMoreSvg}>
             <circle cx="6" cy="12" r="1" />
             <circle cx="12" cy="12" r="1" />
             <circle cx="18" cy="12" r="1" />
@@ -333,21 +358,23 @@ function SessionItem({
       )}
 
       {menuOpen && (
-        <div className="sess-menu" onClick={(e) => e.stopPropagation()}>
-          <button type="button" onClick={onRename}>
+        <div className={sessMenu} onClick={(e) => e.stopPropagation()}>
+          <button type="button" className={sessMenuBtn} onClick={onRename}>
             重命名
           </button>
           {!isDefault && (
-            <button type="button" onClick={onArchive}>
+            <button type="button" className={sessMenuBtn} onClick={onArchive}>
               {row.archived ? "取消归档" : "归档"}
             </button>
           )}
           {!isDefault && (
-            <button type="button" className="danger" onClick={onDelete}>
+            <button type="button" className={sessMenuBtnDanger} onClick={onDelete}>
               删除
             </button>
           )}
-          {isDefault && <p className="sess-menu-note">默认会话是历史锚点，不能归档或删除。</p>}
+          {isDefault && (
+            <p className={sessMenuNote}>默认会话是历史锚点，不能归档或删除。</p>
+          )}
         </div>
       )}
     </div>

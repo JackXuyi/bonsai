@@ -18,6 +18,8 @@ import { dialogueHistory } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { cn } from "@/lib/cn";
+import { sessScrim } from "./sessionDrawerClasses";
+import { toBottom, toBottomSvg } from "./bubbleClasses";
 
 const STARTER_PROMPTS = [
   "在忙什么？",
@@ -25,9 +27,9 @@ const STARTER_PROMPTS = [
   "帮我理一理手头的事",
 ];
 
-/** 原 empty.css .chip。类名 chip 留给 session-drawer 的 reduced-motion。 */
+/** 原 empty.css .chip；motion-reduce 已在工具类上。 */
 const starterChipClass =
-  "chip min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-s4 py-2.5 font-[inherit] font-normal text-[13px] leading-normal text-ink shadow-1 transition-[color,border-color,background,transform] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none";
+  "min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-s4 py-2.5 font-[inherit] font-normal text-[13px] leading-normal text-ink shadow-1 transition-[color,border-color,background,transform] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none";
 
 const workspaceClass =
   "relative flex min-h-0 min-w-0 flex-1 -mx-s3 -mt-s2 -mb-2.5 bg-bg bg-[radial-gradient(ellipse_72%_46%_at_50%_0%,color-mix(in_srgb,var(--accent)_5%,transparent),transparent_72%)]";
@@ -334,7 +336,7 @@ export function ChatPane() {
           {showToBottom && (
             <button
               type="button"
-              className="to-bottom"
+              className={toBottom}
               aria-label="回到最新"
               title="回到最新"
               onClick={() => {
@@ -348,7 +350,7 @@ export function ChatPane() {
                 });
               }}
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className={toBottomSvg}>
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <polyline points="6 13 12 19 18 13" />
               </svg>
@@ -373,7 +375,7 @@ export function ChatPane() {
             type="button"
             data-testid="artifact-preview-scrim"
             aria-label="关闭预览"
-            className="sess-scrim on border-0 p-0"
+            className={sessScrim(true)}
             onClick={() => useUiStore.getState().setArtifactPreviewPath(null)}
           />
           <ArtifactPreview

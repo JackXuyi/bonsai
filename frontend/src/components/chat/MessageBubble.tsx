@@ -13,6 +13,20 @@ import { AssistantPresence } from "./AssistantPresence";
 import { ProactiveShutUp } from "./ProactiveShutUp";
 import { faceForMessage } from "@/lib/turnFace";
 import { ToolTurnDetails } from "@/components/chat/ToolTurnDetails";
+import { cn } from "@/lib/cn";
+import {
+  bubbleBot,
+  bubblePin,
+  bubblePins,
+  bubbleBadge,
+  bubbleUser,
+  caret,
+  msgTurn,
+  turnFailure,
+  turnFailureRetry,
+  turnFailureText,
+  typingDot,
+} from "./bubbleClasses";
 
 export function MessageBubble({
   message,
@@ -29,12 +43,12 @@ export function MessageBubble({
 }) {
   if (message.kind === "typing") {
     return (
-      <div className="msg-turn bot">
+      <div className={msgTurn("bot")}>
         <AssistantPresence faceState="thinking">
-          <div className="bubble bot typing" aria-label="正在输入">
-            <i />
-            <i />
-            <i />
+          <div className={bubbleBot("typing")} aria-label="正在输入">
+            <i className={typingDot} />
+            <i className={cn(typingDot, "[animation-delay:0.16s]")} />
+            <i className={cn(typingDot, "[animation-delay:0.32s]")} />
           </div>
         </AssistantPresence>
       </div>
@@ -43,9 +57,9 @@ export function MessageBubble({
 
   if (message.kind === "prediction") {
     return (
-      <div className="msg-turn bot">
+      <div className={msgTurn("bot")}>
         <AssistantPresence faceState={faceForMessage(message)}>
-          <div className="bubble bot prediction">
+          <div className={bubbleBot("prediction")}>
             <span className="body">{message.prediction?.guess ?? message.text}</span>
             <br />
             <PredictionCard id={message.prediction!.id} onStick={onStick} />
@@ -57,7 +71,7 @@ export function MessageBubble({
 
   if (message.kind === "reminder") {
     return (
-      <div className="msg-turn bot">
+      <div className={msgTurn("bot")}>
         <AssistantPresence faceState={message.faceState ?? "greeted"}>
           <ReminderBubble message={message} onStick={onStick} />
         </AssistantPresence>
@@ -67,7 +81,7 @@ export function MessageBubble({
 
   if (message.kind === "plan" && message.planTaskId) {
     return (
-      <div className="msg-turn bot">
+      <div className={msgTurn("bot")}>
         <AssistantPresence faceState={message.faceState ?? "focused"}>
           <PlanInlineBubble planTaskId={message.planTaskId} />
         </AssistantPresence>
@@ -77,7 +91,7 @@ export function MessageBubble({
 
   if (message.kind === "artifacts" && message.artifactTaskId) {
     return (
-      <div className="msg-turn bot">
+      <div className={msgTurn("bot")}>
         <ArtifactBar taskId={message.artifactTaskId} />
       </div>
     );
@@ -93,18 +107,18 @@ export function MessageBubble({
 
   const bubble = (
     <>
-      <div className={`bubble ${isUser ? "user" : "bot"}${variant ? " " + variant : ""}`}>
+      <div className={isUser ? bubbleUser() : bubbleBot(variant || undefined)}>
         {isUser ? <span className="body">{message.text}</span> : <MarkdownText text={message.text} />}
         {isUser && message.pinnedSkills && message.pinnedSkills.length > 0 ? (
-          <span className="bubble-pins" aria-label="本轮技能">
+          <span className={bubblePins} aria-label="本轮技能">
             {message.pinnedSkills.map((p) => (
-              <span key={p.id} className="bubble-pin">
+              <span key={p.id} className={bubblePin}>
                 {p.name}
               </span>
             ))}
           </span>
         ) : null}
-        {message.streaming && <span className="caret" />}
+        {message.streaming && <span className={caret} />}
         {!isUser && !message.streaming && message.filter ? (
           <>
             <br />
@@ -114,7 +128,7 @@ export function MessageBubble({
         {message.note ? (
           <>
             <br />
-            <span className="badge">{message.note}</span>
+            <span className={bubbleBadge}>{message.note}</span>
           </>
         ) : null}
         {!isUser && !message.streaming ? (
@@ -128,14 +142,14 @@ export function MessageBubble({
         ) : null}
       </div>
       {message.failure && !message.streaming ? (
-        <div className="turn-failure" role="status">
-          <span className="turn-failure-text">
+        <div className={turnFailure} role="status">
+          <span className={turnFailureText}>
             这一轮没等到结果：{message.failure.message}
           </span>
           {message.failure.retryable && onRetry ? (
             <button
               type="button"
-              className="turn-failure-retry"
+              className={turnFailureRetry}
               onClick={() => onRetry(message.id)}
             >
               重试
@@ -153,11 +167,11 @@ export function MessageBubble({
   );
 
   if (isUser) {
-    return <div className="msg-turn user">{bubble}</div>;
+    return <div className={msgTurn("user")}>{bubble}</div>;
   }
 
   return (
-    <div className="msg-turn bot">
+    <div className={msgTurn("bot")}>
       <AssistantPresence faceState={faceForMessage(message)}>{bubble}</AssistantPresence>
     </div>
   );

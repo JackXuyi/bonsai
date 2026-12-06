@@ -10,6 +10,15 @@ import {
 import { artifactListSession } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import type { Artifact } from "@/lib/types";
+import {
+  sessArtifacts,
+  sessArtifactsActions,
+  sessArtifactsEmpty,
+  sessArtifactsList,
+  sessArtifactsPath,
+  sessArtifactsRow,
+  sessArtifactsTitle,
+} from "./sessionDrawerClasses";
 
 export function SessionArtifacts({
   sessionId,
@@ -49,22 +58,22 @@ export function SessionArtifacts({
   if (!active) return null;
 
   return (
-    <div className="sess-artifacts" data-testid="session-artifacts">
-      <p className="sess-artifacts-title">产物</p>
+    <div className={sessArtifacts} data-testid="session-artifacts">
+      <p className={sessArtifactsTitle}>产物</p>
       {error ? (
-        <p className="sess-artifacts-empty" data-testid="session-artifacts-error">
+        <p className={sessArtifactsEmpty} data-testid="session-artifacts-error">
           {error}
         </p>
       ) : items.length === 0 ? (
-        <p className="sess-artifacts-empty">本会话还没有写入的文件。</p>
+        <p className={sessArtifactsEmpty}>本会话还没有写入的文件。</p>
       ) : (
-        <ul className="sess-artifacts-list">
+        <ul className={sessArtifactsList}>
           {items.map((a) => (
-            <li key={`${a.created_at}:${a.path}`} className="sess-artifacts-row">
-              <span className="sess-artifacts-path" title={a.path}>
+            <li key={`${a.created_at}:${a.path}`} className={sessArtifactsRow}>
+              <span className={sessArtifactsPath} title={a.path}>
                 <ArtifactNameButton path={a.path} />
               </span>
-              <span className="sess-artifacts-actions">
+              <span className={sessArtifactsActions}>
                 <ArtifactOpenButtons path={a.path} revealLabel="访达" />
               </span>
             </li>
