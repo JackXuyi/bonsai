@@ -7,6 +7,7 @@ import { CardHead } from "@/components/ui/CardHead";
 import { relationshipReset } from "@/lib/commands";
 import { drainRelationshipAnnouncements } from "@/lib/announcements";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
+import { toolsRelReset, toolsStatusLine } from "./toolsClasses";
 
 const RELATIONSHIP_LABELS = ["拘谨", "熟络", "会顶嘴"];
 
@@ -62,7 +63,7 @@ export function RelationshipCard() {
           <Button
             variant={armed ? "danger" : "ghost"}
             size="sm"
-            className="rel-reset"
+            className={toolsRelReset}
             title="只清关系线，不动记忆和盆栽"
             onClick={reset}
           >
@@ -70,7 +71,7 @@ export function RelationshipCard() {
           </Button>
         }
       />
-      <p className="status-line">{line()}</p>
+      <p className={toolsStatusLine}>{line()}</p>
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { observabilityDayExport } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { DayTimelineExport } from "@/lib/types";
+import { toolsObsPreview } from "@/components/tools/toolsClasses";
 import { hintLine } from "@/lib/uiText";
 
 export function ObservabilityCard() {
@@ -58,7 +59,7 @@ export function ObservabilityCard() {
         只读本地库，默认不出机。含注入降级留痕（security）便于自查。
       </p>
       {last && (
-        <pre className="obs-preview" data-testid="obs-preview">
+        <pre className={toolsObsPreview} data-testid="obs-preview">
           {last.markdown}
         </pre>
       )}

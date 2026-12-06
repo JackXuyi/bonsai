@@ -7,6 +7,7 @@ import { CardHead } from "@/components/ui/CardHead";
 import { abilityReset } from "@/lib/commands";
 import { drainAbilityAnnouncements } from "@/lib/announcements";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
+import { toolsRelReset, toolsStatusLine } from "./toolsClasses";
 
 const ABILITY_LABELS = ["陪聊", "能办事", "真帮手"];
 
@@ -57,7 +58,7 @@ export function AbilityCard() {
           <Button
             variant={armed ? "danger" : "ghost"}
             size="sm"
-            className="rel-reset"
+            className={toolsRelReset}
             title="只清能力线，不动记忆、盆栽和关系"
             onClick={reset}
           >
@@ -65,7 +66,7 @@ export function AbilityCard() {
           </Button>
         }
       />
-      <p className="status-line">{line()}</p>
+      <p className={toolsStatusLine}>{line()}</p>
     </section>
   );
 }

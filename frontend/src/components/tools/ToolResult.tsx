@@ -3,6 +3,15 @@
 // 工具动作结果卡（旧 resultShell / showResult / showStats）。
 import { useEffect, useRef } from "react";
 import { useUiStore } from "@/lib/stores/uiStore";
+import {
+  toolsResult,
+  toolsResultClose,
+  toolsResultHead,
+  toolsResultText,
+  toolsResultTitle,
+  toolsStat,
+  toolsStats,
+} from "./toolsClasses";
 
 export function ToolResult() {
   const result = useUiStore((s) => s.toolResult);
@@ -16,11 +25,11 @@ export function ToolResult() {
   if (!result) return null;
 
   return (
-    <section className="result" ref={ref as React.RefObject<HTMLElement>}>
-      <div className="result-head">
-        <span className="result-title">{result.title}</span>
+    <section className={toolsResult} ref={ref as React.RefObject<HTMLElement>}>
+      <div className={toolsResultHead}>
+        <span className={toolsResultTitle}>{result.title}</span>
         <button
-          className="result-close"
+          className={toolsResultClose}
           aria-label="收起"
           onClick={() => setToolResult(null)}
         >
@@ -31,16 +40,16 @@ export function ToolResult() {
         </button>
       </div>
       {result.pairs ? (
-        <div className="stats">
+        <div className={toolsStats}>
           {result.pairs.map(([k, v]) => (
-            <div className="stat" key={k}>
+            <div className={toolsStat} key={k}>
               <span>{k}</span>
               <b>{v}</b>
             </div>
           ))}
         </div>
       ) : (
-        <div className="result-text">{result.text}</div>
+        <div className={toolsResultText}>{result.text}</div>
       )}
     </section>
   );

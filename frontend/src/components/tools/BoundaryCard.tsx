@@ -8,6 +8,13 @@ import { boundaryDelete, boundaryList } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { Boundary } from "@/lib/types";
+import {
+  toolsBoundaryDel,
+  toolsBoundaryRow,
+  toolsRowLabel,
+  toolsStatusLine,
+  toolsSubs,
+} from "./toolsClasses";
 
 const DEMO = ["不要主动提：我妈", "不要说：你应该冷静"];
 
@@ -53,15 +60,15 @@ export function BoundaryCard({ active }: { active: boolean }) {
   return (
     <section className="card">
       <CardHead title="边界清单" sub="它不许自己碰的线 · 点 × 删除" />
-      <div className="subs">
+      <div className={toolsSubs}>
         {list.map((r) => (
-          <div className="boundary-row" key={r.id}>
-            <span className="row-label">{r.content}</span>
+          <div className={toolsBoundaryRow} key={r.id}>
+            <span className={toolsRowLabel}>{r.content}</span>
             {r.id > 0 && (
               <Button
                 variant="ghost"
                 size="xs"
-                className="boundary-del"
+                className={toolsBoundaryDel}
                 aria-label="删除这条边界"
                 onClick={() => del(r.id)}
               >
@@ -72,9 +79,11 @@ export function BoundaryCard({ active }: { active: boolean }) {
         ))}
       </div>
       {error ? (
-        <p className="status-line">边界清单读取失败</p>
+        <p className={toolsStatusLine}>边界清单读取失败</p>
       ) : (
-        list.length === 0 && <p className="status-line">还没有任何边界记录</p>
+        list.length === 0 && (
+          <p className={toolsStatusLine}>还没有任何边界记录</p>
+        )
       )}
     </section>
   );

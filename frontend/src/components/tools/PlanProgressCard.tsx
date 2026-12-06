@@ -7,6 +7,15 @@ import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { doneCount, PlanStepsView, taskStatusLabel } from "./PlanStepsView";
+import {
+  planHistory,
+  planHistoryCount,
+  planHistoryGoal,
+  planHistoryRow,
+  planHistoryToggle,
+  planTaskState,
+  toolsStatusLine,
+} from "./toolsClasses";
 
 export function PlanProgressCard({ active }: { active: boolean }) {
   const current = usePlanStore((s) => s.current);
@@ -30,29 +39,37 @@ export function PlanProgressCard({ active }: { active: boolean }) {
       {current ? (
         <PlanStepsView plan={current} onResumeMessage={setResumeMsg} />
       ) : (
-        <p className="status-line">还没有计划——多步的事（先查再写、先看再改）它会先列个计划</p>
+        <p className={toolsStatusLine}>
+          还没有计划——多步的事（先查再写、先看再改）它会先列个计划
+        </p>
       )}
-      {resumeMsg ? <p className="status-line" role="status">{resumeMsg}</p> : null}
+      {resumeMsg ? (
+        <p className={toolsStatusLine} role="status">
+          {resumeMsg}
+        </p>
+      ) : null}
       {older.length > 0 ? (
         <>
           <Button
             variant="ghost"
             size="sm"
-            className="plan-history-toggle"
+            className={planHistoryToggle}
             aria-expanded={showHistory}
             onClick={() => setShowHistory((v) => !v)}
           >
             {showHistory ? "收起历史" : `查看历史（${older.length}）`}
           </Button>
           {showHistory ? (
-            <ul className="plan-history">
+            <ul className={planHistory}>
               {older.map((p) => (
-                <li className="plan-history-row" key={p.id}>
-                  <span className="plan-history-goal">{p.goal || "（未命名计划）"}</span>
-                  <span className="plan-history-count">
+                <li className={planHistoryRow} key={p.id}>
+                  <span className={planHistoryGoal}>
+                    {p.goal || "（未命名计划）"}
+                  </span>
+                  <span className={planHistoryCount}>
                     {doneCount(p)}/{p.steps.length}
                   </span>
-                  <span className={`plan-task-state plan-task-${p.status}`}>
+                  <span className={planTaskState(p.status)}>
                     {taskStatusLabel(p.status)}
                   </span>
                 </li>

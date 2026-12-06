@@ -9,6 +9,15 @@ import { useTauriEvent } from "@/lib/tauriListen";
 import type { PersonaSnapshot, RelationshipMode } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import {
+  toolsPersonaCount,
+  toolsPersonaDormant,
+  toolsPersonaFold,
+  toolsPersonaItems,
+  toolsPersonaNow,
+  toolsPersonaRulesLabel,
+  toolsStatusLine,
+} from "./toolsClasses";
 
 /** 语气档中文映射（spec-m4 §4A，含 rusty）。 */
 export const MODE_LABEL: Record<RelationshipMode, string> = {
@@ -63,7 +72,7 @@ export function PersonaCard() {
     return (
       <div className="card">
         <CardHead title="此刻" />
-        <p className="status-line">读不到它现在的状态：{error}</p>
+        <p className={toolsStatusLine}>读不到它现在的状态：{error}</p>
       </div>
     );
   }
@@ -81,13 +90,15 @@ export function PersonaCard() {
     <div className="card" data-testid="persona-card">
       <CardHead title="此刻" sub="底子定了；换模型也还是它" />
 
-      <div className="persona-now" data-testid="persona-now">
+      <div className={toolsPersonaNow} data-testid="persona-now">
         <span>
           语气：<strong>{MODE_LABEL[snap.relationshipMode]}</strong>
         </span>
         <span>
           表情：<strong>{faceName}</strong>
-          {snap.dormant && <em className="persona-dormant">（休眠中）</em>}
+          {snap.dormant && (
+            <em className={toolsPersonaDormant}>（休眠中）</em>
+          )}
         </span>
         <span>
           形态：<strong>{growthName}</strong>
@@ -104,15 +115,15 @@ export function PersonaCard() {
         </p>
       ) : null}
 
-      <details className="persona-fold" data-testid="persona-rules">
+      <details className={toolsPersonaFold} data-testid="persona-rules">
         <summary>
           它守着的规矩
-          <span className="persona-count">{ruleCount} 条</span>
+          <span className={toolsPersonaCount}>{ruleCount} 条</span>
         </summary>
         {snap.card.constitutionItems.length > 0 && (
           <>
-            <p className={cn(hintLine, "persona-rules-label")}>底线</p>
-            <ul className="persona-items">
+            <p className={cn(hintLine, toolsPersonaRulesLabel)}>底线</p>
+            <ul className={toolsPersonaItems}>
               {snap.card.constitutionItems.map((item, i) => (
                 <li key={`c-${i}`}>{item}</li>
               ))}
@@ -121,8 +132,8 @@ export function PersonaCard() {
         )}
         {snap.card.bannedForms.length > 0 && (
           <>
-            <p className={cn(hintLine, "persona-rules-label")}>不这么说</p>
-            <ul className="persona-items">
+            <p className={cn(hintLine, toolsPersonaRulesLabel)}>不这么说</p>
+            <ul className={toolsPersonaItems}>
               {snap.card.bannedForms.map((item, i) => (
                 <li key={`b-${i}`}>不说「{item}」</li>
               ))}

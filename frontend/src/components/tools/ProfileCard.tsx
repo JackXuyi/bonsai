@@ -13,6 +13,16 @@ import { profileDelete, profileList, profileSet } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "@/lib/stores/uiStore";
 import type { ProfileEntry } from "@/lib/types";
+import {
+  toolsProfileBadge,
+  toolsProfileInput,
+  toolsProfileKey,
+  toolsProfileOp,
+  toolsProfileRow,
+  toolsRowLabel,
+  toolsStatusLine,
+  toolsSubs,
+} from "./toolsClasses";
 
 const KEY_LABELS: Record<string, string> = {
   name: "称呼",
@@ -100,14 +110,14 @@ export function ProfileCard({
   return (
     <section className="card" data-testid="profile-card" data-surface={surface}>
       <CardHead title={head.title} sub={head.sub} />
-      <div className="subs">
+      <div className={toolsSubs}>
         {list.map((r) =>
           editingKey === r.key ? (
-            <div className="profile-row profile-editing" key={r.key}>
-              <span className="row-label">{KEY_LABELS[r.key]}</span>
+            <div className={`${toolsProfileRow} profile-editing`} key={r.key}>
+              <span className={toolsRowLabel}>{KEY_LABELS[r.key]}</span>
               <Input
                 size="sm"
-                className="profile-input"
+                className={toolsProfileInput}
                 aria-label={`修改${KEY_LABELS[r.key]}`}
                 value={editValue}
                 autoFocus
@@ -120,7 +130,7 @@ export function ProfileCard({
               <Button
                 variant="secondary"
                 size="sm"
-                className="profile-op"
+                className={toolsProfileOp}
                 onClick={() => void save(r.key)}
               >
                 保存
@@ -128,21 +138,21 @@ export function ProfileCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="profile-op"
+                className={toolsProfileOp}
                 onClick={() => setEditingKey(null)}
               >
                 取消
               </Button>
             </div>
           ) : (
-            <div className="profile-row" key={r.key}>
-              <span className="profile-key">{KEY_LABELS[r.key]}</span>
-              <span className="row-label">{r.value}</span>
-              <span className="profile-badge">{sourceBadge(r.source)}</span>
+            <div className={toolsProfileRow} key={r.key}>
+              <span className={toolsProfileKey}>{KEY_LABELS[r.key]}</span>
+              <span className={toolsRowLabel}>{r.value}</span>
+              <span className={toolsProfileBadge}>{sourceBadge(r.source)}</span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="profile-op"
+                className={toolsProfileOp}
                 aria-label={`修改${KEY_LABELS[r.key]}`}
                 onClick={() => {
                   setEditingKey(r.key);
@@ -154,7 +164,7 @@ export function ProfileCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="profile-op profile-clear"
+                className={`${toolsProfileOp} profile-clear`}
                 aria-label={`清除${KEY_LABELS[r.key]}`}
                 onClick={() => void clear(r.key)}
               >
@@ -165,13 +175,13 @@ export function ProfileCard({
         )}
       </div>
       {error ? (
-        <p className="status-line">
+        <p className={toolsStatusLine}>
           {surface === "persona" ? "印象读不出来" : "用户画像读取失败"}
         </p>
       ) : (
         rows !== null &&
         list.length === 0 && (
-          <p className="status-line">
+          <p className={toolsStatusLine}>
             {surface === "persona"
               ? "还没留下印象——聊聊天它就慢慢认识你了"
               : "还没有任何画像——聊聊天它就慢慢认识你了"}

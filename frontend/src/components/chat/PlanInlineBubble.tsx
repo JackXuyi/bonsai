@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { PlanStepsView } from "@/components/tools/PlanStepsView";
+import { toolsStatusLine } from "@/components/tools/toolsClasses";
 import { hintLine } from "@/lib/uiText";
 import { planInline, planInlineToggle } from "./composerClasses";
 
@@ -49,7 +50,7 @@ export function PlanInlineBubble({ planTaskId }: { planTaskId: string }) {
         onResumeMessage={setResumeMsg}
       />
       {resumeMsg ? (
-        <p className="status-line" role="status">
+        <p className={toolsStatusLine} role="status">
           {resumeMsg}
         </p>
       ) : null}

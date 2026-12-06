@@ -5,6 +5,7 @@ import { useState } from "react";
 import { calendarMuteToday } from "@/lib/commands";
 import { toast } from "@/lib/stores/uiStore";
 import type { ChatMessage } from "@/lib/stores/chatStore";
+import { toolsCalMute } from "@/components/tools/toolsClasses";
 import { bubbleBadge, bubbleBot } from "./bubbleClasses";
 
 export function ReminderBubble({
@@ -38,7 +39,7 @@ export function ReminderBubble({
       {!muted && (
         <>
           <br />
-          <button className="ob-btn cal-mute" onClick={mute}>
+          <button className={toolsCalMute} type="button" onClick={mute}>
             今天别再提醒
           </button>
         </>

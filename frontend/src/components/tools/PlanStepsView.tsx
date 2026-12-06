@@ -5,6 +5,22 @@ import { useState } from "react";
 import { taskReentryChoice, taskResume } from "@/lib/commands";
 import { usePlanStore } from "@/lib/stores/planStore";
 import type { PlanProgress, PlanStepStatus } from "@/lib/types";
+import {
+  planBar,
+  planBarFill,
+  planChip,
+  planCount,
+  planGoal,
+  planHead,
+  planResumeBtn,
+  planResumeRow,
+  planStep,
+  planStepAttempts,
+  planStepIntent,
+  planSteps,
+  planStepSeq,
+  planTaskState,
+} from "./toolsClasses";
 
 const STEP_LABEL: Record<PlanStepStatus, string> = {
   pending: "待办",
@@ -36,14 +52,15 @@ function ProgressBar({ plan }: { plan: PlanProgress }) {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
   return (
     <div
-      className={`plan-bar plan-bar-${plan.status}`}
+      className={planBar(plan.status)}
       role="progressbar"
       aria-label="计划进度"
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}
     >
-      <span className="plan-bar-fill" style={{ width: `${pct}%` }} />
+      {/* 动态宽度：进度百分比 */}
+      <span className={planBarFill} style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -91,12 +108,15 @@ export function PlanStepsView({
 
   if (compact) {
     return (
-      <div className="plan-inline-summary flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="plan-inline-summary">
-        <span className="plan-goal">{plan.goal || "（未命名计划）"}</span>
-        <span className="plan-count">
+      <div
+        className="plan-inline-summary flex flex-wrap items-center gap-2 text-[12.5px]"
+        data-testid="plan-inline-summary"
+      >
+        <span className={planGoal}>{plan.goal || "（未命名计划）"}</span>
+        <span className={planCount}>
           {done}/{total}
         </span>
-        <span className={`plan-task-state plan-task-${plan.status}`}>
+        <span className={planTaskState(plan.status)}>
           {taskStatusLabel(plan.status)}
         </span>
       </div>
@@ -105,22 +125,23 @@ export function PlanStepsView({
 
   return (
     <>
-      <div className="plan-head">
-        <p className="plan-goal">{plan.goal || "（未命名计划）"}</p>
-        <span className={`plan-task-state plan-task-${plan.status}`}>
+      <div className={planHead}>
+        <p className={planGoal}>{plan.goal || "（未命名计划）"}</p>
+        <span className={planTaskState(plan.status)}>
           {taskStatusLabel(plan.status)}
         </span>
       </div>
       <ProgressBar plan={plan} />
-      <p className="plan-count">
-        {done}/{total} 步{plan.cancelReason ? ` · 取消原因：${plan.cancelReason}` : ""}
+      <p className={planCount}>
+        {done}/{total} 步
+        {plan.cancelReason ? ` · 取消原因：${plan.cancelReason}` : ""}
         {plan.interruptKind ? ` · 中断：${plan.interruptKind}` : ""}
       </p>
       {plan.resumable ? (
-        <div className="plan-resume-row">
+        <div className={planResumeRow}>
           <button
             type="button"
-            className="plan-resume-btn"
+            className={planResumeBtn}
             disabled={busy}
             onClick={() => void onResume()}
           >
@@ -128,7 +149,7 @@ export function PlanStepsView({
           </button>
           <button
             type="button"
-            className="plan-resume-btn"
+            className={planResumeBtn}
             disabled={busy}
             onClick={() => void onChoice("retry")}
           >
@@ -136,7 +157,7 @@ export function PlanStepsView({
           </button>
           <button
             type="button"
-            className="plan-resume-btn"
+            className={planResumeBtn}
             disabled={busy}
             onClick={() => void onChoice("skip")}
           >
@@ -144,7 +165,7 @@ export function PlanStepsView({
           </button>
           <button
             type="button"
-            className="plan-resume-btn"
+            className={planResumeBtn}
             disabled={busy}
             onClick={() => void onChoice("cancel")}
           >
@@ -152,15 +173,17 @@ export function PlanStepsView({
           </button>
         </div>
       ) : null}
-      <ol className="plan-steps">
+      <ol className={planSteps}>
         {plan.steps.map((step) => (
-          <li className="plan-step" key={step.seq}>
-            <span className="plan-step-seq">{step.seq + 1}</span>
-            <span className="plan-step-intent">{step.intent || "（无描述）"}</span>
+          <li className={planStep} key={step.seq}>
+            <span className={planStepSeq}>{step.seq + 1}</span>
+            <span className={planStepIntent}>
+              {step.intent || "（无描述）"}
+            </span>
             {step.attempts > 1 ? (
-              <span className="plan-step-attempts">×{step.attempts}</span>
+              <span className={planStepAttempts}>×{step.attempts}</span>
             ) : null}
-            <span className={`plan-chip plan-chip-${step.status}`}>
+            <span className={planChip(step.status)}>
               {STEP_LABEL[step.status]}
             </span>
           </li>

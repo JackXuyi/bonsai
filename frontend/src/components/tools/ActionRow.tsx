@@ -13,6 +13,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { useChatStore } from "@/lib/stores/chatStore";
 import { toast, useUiStore, type ToolResult } from "@/lib/stores/uiStore";
 import type { ConsolidateResult } from "@/lib/types";
+import { toolBtn, toolIco, toolName, toolsGrid, toolSub } from "./toolsClasses";
 
 const ICONS = {
   report: (
@@ -77,9 +78,9 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
   ];
 
   return (
-    <div className="tools">
+    <div className={toolsGrid}>
       <button
-        className={`tool${busy === "report" ? " busy" : ""}`}
+        className={toolBtn(busy === "report")}
         disabled={!!busy}
         onClick={() =>
           run("report", async () => {
@@ -89,12 +90,12 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
           })
         }
       >
-        <span className="tool-ico">{ICONS.report}</span>
-        <span className="tool-name">今日日报</span>
-        <span className="tool-sub">今天聊了什么</span>
+        <span className={toolIco}>{ICONS.report}</span>
+        <span className={toolName}>今日日报</span>
+        <span className={toolSub}>今天聊了什么</span>
       </button>
       <button
-        className={`tool${busy === "weekly" ? " busy" : ""}`}
+        className={toolBtn(busy === "weekly")}
         disabled={!!busy}
         onClick={() =>
           run("weekly", async () => {
@@ -104,12 +105,12 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
           })
         }
       >
-        <span className="tool-ico">{ICONS.weekly}</span>
-        <span className="tool-name">本周总结</span>
-        <span className="tool-sub">这周都干了啥</span>
+        <span className={toolIco}>{ICONS.weekly}</span>
+        <span className={toolName}>本周总结</span>
+        <span className={toolSub}>这周都干了啥</span>
       </button>
       <button
-        className={`tool${busy === "consolidate" ? " busy" : ""}`}
+        className={toolBtn(busy === "consolidate")}
         disabled={!!busy}
         onClick={() =>
           run("consolidate", async () => {
@@ -120,12 +121,12 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
           })
         }
       >
-        <span className="tool-ico">{ICONS.consolidate}</span>
-        <span className="tool-name">整理记忆</span>
-        <span className="tool-sub">抽取 · 合并 · 消解</span>
+        <span className={toolIco}>{ICONS.consolidate}</span>
+        <span className={toolName}>整理记忆</span>
+        <span className={toolSub}>抽取 · 合并 · 消解</span>
       </button>
       <button
-        className={`tool${busy === "proactive" ? " busy" : ""}`}
+        className={toolBtn(busy === "proactive")}
         disabled={!!busy}
         onClick={() =>
           run("proactive", async () => {
@@ -146,9 +147,9 @@ export function ActionRow({ onReport }: { onReport: (md: string) => void }) {
           })
         }
       >
-        <span className="tool-ico">{ICONS.proactive}</span>
-        <span className="tool-name">主动说一句</span>
-        <span className="tool-sub">看它想说什么</span>
+        <span className={toolIco}>{ICONS.proactive}</span>
+        <span className={toolName}>主动说一句</span>
+        <span className={toolSub}>看它想说什么</span>
       </button>
     </div>
   );
