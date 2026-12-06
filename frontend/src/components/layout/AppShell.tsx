@@ -16,6 +16,7 @@ import { useTrayFaceIcon } from "@/hooks/useTrayFaceIcon";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { applyTheme, readStoredThemeId } from "@/lib/theme";
 import { usePersonaStore } from "@/lib/stores/personaStore";
+import { appContent, appPage, appShell } from "./chromeClasses";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   useAppEvents();
@@ -31,9 +32,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <main className="app">
-      <div className="content">
-        <div className="page">{children}</div>
+    <main className={appShell}>
+      <div className={appContent}>
+        <div className={appPage}>{children}</div>
       </div>
       <OnboardingFlow />
       <ToastHost />

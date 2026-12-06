@@ -1,6 +1,31 @@
-// 顶栏 / 二级顶栏 / 设置索引（sidebar.css 布局段平移）。
+// 顶栏 / 二级顶栏 / 设置索引 / 应用壳（base.css 壳层平移）。
 // settings-panel 内 .card 压平仍留 sidebar.css（D4）。
 import { cn } from "@/lib/cn";
+
+export const appShell = "app flex h-screen flex-col";
+
+export const appContent =
+  "content flex min-h-0 min-w-0 flex-1 flex-col gap-2 px-[max(12px,env(safe-area-inset-left))] pb-[max(10px,env(safe-area-inset-bottom))] pr-[max(12px,env(safe-area-inset-right))] pt-2 min-[900px]:px-5";
+
+export const appPage = "page flex min-h-0 flex-1 flex-col gap-2";
+
+export const tabBody =
+  "tab-body flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+export function toastHost(show: boolean): string {
+  return cn(
+    "toast pointer-events-none fixed bottom-3.5 left-1/2 z-50 max-w-[80%] overflow-hidden text-ellipsis whitespace-nowrap rounded-full bg-[rgba(50,47,32,0.92)] px-[13px] py-1.5 text-[11px] text-[#fdfaf1] transition-[opacity,transform] duration-200",
+    show
+      ? "show translate-x-[-50%] translate-y-0 opacity-100"
+      : "translate-x-[-50%] translate-y-2 opacity-0",
+  );
+}
+
+export const dialogHead =
+  "dialog-head flex flex-none items-center justify-between border-b border-solid border-line bg-card px-3 py-2.5 text-[12.5px] font-semibold [&_button]:grid [&_button]:h-[22px] [&_button]:w-[22px] [&_button]:cursor-pointer [&_button]:place-items-center [&_button]:rounded-[7px] [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-muted [&_button]:transition-[background,color] [&_button]:duration-150 hover:[&_button]:bg-[rgba(60,50,30,0.07)] hover:[&_button]:text-ink focus-visible:[&_button]:text-ink focus-visible:[&_button]:outline-none focus-visible:[&_button]:shadow-[0_0_0_3px_var(--accent-wash)] [&_svg]:h-[13px] [&_svg]:w-[13px] [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2 [&_svg]:[stroke-linecap:round]";
+
+export const reportBody =
+  "report-body box-border min-h-0 min-w-0 max-w-full flex-[1_1_auto] select-text overflow-x-hidden overflow-y-auto whitespace-normal break-words px-3.5 pb-4 pt-3 text-[12px] leading-[1.65] [overflow-wrap:anywhere] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-line";
 
 export const chatChrome =
   "chat-chrome flex flex-none items-center justify-between gap-2.5 min-h-[46px] border-0 border-b border-solid border-line-soft px-[14px] py-1.5 min-[900px]:px-[18px]";

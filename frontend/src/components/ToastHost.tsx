@@ -1,6 +1,7 @@
 "use client";
 
 // Toast 宿主（旧 toast() 的单元素展示：最新一条，1.9s 自动消失）。
+import { toastHost } from "@/components/layout/chromeClasses";
 import { useUiStore } from "@/lib/stores/uiStore";
 
 export function ToastHost() {
@@ -9,7 +10,7 @@ export function ToastHost() {
 
   return (
     <div
-      className={`toast${latest ? " show" : ""}`}
+      className={toastHost(Boolean(latest))}
       role="status"
       aria-live="polite"
     >

@@ -1,5 +1,5 @@
-/* 基础：变量 / 重置 / 布局壳 / tabs / toast（旧 styles.css 平移）。
-   plan-tailwind-migration：变量段永留；壳层/tabs/toast 随 M1–M2 迁到工具类后删选择器。 */
+/* 基础：变量 / 重置（旧 styles.css 平移）。
+   plan-tailwind-migration：变量与 reset 永留；壳层已迁 chromeClasses。 */
 :root {
   --bg: #f4f1e9;
   --bg-sunk: #e7e1d1;
@@ -73,118 +73,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
-/* Companion 单列（plan-chat-first-ui v2）：无功能侧栏 */
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-}
-
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 8px max(12px, env(safe-area-inset-right))
-    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-}
-
-@media (min-width: 900px) {
-  .content {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-}
-
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-height: 0;
-}
-
-/* 页体滚动容器（对话页除外：消息流内部滚） */
-.tab-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.tab-body::-webkit-scrollbar {
-  display: none;
-}
-
-/* ── tabs ──────────────────────────────────────────────────── */
-
-.tabs {
-  display: flex;
-  gap: 2px;
-  flex: none;
-  padding: 3px;
-  background: var(--bg-sunk);
-  border-radius: 10px;
-}
-
-.tabs button {
-  flex: 1;
-  height: 25px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
-}
-
-.tabs button:hover:not(.active) {
-  color: var(--ink);
-}
-
-.tabs button.active {
-  background: var(--card);
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(60, 50, 30, 0.1);
-}
-
-.tab {
-  display: none;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.tab.active {
-  display: flex;
-  animation: fade-in 0.18s ease-out;
-}
-
-.tab.scroll {
-  overflow-y: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
-.tab.scroll::-webkit-scrollbar {
-  display: none;
-}
+/* plan-tailwind-migration：app/content/page/tab-body/toast/dialog-head 已迁 chromeClasses。
+   白名单：token / reset / native dialog / report markdown / fade-in。 */
 
 @keyframes fade-in {
   from {
@@ -197,37 +88,7 @@ body {
   }
 }
 
-/* ── toast ─────────────────────────────────────────────────── */
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 14px;
-  transform: translate(-50%, 8px);
-  max-width: 80%;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: rgba(50, 47, 32, 0.92);
-  color: #fdfaf1;
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
-  z-index: 50;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-/* ── report dialog ─────────────────────────────────────────── */
-
 dialog {
-  /* 弹窗统一宽度底线：最小 300px（2026-11-20 用户要求） */
   box-sizing: border-box;
   width: min(520px, 92vw);
   min-width: 300px;
@@ -243,7 +104,6 @@ dialog {
   overflow: hidden;
 }
 
-/* 仅 open 时改 display；显式关掉 closed，避免被 flex 规则盖住 UA 默认 */
 dialog[open] {
   display: flex;
   flex-direction: column;
@@ -257,79 +117,8 @@ dialog::backdrop {
   backdrop-filter: blur(1.5px);
 }
 
-.dialog-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: 12.5px;
-  font-weight: 600;
-  background: var(--card);
-}
-
-.dialog-head button {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: 0.15s;
-}
-
-.dialog-head button:hover {
-  background: rgba(60, 50, 30, 0.07);
-  color: var(--ink);
-}
-
-.dialog-head button:focus-visible {
-  outline: none;
-  color: var(--ink);
-  box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
 dialog:focus {
   outline: none;
-}
-
-.dialog-head svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.report-body {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  max-width: 100%;
-  padding: 12px 14px 16px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  white-space: normal;
-  font-size: 12px;
-  line-height: 1.65;
-  user-select: text;
-}
-
-.report-body::-webkit-scrollbar {
-  width: 6px;
-  height: 0;
-}
-.report-body::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: 3px;
 }
 
 .report-body h1,

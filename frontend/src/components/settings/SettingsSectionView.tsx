@@ -2,6 +2,7 @@
 
 // 设置分区详情：按 section 组装既有卡片（plan-chat-first-ui v2 + settings shell）。
 import { useState } from "react";
+import { tabBody } from "@/components/layout/chromeClasses";
 import { SecondaryChrome } from "@/components/layout/SecondaryChrome";
 import { FaceSkinCard } from "@/components/settings/FaceSkinCard";
 import { PersonaNameField } from "@/components/settings/PersonaNameField";
@@ -74,7 +75,7 @@ export function SettingsSectionView({
         backHref={settingsHref()}
         backLabel="返回设置"
       />
-      <div className="tab-body settings-section-body mx-auto w-full max-w-settings gap-s4 pb-6">
+      <div className={`${tabBody} settings-section-body mx-auto w-full max-w-settings gap-s4 pb-6`}>
         <SectionBody
           id={id}
           highlightId={highlightId}

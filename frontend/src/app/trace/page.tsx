@@ -7,6 +7,7 @@ import { TraceView } from "@/components/trace/TraceView";
 import { SecondaryChrome } from "@/components/layout/SecondaryChrome";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
+import { tabBody } from "@/components/layout/chromeClasses";
 import { traceEmpty } from "@/components/trace/traceClasses";
 
 function TraceByQuery() {
@@ -25,7 +26,7 @@ export default function TraceIndexPage() {
   return (
     <>
       <SecondaryChrome title="生成链路" />
-      <div className="tab-body">
+      <div className={tabBody}>
         <Suspense fallback={<p className={cn(hintLine, traceEmpty)}>链路读取中…</p>}>
           <TraceByQuery />
         </Suspense>

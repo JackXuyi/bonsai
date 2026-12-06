@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { SkillCreateForm } from "./SkillCreateForm";
 import { SkillImportForm } from "./SkillImportForm";
 import { SkillRemoteForm } from "./SkillRemoteForm";
+import { dialogHead } from "@/components/layout/chromeClasses";
 import {
   skillDialog,
   skillDialogBody,
@@ -58,7 +59,7 @@ export function SkillAddDialog({
       }}
       onClose={onClose}
     >
-      <div className="dialog-head">
+      <div className={dialogHead}>
         <span>添加技能</span>
         <button aria-label="关闭" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

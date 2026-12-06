@@ -15,6 +15,7 @@ import {
   settingsIndexMeta,
   settingsIndexRow,
   settingsIndexStatus,
+  tabBody,
 } from "@/components/layout/chromeClasses";
 import { useSettingsIndexStatus } from "@/hooks/useSettingsIndexStatus";
 import { cn } from "@/lib/cn";
@@ -30,7 +31,7 @@ export function SettingsIndex() {
         title="设置"
         description="先调陪伴感，再调模型与权限。改完可立刻回到对话。"
       />
-      <div className={cn("tab-body", settingsIndex)}>
+      <div className={cn(tabBody, settingsIndex)}>
         <div className={settingsIndexGrid}>
           {groups.map((g) => (
             <section key={g.group} className="settings-group">

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { humanizeAgentError, skillRead } from "@/lib/commands";
 import type { SkillDetail } from "@/lib/types";
+import { dialogHead } from "@/components/layout/chromeClasses";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
 import {
@@ -84,7 +85,7 @@ export function SkillPreviewDialog({
       }}
       onClose={onClose}
     >
-      <div className="dialog-head">
+      <div className={dialogHead}>
         <span>{canEnable ? "检查流程后再启用" : "技能详情"}</span>
         <button type="button" aria-label="关闭" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

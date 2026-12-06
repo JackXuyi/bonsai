@@ -2,9 +2,18 @@
 
 // 日报 dialog（旧 reportDialog 的 <dialog> + renderMarkdown 渲染）。
 import { useEffect, useRef } from "react";
+import { dialogHead, reportBody } from "@/components/layout/chromeClasses";
 import { renderMarkdown } from "@/lib/markdown";
 
-export function ReportDialog({ open, md, onClose }: { open: boolean; md: string | null; onClose: () => void }) {
+export function ReportDialog({
+  open,
+  md,
+  onClose,
+}: {
+  open: boolean;
+  md: string | null;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -23,7 +32,7 @@ export function ReportDialog({ open, md, onClose }: { open: boolean; md: string 
       }}
       onClose={onClose}
     >
-      <div className="dialog-head">
+      <div className={dialogHead}>
         <span>日报</span>
         <button aria-label="关闭" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -33,7 +42,7 @@ export function ReportDialog({ open, md, onClose }: { open: boolean; md: string 
         </button>
       </div>
       <div
-        className="report-body"
+        className={reportBody}
         dangerouslySetInnerHTML={{ __html: md ? renderMarkdown(md) : "" }}
       />
     </dialog>
