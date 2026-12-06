@@ -2,6 +2,14 @@
 
 // 二级页顶栏：← + 标题（设置索引/详情、trace）。
 import Link from "next/link";
+import {
+  chromeBack,
+  secondaryChrome,
+  secondaryChromeCenter,
+  secondaryChromeSpacer,
+  secondaryDesc,
+  secondaryTitle,
+} from "./chromeClasses";
 
 export interface SecondaryChromeProps {
   title: string;
@@ -19,18 +27,18 @@ export function SecondaryChrome({
   backLabel = "返回对话",
 }: SecondaryChromeProps) {
   return (
-    <header className={`secondary-chrome${description ? " has-desc" : ""}`}>
-      <Link href={backHref} className="chrome-back" aria-label={backLabel}>
+    <header className={secondaryChrome(!!description)}>
+      <Link href={backHref} className={chromeBack} aria-label={backLabel}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <polyline points="15 6 9 12 15 18" />
         </svg>
         <span>{backLabel}</span>
       </Link>
-      <div className="secondary-chrome-center">
-        <h1 className="secondary-title">{title}</h1>
-        {description ? <p className="secondary-desc">{description}</p> : null}
+      <div className={secondaryChromeCenter}>
+        <h1 className={secondaryTitle}>{title}</h1>
+        {description ? <p className={secondaryDesc}>{description}</p> : null}
       </div>
-      <span className="secondary-chrome-spacer" aria-hidden="true" />
+      <span className={secondaryChromeSpacer} aria-hidden="true" />
     </header>
   );
 }

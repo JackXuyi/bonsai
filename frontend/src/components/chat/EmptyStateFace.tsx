@@ -6,6 +6,7 @@ import { Model3DStage } from "@/components/face/model3d/Model3DStage";
 import { MOOD_COLORS, MOODS } from "@/components/face/frames";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
+import { moodDot } from "@/components/layout/chromeClasses";
 
 export function EmptyStateFace() {
   const name = usePersonaStore((s) => s.name);
@@ -29,7 +30,7 @@ export function EmptyStateFace() {
         <span className="inline-flex items-center gap-[5px] rounded-pill border border-solid border-line bg-card px-[9px] py-0.5 text-[11px] text-muted">
           {/* 动态情绪点色值随 faceState 切换 */}
           <i
-            className="mood-dot"
+            className={moodDot}
             style={{ background: dotColor }}
             aria-hidden="true"
           />

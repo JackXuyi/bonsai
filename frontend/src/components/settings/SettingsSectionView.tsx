@@ -74,7 +74,7 @@ export function SettingsSectionView({
         backHref={settingsHref()}
         backLabel="返回设置"
       />
-      <div className="tab-body settings-section-body">
+      <div className="tab-body settings-section-body mx-auto w-full max-w-settings gap-s4 pb-6">
         <SectionBody
           id={id}
           highlightId={highlightId}
@@ -106,7 +106,7 @@ function SectionBody({
           <PersonaPresenceStage />
           <SettingsSection title="人格与关系">
             <SettingsPanel
-              className="persona-story-panel"
+              className="persona-story-panel flex flex-col"
               data-testid="persona-story-panel"
             >
               <PersonaCard />

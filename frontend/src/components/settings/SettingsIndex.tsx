@@ -3,7 +3,21 @@
 // 设置索引：分组行 → 分区详情（plan-chat-first-ui v2 + settings UI polish）。
 import Link from "next/link";
 import { SecondaryChrome } from "@/components/layout/SecondaryChrome";
+import {
+  settingsGroupLabel,
+  settingsIndex,
+  settingsIndexBlurb,
+  settingsIndexChevron,
+  settingsIndexCopy,
+  settingsIndexGrid,
+  settingsIndexLabel,
+  settingsIndexList,
+  settingsIndexMeta,
+  settingsIndexRow,
+  settingsIndexStatus,
+} from "@/components/layout/chromeClasses";
 import { useSettingsIndexStatus } from "@/hooks/useSettingsIndexStatus";
+import { cn } from "@/lib/cn";
 import { settingsGroups, settingsHref } from "@/lib/settingsSections";
 
 export function SettingsIndex() {
@@ -16,37 +30,37 @@ export function SettingsIndex() {
         title="设置"
         description="先调陪伴感，再调模型与权限。改完可立刻回到对话。"
       />
-      <div className="tab-body settings-index">
-        <div className="settings-index-grid">
+      <div className={cn("tab-body", settingsIndex)}>
+        <div className={settingsIndexGrid}>
           {groups.map((g) => (
             <section key={g.group} className="settings-group">
-              <h2 className="settings-group-label">{g.group}</h2>
-              <ul className="settings-index-list">
+              <h2 className={settingsGroupLabel}>{g.group}</h2>
+              <ul className={settingsIndexList}>
                 {g.items.map((item) => {
                   const summary = status[item.id];
                   return (
                     <li key={item.id}>
                       <Link
                         href={settingsHref(item.id)}
-                        className="settings-index-row"
+                        className={settingsIndexRow}
                         data-testid={`settings-index-${item.id}`}
                       >
-                        <span className="settings-index-copy">
-                          <span className="settings-index-label">
+                        <span className={settingsIndexCopy}>
+                          <span className={settingsIndexLabel}>
                             {item.label}
                           </span>
-                          <span className="settings-index-blurb">
+                          <span className={settingsIndexBlurb}>
                             {item.blurb}
                           </span>
                         </span>
-                        <span className="settings-index-meta">
+                        <span className={settingsIndexMeta}>
                           {summary ? (
-                            <span className="settings-index-status">
+                            <span className={settingsIndexStatus}>
                               {summary}
                             </span>
                           ) : null}
                           <span
-                            className="settings-index-chevron"
+                            className={settingsIndexChevron}
                             aria-hidden="true"
                           >
                             ›
