@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { Model3DStage } from "@/components/face/model3d/Model3DStage";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import type { FaceState } from "@/lib/types";
+import { chatPet } from "./composerClasses";
 
 export function ChatPet({ chatting }: { chatting: boolean }) {
   const ensurePersona = usePersonaStore((s) => s.ensureLoaded);
@@ -17,7 +18,7 @@ export function ChatPet({ chatting }: { chatting: boolean }) {
   const override: FaceState | undefined = chatting ? "thinking" : undefined;
 
   return (
-    <div className="chat-pet" data-testid="chat-pet" aria-hidden={false}>
+    <div className={chatPet} data-testid="chat-pet" aria-hidden={false}>
       <Model3DStage size="md" mode="pet" stateOverride={override} />
     </div>
   );

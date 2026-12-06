@@ -1,9 +1,1 @@
-/* plan-tailwind-migration M4：会话抽屉已迁 sessionDrawerClasses。
-   残留：composer .send 的 reduced-motion（bubble/to-bottom 已工具类）。 */
-
-@media (prefers-reduced-motion: reduce) {
-  .send {
-    animation: none;
-    transition: none;
-  }
-}
+/* plan-tailwind-migration M4：会话抽屉已迁 sessionDrawerClasses；send 已 motion-reduce。 */

@@ -21,6 +21,14 @@ import { useLlmStore } from "@/lib/stores/llmStore";
 import { readLocalFlag, writeLocalFlag } from "@/lib/uiPersist";
 import { hintLine } from "@/lib/uiText";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/cn";
+import {
+  skillSlashDesc,
+  skillSlashEmpty,
+  skillSlashItem,
+  skillSlashMenu,
+  skillSlashName,
+} from "./composerClasses";
 
 export interface McpToolsPanelProps {
   open: boolean;
@@ -80,7 +88,7 @@ export function McpToolsPanel({ open, onClose, onInsert }: McpToolsPanelProps) {
 
   return (
     <div
-      className="skill-slash-menu mcp-tools-panel"
+      className={cn(skillSlashMenu, "mcp-tools-panel")}
       role="dialog"
       aria-label="可用 MCP"
       data-testid="mcp-tools-panel"
@@ -108,11 +116,11 @@ export function McpToolsPanel({ open, onClose, onInsert }: McpToolsPanelProps) {
       </div>
 
       {!isCloud ? (
-        <div className="skill-slash-empty">
+        <div className={skillSlashEmpty}>
           MCP 仅在云端对话可用。请在模型芯片切换到云端。
         </div>
       ) : error ? (
-        <div className="skill-slash-empty">{error}</div>
+        <div className={skillSlashEmpty}>{error}</div>
       ) : tab === "tools" ? (
         <ToolsTab
           rows={toolRows}
@@ -193,7 +201,7 @@ function ToolsTab({
 
   if (rows.length === 0) {
     return (
-      <div className="skill-slash-empty">
+      <div className={skillSlashEmpty}>
         还没有已启用的 MCP。
         <Button variant="ghost" size="xs" className="ml-1" onClick={onGoSettings}>
           去设置
@@ -224,7 +232,7 @@ function ToolsTab({
       </div>
       <div className="max-h-[280px] overflow-auto">
         {filtered.length === 0 ? (
-          <div className="skill-slash-empty">没有匹配的工具。</div>
+          <div className={skillSlashEmpty}>没有匹配的工具。</div>
         ) : (
           filtered.map((s) => {
             const folded = !!collapsed[s.id];
@@ -269,7 +277,7 @@ function ToolsTab({
                     renderItem={(t) => (
                       <button
                         type="button"
-                        className="skill-slash-item w-full text-left"
+                        className={skillSlashItem(false)}
                         title={t.detail || t.summary}
                         onClick={() => {
                           onInsert(`请使用 ${s.name}/${t.name} `);
@@ -278,10 +286,10 @@ function ToolsTab({
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <ToolAccessBadge access={t.access} compact />
-                          <span className="skill-slash-name font-mono">{t.name}</span>
+                          <span className={cn(skillSlashName, "font-mono")}>{t.name}</span>
                         </span>
                         {t.summary ? (
-                          <span className="skill-slash-desc">{t.summary}</span>
+                          <span className={skillSlashDesc}>{t.summary}</span>
                         ) : null}
                       </button>
                     )}

@@ -3,6 +3,14 @@
 // Plan 确认卡（plan-task-delivery M3）：按此执行 / 先改计划 / 取消。
 import { useEffect, useRef } from "react";
 import { parsePlanConfirmSummary } from "@/lib/planConfirm";
+import {
+  planConfirm,
+  planConfirmActions,
+  planConfirmGoal,
+  planConfirmSteps,
+  planConfirmSub,
+  planConfirmTitle,
+} from "@/components/chat/composerClasses";
 
 export interface PlanConfirmCardProps {
   argsSummary: string;
@@ -34,28 +42,28 @@ export function PlanConfirmCard({
 
   return (
     <div
-      className="plan-confirm"
+      className={planConfirm}
       data-testid="plan-confirm-card"
       role="region"
       aria-label="计划确认"
     >
-      <p className="plan-confirm-title">确认执行该计划？</p>
-      <p className="plan-confirm-goal">{preview.goal}</p>
+      <p className={planConfirmTitle}>确认执行该计划？</p>
+      <p className={planConfirmGoal}>{preview.goal}</p>
       {preview.steps.length > 0 ? (
-        <ol className="plan-confirm-steps">
+        <ol className={planConfirmSteps}>
           {preview.steps.map((intent, i) => (
             <li key={`${i}-${intent}`}>{intent}</li>
           ))}
         </ol>
       ) : (
-        <p className="plan-confirm-sub">共 {preview.stepCount} 步</p>
+        <p className={planConfirmSub}>共 {preview.stepCount} 步</p>
       )}
       {stale ? (
         <>
-          <p className="plan-confirm-sub">
+          <p className={planConfirmSub}>
             这次确认已过期（1 分钟未回应即视为取消）。
           </p>
-          <div className="plan-confirm-actions">
+          <div className={planConfirmActions}>
             <button type="button" className="btn-ghost" onClick={onDismissStale}>
               知道了
             </button>
@@ -63,10 +71,10 @@ export function PlanConfirmCard({
         </>
       ) : (
         <>
-          <p className="plan-confirm-sub" data-testid="plan-confirm-countdown">
+          <p className={planConfirmSub} data-testid="plan-confirm-countdown">
             {leftSecs} 秒内不回应视为取消。
           </p>
-          <div className="plan-confirm-actions">
+          <div className={planConfirmActions}>
             <button
               type="button"
               className="btn-ghost"

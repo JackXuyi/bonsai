@@ -13,6 +13,18 @@ import {
   shouldShowSessionStats,
 } from "@/lib/sessionStats";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
+import {
+  sessionStatsIco,
+  sessionStatsPill,
+  sessionStatsPillBtn,
+  sessionStatsPopover,
+  sessionStatsPopoverHead,
+  sessionStatsPopoverMeta,
+  sessionStatsPopoverRows,
+  sessionStatsPopoverTitle,
+  sessionStatsRing,
+  sessionStatsStrip,
+} from "./composerClasses";
 
 export type SessionStatsStripProps = {
   /** 可选：外部控制；默认读 store */
@@ -45,12 +57,12 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
 
   if (!enabled) return null;
 
-  const stripClass = `session-stats-strip${className ? ` ${className}` : ""}`;
+  const stripClass = sessionStatsStrip(className);
   if (!shouldShowSessionStats(stats)) {
     if (!error) return null;
     return (
       <div className={stripClass}>
-        <span className="session-stats-pill" role="status">
+        <span className={sessionStatsPill} role="status">
           统计暂时读不到
         </span>
       </div>
@@ -70,13 +82,13 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
     <div ref={rootRef} className={stripClass}>
       <button
         type="button"
-        className="session-stats-pill session-stats-pill-primary"
+        className={sessionStatsPillBtn}
         aria-expanded={open}
         aria-controls={popoverId}
         title="会话统计"
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="session-stats-ico" aria-hidden="true">
+        <span className={sessionStatsIco} aria-hidden="true">
           <svg viewBox="0 0 16 16" width="14" height="14">
             <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.25" />
             <path
@@ -92,8 +104,8 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
       </button>
 
       {tokenPill ? (
-        <span className="session-stats-pill" title="Token / 缓存">
-          <span className="session-stats-ico" aria-hidden="true">
+        <span className={sessionStatsPill} title="Token / 缓存">
+          <span className={sessionStatsIco} aria-hidden="true">
             <svg viewBox="0 0 16 16" width="14" height="14">
               <rect
                 x="3"
@@ -113,8 +125,8 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
       ) : null}
 
       {ctx ? (
-        <span className="session-stats-pill" title="上下文占用">
-          <span className="session-stats-ring" aria-hidden="true">
+        <span className={sessionStatsPill} title="上下文占用">
+          <span className={sessionStatsRing} aria-hidden="true">
             <svg viewBox="0 0 16 16" width="14" height="14">
               <circle
                 cx="8"
@@ -147,17 +159,17 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
       {open ? (
         <div
           id={popoverId}
-          className="session-stats-popover"
+          className={sessionStatsPopover}
           role="dialog"
           aria-label="会话统计"
         >
-          <div className="session-stats-popover-head">
-            <span className="session-stats-popover-title">会话统计</span>
-            <span className="session-stats-popover-meta">
+          <div className={sessionStatsPopoverHead}>
+            <span className={sessionStatsPopoverTitle}>会话统计</span>
+            <span className={sessionStatsPopoverMeta}>
               {stats.turns} 轮 {stats.steps} 步
             </span>
           </div>
-          <dl className="session-stats-popover-rows">
+          <dl className={sessionStatsPopoverRows}>
             <div>
               <dt>模型用时</dt>
               <dd>{formatDurationMs(stats.llmMs)}</dd>

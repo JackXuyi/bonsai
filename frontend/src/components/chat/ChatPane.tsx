@@ -34,9 +34,9 @@ const starterChipClass =
 const workspaceClass =
   "relative flex min-h-0 min-w-0 flex-1 -mx-s3 -mt-s2 -mb-2.5 bg-bg bg-[radial-gradient(ellipse_72%_46%_at_50%_0%,color-mix(in_srgb,var(--accent)_5%,transparent),transparent_72%)]";
 
-/** 类名 messages 留给 composer.css 窄屏 padding。 */
+/** 类名 messages：测试与历史钩子；窄屏 padding 已在工具类。 */
 const messagesClass =
-  "messages flex min-h-0 flex-1 flex-col overflow-y-auto px-s4 pb-s3 pt-3.5 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-transparent [&::-webkit-scrollbar-track]:bg-transparent [&:hover::-webkit-scrollbar-thumb]:bg-line max-[540px]:px-s3 max-[540px]:pb-2.5 max-[540px]:pt-s3";
+  "messages flex min-h-0 flex-1 flex-col overflow-y-auto px-s4 pb-s3 pt-3.5 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-transparent [&::-webkit-scrollbar-track]:bg-transparent [&:hover::-webkit-scrollbar-thumb]:bg-line max-[540px]:px-3 max-[540px]:pb-2.5 max-[540px]:pt-3";
 
 type HistoryStatus = "idle" | "loading" | "ready" | "error";
 

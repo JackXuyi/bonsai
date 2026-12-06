@@ -17,6 +17,15 @@ import { useTauriEvent } from "@/lib/tauriListen";
 import { inTauri } from "@/lib/tauriInvoke";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 import { PlanConfirmCard } from "@/components/agent/PlanConfirmCard";
+import { cn } from "@/lib/cn";
+import {
+  inlineApproval,
+  inlineApprovalActions,
+  inlineApprovalArgs,
+  inlineApprovalSub,
+  inlineApprovalTitle,
+  inlineApprovalToast,
+} from "@/components/chat/composerClasses";
 
 /** 与 Rust `APPROVAL_WAIT` 对齐（秒）。 */
 export const APPROVAL_WAIT_SECS = 60;
@@ -174,8 +183,10 @@ export function InlineApprovalBar({
     }
   }
 
-  const rootClass =
-    placement === "toast" ? "inline-approval inline-approval-toast" : "inline-approval";
+  const rootClass = cn(
+    inlineApproval,
+    placement === "toast" && inlineApprovalToast
+  );
 
   if (req.tool === "plan_confirm") {
     return (
@@ -212,20 +223,20 @@ export function InlineApprovalBar({
       data-testid="approval-card"
       data-placement={placement}
     >
-      <p className="inline-approval-title">
+      <p className={inlineApprovalTitle}>
         {`允许调用工具「${req.tool}」？`}
       </p>
-      <p className="inline-approval-sub">
+      <p className={inlineApprovalSub}>
         来源：{req.source}
         {req.remote ? "（远程服务，参数会出设备）" : "（本机）"}
       </p>
-      <ToolArgsView raw={req.argsSummary} className="tool-args inline-approval-args" />
+      <ToolArgsView raw={req.argsSummary} className={inlineApprovalArgs} />
       {stale ? (
         <>
-          <p className="inline-approval-sub">
+          <p className={inlineApprovalSub}>
             这次请求已经过期（1 分钟未回应即视为拒绝）。
           </p>
-          <div className="inline-approval-actions">
+          <div className={inlineApprovalActions}>
             <button
               type="button"
               className="btn-ghost"
@@ -240,10 +251,10 @@ export function InlineApprovalBar({
         </>
       ) : (
         <>
-          <p className="inline-approval-sub" data-testid="approval-countdown">
+          <p className={inlineApprovalSub} data-testid="approval-countdown">
             {leftSecs} 秒内不回应视为拒绝。
           </p>
-          <div className="inline-approval-actions">
+          <div className={inlineApprovalActions}>
             <button
               type="button"
               className="btn-ghost"

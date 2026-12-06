@@ -91,7 +91,7 @@ export function PlanStepsView({
 
   if (compact) {
     return (
-      <div className="plan-inline-summary" data-testid="plan-inline-summary">
+      <div className="plan-inline-summary flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="plan-inline-summary">
         <span className="plan-goal">{plan.goal || "（未命名计划）"}</span>
         <span className="plan-count">
           {done}/{total}

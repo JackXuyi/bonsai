@@ -12,6 +12,15 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import type { Artifact } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
+import {
+  artifactActions,
+  artifactBar,
+  artifactBarTitle,
+  artifactList,
+  artifactOp,
+  artifactPath,
+  artifactRow,
+} from "./composerClasses";
 
 export function ArtifactBar({ taskId }: { taskId: string }) {
   const [items, setItems] = useState<Artifact[] | null>(null);
@@ -48,7 +57,7 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
 
   if (error) {
     return (
-      <div className="artifact-bar" data-testid="artifact-bar">
+      <div className={artifactBar} data-testid="artifact-bar">
         <p className={hintLine} data-testid="artifact-error">
           {error}
         </p>
@@ -59,7 +68,7 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
   if (!items || items.length === 0) {
     if (items === null) {
       return (
-        <div className="artifact-bar" data-testid="artifact-bar">
+        <div className={artifactBar} data-testid="artifact-bar">
           <p className={hintLine}>产物加载中…</p>
         </div>
       );
@@ -72,16 +81,16 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
   }
 
   return (
-    <div className="artifact-bar" data-testid="artifact-bar">
-      <p className="artifact-bar-title">本回合产物</p>
-      <ul className="artifact-list">
+    <div className={artifactBar} data-testid="artifact-bar">
+      <p className={artifactBarTitle}>本回合产物</p>
+      <ul className={artifactList}>
         {items.map((a) => (
-          <li key={`${a.op}:${a.path}`} className="artifact-row">
-            <span className="artifact-path" title={a.path}>
-              <span className="artifact-op">{a.op}</span>
+          <li key={`${a.op}:${a.path}`} className={artifactRow}>
+            <span className={artifactPath} title={a.path}>
+              <span className={artifactOp}>{a.op}</span>
               <ArtifactNameButton path={a.path} />
             </span>
-            <span className="artifact-actions">
+            <span className={artifactActions}>
               <ArtifactOpenButtons path={a.path} revealLabel="访达显示" />
               <button type="button" onClick={() => onRevise(a.path)}>
                 再改一版

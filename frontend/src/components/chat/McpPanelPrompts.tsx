@@ -6,6 +6,13 @@ import { Input } from "@/components/ui/Input";
 import { humanizeAgentError, mcpPromptGet } from "@/lib/commands";
 import type { McpPromptItem, McpProtocolServer } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
+import { cn } from "@/lib/cn";
+import {
+  skillSlashDesc,
+  skillSlashEmpty,
+  skillSlashItem,
+  skillSlashName,
+} from "./composerClasses";
 
 export interface McpPanelPromptsProps {
   rows: McpProtocolServer[];
@@ -101,7 +108,7 @@ export function McpPanelPrompts({
 
   if (withPrompts.length === 0) {
     return (
-      <div className="skill-slash-empty">已启用的 MCP 暂无提示模板。</div>
+      <div className={skillSlashEmpty}>已启用的 MCP 暂无提示模板。</div>
     );
   }
 
@@ -115,7 +122,7 @@ export function McpPanelPrompts({
               <li key={p.name}>
                 <button
                   type="button"
-                  className="skill-slash-item w-full text-left"
+                  className={skillSlashItem(false)}
                   title={p.description || p.name}
                   disabled={!s.connected}
                   onClick={() => {
@@ -128,11 +135,11 @@ export function McpPanelPrompts({
                     setError(null);
                   }}
                 >
-                  <span className="skill-slash-name font-mono">
+                  <span className={cn(skillSlashName, "font-mono")}>
                     {p.title || p.name}
                   </span>
                   {p.description ? (
-                    <span className="skill-slash-desc">{p.description}</span>
+                    <span className={skillSlashDesc}>{p.description}</span>
                   ) : null}
                 </button>
               </li>

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { PlanStepsView } from "@/components/tools/PlanStepsView";
 import { hintLine } from "@/lib/uiText";
+import { planInline, planInlineToggle } from "./composerClasses";
 
 export function PlanInlineBubble({ planTaskId }: { planTaskId: string }) {
   const plan = usePlanStore((s) => {
@@ -26,17 +27,17 @@ export function PlanInlineBubble({ planTaskId }: { planTaskId: string }) {
 
   if (!plan) {
     return (
-      <div className="plan-inline" data-testid="plan-inline">
+      <div className={planInline} data-testid="plan-inline">
         <p className={hintLine}>计划加载中…</p>
       </div>
     );
   }
 
   return (
-    <div className="plan-inline" data-testid="plan-inline">
+    <div className={planInline} data-testid="plan-inline">
       <button
         type="button"
-        className="plan-inline-toggle"
+        className={planInlineToggle}
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((v) => !v)}
       >

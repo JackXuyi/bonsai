@@ -20,6 +20,28 @@ import { usePlanStore } from "@/lib/stores/planStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
+import {
+  composerActions,
+  composerCol,
+  composerDock,
+  composerForm,
+  composerKbd,
+  composerPin,
+  composerPinLabel,
+  composerPinX,
+  composerPins,
+  composerRunMode,
+  composerRunModeBtn,
+  composerStage,
+  composerTextarea,
+  composerToolBtn,
+  composerToolSlash,
+  composerToolbar,
+  composerTools,
+  sendBtn,
+  sendStopRect,
+  sendSvg,
+} from "./composerClasses";
 
 export type ComposerSendMeta = {
   pinnedSkills: PinnedSkill[];
@@ -135,26 +157,26 @@ export function Composer({
   }
 
   return (
-    <div className="composer-dock">
-      <div className="composer-col">
+    <div className={composerDock}>
+      <div className={composerCol}>
         <InlineApprovalBar placement="dock" onActiveChange={onApprovalActive} />
-        <div className="composer-stage">
+        <div className={composerStage}>
           {petVisible ? <ChatPet chatting={chatBusy} /> : null}
           <form
-            className="composer"
+            className={composerForm}
             onSubmit={(e) => {
               e.preventDefault();
               if (canSend) submit();
             }}
           >
             {slash.pinned.length > 0 ? (
-              <div className="composer-pins" aria-label="本轮技能">
+              <div className={composerPins} aria-label="本轮技能">
                 {slash.pinned.map((p) => (
-                  <span key={p.id} className="composer-pin">
-                    <span className="composer-pin-label">{p.name}</span>
+                  <span key={p.id} className={composerPin}>
+                    <span className={composerPinLabel}>{p.name}</span>
                     <button
                       type="button"
-                      className="composer-pin-x"
+                      className={composerPinX}
                       aria-label={`移除 ${p.name}`}
                       onClick={() => slash.removePin(p.id)}
                     >
@@ -167,6 +189,7 @@ export function Composer({
 
             <textarea
               ref={ref}
+              className={composerTextarea}
               rows={1}
               placeholder={
                 slash.pinned.length > 0 ? "说点什么，或直接发送…" : "说点什么…（/ 选技能）"
@@ -216,10 +239,10 @@ export function Composer({
               }}
             />
 
-            <div className="composer-toolbar">
-              <div className="composer-tools">
+            <div className={composerToolbar}>
+              <div className={composerTools}>
                 <div
-                  className="composer-run-mode"
+                  className={composerRunMode}
                   role="radiogroup"
                   aria-label="运行模式"
                 >
@@ -229,9 +252,7 @@ export function Composer({
                       type="button"
                       role="radio"
                       aria-checked={runMode === choice.id}
-                      className={`composer-run-mode-btn${
-                        runMode === choice.id ? " on" : ""
-                      }`}
+                      className={composerRunModeBtn(runMode === choice.id)}
                       title={choice.hint}
                       disabled={chatBusy}
                       onClick={() => void setRunMode(choice.id)}
@@ -242,7 +263,7 @@ export function Composer({
                 </div>
                 <button
                   type="button"
-                  className={`composer-tool-btn${slash.menuOpen ? " on" : ""}`}
+                  className={composerToolBtn(slash.menuOpen)}
                   aria-label="选择技能"
                   aria-expanded={slash.menuOpen}
                   title="选择本轮技能（/）"
@@ -251,14 +272,14 @@ export function Composer({
                     triggerSlash();
                   }}
                 >
-                  <span className="composer-tool-slash" aria-hidden="true">
+                  <span className={composerToolSlash} aria-hidden="true">
                     /
                   </span>
                   <span>技能</span>
                 </button>
                 <button
                   type="button"
-                  className={`composer-tool-btn${toolsOpen ? " on" : ""}`}
+                  className={composerToolBtn(toolsOpen)}
                   aria-label="可用 MCP 工具"
                   aria-expanded={toolsOpen}
                   title="查看已启用的 MCP 工具"
@@ -270,28 +291,40 @@ export function Composer({
                 >
                   <span>工具</span>
                 </button>
-                <span className="composer-kbd" aria-hidden="true">
+                <span className={composerKbd} aria-hidden="true">
                   Enter 发送
                 </span>
               </div>
 
-              <div className="composer-actions">
+              <div className={composerActions}>
                 <ModelChip />
                 {chatBusy && onCancel ? (
                   <button
                     type="button"
-                    className="send stop"
+                    className={sendBtn(true)}
                     aria-label="停止"
                     title="叫停这一轮"
                     onClick={onCancel}
                   >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="7" y="7" width="10" height="10" rx="2" />
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className={sendSvg}>
+                      <rect
+                        x="7"
+                        y="7"
+                        width="10"
+                        height="10"
+                        rx="2"
+                        className={sendStopRect}
+                      />
                     </svg>
                   </button>
                 ) : (
-                  <button type="submit" className="send" aria-label="发送" disabled={!canSend}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <button
+                    type="submit"
+                    className={sendBtn(false)}
+                    aria-label="发送"
+                    disabled={!canSend}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className={sendSvg}>
                       <line x1="12" y1="19" x2="12" y2="6" />
                       <polyline points="6 12 12 6 18 12" />
                     </svg>

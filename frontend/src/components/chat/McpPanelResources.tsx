@@ -5,6 +5,13 @@ import { Button } from "@/components/ui/Button";
 import { humanizeAgentError, mcpResourceQuote } from "@/lib/commands";
 import type { McpProtocolServer } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
+import { cn } from "@/lib/cn";
+import {
+  skillSlashDesc,
+  skillSlashEmpty,
+  skillSlashItem,
+  skillSlashName,
+} from "./composerClasses";
 
 export interface McpPanelResourcesProps {
   rows: McpProtocolServer[];
@@ -23,7 +30,7 @@ export function McpPanelResources({
   const withResources = rows.filter((r) => r.resources.length > 0);
   if (withResources.length === 0) {
     return (
-      <div className="skill-slash-empty">已启用的 MCP 暂无资源可浏览。</div>
+      <div className={skillSlashEmpty}>已启用的 MCP 暂无资源可浏览。</div>
     );
   }
 
@@ -52,7 +59,7 @@ export function McpPanelResources({
               <li key={r.uri} className="flex items-start gap-1 py-0.5">
                 <button
                   type="button"
-                  className="skill-slash-item min-w-0 flex-1 text-left"
+                  className={cn(skillSlashItem(false), "min-w-0 flex-1")}
                   title={r.description || r.uri}
                   disabled={!!busy}
                   onClick={() => {
@@ -60,8 +67,8 @@ export function McpPanelResources({
                     onClose();
                   }}
                 >
-                  <span className="skill-slash-name font-mono">{r.name}</span>
-                  <span className="skill-slash-desc font-mono">{r.uri}</span>
+                  <span className={cn(skillSlashName, "font-mono")}>{r.name}</span>
+                  <span className={cn(skillSlashDesc, "font-mono")}>{r.uri}</span>
                 </button>
                 <Button
                   variant="ghost"

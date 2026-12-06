@@ -21,6 +21,13 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
+@media (min-width: 900px) {
+  .chat-chrome {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
 .chat-chrome-start {
   display: flex;
   align-items: center;

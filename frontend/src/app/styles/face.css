@@ -157,6 +157,46 @@
   padding: 0;
 }
 
+/* Composer 右上角 ChatPet（原 composer.css；D4 舞台白名单） */
+.chat-pet .face,
+.chat-pet .model3d-canvas {
+  pointer-events: auto;
+}
+
+.chat-pet .face {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.chat-pet .face-md,
+.chat-pet .model3d-stage-md .model3d-canvas {
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
+}
+
+.chat-pet .face-md img {
+  padding: 0;
+  object-fit: contain;
+  object-position: center 28%;
+}
+
+.chat-pet .model3d-stage-md .model3d-canvas {
+  touch-action: none;
+  cursor: pointer;
+  overflow: hidden;
+  background: transparent;
+}
+
+@media (max-width: 540px) {
+  .chat-pet .face-md,
+  .chat-pet .model3d-stage-md .model3d-canvas {
+    width: 68px;
+    height: 68px;
+  }
+}
+
 .face::before {
   content: none;
 }
