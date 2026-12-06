@@ -3,6 +3,7 @@
 // 日历卡（旧 calendar 段）：只读、默认关。开关拨开才触发系统授权弹窗——
 // 首次启动就弹会被拒，而 macOS 的拒绝是粘性的。卡片只报计数，不显示标题。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
@@ -16,6 +17,7 @@ import {
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { CalendarStatus } from "@/lib/types";
+import { cn } from "@/lib/cn";
 
 const CAL_ACCESS_TEXT: Record<string, string> = {
   full: "已授权",
@@ -144,31 +146,35 @@ export function CalendarCard({ active }: { active: boolean }) {
         }
       />
 
-      <div className={`subs${enabled ? "" : " off"}`}>
-        <label className="row">
-          <span className="row-label">会前提醒</span>
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          !enabled && "pointer-events-none opacity-40"
+        )}
+      >
+        <PolicyControlRow label="会前提醒">
           <Toggle
             checked={!!st?.remind}
             disabled={!enabled}
             onCheckedChange={toggleRemind}
           />
-        </label>
-        <div className="row">
-          <span className="row-label">
+        </PolicyControlRow>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 text-xs text-ink">
             {st ? CAL_ACCESS_TEXT[st.access] ?? st.access : "还没授权"}
           </span>
-          {needGrant && (
-            <Button variant="secondary" size="sm" onClick={grant}>
+          {needGrant ? (
+            <Button variant="secondary" size="xs" onClick={grant}>
               {st?.access === "denied" || st?.access === "write_only"
                 ? "打开系统设置"
                 : "去授权"}
             </Button>
-          )}
-          {!!st?.cache_count && (
-            <Button variant="secondary" size="sm" onClick={clearCache}>
+          ) : null}
+          {!!st?.cache_count ? (
+            <Button variant="secondary" size="xs" onClick={clearCache}>
               清缓存
             </Button>
-          )}
+          ) : null}
         </div>
       </div>
 

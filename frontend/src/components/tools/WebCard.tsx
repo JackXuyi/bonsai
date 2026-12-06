@@ -10,6 +10,8 @@ import { webSetConfig, webStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { WebStatus } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 export function WebCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<WebStatus | null>(null);
@@ -69,12 +71,17 @@ export function WebCard({ active }: { active: boolean }) {
         }
       />
 
-      <div className={`subs${enabled ? "" : " off"}`}>
-        <p className="row-label">
-          ⓘ 搜索词会发送给搜索引擎；网页内容会发送给已配置的云端模型（如
+      <div
+        className={cn(
+          "flex flex-col gap-2",
+          !enabled && "pointer-events-none opacity-40"
+        )}
+      >
+        <p className={cn(hintLine, "m-0")}>
+          搜索词会发送给搜索引擎；网页内容会发送给已配置的云端模型（如
           DeepSeek）用于总结
         </p>
-        <p className="row-label">
+        <p className={cn(hintLine, "m-0")}>
           断网或搜索失败时会明说，不会编造搜索结果；网页内容不存进记忆
         </p>
       </div>

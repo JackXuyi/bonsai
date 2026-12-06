@@ -9,6 +9,8 @@ import { mailProbe, mailSetEnabled, mailStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { MailStatus } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 export function MailCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<MailStatus | null>(null);
@@ -89,23 +91,30 @@ export function MailCard({ active }: { active: boolean }) {
         }
       />
 
-      <div className={`subs${enabled ? "" : " off"}`}>
-        <p className="row-label">
-          ⓘ 需要 Mail.app 正在运行，并授权「自动化」。主题与发件人仅当次可见，不进长期记忆。
+      <div
+        className={cn(
+          "flex flex-col gap-2",
+          !enabled && "pointer-events-none opacity-40"
+        )}
+      >
+        <p className={cn(hintLine, "m-0")}>
+          需要 Mail.app 正在运行，并授权「自动化」。主题与发件人仅当次可见，不进长期记忆。
         </p>
-        <p className="row-label">草稿只会打开编辑窗口，绝不会代你发送。</p>
-        {enabled && st?.supported && (
-          <div className="row">
+        <p className={cn(hintLine, "m-0")}>
+          草稿只会打开编辑窗口，绝不会代你发送。
+        </p>
+        {enabled && st?.supported ? (
+          <div>
             <Button
               variant="secondary"
-              size="sm"
+              size="xs"
               loading={probing}
               onClick={() => void probe()}
             >
               {probing ? "读取中…" : "试读未读"}
             </Button>
           </div>
-        )}
+        ) : null}
       </div>
 
       <p className="status-line">{line}</p>

@@ -3,6 +3,7 @@
 // 文件卡（P3-2 + v2/v3 + task-delivery M0）：默认开启，至少挂应用工作区；
 // 用户目录仍逐个添加（系统选择器）。工作区新建免问；用户目录写/删/改走 Ask。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Select } from "@/components/ui/Select";
@@ -22,6 +23,8 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import type { DayFsCounts, FsStatus } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { hintLine } from "@/lib/uiText";
 
 /** 后端 MAX_ROOTS = 5（plan §7-1）；前端提前拦，少一次无效往返。 */
 const MAX_ROOTS = 5;
@@ -150,92 +153,106 @@ export function FileCard({ active }: { active: boolean }) {
         }
       />
 
-      <div className={`subs${enabled ? "" : " off"}`}>
-        <p className="row-label">
-          允许读写的目录（逐个添加，随时可删）
-        </p>
-        {roots.map((path) => (
-          <div className="row" key={path}>
-            <span className="row-label truncate max-w-full" title={path}>
-              {path}
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => removeRoot(path)}
-              data-testid={`remove-root-${roots.indexOf(path)}`}
-            >
-              移除
-            </Button>
-          </div>
-        ))}
-        {canAdd && (
-          <div className="row">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={addRoot}
-              data-testid="add-root"
-            >
-              + 添加目录…
-            </Button>
-          </div>
-        )}
-        <p className="row-label">
-          ⚠️ 范围越大的目录风险越大，建议只给子目录
-        </p>
-        <label className="row">
-          <span className="row-label">读取内容发送云端总结</span>
+      <div className={cn("flex flex-col gap-3", !enabled && "pointer-events-none opacity-40")}>
+        <div className="flex flex-col gap-1.5">
+          <p className={cn(hintLine, "m-0")}>
+            允许读写的目录（逐个添加，随时可删）
+          </p>
+          {roots.length > 0 ? (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {roots.map((path, i) => (
+                <li
+                  key={path}
+                  className="flex min-w-0 items-center gap-2 border-0 bg-transparent py-0.5"
+                >
+                  <span
+                    className="min-w-0 flex-1 truncate font-mono text-xs text-ink"
+                    title={path}
+                  >
+                    {path}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => removeRoot(path)}
+                    data-testid={`remove-root-${i}`}
+                  >
+                    移除
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {canAdd ? (
+            <div>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={addRoot}
+                data-testid="add-root"
+              >
+                + 添加目录…
+              </Button>
+            </div>
+          ) : null}
+          <p className={cn(hintLine, "m-0")}>
+            范围越大的目录风险越大，建议只给子目录
+          </p>
+        </div>
+
+        <PolicyControlRow
+          label="读取内容发送云端总结"
+          hint="关闭后：模型只知道文件存在，正文只在界面里看，不出这台电脑。可读文本与 PDF 文本层；扫描件不支持 OCR"
+        >
           <Toggle
             checked={!!st?.cloud_read}
             disabled={!enabled}
             onCheckedChange={toggleCloudRead}
           />
-        </label>
-        <p className="row-label">
-          关闭后：模型只知道文件存在，正文只在界面里看，不出这台电脑。可读文本与
-          PDF 文本层；扫描件不支持 OCR
-        </p>
+        </PolicyControlRow>
       </div>
 
       <p className="status-line">{line}</p>
-      <label className="row">
-        <span className="row-label">本会话工作目录</span>
-        <Select
-          size="sm"
-          aria-label="本会话工作目录"
-          value={workspace || ""}
-          disabled={!inTauri || roots.length === 0}
-          onChange={(e) => {
-            const next = e.target.value;
-            void sessionSetWorkspace(sessionId, next || null)
-              .then(() => loadSessions())
-              .catch((err) => toast(errText(err)));
-          }}
-          options={[
-            {
-              value: "",
-              label: "未选择（文件工具仍覆盖全部授权目录）",
-            },
-            ...roots.map((root) => ({ value: root, label: root })),
-          ]}
-        />
-      </label>
-      <label className="row">
-        <span className="row-label">在工作目录里运行命令</span>
-        <Toggle
-          checked={shellOn}
-          disabled={!inTauri}
-          onCheckedChange={(on) => {
-            void shellSetEnabled(on)
-              .then(setShellOn)
-              .catch(() => toast("命令开关设置失败"));
-          }}
-        />
-      </label>
-      <p className="row-label">
-        默认关闭。打开后只在已选工作目录里执行 argv，不经过 shell，每次都询问。
-      </p>
+
+      <div className="flex flex-col gap-3">
+        <PolicyControlRow stack label="本会话工作目录">
+          <Select
+            size="sm"
+            className="w-full"
+            aria-label="本会话工作目录"
+            value={workspace || ""}
+            disabled={!inTauri || roots.length === 0}
+            onChange={(e) => {
+              const next = e.target.value;
+              void sessionSetWorkspace(sessionId, next || null)
+                .then(() => loadSessions())
+                .catch((err) => toast(errText(err)));
+            }}
+            options={[
+              {
+                value: "",
+                label: "未选择（文件工具仍覆盖全部授权目录）",
+              },
+              ...roots.map((root) => ({ value: root, label: root })),
+            ]}
+          />
+        </PolicyControlRow>
+
+        <PolicyControlRow
+          label="在工作目录里运行命令"
+          hint="默认关闭。打开后只在已选工作目录里执行 argv，不经过 shell，每次都询问。"
+        >
+          <Toggle
+            checked={shellOn}
+            disabled={!inTauri}
+            onCheckedChange={(on) => {
+              void shellSetEnabled(on)
+                .then(setShellOn)
+                .catch(() => toast("命令开关设置失败"));
+            }}
+          />
+        </PolicyControlRow>
+      </div>
     </section>
   );
 }
