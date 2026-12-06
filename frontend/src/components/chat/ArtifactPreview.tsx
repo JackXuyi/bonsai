@@ -10,7 +10,6 @@ import {
 import { MarkdownText } from "@/components/chat/MarkdownText";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { artifactPreview } from "@/lib/commands";
-import { cn } from "@/lib/cn";
 import { useUiStore } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
 import type { ArtifactPreview as ArtifactPreviewData } from "@/lib/types";
@@ -95,18 +94,13 @@ export function ArtifactPreview({
       data-testid="artifact-preview"
       data-layout={layout}
       aria-label="产物预览"
-      className={cn(
-        "artifact-preview flex min-h-0 flex-col bg-bg",
-        layout === "dock"
-          ? "w-[380px] shrink-0 border-l border-solid border-line"
-          : "absolute bottom-0 right-0 top-0 z-30 w-[min(calc(100%-48px),380px)] border-l border-solid border-line shadow-2"
-      )}
+      className="artifact-preview"
     >
-      <header className="flex shrink-0 flex-col gap-2 border-b border-solid border-line px-3 py-2.5">
-        <p className="m-0 truncate text-[13px] font-medium text-ink" title={path}>
+      <header className="artifact-preview-head">
+        <p className="artifact-preview-title" title={path}>
           {title}
         </p>
-        <div className="artifact-actions">
+        <div className="artifact-preview-actions">
           <ArtifactOpenButtons path={path} revealLabel="访达显示" />
           <button type="button" onClick={onRevise}>
             再改一版
@@ -116,7 +110,7 @@ export function ArtifactPreview({
           </button>
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <div className="artifact-preview-body">
         {loading ? (
           <StatePanel kind="loading" title="正在读取" />
         ) : error ? (

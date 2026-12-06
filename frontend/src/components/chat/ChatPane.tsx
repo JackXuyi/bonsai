@@ -259,8 +259,7 @@ export function ChatPane() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <ChatChrome />
 
-        <div className="relative flex min-h-0 flex-1">
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <div className={messagesClass} ref={scrollRef} onScroll={onMessagesScroll}>
             <div
               className={cn(
@@ -355,36 +354,36 @@ export function ChatPane() {
               </svg>
             </button>
           )}
-          </div>
-          {previewPath && previewWide ? (
-            <ArtifactPreview
-              path={previewPath}
-              reload={previewReload}
-              layout="dock"
-              onClose={() => useUiStore.getState().setArtifactPreviewPath(null)}
-            />
-          ) : null}
-          {previewPath && !previewWide ? (
-            <>
-              <button
-                type="button"
-                data-testid="artifact-preview-scrim"
-                aria-label="关闭预览"
-                className="absolute inset-0 z-20 border-0 bg-[color-mix(in_srgb,var(--ink)_18%,transparent)]"
-                onClick={() => useUiStore.getState().setArtifactPreviewPath(null)}
-              />
-              <ArtifactPreview
-                path={previewPath}
-                reload={previewReload}
-                layout="overlay"
-                onClose={() => useUiStore.getState().setArtifactPreviewPath(null)}
-              />
-            </>
-          ) : null}
         </div>
 
         <Composer onSend={send} onCancel={cancel} chatBusy={chatting} showPet={!empty} />
       </div>
+
+      {previewPath && previewWide ? (
+        <ArtifactPreview
+          path={previewPath}
+          reload={previewReload}
+          layout="dock"
+          onClose={() => useUiStore.getState().setArtifactPreviewPath(null)}
+        />
+      ) : null}
+      {previewPath && !previewWide ? (
+        <>
+          <button
+            type="button"
+            data-testid="artifact-preview-scrim"
+            aria-label="关闭预览"
+            className="sess-scrim on border-0 p-0"
+            onClick={() => useUiStore.getState().setArtifactPreviewPath(null)}
+          />
+          <ArtifactPreview
+            path={previewPath}
+            reload={previewReload}
+            layout="overlay"
+            onClose={() => useUiStore.getState().setArtifactPreviewPath(null)}
+          />
+        </>
+      ) : null}
     </div>
   );
 }
