@@ -1,5 +1,5 @@
 // Composer / slash / 产物条 / 授权条 / 统计条（composer.css 布局段平移）。
-// chat-pet 舞台尺寸留 face.css；ink 主题阴影留 composer.css 白名单。
+// chat-pet 尺寸覆盖在 chatPet 父级选择器；ink 主题阴影留 composer.css。
 import { cn } from "@/lib/cn";
 
 export const composerDock =
@@ -157,8 +157,13 @@ export const planConfirmSub =
 export const planConfirmActions =
   "plan-confirm-actions flex flex-wrap justify-end gap-2";
 
-export const chatPet =
-  "chat-pet pointer-events-none absolute bottom-[calc(100%-12px)] right-[14px] z-[5] [filter:drop-shadow(0_3px_8px_rgba(30,36,51,0.14))]";
+export const chatPet = [
+  "chat-pet pointer-events-none absolute bottom-[calc(100%-12px)] right-[14px] z-[5] [filter:drop-shadow(0_3px_8px_rgba(30,36,51,0.14))]",
+  "[&_.face]:pointer-events-auto [&_.face]:border-0 [&_.face]:bg-transparent [&_.face]:shadow-none [&_.model3d-canvas]:pointer-events-auto",
+  "[&_.face-md]:h-[88px] [&_.face-md]:w-[88px] [&_.face-md]:rounded-[14px] [&_.face-md_img]:object-contain [&_.face-md_img]:object-[center_28%] [&_.face-md_img]:p-0",
+  "[&_.model3d-stage-md_.model3d-canvas]:h-[88px] [&_.model3d-stage-md_.model3d-canvas]:w-[88px] [&_.model3d-stage-md_.model3d-canvas]:cursor-pointer [&_.model3d-stage-md_.model3d-canvas]:overflow-hidden [&_.model3d-stage-md_.model3d-canvas]:rounded-[14px] [&_.model3d-stage-md_.model3d-canvas]:bg-transparent [&_.model3d-stage-md_.model3d-canvas]:touch-none",
+  "max-[540px]:[&_.face-md]:h-[68px] max-[540px]:[&_.face-md]:w-[68px] max-[540px]:[&_.model3d-stage-md_.model3d-canvas]:h-[68px] max-[540px]:[&_.model3d-stage-md_.model3d-canvas]:w-[68px]",
+].join(" ");
 
 export function sessionStatsStrip(extra?: string): string {
   return cn(

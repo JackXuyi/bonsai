@@ -4,6 +4,7 @@
 // PERSONA_3D_SHELVED 时默认回落 PNG（3D 方案暂搁）。
 import { useCallback, useRef, useState } from "react";
 import { PokeFace } from "@/components/face/PokeFace";
+import { model3dStageClass } from "@/components/face/faceClasses";
 import { POKE_LINES } from "@/components/face/frames";
 import { facePoke } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -83,7 +84,7 @@ export function Model3DStage({
   if (!use3d) {
     return (
       <div
-        className={`model3d-stage model3d-stage-${size} model3d-fallback${className ? ` ${className}` : ""}`}
+        className={model3dStageClass(size, true, className)}
         data-testid="model3d-stage"
         data-mode="fallback"
         data-face={shown}
@@ -100,7 +101,7 @@ export function Model3DStage({
 
   return (
     <div
-      className={`model3d-stage model3d-stage-${size}${className ? ` ${className}` : ""}`}
+      className={model3dStageClass(size, false, className)}
       data-testid="model3d-stage"
       data-mode="webgl"
       data-interact={mode}

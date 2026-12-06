@@ -5,6 +5,7 @@
 // L6：消息 / 顶栏只读烘焙帧；无 WebGL、无 poke。
 import { useEffect, useState } from "react";
 import type { FaceState } from "@/lib/types";
+import { faceBitmapClass } from "../faceClasses";
 import { ensureBakeFrames, getBakeFrame } from "./frameCache";
 
 export interface FaceBitmapProps {
@@ -36,7 +37,7 @@ export function FaceBitmap({
 
   return (
     <img
-      className={`face-bitmap face-bitmap-${size}${className ? ` ${className}` : ""}`}
+      className={faceBitmapClass(size, className)}
       data-testid="face-bitmap"
       data-face={state}
       data-size={size}

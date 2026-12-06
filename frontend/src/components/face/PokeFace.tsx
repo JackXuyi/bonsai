@@ -14,6 +14,7 @@ import { facePoke } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import type { FaceState } from "@/lib/types";
+import { pokeFaceClass } from "./faceClasses";
 
 interface PokeFaceProps {
   /** 尺寸类：xs=顶栏 28px / msg=消息行 44px / sm=52px / md=ChatPet / lg=预览 150px */
@@ -72,7 +73,7 @@ export function PokeFace({ size, frame, stateOverride, className, title }: PokeF
 
   return (
     <button
-      className={`face face-${size}${poked ? " poked" : ""}${className ? " " + className : ""}`}
+      className={pokeFaceClass(size, poked, className)}
       data-state={shownState}
       data-skin={skin.id}
       aria-label={`和${personaName}打招呼`}

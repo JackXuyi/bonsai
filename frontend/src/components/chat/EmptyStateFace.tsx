@@ -6,6 +6,7 @@ import { Model3DStage } from "@/components/face/model3d/Model3DStage";
 import { MOOD_COLORS, MOODS } from "@/components/face/frames";
 import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUiStore } from "@/lib/stores/uiStore";
+import { emptyFace } from "@/components/face/faceClasses";
 import { moodDot } from "@/components/layout/chromeClasses";
 
 export function EmptyStateFace() {
@@ -21,7 +22,7 @@ export function EmptyStateFace() {
   const dotColor = MOOD_COLORS[faceState] ?? MOOD_COLORS.calm;
 
   return (
-    <div className="empty-face mb-s2 flex flex-col items-center" data-testid="empty-state-face">
+    <div className={emptyFace} data-testid="empty-state-face">
       <div className="grid place-items-center rounded-[28px] bg-[radial-gradient(circle,var(--accent-wash)_0%,transparent_72%)] p-s2">
         <Model3DStage size="lg" className="empty-model3d" />
       </div>

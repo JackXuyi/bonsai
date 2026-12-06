@@ -1,5 +1,54 @@
-// 脸/舞台周边布局 → Tailwind（plan-tailwind-migration M5）。
-// 舞台尺寸、SVG 形态、ripple、chat-pet 仍留 face.css（D4）。
+// 脸尺寸 / 位图 / 舞台壳 → Tailwind（plan-tailwind-migration M5）。
+// 白名单留 face.css：ripple、SVG 形态、img 帧/休眠、chat-pet/empty 嵌套尺寸以外的动画。
+import { cn } from "@/lib/cn";
+
+export type FaceSize = "xs" | "msg" | "sm" | "md" | "lg";
+
+const FACE_SIZE: Record<FaceSize, string> = {
+  xs: "face-xs h-7 w-7 overflow-hidden rounded-lg border border-solid border-line bg-card box-border [&_svg]:overflow-hidden [&_img]:object-contain [&_img[data-frame='1']]:!translate-y-0",
+  msg: "face-msg h-11 w-11 overflow-hidden rounded-full border border-solid border-line bg-card box-border [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
+  sm: "face-sm h-[52px] w-[52px] overflow-hidden rounded-[10px] bg-card",
+  md: "face-md box-border h-24 w-24 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none [&_img]:object-contain [&_img]:p-0",
+  lg: "face-lg box-border h-32 w-32 overflow-hidden rounded-[18px] border-0 bg-transparent [&_img]:object-contain [&_img]:p-0",
+};
+
+export function pokeFaceClass(
+  size: FaceSize,
+  poked: boolean,
+  extra?: string,
+): string {
+  return cn(
+    "face relative aspect-square flex-none cursor-pointer border-0 bg-transparent p-0 transition-[width,height,transform] duration-[260ms] ease-[ease] [-webkit-tap-highlight-color:transparent]",
+    FACE_SIZE[size],
+    poked && "poked",
+    extra,
+  );
+}
+
+export function faceBitmapClass(
+  size: "xs" | "msg",
+  extra?: string,
+): string {
+  return cn(
+    "face-bitmap pointer-events-none box-border block select-none border border-solid border-line bg-card object-cover",
+    size === "xs" && "face-bitmap-xs h-7 w-7 rounded-lg object-contain",
+    size === "msg" && "face-bitmap-msg h-11 w-11 rounded-full",
+    extra,
+  );
+}
+
+export function model3dStageClass(
+  size: "md" | "lg",
+  fallback: boolean,
+  extra?: string,
+): string {
+  return cn(
+    "model3d-stage flex w-full items-center justify-center",
+    size === "md" ? "model3d-stage-md" : "model3d-stage-lg",
+    fallback && "model3d-fallback",
+    extra,
+  );
+}
 
 export const stageBleed =
   "stage-bleed relative mb-2 flex w-full flex-col items-stretch overflow-hidden border-0 bg-transparent p-0 shadow-none max-[560px]:shrink-0";
@@ -16,8 +65,7 @@ export const skinManageHead =
 export const skinManageTitle =
   "skin-manage-title text-[13px] font-semibold";
 
-export const skinSlotGrid =
-  "skin-slot-grid flex flex-wrap gap-2";
+export const skinSlotGrid = "skin-slot-grid flex flex-wrap gap-2";
 
 export const skinSlot =
   "skin-slot relative flex w-[72px] flex-col items-center gap-1";
@@ -27,3 +75,7 @@ export const skinSlotImg =
 
 export const skinSlotEmpty =
   "skin-slot-empty inline-flex h-14 w-14 items-center justify-center rounded-lg border border-dashed border-line text-[11px] opacity-55";
+
+/** 空态大舞台：覆盖 lg / model3d-canvas 尺寸（原 empty-face 嵌套 CSS）。 */
+export const emptyFace =
+  "empty-face mb-s2 flex flex-col items-center [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:h-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:min-h-0 [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:w-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:rounded-[20px] [&_.face-lg]:h-[124px] [&_.face-lg]:w-[124px] [&_.face-lg]:border-0 [&_.face-lg]:bg-transparent [&_.face-lg]:shadow-none [&_.face-lg_img]:p-0";
