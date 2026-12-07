@@ -44,15 +44,26 @@ describe("MarkdownText", () => {
     expect(await screen.findByTestId("markmap-host")).toBeTruthy();
   });
 
-  it("流式未闭合 mermaid 显示生成中", async () => {
-    render(
+  it("流式中 mermaid 不论围栏是否闭合都不出图", async () => {
+    const { rerender } = render(
       <MarkdownText
         streaming
         text={"```mermaid\nflowchart TD\n  A"}
       />
     );
-    const frame = await screen.findByTestId("diagram-frame");
+    let frame = await screen.findByTestId("diagram-frame");
     expect(frame.textContent).toMatch(/生成中/);
+    expect(screen.queryByTestId("mermaid-svg")).toBeNull();
+
+    rerender(
+      <MarkdownText
+        streaming
+        text={"```mermaid\nflowchart TD\n  A-->B\n```\n继续说"}
+      />
+    );
+    frame = await screen.findByTestId("diagram-frame");
+    expect(frame.textContent).toMatch(/生成中/);
+    expect(screen.queryByTestId("mermaid-svg")).toBeNull();
   });
 
   it("代码块有复制按钮", () => {

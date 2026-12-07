@@ -1,22 +1,39 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { DiagramFrame } from "./DiagramFrame";
 import { renderMermaid } from "@/lib/mermaidRender";
 
 export type MermaidBlockProps = {
   source: string;
-  /** 流式且围栏未闭合时只显示源码 */
+  /** 流式或围栏未闭合：只显示源码，不出图 */
   pending?: boolean;
 };
 
-export function MermaidBlock({ source, pending }: MermaidBlockProps) {
-  const [svg, setSvg] = useState<string | null>(null);
+/** 同源码复用，避免 ReactMarkdown 每 token 重挂载时闪回「渲染中」。 */
+const svgCache = new Map<string, string>();
+const CACHE_CAP = 32;
+
+function cacheSet(source: string, svg: string) {
+  svgCache.set(source, svg);
+  if (svgCache.size > CACHE_CAP) {
+    const first = svgCache.keys().next().value;
+    if (first !== undefined) svgCache.delete(first);
+  }
+}
+
+function MermaidBlockInner({ source, pending }: MermaidBlockProps) {
+  const [svg, setSvg] = useState<string | null>(() => svgCache.get(source) ?? null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (pending) {
-      setSvg(null);
+      setError(null);
+      return;
+    }
+    const cached = svgCache.get(source);
+    if (cached) {
+      setSvg(cached);
       setError(null);
       return;
     }
@@ -25,6 +42,7 @@ export function MermaidBlock({ source, pending }: MermaidBlockProps) {
       void renderMermaid(source)
         .then((out) => {
           if (cancelled) return;
+          cacheSet(source, out);
           setSvg(out);
           setError(null);
         })
@@ -32,7 +50,6 @@ export function MermaidBlock({ source, pending }: MermaidBlockProps) {
           if (cancelled) return;
           const msg = e instanceof Error ? e.message : String(e);
           console.warn("[mermaid]", msg);
-          setSvg(null);
           setError(msg || "parse");
         });
     }, 300);
@@ -42,16 +59,20 @@ export function MermaidBlock({ source, pending }: MermaidBlockProps) {
     };
   }, [source, pending]);
 
+  // 流式 pending：固定用源码视图，避免半图半码高度来回跳
+  const showError = error && !pending ? error : null;
+
   return (
     <DiagramFrame
       title="mermaid"
       source={source}
-      error={error}
+      error={showError}
       pending={pending}
+      className="min-h-[120px]"
     >
-      {svg ? (
+      {svg && !pending ? (
         <div
-          className="overflow-x-auto [&_svg]:mx-auto [&_svg]:max-w-full"
+          className="overflow-x-auto [&_svg]:mx-auto [&_svg]:max-w-full [&_svg]:h-auto"
           data-testid="mermaid-svg"
           dangerouslySetInnerHTML={{ __html: svg }}
         />
@@ -63,3 +84,5 @@ export function MermaidBlock({ source, pending }: MermaidBlockProps) {
     </DiagramFrame>
   );
 }
+
+export const MermaidBlock = memo(MermaidBlockInner);

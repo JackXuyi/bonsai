@@ -59,7 +59,15 @@ export function MarkdownText({ text, streaming, baseDir }: MarkdownTextProps) {
               );
             }
             const lang = (match?.[1] || "text").toLowerCase();
-            const pending = Boolean(openLang && openLang === lang);
+            // 流式全程推迟重型块：出图会撑高气泡，打断贴底滚动。
+            const heavy =
+              lang === "mermaid" ||
+              lang === "markmap" ||
+              lang === "html" ||
+              lang === "htm";
+            const pending =
+              Boolean(heavy && streaming) ||
+              Boolean(openLang && openLang === lang);
             return (
               <MarkdownCodeBlock language={lang} code={raw} pending={pending}>
                 {children}

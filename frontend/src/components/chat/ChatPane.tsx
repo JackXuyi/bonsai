@@ -151,6 +151,28 @@ export function ChatPane() {
     }
   }, [messages, setScrollTopSafe, syncToBottom]);
 
+  // mermaid 等异步撑高不改 messages 引用：贴底时跟随内容高度，否则滚不到最新
+  useEffect(() => {
+    const el = scrollRef.current;
+    const inner = el?.firstElementChild;
+    if (!el || !inner || typeof ResizeObserver === "undefined") return;
+    let lastH = el.scrollHeight;
+    const ro = new ResizeObserver(() => {
+      const cur = scrollRef.current;
+      if (!cur) return;
+      const h = cur.scrollHeight;
+      if (h === lastH) return;
+      lastH = h;
+      if (pinnedRef.current) {
+        setScrollTopSafe(cur.scrollHeight);
+      } else {
+        syncToBottom();
+      }
+    });
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [setScrollTopSafe, syncToBottom]);
+
   const loadOlder = useCallback(async () => {
     if (!inTauri || loadingRef.current || !hasMoreRef.current) return;
     const before = oldestIdRef.current;

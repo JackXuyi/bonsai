@@ -47,7 +47,8 @@ export function DiagramFrame({
     }
   }
 
-  const showSource = mode === "source" || Boolean(error);
+  // pending（流式）强制源码，避免占位→SVG 高度来回跳打断贴底
+  const showSource = mode === "source" || Boolean(error) || Boolean(pending);
   const body = showSource ? (
     <pre className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-[8px] bg-bg-sunk px-2.5 py-2 font-mono text-[11.5px] leading-relaxed text-ink">
       {source}
@@ -70,7 +71,7 @@ export function DiagramFrame({
           {pending ? " · 生成中" : null}
           {error ? " · 语法有误，已显示源码" : null}
         </span>
-        {!error ? (
+        {!error && !pending ? (
           <button
             type="button"
             className={toolBtn}
