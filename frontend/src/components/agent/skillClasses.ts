@@ -1,12 +1,17 @@
 // Skill 弹窗壳 / 预览布局 → Tailwind（plan-tailwind-migration）。
-// 开合 display 走 base.css 通用 dialog；skill-preview-doc .md 留 settings.css（D4）。
+// skill-preview-doc .md 留 settings.css（D4）。
 import { cn } from "@/lib/cn";
+import { nativeDialog } from "@/components/layout/chromeClasses";
 
-export const skillDialog =
-  "skill-dialog w-[min(540px,92vw)] max-h-[min(620px,84vh)] rounded-[15px]";
+export const skillDialog = cn(
+  nativeDialog,
+  "skill-dialog w-[min(540px,92vw)] max-h-[min(620px,84vh)] rounded-[15px]",
+);
 
-export const skillPreviewDialog =
-  "skill-dialog skill-preview-dialog w-[min(720px,94vw)] max-h-[min(780px,90vh)] rounded-[15px]";
+export const skillPreviewDialog = cn(
+  nativeDialog,
+  "skill-dialog skill-preview-dialog w-[min(720px,94vw)] max-h-[min(780px,90vh)] rounded-[15px]",
+);
 
 export const skillDialogBody =
   "dialog-body flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pb-4 pt-3.5";

@@ -2,7 +2,11 @@
 
 // 日报 dialog（旧 reportDialog 的 <dialog> + renderMarkdown 渲染）。
 import { useEffect, useRef } from "react";
-import { dialogHead, reportBody } from "@/components/layout/chromeClasses";
+import {
+  dialogHead,
+  nativeDialog,
+  reportBody,
+} from "@/components/layout/chromeClasses";
 import { renderMarkdown } from "@/lib/markdown";
 
 export function ReportDialog({
@@ -26,6 +30,7 @@ export function ReportDialog({
   return (
     <dialog
       ref={ref}
+      className={nativeDialog}
       onClick={(e) => {
         // click on the backdrop dismisses (dialog padding is 0)
         if (e.target === ref.current) onClose();

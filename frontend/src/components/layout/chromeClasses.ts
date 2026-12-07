@@ -21,11 +21,15 @@ export function toastHost(show: boolean): string {
   );
 }
 
+/** native `<dialog>` 壳（原 base.css dialog 段）。 */
+export const nativeDialog =
+  "box-border m-auto w-[min(520px,92vw)] min-w-[300px] max-w-[92vw] max-h-[min(80vh,560px)] overflow-hidden rounded-[15px] border border-solid border-line bg-bg p-0 text-ink shadow-[0_16px_48px_rgba(40,36,24,0.22)] open:flex open:flex-col focus:outline-none backdrop:bg-[rgba(40,36,24,0.24)] backdrop:backdrop-blur-[1.5px]";
+
 export const dialogHead =
   "dialog-head flex flex-none items-center justify-between border-b border-solid border-line bg-card px-3 py-2.5 text-[12.5px] font-semibold [&_button]:grid [&_button]:h-[22px] [&_button]:w-[22px] [&_button]:cursor-pointer [&_button]:place-items-center [&_button]:rounded-[7px] [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-muted [&_button]:transition-[background,color] [&_button]:duration-150 hover:[&_button]:bg-[rgba(60,50,30,0.07)] hover:[&_button]:text-ink focus-visible:[&_button]:text-ink focus-visible:[&_button]:outline-none focus-visible:[&_button]:shadow-[0_0_0_3px_var(--accent-wash)] [&_svg]:h-[13px] [&_svg]:w-[13px] [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2 [&_svg]:[stroke-linecap:round]";
 
 export const reportBody =
-  "report-body box-border min-h-0 min-w-0 max-w-full flex-[1_1_auto] select-text overflow-x-hidden overflow-y-auto whitespace-normal break-words px-3.5 pb-4 pt-3 text-[12px] leading-[1.65] [overflow-wrap:anywhere] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-line";
+  "report-body box-border min-h-0 min-w-0 max-w-full flex-[1_1_auto] select-text overflow-x-hidden overflow-y-auto whitespace-normal break-words px-3.5 pb-4 pt-3 text-[12px] leading-[1.65] [overflow-wrap:anywhere] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-line [&_blockquote]:my-1.5 [&_blockquote]:border-l-2 [&_blockquote]:border-solid [&_blockquote]:border-[rgba(76,140,43,0.4)] [&_blockquote]:py-1 [&_blockquote]:pl-[9px] [&_blockquote]:text-muted [&_blockquote]:max-w-full [&_blockquote]:break-words [&_blockquote]:whitespace-normal [&_blockquote]:[overflow-wrap:anywhere] [&_h1]:mb-2 [&_h1]:max-w-full [&_h1]:break-words [&_h1]:text-[13.5px] [&_h1]:whitespace-normal [&_h1]:[overflow-wrap:anywhere] [&_h2]:my-[14px] [&_h2]:mb-[5px] [&_h2]:max-w-full [&_h2]:break-words [&_h2]:text-[11px] [&_h2]:tracking-[0.4px] [&_h2]:text-accent-ink [&_h2]:whitespace-normal [&_h2]:[overflow-wrap:anywhere] [&_h2:first-child]:mt-0 [&_li]:my-0.5 [&_li]:max-w-full [&_li]:break-words [&_li]:whitespace-normal [&_li]:[overflow-wrap:anywhere] [&_p]:mb-1 [&_p]:max-w-full [&_p]:break-words [&_p]:whitespace-normal [&_p]:[overflow-wrap:anywhere] [&_p+p]:mt-1 [&_strong]:font-semibold [&_ul]:my-0.5 [&_ul]:mb-1.5 [&_ul]:max-w-full [&_ul]:pl-4";
 
 export const chatChrome =
   "chat-chrome flex flex-none items-center justify-between gap-2.5 min-h-[46px] border-0 border-b border-solid border-line-soft px-[14px] py-1.5 min-[900px]:px-[18px]";

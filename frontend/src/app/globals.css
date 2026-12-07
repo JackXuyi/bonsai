@@ -9,7 +9,6 @@
 @import "./styles/face.css";
 @import "./styles/chat.css";
 @import "./styles/settings.css";
-@import "./styles/trace.css";
 
 @tailwind base;
 @tailwind components;

@@ -1,5 +1,4 @@
 // 链路追踪页语义 CSS → Tailwind（plan-tailwind-migration M3）。
-// 白名单留 trace.css：时间线 ::before 连接线、prompt-body markdown 嵌套。
 import { cn } from "@/lib/cn";
 
 export const traceView = "trace-view flex flex-col gap-3.5";
@@ -44,7 +43,8 @@ export const traceHintLine =
 
 export const traceTimeline = "trace-timeline flex flex-col";
 
-export const traceNode = "trace-node relative flex gap-2.5";
+export const traceNode =
+  "trace-node relative flex gap-2.5 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:bottom-0 [&:not(:last-child)]:before:left-[4.5px] [&:not(:last-child)]:before:top-6 [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-line [&:not(:last-child)]:before:content-['']";
 
 export function traceDot(tone: string): string {
   return cn(
@@ -141,7 +141,7 @@ export const tracePromptIndex =
   "trace-prompt-index text-[10px] text-muted opacity-70";
 
 export const tracePromptBody =
-  "trace-prompt-body select-text break-words px-2.5 pb-2 pt-[7px] text-[12px] leading-[1.7] [overflow-wrap:anywhere]";
+  "trace-prompt-body select-text break-words px-2.5 pb-2 pt-[7px] text-[12px] leading-[1.7] [overflow-wrap:anywhere] [&_blockquote]:my-0 [&_blockquote]:mb-1.5 [&_blockquote]:border-l-[3px] [&_blockquote]:border-solid [&_blockquote]:border-line [&_blockquote]:px-2.5 [&_blockquote]:py-0.5 [&_blockquote]:text-muted [&_h1]:my-1.5 [&_h1]:mb-1 [&_h1]:text-[13px] [&_h2]:my-1.5 [&_h2]:mb-1 [&_h2]:text-[13px] [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_ul]:pl-[18px]";
 
 export const tracePromptEmpty =
   "trace-prompt-empty text-[11px] text-muted";
