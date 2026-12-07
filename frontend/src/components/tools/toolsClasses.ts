@@ -72,7 +72,7 @@ export const toolsPersonaItems =
   "persona-items mb-0 mt-[5px] list-disc pl-4 text-[10.5px] leading-[1.7] text-muted";
 
 export const toolsResult =
-  "result flex flex-none animate-[fade-in_0.2s_ease-out] flex-col gap-[7px] rounded-xl border border-solid border-line bg-[#fbf8ef] px-2.5 py-2 [&[hidden]]:hidden";
+  "result flex flex-none animate-fade-in flex-col gap-[7px] rounded-xl border border-solid border-line bg-[#fbf8ef] px-2.5 py-2 [&[hidden]]:hidden";
 
 export const toolsResultHead =
   "result-head flex items-center justify-between gap-2";

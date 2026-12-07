@@ -1,5 +1,5 @@
 // Composer / slash / 产物条 / 授权条 / 统计条（composer.css 布局段平移）。
-// chat-pet 尺寸覆盖在 chatPet 父级选择器；ink 主题阴影留 composer.css。
+// chat-pet 尺寸覆盖在 chatPet 父级选择器；ink 阴影用 theme-ink 变体。
 import { cn } from "@/lib/cn";
 
 export const composerDock =
@@ -11,7 +11,7 @@ export const composerCol =
 export const composerStage = "relative flex-none";
 
 export const composerForm =
-  "composer relative flex flex-none flex-col items-stretch gap-1.5 rounded-[18px] border border-solid border-line bg-card px-2.5 pb-2 pl-[14px] pt-2.5 shadow-[0_4px_18px_rgba(30,36,51,0.05),0_1px_3px_rgba(30,36,51,0.04)] transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-wash),0_6px_20px_rgba(30,36,51,0.06)] motion-reduce:transition-none";
+  "composer relative flex flex-none flex-col items-stretch gap-1.5 rounded-[18px] border border-solid border-line bg-card px-2.5 pb-2 pl-[14px] pt-2.5 shadow-[0_4px_18px_rgba(30,36,51,0.05),0_1px_3px_rgba(30,36,51,0.04)] transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-wash),0_6px_20px_rgba(30,36,51,0.06)] theme-ink:shadow-[0_2px_12px_rgba(0,0,0,0.28)] motion-reduce:transition-none";
 
 export const composerPins =
   "flex max-h-12 flex-wrap gap-[5px] overflow-hidden pt-0.5";

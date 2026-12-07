@@ -1,48 +1,6 @@
-/* plan-tailwind-migration M4：气泡布局已迁 bubbleClasses。
-   白名单：keyframes、ink 主题、bubble/artifact-preview 共用 markdown prose。 */
+/* plan-tailwind-migration M4：气泡布局 / ink / keyframes 已迁 bubbleClasses + tailwind.config。
+   白名单：bubble/artifact-preview 共用 markdown prose。 */
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes blink {
-  to {
-    visibility: hidden;
-  }
-}
-
-@keyframes bounce {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.45;
-  }
-  35% {
-    transform: translateY(-3px);
-    opacity: 1;
-  }
-}
-
-[data-theme="ink"] .bubble.user {
-  background: #3b5878;
-  color: #f4f7fb;
-  border: 1px solid rgba(155, 180, 208, 0.25);
-  box-shadow: none;
-}
-
-[data-theme="ink"] .bubble.bot {
-  box-shadow: none;
-}
-
-/* 气泡与产物预览共用 markdown。选择器成对，避免改气泡观感。 */
 .bubble .md,
 .artifact-preview .md {
   white-space: normal;

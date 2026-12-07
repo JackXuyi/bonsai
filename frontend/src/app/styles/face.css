@@ -1,6 +1,6 @@
 /* 脸与形态线（plan-presence-im）。
- * plan-tailwind-migration M5：尺寸/壳/hover/canvas 已迁 faceClasses；
- * 此处白名单：ripple、SVG 形态、img 帧/休眠、皮肤伪元素。 */
+ * plan-tailwind-migration M5：尺寸/壳/hover/canvas/ripple 已迁 faceClasses；
+ * 此处白名单：SVG 形态、img 帧/休眠、皮肤伪元素。 */
 
 .face svg {
   position: relative;
@@ -14,30 +14,6 @@
 
 .face[data-state="greeted"] svg {
   transition: transform 0.18s ease-out;
-}
-
-.face .ripple {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle, rgba(77, 107, 254, 0.28), transparent 68%);
-}
-
-.face.poked .ripple {
-  animation: ripple 0.55s ease-out;
-}
-
-@keyframes ripple {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.35);
-  }
 }
 
 .pot {

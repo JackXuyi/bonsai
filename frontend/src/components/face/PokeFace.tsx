@@ -14,7 +14,7 @@ import { facePoke } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { useUiStore } from "@/lib/stores/uiStore";
 import type { FaceState } from "@/lib/types";
-import { pokeFaceClass } from "./faceClasses";
+import { faceRipple, pokeFaceClass } from "./faceClasses";
 
 interface PokeFaceProps {
   /** 尺寸类：xs=顶栏 28px / msg=消息行 44px / sm=52px / md=ChatPet / lg=预览 150px */
@@ -80,7 +80,7 @@ export function PokeFace({ size, frame, stateOverride, className, title }: PokeF
       title={tip}
       onClick={onClick}
     >
-      <span className="ripple" aria-hidden="true" />
+      <span className={faceRipple(poked)} aria-hidden="true" />
       <img
         src={resolveSkinImage(skin, shownState as FaceState, resolveCustom)?.src ?? FALLBACK_IMAGE}
         alt={skin.name}

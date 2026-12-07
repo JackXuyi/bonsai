@@ -1,4 +1,4 @@
-// 消息气泡样式（bubble.css 布局段平移）。prose / keyframes / ink 主题仍在 bubble.css。
+// 消息气泡样式（bubble.css 布局段平移）。markdown prose 仍在 bubble.css（D4）。
 import { cn } from "@/lib/cn";
 
 export function msgTurn(kind: "user" | "bot"): string {
@@ -9,19 +9,19 @@ export function msgTurn(kind: "user" | "bot"): string {
 }
 
 const bubbleBase =
-  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[14px] py-2.5 text-[13.5px] leading-[1.62] animate-[rise_0.18s_ease-out] motion-reduce:animate-none max-[560px]:max-w-[92%]";
+  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[14px] py-2.5 text-[13.5px] leading-[1.62] animate-rise motion-reduce:animate-none max-[560px]:max-w-[92%]";
 
 export function bubbleUser(): string {
   return cn(
     bubbleBase,
-    "user self-end rounded-br-[5px] bg-accent text-white shadow-[0_2px_8px_color-mix(in_srgb,var(--accent)_24%,transparent)]"
+    "user self-end rounded-br-[5px] bg-accent text-white shadow-[0_2px_8px_color-mix(in_srgb,var(--accent)_24%,transparent)] theme-ink:border theme-ink:border-solid theme-ink:border-[rgba(155,180,208,0.25)] theme-ink:bg-[#3b5878] theme-ink:text-[#f4f7fb] theme-ink:shadow-none"
   );
 }
 
 export function bubbleBot(variant?: "proactive" | "prediction" | "typing" | ""): string {
   return cn(
     bubbleBase,
-    "bot self-start max-w-[min(88%,640px)] rounded-bl-[5px] border border-solid border-line bg-card shadow-[0_1px_3px_var(--line-soft)]",
+    "bot self-start max-w-[min(88%,640px)] rounded-bl-[5px] border border-solid border-line bg-card shadow-[0_1px_3px_var(--line-soft)] theme-ink:shadow-none",
     variant === "proactive" &&
       "proactive border-[color-mix(in_srgb,var(--accent)_32%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_6%,var(--card))]",
     variant === "prediction" &&
@@ -79,13 +79,13 @@ export const msgAct =
 export const msgActTrace = cn(msgAct, "text-accent");
 
 export const caret =
-  "caret ml-0.5 inline-block h-3 w-0.5 align-[-2px] bg-accent animate-[blink_1s_steps(2,start)_infinite] motion-reduce:animate-none";
+  "caret ml-0.5 inline-block h-3 w-0.5 align-[-2px] bg-accent animate-caret-blink motion-reduce:animate-none";
 
 export const typingDot =
-  "inline-block h-[5px] w-[5px] rounded-full bg-faint animate-[bounce_1.1s_infinite_ease-in-out] motion-reduce:animate-none";
+  "inline-block h-[5px] w-[5px] rounded-full bg-faint animate-typing-bounce motion-reduce:animate-none";
 
 export const toBottom =
-  "absolute bottom-3 right-[max(16px,calc(50%-370px))] grid h-8 w-8 cursor-pointer place-items-center rounded-pill border border-solid border-line bg-card text-muted shadow-2 transition-[color,border-color,transform] duration-[160ms] ease-[ease] animate-[fade-in_0.18s_ease-out] hover:-translate-y-px hover:border-accent hover:text-accent-ink motion-reduce:animate-none motion-reduce:transition-none";
+  "absolute bottom-3 right-[max(16px,calc(50%-370px))] grid h-8 w-8 cursor-pointer place-items-center rounded-pill border border-solid border-line bg-card text-muted shadow-2 transition-[color,border-color,transform] duration-[160ms] ease-[ease] animate-fade-in-fast hover:-translate-y-px hover:border-accent hover:text-accent-ink motion-reduce:animate-none motion-reduce:transition-none";
 
 export const toBottomSvg =
   "h-[15px] w-[15px] fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]";

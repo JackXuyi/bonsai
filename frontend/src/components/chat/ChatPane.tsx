@@ -303,7 +303,7 @@ export function ChatPane() {
                 />
               )}
               {empty && historyStatus === "ready" && (
-                <div className="empty mx-0 my-auto flex flex-col items-center px-s3 pb-7 pt-5 text-center animate-[fade-in_0.25s_ease-out] motion-reduce:animate-none">
+                <div className="empty mx-0 my-auto flex flex-col items-center px-s3 pb-7 pt-5 text-center animate-fade-in-slow motion-reduce:animate-none">
                   <EmptyStateFace />
                   <p className="mt-2.5 text-[13.5px] leading-normal text-muted">还没聊过</p>
                   <p className="mt-1 text-[12px] leading-normal text-faint">从一句小事开始就好。</p>

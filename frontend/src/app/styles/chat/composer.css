@@ -1,6 +1,0 @@
-/* plan-tailwind-migration M4：Composer / slash / 产物 / 授权 / 统计已迁 composerClasses。
-   白名单：ink 主题阴影；chat-pet 舞台已并入 face.css。 */
-
-[data-theme="ink"] .composer {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
-}

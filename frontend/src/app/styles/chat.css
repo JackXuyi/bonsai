@@ -1,5 +1,3 @@
-/* 主对话页样式入口：按区块拆分（plan-line-budget-split/v1）
-   空壳区块已删；白名单：bubble prose/keyframes、composer ink 阴影。 */
+/* 主对话页样式入口：白名单仅 bubble markdown prose。 */
 
 @import "./chat/bubble.css";
-@import "./chat/composer.css";

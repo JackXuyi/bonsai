@@ -1,5 +1,5 @@
-// 脸尺寸 / hover / 位图 / 舞台壳 / canvas → Tailwind（plan-tailwind-migration M5）。
-// 白名单留 face.css：ripple、SVG 形态、img 帧/休眠、皮肤伪元素。
+// 脸尺寸 / hover / 位图 / 舞台壳 / canvas / ripple → Tailwind（plan-tailwind-migration M5）。
+// 白名单留 face.css：SVG 形态、img 帧/休眠、皮肤伪元素。
 import { cn } from "@/lib/cn";
 
 export type FaceSize = "xs" | "msg" | "sm" | "md" | "lg";
@@ -89,3 +89,11 @@ export const skinSlotEmpty =
 /** 空态大舞台：覆盖 lg / model3d-canvas 尺寸（原 empty-face 嵌套 CSS）。 */
 export const emptyFace =
   "empty-face mb-s2 flex flex-col items-center [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:h-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:min-h-0 [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:w-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:rounded-[20px] [&_.face-lg]:h-[124px] [&_.face-lg]:w-[124px] [&_.face-lg]:border-0 [&_.face-lg]:bg-transparent [&_.face-lg]:shadow-none [&_.face-lg_img]:p-0";
+
+/** 点击波纹；动画由 poked 时挂 animate-ripple。 */
+export function faceRipple(poked: boolean): string {
+  return cn(
+    "ripple pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 bg-[radial-gradient(circle,rgba(77,107,254,0.28),transparent_68%)]",
+    poked && "animate-ripple",
+  );
+}
