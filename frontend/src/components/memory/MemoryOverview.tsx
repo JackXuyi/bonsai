@@ -99,7 +99,7 @@ export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
 
       {secondary}
 
-      {/* padding 仍由 sidebar.css 面板子项规则给出；overflow-visible 在记忆面板上 */}
+      {/* padding 由 SettingsPanel 子项规则给出；overflow-visible 在记忆面板上 */}
       <div className={memActionsSticky}>
         <MemoryActions onChanged={() => void refresh()} />
       </div>

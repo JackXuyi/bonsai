@@ -1,5 +1,4 @@
-// Skill 弹窗壳 / 预览布局 → Tailwind（plan-tailwind-migration）。
-// skill-preview-doc .md 留 settings.css（D4）。
+// Skill 弹窗壳 / 预览布局 / 预览 markdown → Tailwind（plan-tailwind-migration）。
 import { cn } from "@/lib/cn";
 import { nativeDialog } from "@/components/layout/chromeClasses";
 
@@ -71,5 +70,12 @@ export const skillPreviewSection =
 export const skillPreviewSectionTitle =
   "skill-preview-section-title m-0 text-[11px] font-[650] uppercase tracking-[0.04em] text-faint";
 
-export const skillPreviewDoc =
-  "skill-preview-doc rounded-xl border border-solid border-line bg-card px-3.5 py-3 text-[12.5px] leading-[1.6] text-ink";
+/** 预览正文；`.md` 为 MarkdownText 外层，border 只写单边属性（preflight 关闭）。 */
+export const skillPreviewDoc = cn(
+  "skill-preview-doc rounded-xl border border-solid border-line bg-card px-3.5 py-3 text-[12.5px] leading-[1.6] text-ink",
+  "[&_.md]:whitespace-normal [&_.md>:first-child]:mt-0 [&_.md>:last-child]:mb-0 [&_.md_p]:my-2 [&_.md_ul]:my-2 [&_.md_ul]:pl-5 [&_.md_ol]:my-2 [&_.md_ol]:pl-5 [&_.md_li]:my-[3px]",
+  "[&_.md_h1]:mb-1.5 [&_.md_h1]:mt-3 [&_.md_h1]:text-[15px] [&_.md_h1]:font-[650] [&_.md_h1]:leading-[1.35] [&_.md_h2]:mb-1.5 [&_.md_h2]:mt-[14px] [&_.md_h2]:text-[13.5px] [&_.md_h2]:font-[650] [&_.md_h2]:leading-[1.35] [&_.md_h3]:mb-1 [&_.md_h3]:mt-2.5 [&_.md_h3]:text-[12.5px] [&_.md_h3]:font-semibold [&_.md_h4]:mb-1 [&_.md_h4]:mt-2.5 [&_.md_h4]:text-[12.5px] [&_.md_h4]:font-semibold",
+  "[&_.md_code]:rounded [&_.md_code]:bg-bg-sunk [&_.md_code]:px-1 [&_.md_code]:py-px [&_.md_code]:text-[11.5px] [&_.md_pre]:my-2 [&_.md_pre]:overflow-x-auto [&_.md_pre]:rounded-[8px] [&_.md_pre]:bg-bg-sunk [&_.md_pre]:px-3 [&_.md_pre]:py-2.5 [&_.md_pre_code]:bg-transparent [&_.md_pre_code]:p-0",
+  "[&_.md_blockquote]:my-2 [&_.md_blockquote]:pl-3 [&_.md_blockquote]:text-muted [&_.md_blockquote]:[border-left:2px_solid_var(--line)] [&_.md_a]:text-accent-ink [&_.md_a]:underline [&_.md_a]:underline-offset-2",
+  "[&_.md_table]:my-2 [&_.md_table]:w-full [&_.md_table]:border-collapse [&_.md_table]:text-[12px] [&_.md_th]:border [&_.md_th]:border-solid [&_.md_th]:border-line [&_.md_th]:px-2 [&_.md_th]:py-1 [&_.md_th]:text-left [&_.md_td]:border [&_.md_td]:border-solid [&_.md_td]:border-line [&_.md_td]:px-2 [&_.md_td]:py-1 [&_.md_td]:text-left",
+);

@@ -1,17 +1,13 @@
 /* plan-tailwind-migration v1：迁移期双轨。
    - 权威 token：:root / [data-theme]（base.css）
    - 新样式优先 Tailwind 工具类（tailwind.config.ts 映射）
-   - 语义 CSS 按域删减；白名单：keyframes、prose、face 舞台、复杂伪元素
+   - 残留语义 CSS 白名单：token/reset、face SVG 形态、气泡 markdown prose
    - 引入顺序：语义 CSS 在前，@tailwind 在后（utilities 可覆盖）
    - preflight 关闭至 M5 */
 @import "./styles/base.css";
-@import "./styles/sidebar.css";
 @import "./styles/face.css";
 @import "./styles/chat.css";
-@import "./styles/settings.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* agent-* 已迁到 components/agent（Tailwind）。设置面板压平仍由 sidebar.css `.settings-panel > .card` 负责。 */

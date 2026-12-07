@@ -1,5 +1,4 @@
 // 设置页语义 CSS → Tailwind（plan-tailwind-migration M2/M3）。
-// skill-preview-doc markdown 嵌套仍留 settings.css（D4）。
 import { cn } from "@/lib/cn";
 
 export const dlList = "flex flex-col gap-2";

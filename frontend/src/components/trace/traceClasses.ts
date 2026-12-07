@@ -141,7 +141,7 @@ export const tracePromptIndex =
   "trace-prompt-index text-[10px] text-muted opacity-70";
 
 export const tracePromptBody =
-  "trace-prompt-body select-text break-words px-2.5 pb-2 pt-[7px] text-[12px] leading-[1.7] [overflow-wrap:anywhere] [&_blockquote]:my-0 [&_blockquote]:mb-1.5 [&_blockquote]:border-l-[3px] [&_blockquote]:border-solid [&_blockquote]:border-line [&_blockquote]:px-2.5 [&_blockquote]:py-0.5 [&_blockquote]:text-muted [&_h1]:my-1.5 [&_h1]:mb-1 [&_h1]:text-[13px] [&_h2]:my-1.5 [&_h2]:mb-1 [&_h2]:text-[13px] [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_ul]:pl-[18px]";
+  "trace-prompt-body select-text break-words px-2.5 pb-2 pt-[7px] text-[12px] leading-[1.7] [overflow-wrap:anywhere] [&_blockquote]:my-0 [&_blockquote]:mb-1.5 [&_blockquote]:[border-left:3px_solid_var(--line)] [&_blockquote]:px-2.5 [&_blockquote]:py-0.5 [&_blockquote]:text-muted [&_h1]:my-1.5 [&_h1]:mb-1 [&_h1]:text-[13px] [&_h2]:my-1.5 [&_h2]:mb-1 [&_h2]:text-[13px] [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_ul]:pl-[18px]";
 
 export const tracePromptEmpty =
   "trace-prompt-empty text-[11px] text-muted";

@@ -1,10 +1,16 @@
 "use client";
 
 // 设置详情壳层：section 标题 + 单层面板（plan settings UI polish）。
-// 面板内既有 `.card` 压平规则仍在 sidebar.css（复杂子选择器，D4 白名单）。
 import type { HTMLAttributes, ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
+
+/** 面板内直接子卡压平（避免边框套边框）；分隔线只写上边框，preflight 关闭时不能用 border-solid 全边。 */
+const panelFlatten =
+  "[&>.card]:rounded-none [&>.card]:border-0 [&>.card]:bg-transparent [&>.card]:px-[14px] [&>.card]:py-3 [&>.card]:shadow-none [&>.card+*]:![border-top:1px_solid_var(--line-soft)] [&>*+.card]:![border-top:1px_solid_var(--line-soft)]";
+
+const panelChildPad =
+  "[&>:not(.card):not(.settings-embed)]:px-[14px] [&>:not(.card):not(.settings-embed)]:py-3";
 
 export interface SettingsSectionProps {
   title?: ReactNode;
@@ -51,6 +57,7 @@ export function SettingsPanel({
       <div
         className={cn(
           "settings-panel settings-panel-stage flex-shrink-0 flex flex-col items-center gap-1.5 py-2 px-0 pb-3 text-center bg-transparent shadow-none border-0",
+          panelFlatten,
           className
         )}
         {...rest}
@@ -61,9 +68,10 @@ export function SettingsPanel({
   }
   return (
     <Card
-      // 保留 settings-panel 供 sidebar.css 子节点压平规则匹配
       className={cn(
         "settings-panel flex-shrink-0 gap-0 p-0 overflow-hidden rounded-[8px] shadow-none",
+        panelFlatten,
+        panelChildPad,
         className
       )}
       {...rest}

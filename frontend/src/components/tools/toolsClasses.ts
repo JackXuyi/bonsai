@@ -1,6 +1,6 @@
 // 工具页语义 CSS → Tailwind（plan-tailwind-migration M3）。
 // 保留 hook 名（tools/tool/status-line/…）给 memory 覆盖与测试；
-// 全站卡壳见 uiText.uiCard（hook `card` 供 sidebar settings-panel 压平）。
+// 全站卡壳见 uiText.uiCard（hook `card` 供 SettingsPanel 压平）。
 import { cn } from "@/lib/cn";
 
 export const toolsGrid =
