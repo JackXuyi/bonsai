@@ -1,5 +1,15 @@
-// 消息气泡样式（bubble.css 布局段平移）。markdown prose 仍在 bubble.css（D4）。
+// 消息气泡样式（bubble.css 平移）。
 import { cn } from "@/lib/cn";
+
+/** 气泡与产物预览共用的 MarkdownText（`.md`）排版；两处必须同一份，避免观感分叉。 */
+export const chatMdProse = cn(
+  "[&_.md]:whitespace-normal [&_.md>:first-child]:mt-0 [&_.md>:last-child]:mb-0 [&_.md_p]:my-1.5 [&_.md_ul]:my-1.5 [&_.md_ul]:pl-[18px] [&_.md_ol]:my-1.5 [&_.md_ol]:pl-[18px] [&_.md_li]:my-0.5",
+  "[&_.md_h1]:mb-1 [&_.md_h1]:mt-2.5 [&_.md_h1]:text-[13.5px] [&_.md_h1]:font-[650] [&_.md_h1]:leading-[1.4] [&_.md_h2]:mb-1 [&_.md_h2]:mt-2.5 [&_.md_h2]:text-[13.5px] [&_.md_h2]:font-[650] [&_.md_h2]:leading-[1.4] [&_.md_h3]:mb-1 [&_.md_h3]:mt-2.5 [&_.md_h3]:text-[13.5px] [&_.md_h3]:font-[650] [&_.md_h3]:leading-[1.4] [&_.md_h4]:mb-1 [&_.md_h4]:mt-2.5 [&_.md_h4]:text-[13.5px] [&_.md_h4]:font-[650] [&_.md_h4]:leading-[1.4]",
+  "[&_.md_code]:rounded-[5px] [&_.md_code]:bg-bg-sunk [&_.md_code]:px-[5px] [&_.md_code]:py-px [&_.md_code]:text-[12px] [&_.md_code]:[font-family:ui-monospace,SFMono-Regular,Menlo,monospace] [&_.md_pre]:my-2 [&_.md_pre]:overflow-x-auto [&_.md_pre]:rounded-[10px] [&_.md_pre]:border [&_.md_pre]:border-solid [&_.md_pre]:border-line-soft [&_.md_pre]:bg-bg-sunk [&_.md_pre]:px-3 [&_.md_pre]:py-2.5 [&_.md_pre_code]:bg-transparent [&_.md_pre_code]:p-0",
+  "[&_.md_a]:text-accent-ink [&_.md_a]:underline [&_.md_a]:underline-offset-2 [&_.md_blockquote]:my-1.5 [&_.md_blockquote]:pl-2.5 [&_.md_blockquote]:text-muted [&_.md_blockquote]:[border-left:2px_solid_var(--line)]",
+  "[&_.md_table]:my-2 [&_.md_table]:border-collapse [&_.md_table]:text-[12px] [&_.md_th]:border [&_.md_th]:border-solid [&_.md_th]:border-line [&_.md_th]:px-[9px] [&_.md_th]:py-1 [&_.md_th]:text-left [&_.md_td]:border [&_.md_td]:border-solid [&_.md_td]:border-line [&_.md_td]:px-[9px] [&_.md_td]:py-1 [&_.md_td]:text-left",
+  "[&_.md_hr]:my-2 [&_.md_hr]:border-0 [&_.md_hr]:border-t [&_.md_hr]:border-solid [&_.md_hr]:border-line",
+);
 
 export function msgTurn(kind: "user" | "bot"): string {
   return cn(
@@ -8,8 +18,10 @@ export function msgTurn(kind: "user" | "bot"): string {
   );
 }
 
-const bubbleBase =
-  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[14px] py-2.5 text-[13.5px] leading-[1.62] animate-rise motion-reduce:animate-none max-[560px]:max-w-[92%]";
+const bubbleBase = cn(
+  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[14px] py-2.5 text-[13.5px] leading-[1.62] animate-rise motion-reduce:animate-none max-[560px]:max-w-[92%]",
+  chatMdProse,
+);
 
 export function bubbleUser(): string {
   return cn(

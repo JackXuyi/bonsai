@@ -1,12 +1,12 @@
 "use client";
 
 // 产物只读预览（plan-artifact-preview）。一次一个路径；不编辑。
-// plan-tailwind-migration M4：布局已 Tailwind；`artifact-preview` 仅作 bubble.md prose 钩子。
 import { useEffect, useState, type ReactNode } from "react";
 import {
   artifactBaseName,
   artifactErrText,
 } from "@/components/chat/ArtifactActions";
+import { chatMdProse } from "@/components/chat/bubbleClasses";
 import { MarkdownText } from "@/components/chat/MarkdownText";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -152,8 +152,8 @@ export function ArtifactPreview({
       data-expanded={expanded ? "true" : "false"}
       aria-label="产物预览"
       className={cn(
-        // artifact-preview：bubble.css `.artifact-preview .md` prose 钩子
         "artifact-preview relative flex flex-none flex-col gap-2 self-stretch overflow-hidden border-0 border-l border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_68%,var(--bg))] px-[14px] pb-[14px] pt-3",
+        chatMdProse,
         layout === "overlay" &&
           !expanded &&
           "fixed bottom-0 right-0 top-0 z-[31] border-line bg-card shadow-[-8px_0_24px_rgba(20,24,34,0.1)]",
