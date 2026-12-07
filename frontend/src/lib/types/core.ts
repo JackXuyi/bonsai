@@ -172,14 +172,15 @@ export interface Artifact {
   bytes?: number | null;
 }
 
-/** plan-artifact-preview：已授权路径的只读预览。text 仅文本类有值。 */
+/** plan-artifact-preview / plan-md-rich-render：已授权路径的只读预览。 */
 export interface ArtifactPreview {
   path: string;
   name: string;
-  kind: "markdown" | "text" | "unsupported";
+  kind: "markdown" | "text" | "html" | "image" | "unsupported";
   text: string | null;
   truncated: boolean;
   bytes: number;
+  data_url?: string | null;
 }
 
 /** 当日读写工具成功次数（与产物投影同源）。 */

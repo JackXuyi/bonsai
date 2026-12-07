@@ -1,5 +1,5 @@
-//! 产物只读预览（plan-artifact-preview）。不走 `fs_read`：那是模型分页管线。
-//! 路径门与打开相同；密钥类拒绝回正文；文本最多读前 64 KiB。
+//! 产物只读预览（plan-artifact-preview + plan-md-rich-render M4/M5）。
+//! 不走 `fs_read`：那是模型分页管线。路径门与打开相同；密钥类拒绝回正文。
 
 use std::io::Read;
 use std::path::Path;
@@ -7,10 +7,12 @@ use std::path::Path;
 use rusqlite::Connection;
 use serde::Serialize;
 
+use super::media::{self, is_image_ext, MAX_IMAGE_BYTES};
 use super::resolve_openable;
 use crate::filetools::{SENSITIVE_EXTENSIONS, TEXT_EXTENSIONS};
 
 const PREVIEW_CAP: u64 = 64 * 1024;
+const HTML_CAP: u64 = 512 * 1024;
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct ArtifactPreview {
@@ -20,6 +22,9 @@ pub struct ArtifactPreview {
     pub text: Option<String>,
     pub truncated: bool,
     pub bytes: u64,
+    /// 仅 `kind=image` 且 ≤2MiB 时有值。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_url: Option<String>,
 }
 
 fn file_name(path: &Path) -> String {
@@ -53,8 +58,13 @@ fn is_text(path: &Path) -> bool {
 fn preview_kind(path: &Path) -> &'static str {
     match extension_lower(path).as_str() {
         "md" | "markdown" => "markdown",
+        "html" | "htm" => "html",
         _ => "text",
     }
+}
+
+fn is_html(path: &Path) -> bool {
+    matches!(extension_lower(path).as_str(), "html" | "htm")
 }
 
 pub(crate) fn load_preview(
@@ -83,6 +93,37 @@ fn read_resolved(resolved: &Path) -> Result<ArtifactPreview, String> {
     if is_sensitive(resolved) {
         return Err("artifact_sensitive:拒绝预览密钥类文件".into());
     }
+    if is_image_ext(resolved) {
+        if bytes > MAX_IMAGE_BYTES as u64 {
+            return Ok(ArtifactPreview {
+                path,
+                name,
+                kind: "unsupported".into(),
+                text: None,
+                truncated: false,
+                bytes,
+                data_url: None,
+            });
+        }
+        let raw = std::fs::read(resolved).map_err(|e| format!("artifact_read:{e}"))?;
+        let mime = match extension_lower(resolved).as_str() {
+            "jpg" | "jpeg" => "image/jpeg",
+            "gif" => "image/gif",
+            "webp" => "image/webp",
+            "svg" => "image/svg+xml",
+            _ => "image/png",
+        };
+        let data_url = media::encode_data_url_for_preview(mime, &raw);
+        return Ok(ArtifactPreview {
+            path,
+            name,
+            kind: "image".into(),
+            text: None,
+            truncated: false,
+            bytes,
+            data_url: Some(data_url),
+        });
+    }
     if !is_text(resolved) {
         return Ok(ArtifactPreview {
             path,
@@ -91,8 +132,14 @@ fn read_resolved(resolved: &Path) -> Result<ArtifactPreview, String> {
             text: None,
             truncated: false,
             bytes,
+            data_url: None,
         });
     }
+    let cap = if is_html(resolved) {
+        HTML_CAP
+    } else {
+        PREVIEW_CAP
+    };
     let file = std::fs::File::open(resolved).map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
             "artifact_not_found:找不到该文件".into()
@@ -101,7 +148,7 @@ fn read_resolved(resolved: &Path) -> Result<ArtifactPreview, String> {
         }
     })?;
     let mut buf = Vec::new();
-    file.take(PREVIEW_CAP)
+    file.take(cap)
         .read_to_end(&mut buf)
         .map_err(|e| format!("artifact_read:{e}"))?;
     let text = String::from_utf8_lossy(&buf).into_owned();
@@ -110,8 +157,9 @@ fn read_resolved(resolved: &Path) -> Result<ArtifactPreview, String> {
         name,
         kind: preview_kind(resolved).into(),
         text: Some(text),
-        truncated: bytes > PREVIEW_CAP,
+        truncated: bytes > cap,
         bytes,
+        data_url: None,
     })
 }
 
@@ -228,17 +276,41 @@ mod tests {
     }
 
     #[test]
-    fn pdf_and_png_are_unsupported() {
+    fn pdf_is_unsupported_png_is_image() {
         let scratch = Scratch::new();
         let ws = scratch.workspace();
         std::fs::write(ws.join("notes").join("a.pdf"), b"%PDF-1.4").unwrap();
-        std::fs::write(ws.join("notes").join("a.png"), b"\x89PNG\r\nNOT-TEXT").unwrap();
+        // 1x1 png
+        use base64::Engine;
+        let b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .unwrap();
+        std::fs::write(ws.join("notes").join("a.png"), &png).unwrap();
         let conn = scratch.conn();
-        for raw in ["notes/a.pdf", "notes/a.png"] {
-            let got = load_preview(&scratch.dir, &conn, raw).unwrap();
-            assert_eq!(got.kind, "unsupported", "{raw}");
-            assert!(got.text.is_none(), "{raw}");
-            assert!(!got.truncated);
-        }
+        let pdf = load_preview(&scratch.dir, &conn, "notes/a.pdf").unwrap();
+        assert_eq!(pdf.kind, "unsupported");
+        assert!(pdf.text.is_none());
+        let img = load_preview(&scratch.dir, &conn, "notes/a.png").unwrap();
+        assert_eq!(img.kind, "image");
+        assert!(img
+            .data_url
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("data:image/png;base64,"));
+    }
+
+    #[test]
+    fn html_preview_kind() {
+        let scratch = Scratch::new();
+        std::fs::write(
+            scratch.workspace().join("notes").join("a.html"),
+            "<p>hi</p>",
+        )
+        .unwrap();
+        let conn = scratch.conn();
+        let got = load_preview(&scratch.dir, &conn, "notes/a.html").unwrap();
+        assert_eq!(got.kind, "html");
+        assert_eq!(got.text.as_deref(), Some("<p>hi</p>"));
     }
 }

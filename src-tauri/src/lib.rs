@@ -471,6 +471,8 @@ pub fn run() {
             artifacts::artifact_day_counts,
             artifacts::artifact_open,
             artifacts::artifact_preview,
+            artifacts::media_data_url,
+            artifacts::media_fetch_url,
             artifacts::artifact_reveal,
             webtools::provider::web_status,
             webtools::provider::web_set_config,

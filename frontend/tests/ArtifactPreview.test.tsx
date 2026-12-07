@@ -217,21 +217,41 @@ describe("ArtifactPreview 正文", () => {
     });
   });
 
-  it("html 以原文显示，不插入脚本", async () => {
+  it("html 走沙箱 iframe，不执行脚本", async () => {
     preview.mockResolvedValue({
       path: "/tmp/a.html",
       name: "a.html",
-      kind: "text",
-      text: "<script>alert(1)</script>",
+      kind: "html",
+      text: "<script>alert(1)</script><p>hi</p>",
       truncated: false,
-      bytes: 24,
+      bytes: 34,
     });
     render(
       <ArtifactPreview path="notes/a.html" reload={1} layout="dock" onClose={() => {}} />
     );
     const pane = await screen.findByTestId("artifact-preview");
-    expect(pane.querySelector("pre")?.textContent).toContain("<script>");
+    const frame = await within(pane).findByTestId("html-preview-frame");
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.getAttribute("srcdoc") || "").toContain("Content-Security-Policy");
     expect(pane.querySelector("script")).toBeNull();
+  });
+
+  it("image kind 显示 data_url", async () => {
+    preview.mockResolvedValue({
+      path: "/tmp/a.png",
+      name: "a.png",
+      kind: "image",
+      text: null,
+      truncated: false,
+      bytes: 68,
+      data_url:
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    });
+    render(
+      <ArtifactPreview path="notes/a.png" reload={1} layout="dock" onClose={() => {}} />
+    );
+    const pane = await screen.findByTestId("artifact-preview");
+    expect(await within(pane).findByTestId("artifact-preview-image")).toBeTruthy();
   });
 
   it("同一路径 reload 变化会重读", async () => {

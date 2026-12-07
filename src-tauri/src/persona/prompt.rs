@@ -83,7 +83,7 @@ pub fn env_segment(now: chrono::DateTime<chrono::Local>, language: &str) -> Stri
     let z = now.format("%z").to_string();
     let tz = format!("UTC{}:{}", &z[..3], &z[3..]);
     format!(
-        "# 环境（系统注入，不可变）\n当前时间：{}（{}）· 时区 {} · 语言：{} · 平台：{}\n\n",
+        "# 环境（系统注入，不可变）\n当前时间：{}（{}）· 时区 {} · 语言：{} · 平台：{}\n界面可渲染：```mermaid 图、```markmap 思维导图（标题+列表）、```html 预览、公式 \\( \\) / $$ $$、Markdown 图片；只在用户要图或结构复杂时用图表。\n\n",
         now.format("%Y-%m-%d %H:%M"),
         weekday,
         tz,
@@ -377,5 +377,7 @@ mod env_tests {
             s.contains("平台：macos") || s.contains("平台：windows") || s.contains("平台：linux")
         );
         assert!(s.contains("UTC+08:00"));
+        assert!(s.contains("```markmap"));
+        assert!(s.contains("只在用户要图或结构复杂时用图表"));
     }
 }

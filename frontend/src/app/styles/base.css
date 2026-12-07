@@ -72,3 +72,31 @@ body {
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
+
+/* rehype-highlight：走主题 token，不引 highlight.js 主题 CSS */
+.md .hljs-keyword,
+.md .hljs-selector-tag,
+.md .hljs-built_in {
+  color: var(--accent-ink);
+}
+.md .hljs-string,
+.md .hljs-attr {
+  color: color-mix(in srgb, var(--ok) 70%, var(--ink));
+}
+.md .hljs-comment,
+.md .hljs-quote {
+  color: var(--muted);
+}
+.md .hljs-number,
+.md .hljs-literal {
+  color: color-mix(in srgb, var(--warn) 75%, var(--ink));
+}
+.md .hljs-title,
+.md .hljs-section,
+.md .hljs-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.md math {
+  font-size: 1.05em;
+}

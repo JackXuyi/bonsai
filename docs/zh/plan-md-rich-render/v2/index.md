@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v2 |
 | 日期 | 2026-12-07 |
-| 状态 | **已裁决，待实施** |
+| 状态 | **已实施**（M0–M5，2026-12-07；生产 CSP 下 mermaid 真机抽检仍属 L3） |
 | 上游 | [`v1`](../v1/index.md)（历史）；[`plan-artifact-preview/v1`](../../plan-artifact-preview/v1/index.md)；[`plan-chat-first-ui/v3`](../../plan-chat-first-ui/v3/index.md) |
 | 相对 v1 | **补做**远程图、本地图、HTML 只读预览；其余裁决沿用（依赖全批、markmap、M3） |
 | 定位约束 | 媒体与 HTML **经 Rust 校验后再进 WebView**；**不**把 `https:` 写进 `img-src`；**不**加 `rehype-raw`；HTML 只走沙箱 iframe；路径门与产物打开同源 |

@@ -7,6 +7,7 @@ import {
   artifactErrText,
 } from "@/components/chat/ArtifactActions";
 import { chatMdProse } from "@/components/chat/bubbleClasses";
+import { HtmlPreviewFrame } from "@/components/chat/HtmlPreviewFrame";
 import { MarkdownText } from "@/components/chat/MarkdownText";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -252,7 +253,20 @@ export function ArtifactPreview({
             这个文件不在应用里预览
           </p>
         ) : data?.kind === "markdown" ? (
-          <MarkdownText text={data.text ?? ""} />
+          <MarkdownText
+            text={data.text ?? ""}
+            baseDir={data.path.replace(/[/\\][^/\\]+$/, "")}
+          />
+        ) : data?.kind === "html" ? (
+          <HtmlPreviewFrame source={data.text ?? ""} tall />
+        ) : data?.kind === "image" && data.data_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={data.data_url}
+            alt={data.name}
+            className="max-h-[min(70vh,640px)] max-w-full object-contain"
+            data-testid="artifact-preview-image"
+          />
         ) : (
           <pre className="m-0 whitespace-pre-wrap break-words font-mono text-[12.5px] leading-relaxed text-ink">
             {data?.text ?? ""}

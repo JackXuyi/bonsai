@@ -251,6 +251,10 @@ export const artifactReveal = (path: string) =>
   call<void>("artifact_reveal", { path });
 export const artifactPreview = (path: string) =>
   call<ArtifactPreview>("artifact_preview", { path });
+export const mediaDataUrl = (path: string) =>
+  call<string>("media_data_url", { path });
+export const mediaFetchUrl = (url: string) =>
+  call<string>("media_fetch_url", { url });
 
 // ---------- faceskins（表情自定义皮肤，plan-face-custom-skins.md §5.1） ----------
 export const faceSkinList = () => call<FaceSkinManifest[]>("face_skin_list");

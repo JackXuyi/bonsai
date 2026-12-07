@@ -40,7 +40,7 @@
 | Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
 | 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M5 已实施**：工作区 · 模式 · 产物条 · Plan 确认 · 个人 Skill · 会话沙箱） |
 | 产物右侧预览 | [`plan-artifact-preview/v1`](plan-artifact-preview/v1/index.md)（**已实施** M0–M2：点文件名只读预览；窄窗浮层；不编辑） |
-| Markdown 富渲染 | [`plan-md-rich-render/v2`](plan-md-rich-render/v2/index.md)（**当前**：+ 远程/本地图 + HTML 沙箱预览；[v1](plan-md-rich-render/v1/index.md) 历史） |
+| Markdown 富渲染 | [`plan-md-rich-render/v2`](plan-md-rich-render/v2/index.md)（**已实施** M0–M5：mermaid / markmap / 公式 / 高亮 / 图 / HTML；[v1](plan-md-rich-render/v1/index.md) 历史） |
 | 人格页 3D 形象 | [`plan-persona-3d/v2`](plan-persona-3d/v2/index.md)（L0–L7）；[`plan-persona-3d/v3`](plan-persona-3d/v3/index.md)（**P0–P3 工程齐**；品牌 GLB 待入库）；外发 brief [`brief-fatfish-3d/v1`](brief-fatfish-3d/v1/index.md)；spec：[`specs/persona-3d`](specs/persona-3d/README.md) |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案，已由 task-delivery 吸收）等 |
 

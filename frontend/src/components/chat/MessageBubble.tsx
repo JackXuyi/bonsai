@@ -108,7 +108,11 @@ export function MessageBubble({
   const bubble = (
     <>
       <div className={isUser ? bubbleUser() : bubbleBot(variant || undefined)}>
-        {isUser ? <span className="body">{message.text}</span> : <MarkdownText text={message.text} />}
+        {isUser ? (
+          <span className="body">{message.text}</span>
+        ) : (
+          <MarkdownText text={message.text} streaming={Boolean(message.streaming)} />
+        )}
         {isUser && message.pinnedSkills && message.pinnedSkills.length > 0 ? (
           <span className={bubblePins} aria-label="本轮技能">
             {message.pinnedSkills.map((p) => (

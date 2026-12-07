@@ -2,6 +2,7 @@
 //! 打开 / 访达不回正文。预览（plan-artifact-preview）另走 `artifact_preview`：
 //! 校验路径后只回有限文本，密钥类不回正文，也不写入日志。
 
+mod media;
 mod preview;
 
 pub use preview::ArtifactPreview;
@@ -14,6 +15,24 @@ pub fn artifact_preview(
 ) -> Result<ArtifactPreview, String> {
     let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
     preview::load_preview(&agent.app_data, &conn, &path)
+}
+
+#[tauri::command]
+pub fn media_data_url(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
+    path: String,
+) -> Result<String, String> {
+    let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+    media::media_data_url(&agent.app_data, &conn, &path)
+}
+
+/// 远程拉图走 blocking 线程，避免卡住 UI 线程（AGENTS §11）。
+#[tauri::command]
+pub async fn media_fetch_url(url: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || media::media_fetch_url(&url))
+        .await
+        .map_err(|e| format!("media_fetch_failed:{e}"))?
 }
 
 use std::path::{Path, PathBuf};
