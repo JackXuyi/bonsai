@@ -1,11 +1,10 @@
-// 脸尺寸 / hover / 位图 / 舞台壳 / canvas / ripple → Tailwind（plan-tailwind-migration M5）。
-// 白名单留 face.css：SVG 形态、img 帧/休眠、皮肤伪元素。
+// 脸尺寸 / hover / 皮肤图 / 位图 / 舞台壳 / canvas / ripple → Tailwind（plan-tailwind-migration M5）。
 import { cn } from "@/lib/cn";
 
 export type FaceSize = "xs" | "msg" | "sm" | "md" | "lg";
 
 const FACE_SIZE: Record<FaceSize, string> = {
-  xs: "face-xs h-7 w-7 overflow-hidden rounded-lg border border-solid border-line bg-card box-border hover:scale-[1.04] [&_svg]:overflow-hidden [&_img]:object-contain [&_img[data-frame='1']]:!translate-y-0",
+  xs: "face-xs h-7 w-7 overflow-hidden rounded-lg border border-solid border-line bg-card box-border hover:scale-[1.04] [&_img]:object-contain [&_img[data-frame='1']]:![transform:none]",
   msg: "face-msg h-11 w-11 overflow-hidden rounded-full border border-solid border-line bg-card box-border [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
   sm: "face-sm h-[52px] w-[52px] overflow-hidden rounded-[10px] bg-card",
   md: "face-md box-border h-24 w-24 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none hover:scale-[1.03] [&_img]:object-contain [&_img]:p-0",
@@ -19,6 +18,8 @@ export function pokeFaceClass(
 ): string {
   return cn(
     "face relative aspect-square flex-none cursor-pointer border-0 bg-transparent p-0 transition-[width,height,transform] duration-[260ms] ease-[ease] hover:-translate-y-px active:scale-[0.97] [-webkit-tap-highlight-color:transparent] before:content-none",
+    "[&_img]:relative [&_img]:box-border [&_img]:block [&_img]:h-full [&_img]:w-full [&_img]:object-contain [&_img]:object-center [&_img]:[transition:filter_0.5s_ease,transform_0.35s_ease] [&_img[data-frame='1']]:[transform:translateY(-3px)]",
+    "[&_img[data-dormant='true']]:[filter:grayscale(0.55)_opacity(0.86)]",
     FACE_SIZE[size],
     poked && "poked",
     extra,
@@ -44,6 +45,7 @@ export function model3dStageClass(
 ): string {
   return cn(
     "model3d-stage flex w-full items-center justify-center",
+    "[&[data-dormant='true']_.model3d-canvas]:[filter:grayscale(0.55)_opacity(0.86)]",
     size === "md" ? "model3d-stage-md" : "model3d-stage-lg",
     fallback && "model3d-fallback",
     extra,
