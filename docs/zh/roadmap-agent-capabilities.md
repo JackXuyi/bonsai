@@ -4,9 +4,9 @@
 
 | 文档信息 | 内容 |
 |---|---|
-| 版本 | v1.10（P4-2 成品化） |
-| 日期 | 2026-11-19（初稿）；回填至 2026-11-30 |
-| 状态 | **生效作能力矩阵参考**；排期以 [`roadmap-architecture-r2/v3`](./roadmap-architecture-r2/v3/index.md) 为准。P3 主线与 P4-1 / P4-2 / P4-3 / P4-4 已落地（P4-2 含设置「工具审计」页）；P2-3 / P2-5 未做；P5 触发条件驱动 |
+| 版本 | v1.11（P2-5 对齐 W3） |
+| 日期 | 2026-11-19（初稿）；回填至 2026-12-08 |
+| 状态 | **生效作能力矩阵参考**；排期以 [`roadmap-architecture-r2/v3`](./roadmap-architecture-r2/v3/index.md) 为准。P3 主线与 P4-1 / P4-2 / P4-3 / P4-4 已落地（P4-2 含设置「工具审计」页）；P2-4 已落地；**P2-5 L2 已落地**（W3 / [`plan-data-portability/v1`](./plan-data-portability/v1/index.md)，换机 L3 待）；P2-3 未做；P5 触发条件驱动 |
 | 上游输入 | docs/zh/research-report.md（产品定位）、plan-calendar.md（P2 规划）、代码实况（commit 9bdd2ed 起）、外部调研（2026-11-19 联网检索） |
 | 定位约束 | 桌面养成系 AI 搭档：先干活，才谈得上陪你；本地 LLM 优先；助手非伴侣；合规红线不变 |
 | 读法 | §三「现状盘点」为 2026-11-19 快照；**落地状态以 §四矩阵 / §五分期表 / 文末变更记录为准** |
@@ -72,7 +72,7 @@
 | 工具 | 日历只读（TTL 5min 缓存、提醒 lane 四道闸、22–08 静默）、tool_calls 计数 | C2、C6（最小集） |
 | 成长 | 形态线 4 阶段、关系线（评分/双条件/冷淡）、能力线绑定任务卡校验（P4-4） | 独有，通用产品没有 |
 | 日报 | 每日 digest（剪贴板/下载/App/事实，本地 LLM 可选，规则兜底） | C3+C6 衍生 |
-| 待实现 | P2-3 语音、P2-5 数据可携带 | 见 roadmap；P2-4 / P3-1 已落地 |
+| 待实现 | P2-3 语音、P2-5 数据可携带 | 快照当日二者未做；**回填**：P2-4 / P3-1 已落地；P2-5 于 W3 L2 落地（见 §四 G-03）；P2-3 仍未做 |
 | 明确不做 | 恋爱/虚拟伴侣、角色扮演社区、角色商店、无限对话 | 与定位一致，维持 |
 
 ---
@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|
 | G-01 | 语音输入/输出（ASR/TTS） | 无 | 采纳 | 原规划 P2-3；端侧 whisper + macOS TTS 可离线 | P2-3 |
 | G-02 | 屏幕感知（截图/窗口理解） | 仅 App 名称粗标签 → **P2-4 已落地**（2026-11-24） | 改造 | 窗口标题白名单 + 教名词；不截屏 | P2-4（docs/zh/plan-screen-l2/v1） |
-| G-03 | 记忆导出/导入（可携带） | 无 | 采纳 | 原规划 P2-5；用户对本地数据有所有权预期，也是迁移主因 | P2-5 |
+| G-03 | 记忆导出/导入（可携带） | 无 → **L2 已落地**（2026-11-30，W3-T1–T4）；换机 L3 待 | 采纳 | 原规划 P2-5；本地所有权与换机迁移；密钥不进包 | P2-5（[`plan-data-portability/v1`](./plan-data-portability/v1/index.md)；W3） |
 | G-04 | 邮件工具 | 无 → **P3-1 已落地**（2026-11-24） | 改造 | 只读未读+草稿 Ask；Denied≠empty；仅 Mail.app | P3-1（docs/zh/plan-mail/v1） |
 | G-05 | 文件系统操作 | 无 → **T0–T4 已实施**（2026-11-22 代码；2026-11-24 T4 真机通过，plan-files.md §11）；**PDF 文本层可读**（2026-11-24，plan-pdf-read/v1）；**copy/move**（2026-11-25，plan-files/v2）；**delete 单文件**（2026-11-25，plan-files/v3） | 改造 | 只读搜索/摘要先行；写/复制/移动/删文件仅限用户指定目录且二次确认（Ask）；不删目录、不递归；PDF 仅文本层抽取（无 OCR） | P3-2（docs/zh/plan-files.md；docs/zh/plan-files/v2；docs/zh/plan-files/v3；docs/zh/plan-pdf-read/v1） |
 | G-06 | Web 检索 | 无 → **T0–T3 已落地**（2026-11-23 代码；2026-11-24 T3 真机通过） | 改造 | 本地 LLM 总结网页/搜索结果；无网时明示不可用 | P3-3（plan-web.md §11） |
@@ -113,7 +113,7 @@
 |---|---|---|---|---|
 | P2-3 | 语音输入与播报 | 端侧 ASR（whisper.cpp 或系统能力）→ 走现有 chat_turn；TTS 用系统语音合成；逐项授权默认关闭 | Given 授权开启，When 按住快捷键说话，Then 文本进入对话且可用开关关闭；Given 未授权，Then 无任何音频采集 | sidecar 就绪 |
 | P2-4 | 屏幕感知 L2（改造） | ✅ **已实施（2026-11-24）**：`window_title` + `title_allowlist` + `taught_nouns`；事件 `window: App \| label`；未勾选无窗口信息；perception_search 聚合；见 docs/zh/plan-screen-l2/v1 | Given 用户勾选某 App，When 前台切换，Then 仅该 App 粗标签入事件；Given 未勾选，Then 事件无窗口信息 | perception.rs 扩展 |
-| P2-5 | 数据可携带 | 一键导出：SQLite 全量 + persona.json + 设置 → 单文件 zip（含 schema 版本）；导入校验 schema 后合并/替换二选一 | Given 导出，When 换机导入，Then 对话/记忆/成长/边界全部恢复且人格不变；Given schema 不匹配，Then 明确报错不写入 | schema v8 稳定 |
+| P2-5 | 数据可携带 | ✅ **L2 已实施（2026-11-30，W3-T1–T4）**：脱敏 zip（密钥零导出；关系逐日分默认不含）；replace=校验后暂存、重启替换；merge 仅偏好与白名单设置。换机真机待。见 [`plan-data-portability/v1`](./plan-data-portability/v1/index.md) | Given 导出再换机导入（L3 待），Then 对话/记忆/成长阶段/边界恢复且人格名不变；Given `db_schema` 不在 `[min,max]`，Then `portability_schema_mismatch` 且不写入 | 包 `portability_version=1`；`db_schema` 18–21（随 App） |
 | P2-6 | 打包发布实测 | sidecar + ollama-runtime 进 bundle；签名与公证流程 | ✅ **2026-11-24 真机通过**（P2-12）：干净机 dmg 断网可聊 | 229MB runtime 裁剪评估 |
 
 ### P3：工具与生态扩展（「能干活」主线）
@@ -196,6 +196,7 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.11 | 2026-12-08 | P2-5 对齐 W3：L2 已落地（脱敏 zip / 暂存重启）；换机 L3 仍待。文首与 G-03 不再写「未做」 |
 | v1.10 | 2026-11-30 | P4-2 成品化：设置 `audit` 分区 + 审计分页/`task_id` + 权限卡 MCP 档位一览 |
 | v1.9 | 2026-11-30 | 状态对齐：G-09/G-10/G-11、P3-2、P4-1/P4-2 回填；文首改指向 R2 v3；§三标明历史快照 |
 | v1.0 | 2026-11-19 | 初稿：8 类通用能力图谱、19 项差距裁决、P2–P5 分期 roadmap |
