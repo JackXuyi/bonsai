@@ -123,7 +123,31 @@
 
 ---
 
-## 3. 结果记录（复制到 PR / release）
+## 3. 2026-12-08 抽检（富渲染 CSP + Forget）
+
+不替代 §1。§1 A–E 仍是 2026-11-30 那轮的阻塞未执行。
+
+### K. 富渲染（无 `unsafe-eval`）
+
+- [x] **K1** mermaid `flowchart`：节点 L3 → CSP 可见
+- [x] **K2** markmap：根「抽检」，子节点「甲」「乙」
+- [x] **K3** 公式 `E = mc^2` 排成数学
+- [x] **K4** 无外部主机请求，无 CSP violation
+
+方法：`renderMermaid` / `mountMarkmap` / `katex` 打成一页，HTTP 响应 CSP 对齐 `tauri.conf.json` 的生产 `csp`（`script-src` 回落 `default-src 'self'`，无 `unsafe-eval`）。载体是 Chrome，不是 `tauri build` 的 WebView。
+
+### L. Forget（探针会话）
+
+- [x] **L1** 新会话写入独有句「紫藤饼干代号 FT1208」，当轮复述
+- [x] **L2** 只删除该会话（列表 5 → 4，探针行消失；其余会话未动）
+- [x] **L3** 再开新会话追问：回答「不记得」，并称检索未命中这些词
+- [ ] **L4** 偏好升格级联（§2 F1–F5）仍未做
+
+追问所在会话标题以「我刚才有没有说过只吃什么」开头，可自行删掉。
+
+---
+
+## 4. 结果记录（复制到 PR / release）
 
 ```text
 日期：2026-11-30
@@ -135,11 +159,22 @@ SHA：41216f9
 备注：§0 已填；应用已在跑（pid 38615）。恢复路径：授权 Computer Use 后从 A1 续跑，或人工勾选本页。2026-12-08：§1 曾被整段勾成通过，与本结果冲突，已改回未勾。
 ```
 
+```text
+日期：2026-12-08
+SHA：见当日工作区（未打 release）
+机型 / OS：Mac · 开发中的 bonsai（dev CSP 含 unsafe-eval，故富渲染不在此 WebView 上抽）
+操作者：agent
+§1 结果：仍阻塞未执行（A–E 未重跑）
+富渲染：通过（Chrome + 生产 CSP 约束；mermaid / markmap / 公式；无外链无违规）
+Forget：探针会话删除后，新会话检索未命中 FT1208，回答不记得。F1–F5 偏好级联未做
+```
+
 ---
 
 ## 变更记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1 附页 | 2026-12-08 | 抽检：富渲染无 unsafe-eval 通过（Chrome）；Forget 探针会话删除后新会话不记得。§1 A–E 仍未执行 |
 | v1 附页 | 2026-12-08 | 纠错：§1 勾选与 §3 对齐为阻塞未执行（Computer Use 未跑 UI）；撤销误勾的通过项 |
 | v1 附页 | 2026-11-30 | 由 runbook A–E 拆执行勾选；并入 Reliability/Autonomy/召回/感知等扩展债 |
