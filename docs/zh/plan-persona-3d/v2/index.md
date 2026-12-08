@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v2 |
 | 日期 | 2026-12-04 |
-| 状态 | **裁决锁定 · L0 实施中** — 承接 [v1](../v1/index.md)；实施契约见 [`specs/persona-3d`](../../specs/persona-3d/README.md) |
+| 状态 | **历史契约** — L0–L7 裁决锁定；工程落地权威见 [`../v3`](../v3/index.md)（P0–P3 齐）；承接 [v1](../v1/index.md)；契约正文见 [`specs/persona-3d`](../../specs/persona-3d/README.md) |
 | 上游 | [v1](../v1/index.md)；[`plan-chat-first-ui/v3`](../../plan-chat-first-ui/v3/index.md)；[`plan-presence-im/v4`](../../plan-presence-im/v4/index.md)；[`plan-face-custom-skins.md`](../../plan-face-custom-skins.md) |
 | 一句话 | **定制大肥鱼 3D 为唯一形象权威演出：设置大舞台可深交互；对话 ChatPet 活 3D；消息头像与托盘用同一烘焙管线出位图；开发/正式默认开；失败回落图片皮** |
 

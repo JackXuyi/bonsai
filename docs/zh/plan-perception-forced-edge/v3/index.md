@@ -5,7 +5,7 @@
 | 版本 | v3 |
 | 日期 | 2026-11-30 |
 | 状态 | **P0 + P1 Router 已实施**（2026-11-30：E2/E3/R2；Router 默认关、`route_domains` F1）；相对 [v2](../v2/index.md) |
-| 上游 | v2；[`plan-cloud-forced-recall/v2`](../../plan-cloud-forced-recall/v2/index.md)；[`plan-perception-tool`](../../plan-perception-tool.md)；[`plan-planning`](../../plan-planning.md)；真机 turn 188/189 |
+| 上游 | v2；强制召回行为权威 [`plan-cloud-forced-recall/v3`](../../plan-cloud-forced-recall/v3/index.md)（[v2](../../plan-cloud-forced-recall/v2/index.md) 历史）；[`plan-perception-tool`](../../plan-perception-tool.md)；[`plan-planning`](../../plan-planning.md)；真机 turn 188/189 |
 | 对标 | LangGraph：按域分节点；**检索域无绕过强制边**；**行动域保留 auto 环** |
 | 定位约束 | 本地零 `tools[]`；能力单份权威；DeepSeek 恒 `auto`；人格一份；不引入 LangGraph/Crew 依赖；multi-agent router 仅云端、可关 |
 | 一句话 | **把能力划成域：检索域（recall / perceive）一律「挂载边 + 引擎强制」；行动域（act）只挂载、接受模型 auto 调度——从根上消灭「该查却不调」类故障，不假装保证每一次写文件/点日历** |

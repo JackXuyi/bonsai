@@ -1,18 +1,20 @@
 # bonsai 中文文档索引
 
 > AI / 人工默认从这里找入口。新方案 **MUST** 落在 `docs/<domain>/<version>/index.md`（见 `AGENTS.md` §7）；本页不重复正文。
+>
+> **指针核对**：2026-12-08 — 各领域以磁盘最新 `vN` 为准；能力矩阵文首 / §四为准（§三为历史快照）。
 
 ## 工程约束
 
 - [`AGENTS.md`](../../AGENTS.md) — 全项目 MUST/SHOULD
-- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)）
+- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 2026-12-08 复验部分通过 / 未闭合**）
 
 ## 架构路线
 
 | 文档 | 说明 |
 |---|---|
-| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先（工程稳态轨） |
-| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | **有温度 personal agent** 体验轨（W0–W4 + 详细 task；闸门挂靠 R2 L3） |
+| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先（工程稳态轨；L3 未闭合；下一轮停新垂直） |
+| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | **有温度 personal agent** 体验轨（W1–W3 L2 已完成；**W0 L3 未闭合**；W4 待 W0 过闸） |
 | [`roadmap-architecture-r2/v2`](roadmap-architecture-r2/v2/index.md) | 历史（2026-11-25 回填） |
 | [`roadmap-architecture-r2/v1`](roadmap-architecture-r2/v1/index.md) | 历史裁决 |
 | [`roadmap-agent-capabilities.md`](roadmap-agent-capabilities.md) | 能力扩展主线（P2–P5；状态以文首 / 变更记录为准） |
@@ -40,7 +42,7 @@
 | Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
 | 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M5 已实施**：工作区 · 模式 · 产物条 · Plan 确认 · 个人 Skill · 会话沙箱） |
 | 产物右侧预览 | [`plan-artifact-preview/v1`](plan-artifact-preview/v1/index.md)（**已实施** M0–M2：点文件名只读预览；窄窗浮层；不编辑） |
-| Markdown 富渲染 | [`plan-md-rich-render/v2`](plan-md-rich-render/v2/index.md)（**已实施** M0–M5：mermaid / markmap / 公式 / 高亮 / 图 / HTML；[v1](plan-md-rich-render/v1/index.md) 历史） |
+| Markdown 富渲染 | [`plan-md-rich-render/v2`](plan-md-rich-render/v2/index.md)（**已实施** M0–M5；2026-12-08 Chrome 同 CSP 抽检过 mermaid/markmap/公式，`tauri build` WebView 未复验；[v1](plan-md-rich-render/v1/index.md) 历史） |
 | 人格页 3D 形象 | [`plan-persona-3d/v3`](plan-persona-3d/v3/index.md)（**P0–P3 工程齐**；品牌 GLB 待入库）；契约 [`v2`](plan-persona-3d/v2/index.md)（L0–L7）；外发 brief [`brief-fatfish-3d/v1`](brief-fatfish-3d/v1/index.md)；spec：[`specs/persona-3d`](specs/persona-3d/README.md)。Live2D [`plan-persona-live2d/v2`](plan-persona-live2d/v2/index.md) 为历史裁决 |
 | 上下文预算 | [`plan-context/v1`](plan-context/v1/index.md)（**已落地** P0–P2：128k 软预算 / 目录分裁 / 资料注入） |
 | 会话观测 | [`plan-llm-call-trace/v1`](plan-llm-call-trace/v1/index.md)（P0+P1 已实施；P2 待）· [`plan-session-stats/v1`](plan-session-stats/v1/index.md)（P0+P1 已实施；P2 待） |
@@ -57,4 +59,4 @@
 
 Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)：**富渲染与样式已并行，下一轮停新垂直**。
 
-温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（**W0–W3 L2 已完成**；下一 **W4** 语音等触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。
+温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（W1–W3 **L2** 已完成；**W0 L3 未闭合**（2026-12-08 复验）；W4 待 W0 过闸；换机 L3 与 W1/W2 真机尾巴另排）。

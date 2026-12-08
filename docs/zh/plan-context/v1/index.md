@@ -6,7 +6,7 @@
 | 日期 | 2026-12-01 |
 | 状态 | **已落地**（P0–P2：128k 软预算 / 目录分裁 / 强制召回资料注入 / 上轮工具回放段） |
 | 前身 | 扁平 [`plan-context.md`](../../plan-context.md)（v0.8，soft=32k / DeepSeek 窗按 128k；**已实施** T1–T7，本文不覆盖其历史正文） |
-| 上游 | DeepSeek Flash 官方窗 **1M**；选工具对比 [`deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)；[`plan-cloud-forced-recall/v2`](../../plan-cloud-forced-recall/v2/index.md)；[`plan-perception-forced-edge/v3`](../../plan-perception-forced-edge/v3/index.md) |
+| 上游 | DeepSeek Flash 官方窗 **1M**；选工具对比 [`deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)；强制召回行为权威 [`plan-cloud-forced-recall/v3`](../../plan-cloud-forced-recall/v3/index.md)（[v2](../../plan-cloud-forced-recall/v2/index.md) 历史）；[`plan-perception-forced-edge/v3`](../../plan-perception-forced-edge/v3/index.md) |
 | 定位约束 | 本地零 `tools[]`；能力一份权威；DeepSeek 恒 `tool_choice: auto`；窗口大 ≠ 每轮烧满；不引入 PTC / 第二套 ReAct |
 | 一句话 | **硬窗跟上 Flash 1M，软预算 32k→128k；内置工具目录免裁、MCP 单独额度；检索 Force 改「资料注入」不再伪造 tool_call——修选工具与装得下两件事** |
 
