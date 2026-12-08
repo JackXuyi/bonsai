@@ -31,7 +31,7 @@
 | Cloud forced recall | [`plan-cloud-forced-recall/v3`](plan-cloud-forced-recall/v3/index.md)（**已落地**：资料注入，不伪造 tool_call；[v2](plan-cloud-forced-recall/v2/index.md) M1、[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | Capability domain forced edges | [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0+P1 Router 已实施，默认关；[v2](plan-perception-forced-edge/v2/index.md) / [v1](plan-perception-forced-edge/v1/index.md) 历史） |
 | 行数预算合规拆分 | [`plan-line-budget-split/v1`](plan-line-budget-split/v1/index.md)（已实施；AGENTS §12） |
-| Tailwind 样式迁移 | [`plan-tailwind-migration/v1`](plan-tailwind-migration/v1/index.md)（**实施中**：M0/M1 完成；M2–M5 进行中） |
+| Tailwind 样式迁移 | [`plan-tailwind-migration/v1`](plan-tailwind-migration/v1/index.md)（**域迁移完成**：语义 CSS 只剩 token/reset/高亮白名单；preflight 仍关；全 tab 截图未签） |
 | 权限分级 + 审计 UI | 设置分区 `access` / `audit`（P4-2 成品化；权威见 [`roadmap-agent-capabilities`](roadmap-agent-capabilities.md) P4-2） |
 | Agent 扩展缝 | [`plan-agent-seams/v1`](plan-agent-seams/v1/index.md)（**已落地** M0–M5：注册 / 会话日志 / 执行世界 / skill / MCP / 权限预设） |
 | MCP / Skill 能力目录 | [`plan-capability-market/v2`](plan-capability-market/v2/index.md)（设置索引拆 MCP/Skill；目录嵌页内；[v1](plan-capability-market/v1/index.md) 数据面/Ask） |
@@ -55,6 +55,6 @@
 
 ## 下一产品优先（非新垂直能力）
 
-Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)。
+Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)：**富渲染与样式已并行，下一轮停新垂直**。
 
 温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（**W0–W3 L2 已完成**；下一 **W4** 语音等触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。

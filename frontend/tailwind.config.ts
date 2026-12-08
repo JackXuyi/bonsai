@@ -3,7 +3,7 @@ import plugin from "tailwindcss/plugin";
 
 // Design System v1：语义 token 接进 Tailwind。
 // plan-tailwind-migration D8/A：spacing 用 s1–s6，恢复默认 1–6 尺，避免与社区示例冲突。
-// preflight 关闭至 M5（避免打穿既有语义 CSS）。
+// preflight 仍关：M5 评估后保持 false，避免打穿 base.css reset。
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   corePlugins: { preflight: false },

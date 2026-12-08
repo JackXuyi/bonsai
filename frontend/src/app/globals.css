@@ -3,7 +3,7 @@
    - 新样式优先 Tailwind 工具类（tailwind.config.ts 映射）
    - 残留语义 CSS 仅 token / reset（base.css）
    - 引入顺序：语义 CSS 在前，@tailwind 在后（utilities 可覆盖）
-   - preflight 关闭至 M5 */
+   - preflight 仍关（M5 保持 false，reset 留在 base.css） */
 @import "./styles/base.css";
 
 @tailwind base;

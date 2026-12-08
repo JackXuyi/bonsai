@@ -6,7 +6,7 @@
 | 日期 | 2026-11-30 |
 | 状态 | **生效** — 相对 [v2](../v2/index.md) 纠偏下一优先与文档债；v2/v1 保留为历史 |
 | 上游 | [v2](../v2/index.md)；[`docs/zh/index.md`](../../index.md)；[`runbook-l3-acceptance/v1`](../../runbook-l3-acceptance/v1/index.md) |
-| 一句话 | **Phase 1–3 与 Skill auto M3 / §12 拆分已落地；当前主债仍是 L3 真机签收与 Chat-first 稳态，不是再堆垂直能力** |
+| 一句话 | **Phase 1–3 与 Skill auto M3 / §12 拆分已落地；当前主债仍是 L3 真机签收与 Chat-first 稳态。富渲染与样式已并行，下一轮停新垂直** |
 
 ---
 
@@ -42,6 +42,8 @@ Phase 完成口径仍区分 L1/L2/L3；测试绿 ≠ 真机验收。
 3. **文档纪律**：新方案一律 `docs/<domain>/vN/index.md`；扁平 `plan-*.md` 只做状态纠错，不继续加长正文。
 4. **触及才拆巨模块**（AGENTS §12）：已拆者不再开纯重构 sprint；仅当改动触及超限文件时同 PR 拆到 ≤700。
 
+**已并行，下一轮停新垂直。** Markdown 富渲染（[`plan-md-rich-render/v2`](../../plan-md-rich-render/v2/index.md) M0–M5 已实施；mermaid 生产 CSP 真机仍属 L3）与语义 CSS → Tailwind（[`plan-tailwind-migration/v1`](../../plan-tailwind-migration/v1/index.md) 域迁移完成，残余 token/reset 与 preflight 仍关）已在本页 1–4 之外落地。下一轮不再开工新垂直能力；主债仍是上面 1–2 的 L3 / Chat-first。
+
 **明确缓做**：语音、完整 Computer Use、跨设备、Vector Hybrid（仍跟能力 roadmap 触发条件）。
 
 **能力 backlog（非本迭代阻断）**：语音（P2-3，W4 触发）。数据可携带（P2-5）**L2 已随 W3 落地**，残余为换机 L3。P4-2 设置「工具审计」完整页与权限档位一览已成品化（L2）；勿再按「整项未做」排期，残余为 L3 真机勾选。
@@ -54,7 +56,7 @@ Phase 完成口径仍区分 L1/L2/L3；测试绿 ≠ 真机验收。
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v3 | 2026-12-08 | 纠错：P2-5 从「未做 backlog」改为 L2 已落地（对齐 W3）；残余换机 L3 |
+| v3 | 2026-12-08 | 下一优先写明：富渲染与 Tailwind 已并行，下一轮停新垂直。同日另纠 P2-5：L2 已落地（对齐 W3），残余换机 L3 |
 | v3 | 2026-11-30 | 纠偏：Skill M3 / 行数拆分已实施；下一优先收敛为 L3 + Chat-first；链 checklist；交叉引用 warm-personal-agent 体验轨 |
 | v2 | 2026-11-25 | 回填 Phase 1–3 已实施；纠正 UTC/Forget/恢复基线；下一优先改为打磨 |
 | v1 | 2026-11-24 | 初稿与分阶段方案锚点 |

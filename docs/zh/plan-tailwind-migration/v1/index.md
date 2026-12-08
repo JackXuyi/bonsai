@@ -3,8 +3,8 @@
 | 文档信息 | 内容 |
 |---|---|
 | 版本 | v1 |
-| 日期 | 2026-12-04 |
-| 状态 | **实施中**（M0/M1 完成；M2–M5 进行中） |
+| 日期 | 2026-12-04（初稿）；状态回填 2026-12-08 |
+| 状态 | **域迁移完成**。M0–M4 与 M5 删域 CSS 已落地；残余 `base.css` token / reset / `.md` 高亮白名单，**preflight 仍关**。未做全 tab 截图签收 |
 | 上游 | [`ui-design-system/v1`](../../../ui-design-system/v1/index.md)；[`AGENTS.md`](../../../../AGENTS.md) 前端样式条款；[`spec-m0a-nextjs-migration`](../../specs/ui-panel/spec-m0a-nextjs-migration.md) §6（历史意图：组件改 Tailwind）；[`plan-line-budget-split/v1`](../../plan-line-budget-split/v1/index.md) D5（当时刻意不借机迁 Tailwind） |
 | 一句话 | **已有 Tailwind 脚手架，缺的是把 ~6.8k 行语义 CSS 按域分期换成工具类；保留 CSS 变量为唯一主题权威，不改视觉、不借机重设计** |
 
@@ -39,6 +39,8 @@
 ---
 
 ## 1. 现状盘点（2026-12-04 实测）
+
+> 开工快照。现行状态以文首与 §8 为准：域 CSS 已删，只剩 `base.css` + `globals.css`。
 
 ### 1.1 已就绪
 
@@ -231,16 +233,16 @@ globals.css（变瘦）       ← 仅保留：变量、窗口级约束、keyfram
 
 ---
 
-## 8. 实施进度（2026-12-04）
+## 8. 实施进度（2026-12-08 回填）
 
 | 里程碑 | 状态 | 备注 |
 |---|---|---|
 | M0 地基 | **完成** | spacing → `s1–s6`；globals/base/design-system 约定 |
-| M1 `components/ui/*` | **完成** | Button/Card/Badge/Input/Textarea/Select/StatePanel/Field/Toggle/Dialog/CardHead/InlineAlert → Tailwind；`ui.css` 清空 |
-| M2 Settings/Agent/Memory | **大部分** | SettingsShell、Agent 列表原语、`uiText` 全站 hint/card/tag、ModelCard/grid、CountBadges；settings/memory/agent 仍有剩余语义 CSS |
-| M3 Tools/Trace/Onboarding | **部分** | Onboarding 全量迁完；Toggle 去 `.tgl`；tools/trace 主体未迁 |
-| M4 Chat | **起步** | SessionDrawer→Dialog；ModelChip 迁完；shell/empty/composer/bubble/session-drawer 待迁 |
-| M5 收尾 | **未完成** | face/sidebar 死码、preflight、删空 CSS import；语义 CSS 约 5.8k→仍待砍 |
+| M1 `components/ui/*` | **完成** | Button/Card/Badge/Input/Textarea/Select/StatePanel/Field/Toggle/Dialog/CardHead/InlineAlert → Tailwind；`ui.css` 已不在树 |
+| M2 Settings/Agent/Memory | **完成** | 设置主体、记忆页、agent chrome 已迁；`settings.css` / `memory.css` 已不在树 |
+| M3 Tools/Trace/Onboarding | **完成** | 工具页、链路页、onboarding 已迁；对应 CSS 已不在树 |
+| M4 Chat | **完成** | shell / empty / 抽屉 / 气泡 / Composer / 产物预览已迁；`chat/**/*.css` 已不在树。`.md` 高亮留在 `base.css` 白名单 |
+| M5 收尾 | **残余** | `face.css` 已删。语义 CSS 约 113 行（`base.css` 102 + `globals.css` 11），低于 ≤1.5k。**preflight 仍 `false`**（reset 留在 `base.css`，避免打穿）。全 tab 截图未签收 |
 
 ## 9. 变更记录
 
@@ -248,3 +250,4 @@ globals.css（变瘦）       ← 仅保留：变量、窗口级约束、keyfram
 |---|---|---|
 | v1 | 2026-12-04 | 初稿：现状盘点、D1–D8、M0–M5、域对照与非目标 |
 | v1.1 | 2026-12-04 | 开工：M0/M1 落地；M2/M3 部分；进度表 |
+| v1.2 | 2026-12-08 | 状态回填：域 CSS 已迁完；残余 token/reset/高亮白名单；preflight 仍关；未做全 tab 截图签收 |
