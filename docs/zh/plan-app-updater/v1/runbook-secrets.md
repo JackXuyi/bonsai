@@ -2,23 +2,57 @@
 
 私钥**不进仓库**。本机生成文件默认在 `.secrets/tauri-updater.key`（已 gitignore）。
 
+## 生成（推荐无密码，CI 更稳）
+
+```bash
+mkdir -p .secrets
+rm -f .secrets/tauri-updater.key .secrets/tauri-updater.key.pub
+pnpm tauri signer generate -w .secrets/tauri-updater.key --ci --password ''
+```
+
+把终端打印的 / `.key.pub` 内容写入 `src-tauri/tauri.conf.json` → `plugins.updater.pubkey`（与 `.key.pub` 单行一致）。
+
+> 即使 `--password ''`，密钥文件解码后仍可能显示 `rsign encrypted secret key`；此时 CI 的
+> `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` **必须为空**（不要填占位符、不要填错旧密码）。
+
 ## 配置 GitHub Actions
 
-仓库 Settings → Secrets → Actions，新增：
+仓库 Settings → Secrets and variables → Actions：
 
 | Secret | 内容 |
 |---|---|
-| `TAURI_SIGNING_PRIVATE_KEY` | 私钥文件全文，或可读路径在 runner 上不可用时粘贴全文 |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 若生成时设了密码则填；无密码可空字符串或不设 |
+| `TAURI_SIGNING_PRIVATE_KEY` | **私钥文件全文**（`.secrets/tauri-updater.key` 整文件，通常一行 base64） |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 生成时的密码；**无密码则删除该 secret 或设为空** |
 
-本地校验：
+本机写入 secret（需 `gh auth login` 且有 admin）：
 
 ```bash
-# 查看公钥（应与 src-tauri/tauri.conf.json plugins.updater.pubkey 一致）
-cat .secrets/tauri-updater.key.pub
-
-# 写入 secret（需 gh 登录且有 admin）
 gh secret set TAURI_SIGNING_PRIVATE_KEY < .secrets/tauri-updater.key
+# 无密码时删掉错误密码，避免 Missing comment in secret key：
+gh secret delete TAURI_SIGNING_PRIVATE_KEY_PASSWORD || true
 ```
 
-丢失私钥后无法向已装用户继续推送签名更新，须离线备份。
+本地校验公钥：
+
+```bash
+cat .secrets/tauri-updater.key.pub
+# 应与 tauri.conf.json plugins.updater.pubkey 完全一致
+```
+
+## 故障：`Missing comment in secret key`
+
+发版日志常见：
+
+```text
+failed to decode secret key: incorrect updater private key password: Missing comment in secret key
+```
+
+含义：私钥解密失败或内容不是完整 Tauri 私钥（错密码、贴了公钥、截断、换行被吃掉）。
+
+处理顺序：
+
+1. 确认 secret 是 **`.key` 私文**，不是 `.key.pub` / 不是 `pubkey` 配置值。
+2. 密码与生成时一致；无密码 → **删除** `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。
+3. 仍失败则按上文重新 `signer generate`，更新 `pubkey` + 两个 secret，再推 tag。
+
+丢失私钥或密码后无法向已装用户继续推送签名更新，须离线备份；轮换密钥需发带新公钥的安装包。

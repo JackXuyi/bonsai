@@ -59,7 +59,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDczNDFBRDU4RUIxNkU1QTUKUldTbDVSYnJXSzFCYzNFQndldVc0eDhjblc0M05obkc2Qk5nM1ZrSGhIcmE2Y0dnYjlBUDBkeXYK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBFRjNCNjEwQzIyODQ1QjQKUldTMFJTakNFTGJ6RGk4VmVweXZ6ZXZaSWc2ZXFnMnFoS0d6dERDL1loUjBIRVEyajVNM3ZZdDEK",
       "endpoints": [
         "https://github.com/JackXuyi/bonsai/releases/latest/download/latest.json"
       ],
