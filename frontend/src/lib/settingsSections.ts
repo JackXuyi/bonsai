@@ -78,7 +78,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "ops",
     label: "运维",
     group: "系统",
-    blurb: "数据可携带、后台作业、循环、诊断与日志。",
+    blurb: "版本更新、数据可携带、后台作业、循环、诊断与日志。",
   },
 ];
 

@@ -3,7 +3,7 @@ name = "bonsai"
 version = "0.2.0"
 description = "A desktop AI companion that grows with you"
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.90"
 
 [lib]
 name = "bonsai_lib"
@@ -71,6 +71,11 @@ objc2-event-kit = { version = "0.3", features = [
     "EKParticipant",
 ] }
 block2 = "0.6"
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+# App updates from GitHub Releases (plan-app-updater/v1). MSRV aligned with plugin 2.x.
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 [profile.release]
 codegen-units = 1

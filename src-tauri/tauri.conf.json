@@ -44,10 +44,22 @@
   "bundle": {
     "active": true,
     "targets": ["app", "dmg"],
+    "createUpdaterArtifacts": true,
     "icon": ["icons/icon.png"],
     "externalBin": ["binaries/ollama"],
     "resources": {
       "binaries/ollama-runtime/": "ollama-runtime/"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDczNDFBRDU4RUIxNkU1QTUKUldTbDVSYnJXSzFCYzNFQndldVc0eDhjblc0M05obkc2Qk5nM1ZrSGhIcmE2Y0dnYjlBUDBkeXYK",
+      "endpoints": [
+        "https://github.com/JackXuyi/bonsai/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

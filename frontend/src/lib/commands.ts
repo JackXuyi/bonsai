@@ -183,6 +183,8 @@ export const portabilityImport = (mode: "replace" | "merge") =>
   );
 export const portabilityPendingStatus = () =>
   call<{ pending: boolean }>("portability_pending_status");
+/** plan-app-updater：浏览器打开 GitHub Releases（手动下载降级）。 */
+export const openReleasesPage = () => call<void>("open_releases_page");
 export const proactiveFrequencyGet = () =>
   call<string>("proactive_frequency_get");
 export const proactiveFrequencySet = (value: string) =>

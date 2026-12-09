@@ -16,6 +16,9 @@ import { useTrayFaceIcon } from "@/hooks/useTrayFaceIcon";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { applyTheme, readStoredThemeId } from "@/lib/theme";
 import { usePersonaStore } from "@/lib/stores/personaStore";
+import { useUpdatePrefsStore } from "@/lib/stores/useUpdatePrefsStore";
+import { silentCheckAvailable } from "@/lib/appUpdate";
+import { toast } from "@/lib/stores/uiStore";
 import { appContent, appPage, appShell } from "./chromeClasses";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -29,6 +32,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void useLlmStore.getState().load();
     applyTheme(readStoredThemeId());
     usePersonaStore.getState().ensureLoaded();
+  }, []);
+
+  // plan-app-updater：opt-in 启动检查；仅通知，不自动安装。
+  useEffect(() => {
+    if (!useUpdatePrefsStore.getState().autoCheckOnLaunch) return;
+    let cancelled = false;
+    void (async () => {
+      const next = await silentCheckAvailable();
+      if (cancelled || !next) return;
+      toast(`发现新版本 ${next.version} — 可在设置 → 运维中更新`);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

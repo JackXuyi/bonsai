@@ -19,6 +19,7 @@ import { DiagnosticsCard } from "@/components/settings/DiagnosticsCard";
 import { ObservabilityCard } from "@/components/settings/ObservabilityCard";
 import { SessionStatsCard } from "@/components/settings/SessionStatsCard";
 import { PortabilityCard } from "@/components/settings/PortabilityCard";
+import { UpdateCard } from "@/components/settings/UpdateCard";
 import { ProactiveFrequencyCard } from "@/components/settings/ProactiveFrequencyCard";
 import { JobsBusyCard } from "@/components/settings/JobsBusyCard";
 import { PersonaPresenceStage } from "@/components/settings/PersonaPresenceStage";
@@ -234,6 +235,12 @@ function AccessSection() {
 function OpsSection() {
   return (
     <>
+      <SettingsSection title="关于与更新">
+        <SettingsPanel>
+          <UpdateCard />
+        </SettingsPanel>
+      </SettingsSection>
+
       <SettingsSection title="数据">
         <SettingsPanel>
           <PortabilityCard />
