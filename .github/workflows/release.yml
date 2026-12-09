@@ -59,23 +59,26 @@ jobs:
             echo "::error::TAURI_SIGNING_PRIVATE_KEY secret is empty. Set it to the full contents of .secrets/tauri-updater.key"
             exit 1
           fi
-          KEY_PATH="${RUNNER_TEMP}/tauri-updater.key"
-          # GitHub secret 可能丢掉末尾换行；写成文件供 tauri 读路径
-          printf '%s\n' "${RAW_KEY}" > "${KEY_PATH}"
-          python3 - <<PY
-          import base64, pathlib, sys
-          raw = pathlib.Path(r"${KEY_PATH}").read_text().strip()
+          export KEY_PATH="${RUNNER_TEMP}/tauri-updater.key"
+          # 私钥是单行 base64；尾部换行(ASCII 10)会导致
+          # "Invalid symbol 10, offset …"。写入前去掉全部空白。
+          python3 - <<'PY'
+          import base64, os, pathlib, sys
+          raw = os.environ["RAW_KEY"]
+          cleaned = "".join(raw.split())
           try:
-              text = base64.b64decode(raw).decode()
-          except Exception:
-              text = raw
-          if "secret key" not in text:
-              print("::error::TAURI_SIGNING_PRIVATE_KEY does not look like a Tauri/minisign private key (missing 'secret key' after decode). Re-upload the .key file contents.", file=sys.stderr)
+              text = base64.b64decode(cleaned, validate=True).decode()
+          except Exception as e:
+              print(f"::error::TAURI_SIGNING_PRIVATE_KEY base64 decode failed: {e}", file=sys.stderr)
               sys.exit(1)
+          if "secret key" not in text:
+              print("::error::Decoded key missing 'secret key' — upload the .key private file, not the pubkey.", file=sys.stderr)
+              sys.exit(1)
+          path = pathlib.Path(os.environ["KEY_PATH"])
+          path.write_text(cleaned, encoding="utf-8")  # 无尾部 \n
           print("updater private key format OK")
           PY
           echo "TAURI_SIGNING_PRIVATE_KEY=${KEY_PATH}" >> "${GITHUB_ENV}"
-          # 有密码才导出；空密码密钥也写成显式空，避免沿用 runner 脏环境
           echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=${RAW_PASS}" >> "${GITHUB_ENV}"
 
       - name: Build and publish release assets

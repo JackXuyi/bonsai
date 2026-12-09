@@ -39,20 +39,26 @@ cat .secrets/tauri-updater.key.pub
 # 应与 tauri.conf.json plugins.updater.pubkey 完全一致
 ```
 
-## 故障：`Missing comment in secret key`
+## 故障
 
-发版日志常见：
+### `Missing comment in secret key`
 
 ```text
 failed to decode secret key: incorrect updater private key password: Missing comment in secret key
 ```
 
-含义：私钥解密失败或内容不是完整 Tauri 私钥（错密码、贴了公钥、截断、换行被吃掉）。
-
-处理顺序：
+含义：私钥解密失败或内容不是完整 Tauri 私钥（错密码、贴了公钥、截断）。
 
 1. 确认 secret 是 **`.key` 私文**，不是 `.key.pub` / 不是 `pubkey` 配置值。
 2. 密码与生成时一致；无密码 → **删除** `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。
 3. 仍失败则按上文重新 `signer generate`，更新 `pubkey` + 两个 secret，再推 tag。
+
+### `Invalid symbol 10, offset …`
+
+```text
+failed to decode base64 secret key: … Invalid symbol 10, offset 348
+```
+
+含义：ASCII **10 = 换行**。`.key` 是单行 base64，文件或 env 末尾多了 `\n`，解码器把换行当成 base64 字符。Release workflow 会在写入前 strip 空白；若仍复现，检查 secret 是否被粘贴成多行且中间插入了非法字符。
 
 丢失私钥或密码后无法向已装用户继续推送签名更新，须离线备份；轮换密钥需发带新公钥的安装包。
