@@ -44,7 +44,7 @@ export const moreToggle = "more-toggle self-start";
 
 /** 旧 `.btn`：授权条 / 记忆动作等仍用原生 button。 */
 export const settingsBtn =
-  "btn flex-none cursor-pointer rounded-lg border border-solid border-line bg-card px-2.5 py-1 font-[inherit] text-[10.5px] text-accent-ink transition-[border-color,background] duration-[160ms] hover:border-[rgba(76,140,43,0.45)] hover:bg-[#fbfdf7]";
+  "btn flex-none cursor-pointer rounded-lg border border-solid border-line bg-card px-2.5 py-1 font-[inherit] text-[10.5px] text-accent-ink transition-[border-color,background] duration-[160ms] hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] hover:bg-accent-wash";
 
 export const settingsBtnGhost =
   "btn-ghost cursor-pointer rounded-[7px] border-0 bg-transparent px-2 py-[3px] font-[inherit] text-[10px] text-muted hover:bg-[rgba(60,50,30,0.06)] hover:text-ink";

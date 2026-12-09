@@ -11,7 +11,7 @@ export const composerCol =
 export const composerStage = "relative flex-none";
 
 export const composerForm =
-  "composer relative flex flex-none flex-col items-stretch gap-1.5 rounded-[18px] border border-solid border-line bg-card px-2.5 pb-2 pl-[14px] pt-2.5 shadow-[0_4px_18px_rgba(30,36,51,0.05),0_1px_3px_rgba(30,36,51,0.04)] transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-wash),0_6px_20px_rgba(30,36,51,0.06)] theme-ink:shadow-[0_2px_12px_rgba(0,0,0,0.28)] motion-reduce:transition-none";
+  "composer relative flex flex-none flex-col items-stretch gap-1.5 rounded-[18px] border border-solid border-line bg-card px-2.5 pb-2 pl-[14px] pt-2.5 shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)] transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-accent focus-within:shadow-[var(--focus-ring),0_10px_28px_color-mix(in_srgb,var(--ink)_6%,transparent)] theme-ink:shadow-[0_2px_14px_rgba(0,0,0,0.32)] motion-reduce:transition-none";
 
 export const composerPins =
   "flex max-h-12 flex-wrap gap-[5px] overflow-hidden pt-0.5";
@@ -34,7 +34,7 @@ export const composerToolbar =
 export const composerTools = "flex min-w-0 items-center gap-2.5";
 
 export const composerRunMode =
-  "inline-flex items-center gap-px rounded-[10px] border border-solid border-line bg-[color-mix(in_srgb,var(--ink)_3%,transparent)] p-0.5";
+  "inline-flex items-center gap-px rounded-[10px] border border-solid border-line bg-[color-mix(in_srgb,var(--ink)_2.5%,transparent)] p-0.5";
 
 export function composerRunModeBtn(on: boolean): string {
   return cn(

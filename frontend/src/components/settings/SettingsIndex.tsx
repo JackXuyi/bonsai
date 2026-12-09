@@ -43,7 +43,7 @@ export function SettingsIndex() {
                     <li key={item.id}>
                       <Link
                         href={settingsHref(item.id)}
-                        className={settingsIndexRow}
+                        className={cn(settingsIndexRow, "group")}
                         data-testid={`settings-index-${item.id}`}
                       >
                         <span className={settingsIndexCopy}>
@@ -64,7 +64,9 @@ export function SettingsIndex() {
                             className={settingsIndexChevron}
                             aria-hidden="true"
                           >
-                            ›
+                            <svg viewBox="0 0 24 24">
+                              <polyline points="9 6 15 12 9 18" />
+                            </svg>
                           </span>
                         </span>
                       </Link>

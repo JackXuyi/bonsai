@@ -22,11 +22,17 @@ const OB_QUESTIONS_FALLBACK: OnboardingQuestion[] = [
 ];
 
 const obBtn =
-  "px-3.5 py-1.5 border border-line rounded-pill bg-card text-ink font-[inherit] cursor-pointer hover:border-accent";
+  "min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-4 py-2 font-[inherit] text-[13px] text-ink transition-[border-color,background,color,transform] duration-[160ms] ease-[ease] hover:border-accent hover:bg-accent-wash active:scale-[0.98] focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:active:scale-100";
+const obBtnPrimary = cn(
+  obBtn,
+  "border-accent bg-accent text-white hover:border-accent-ink hover:bg-accent-ink hover:text-white",
+);
 const obBtnActive =
-  "bg-accent-wash border-accent text-accent-ink font-semibold";
-const obTitle = "m-0 mb-1.5 text-sm font-semibold text-ink";
-const obText = "m-0 leading-[1.7] text-ink";
+  "border-accent bg-accent-wash font-semibold text-accent-ink";
+const obBtnMuted = cn(obBtn, "text-muted");
+const obTitle =
+  "m-0 mb-2 text-[15px] font-[650] tracking-[-0.015em] text-ink";
+const obText = "m-0 max-w-[42ch] text-[13.5px] leading-[1.7] text-ink";
 
 export function OnboardingFlow() {
   const router = useRouter();
@@ -175,118 +181,148 @@ export function OnboardingFlow() {
 
   if (!visible) return null;
 
+  const questionProgress =
+    step === "question" && questions.length > 0
+      ? `${qIndex + 1} / ${questions.length}`
+      : null;
+
   return (
     <section
-      className="fixed inset-0 z-[60] flex flex-col gap-3.5 overflow-y-auto bg-bg px-[22px] pt-[26px] pb-5"
+      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg bg-[radial-gradient(ellipse_70%_40%_at_50%_0%,color-mix(in_srgb,var(--accent)_7%,transparent),transparent_72%)] px-[22px] pb-6 pt-7"
       aria-label="初次引导"
     >
-      <header className="mb-1">
-        <p className="m-0 text-[15px] font-bold text-ink">大肥鱼</p>
-        <p className="m-0 mt-0.5 text-muted">先说清楚几件事，我们再开始。</p>
+      <header className="mx-auto mb-s4 w-full max-w-reading">
+        <p className="m-0 text-[18px] font-[650] tracking-[-0.02em] text-ink">
+          大肥鱼
+        </p>
+        <p className="m-0 mt-1.5 text-[13px] leading-[1.5] text-muted">
+          先说清楚几件事，我们再开始。
+        </p>
+        {questionProgress ? (
+          <p className="m-0 mt-3 text-[11px] tabular-nums text-faint">
+            {questionProgress}
+          </p>
+        ) : null}
       </header>
 
-      {step === "age" && (
-        <div className="flex flex-col">
-          <p className={obTitle}>开始之前，确认一件事</p>
-          <p className={obText}>
-            你成年了吗？按《人工智能拟人化互动服务管理暂行办法》，未成年人暂时用不了这个应用。
-          </p>
-          <div className="mt-3.5 flex gap-2">
-            <button type="button" className={obBtn} onClick={() => pickAge("adult")}>
-              我成年了
-            </button>
-            <button type="button" className={obBtn} onClick={() => pickAge("minor")}>
-              我未成年
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === "minor" && (
-        <div className="flex flex-col">
-          <p className={obTitle}>未成年人暂不可用</p>
-          <p className={obText}>这一步没有开关。把它关掉就好，盆栽不会怪你。</p>
-          <div className="mt-3.5 flex gap-2">
-            <button type="button" className={obBtn}>
-              知道了
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === "crisis" && (
-        <div className="flex flex-col">
-          <p className={obTitle}>一件事，必须先说</p>
-          <p
-            className={cn(
-              obText,
-              "rounded-sm border border-line bg-accent-wash px-3 py-2.5 [&_strong]:mt-1 [&_strong]:inline-block"
-            )}
-          >
-            我不是心理医生，也接不住所有的话。如果你哪天说到伤害自己的念头，我会立刻收起玩笑，把这两个号码递给你：
-            <br />
-            <strong>北京心理危机研究与干预中心 010-82951332（24 小时）</strong>
-            <br />
-            <strong>全国心理援助热线 12356</strong>
-          </p>
-          <div className="mt-3.5 flex gap-2">
-            <button type="button" className={obBtn} onClick={ackCrisis}>
-              我记住了
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === "question" && q && (
-        <div className="flex flex-col">
-          <p className={obTitle}>{q.prompt}</p>
-          <p className={cn(obText, "mt-0.5 text-xs text-muted")}>{q.hint || ""}</p>
-          {q.kind === "choice" ? (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {q.options.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  className={cn(obBtn, choice === opt && obBtnActive)}
-                  onClick={() => setChoice(opt)}
-                >
-                  {opt}
-                </button>
-              ))}
+      <div className="mx-auto w-full max-w-reading rounded-xl border border-solid border-line bg-card px-s4 py-s5 shadow-[0_1px_2px_var(--line-soft),0_10px_28px_color-mix(in_srgb,var(--ink)_4%,transparent)]">
+        {step === "age" && (
+          <div className="flex flex-col">
+            <p className={obTitle}>开始之前，确认一件事</p>
+            <p className={obText}>
+              你成年了吗？按《人工智能拟人化互动服务管理暂行办法》，未成年人暂时用不了这个应用。
+            </p>
+            <div className="mt-s4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={obBtnPrimary}
+                onClick={() => pickAge("adult")}
+              >
+                我成年了
+              </button>
+              <button
+                type="button"
+                className={obBtn}
+                onClick={() => pickAge("minor")}
+              >
+                我未成年
+              </button>
             </div>
-          ) : (
-            <textarea
-              className="mt-2.5 w-full min-h-16 resize-none rounded-sm border border-line bg-card px-2.5 py-2 text-ink font-[inherit] focus:outline-none focus:border-accent"
-              placeholder="想到什么写什么，或直接跳过"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-          )}
-          <div className="mt-3.5 flex gap-2">
-            <button type="button" className={cn(obBtn, "text-muted")} onClick={skip}>
-              跳过
-            </button>
-            <button type="button" className={obBtn} onClick={next}>
-              {qIndex === questions.length - 1 ? "就这些" : "下一条"}
-            </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {step === "done" && (
-        <div className="flex flex-col">
-          <p className={obTitle}>行，都记下了。</p>
-          <p className={obText}>{doneText}</p>
-          <p className={cn(obText, "mt-0.5 text-xs text-muted")}>
-            底线随时可以在「工具 · 边界清单」里增删。
-          </p>
-          <div className="mt-3.5 flex gap-2">
-            <button type="button" className={obBtn} onClick={finish}>
-              开始吧
-            </button>
+        {step === "minor" && (
+          <div className="flex flex-col">
+            <p className={obTitle}>未成年人暂不可用</p>
+            <p className={obText}>
+              这一步没有开关。把它关掉就好，盆栽不会怪你。
+            </p>
+            <div className="mt-s4 flex flex-wrap gap-2">
+              <button type="button" className={obBtn}>
+                知道了
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {step === "crisis" && (
+          <div className="flex flex-col">
+            <p className={obTitle}>一件事，必须先说</p>
+            <p
+              className={cn(
+                obText,
+                "rounded-lg border border-solid border-line bg-accent-wash px-3.5 py-3 [&_strong]:mt-1.5 [&_strong]:inline-block"
+              )}
+            >
+              我不是心理医生，也接不住所有的话。如果你哪天说到伤害自己的念头，我会立刻收起玩笑，把这两个号码递给你：
+              <br />
+              <strong>
+                北京心理危机研究与干预中心 010-82951332（24 小时）
+              </strong>
+              <br />
+              <strong>全国心理援助热线 12356</strong>
+            </p>
+            <div className="mt-s4 flex flex-wrap gap-2">
+              <button type="button" className={obBtnPrimary} onClick={ackCrisis}>
+                我记住了
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === "question" && q && (
+          <div className="flex flex-col">
+            <p className={obTitle}>{q.prompt}</p>
+            <p className={cn(obText, "mt-0.5 text-xs text-muted")}>
+              {q.hint || ""}
+            </p>
+            {q.kind === "choice" ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {q.options.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    className={cn(obBtn, choice === opt && obBtnActive)}
+                    onClick={() => setChoice(opt)}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <textarea
+                className="mt-3 w-full min-h-[4.5rem] resize-none rounded-lg border border-solid border-line bg-bg px-3 py-2.5 font-[inherit] text-[13.5px] text-ink transition-[border-color,box-shadow] duration-[160ms] focus:border-accent focus:outline-none focus:shadow-focus motion-reduce:transition-none"
+                placeholder="想到什么写什么，或直接跳过"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            )}
+            <div className="mt-s4 flex flex-wrap gap-2">
+              <button type="button" className={obBtnMuted} onClick={skip}>
+                跳过
+              </button>
+              <button type="button" className={obBtnPrimary} onClick={next}>
+                {qIndex === questions.length - 1 ? "就这些" : "下一条"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === "done" && (
+          <div className="flex flex-col">
+            <p className={obTitle}>行，都记下了。</p>
+            <p className={obText}>{doneText}</p>
+            <p className={cn(obText, "mt-1.5 text-xs text-muted")}>
+              底线随时可以在「工具 · 边界清单」里增删。
+            </p>
+            <div className="mt-s4 flex flex-wrap gap-2">
+              <button type="button" className={obBtnPrimary} onClick={finish}>
+                开始吧
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

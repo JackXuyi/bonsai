@@ -31,18 +31,18 @@ export const reportBody =
   "report-body box-border min-h-0 min-w-0 max-w-full flex-[1_1_auto] select-text overflow-x-hidden overflow-y-auto whitespace-normal break-words px-3.5 pb-4 pt-3 text-[12px] leading-[1.65] [overflow-wrap:anywhere] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-line [&_blockquote]:my-1.5 [&_blockquote]:[border-left:2px_solid_rgba(76,140,43,0.4)] [&_blockquote]:py-1 [&_blockquote]:pl-[9px] [&_blockquote]:text-muted [&_blockquote]:max-w-full [&_blockquote]:break-words [&_blockquote]:whitespace-normal [&_blockquote]:[overflow-wrap:anywhere] [&_h1]:mb-2 [&_h1]:max-w-full [&_h1]:break-words [&_h1]:text-[13.5px] [&_h1]:whitespace-normal [&_h1]:[overflow-wrap:anywhere] [&_h2]:my-[14px] [&_h2]:mb-[5px] [&_h2]:max-w-full [&_h2]:break-words [&_h2]:text-[11px] [&_h2]:tracking-[0.4px] [&_h2]:text-accent-ink [&_h2]:whitespace-normal [&_h2]:[overflow-wrap:anywhere] [&_h2:first-child]:mt-0 [&_li]:my-0.5 [&_li]:max-w-full [&_li]:break-words [&_li]:whitespace-normal [&_li]:[overflow-wrap:anywhere] [&_p]:mb-1 [&_p]:max-w-full [&_p]:break-words [&_p]:whitespace-normal [&_p]:[overflow-wrap:anywhere] [&_p+p]:mt-1 [&_strong]:font-semibold [&_ul]:my-0.5 [&_ul]:mb-1.5 [&_ul]:max-w-full [&_ul]:pl-4";
 
 export const chatChrome =
-  "chat-chrome flex flex-none items-center justify-between gap-2.5 min-h-[46px] border-0 border-b border-solid border-line-soft px-[14px] py-1.5 min-[900px]:px-[18px]";
+  "chat-chrome flex flex-none items-center justify-between gap-2.5 min-h-[48px] border-0 border-b border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_55%,transparent)] px-[14px] py-1.5 backdrop-blur-[6px] min-[900px]:px-[18px]";
 
 export const chatChromeStart = "chat-chrome-start flex min-w-0 flex-1 items-center gap-2";
 
 export const chatChromeTitle =
-  "chat-chrome-title overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em] text-ink";
+  "chat-chrome-title overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-[650] tracking-[-0.018em] text-ink";
 
 export const chatChromeEnd =
   "chat-chrome-end ml-auto flex flex-none items-center gap-1";
 
 export const chromeIconBtn =
-  "chrome-icon-btn grid h-touch w-touch flex-none cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-muted no-underline transition-[color,background] duration-[160ms] ease-[ease] hover:bg-accent-wash hover:text-ink focus-visible:text-ink focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--accent-wash)] motion-reduce:transition-none [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.75] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
+  "chrome-icon-btn grid h-touch w-touch flex-none cursor-pointer place-items-center rounded-[9px] border-0 bg-transparent text-muted no-underline transition-[color,background,transform] duration-[160ms] ease-[ease] hover:bg-accent-wash hover:text-ink active:scale-[0.96] focus-visible:text-ink focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.75] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
 
 export const presenceBadge =
   "presence-badge flex min-w-0 flex-none items-center gap-2";
@@ -74,42 +74,42 @@ export const secondaryChromeCenter =
   "secondary-chrome-center min-w-0 justify-self-center text-center";
 
 export const secondaryTitle =
-  "secondary-title m-0 text-md font-[650] tracking-[-0.01em] text-ink";
+  "secondary-title m-0 text-lg font-[650] tracking-[-0.022em] text-ink";
 
 export const secondaryDesc =
-  "secondary-desc mt-1 mb-0 text-[11.5px] leading-normal text-muted max-[560px]:max-w-none max-[560px]:overflow-hidden max-[560px]:[display:-webkit-box] max-[560px]:[-webkit-box-orient:vertical] max-[560px]:[-webkit-line-clamp:2]";
+  "secondary-desc mt-1.5 mb-0 max-w-[42ch] text-[12px] leading-[1.5] text-muted max-[560px]:max-w-none max-[560px]:overflow-hidden max-[560px]:[display:-webkit-box] max-[560px]:[-webkit-box-orient:vertical] max-[560px]:[-webkit-line-clamp:2]";
 
 export const secondaryChromeSpacer =
   "secondary-chrome-spacer h-px w-px justify-self-end";
 
-export const settingsIndex = "settings-index gap-s4 px-0 pb-5 pt-1";
+export const settingsIndex = "settings-index gap-s5 px-0 pb-6 pt-1";
 
 export const settingsIndexGrid =
-  "settings-index-grid mx-auto grid w-full max-w-settings grid-cols-1 gap-s4";
+  "settings-index-grid mx-auto grid w-full max-w-settings grid-cols-1 gap-s5";
 
 export const settingsGroupLabel =
-  "settings-group-label mx-0.5 mb-2 mt-0 text-sm font-[650] tracking-[0.01em] text-muted normal-case";
+  "settings-group-label mx-1 mb-2.5 mt-0 text-[12px] font-[650] tracking-[0.02em] text-muted normal-case";
 
 export const settingsIndexList =
-  "settings-index-list m-0 list-none overflow-hidden rounded-lg border border-solid border-line bg-card p-0 shadow-1 [&_li:last-child_.settings-index-row]:border-b-0";
+  "settings-index-list m-0 list-none overflow-hidden rounded-xl border border-solid border-line bg-card p-0 shadow-[0_1px_2px_var(--line-soft),0_8px_24px_color-mix(in_srgb,var(--ink)_4%,transparent)] [&_li:last-child_.settings-index-row]:border-b-0";
 
 export const settingsIndexRow =
-  "settings-index-row flex min-h-touch items-center justify-between gap-s3 border-0 border-b border-solid border-line-soft px-s4 py-[14px] text-ink no-underline transition-colors duration-[140ms] ease-[ease] hover:bg-accent-wash focus-visible:bg-accent-wash focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)] motion-reduce:transition-none";
+  "settings-index-row flex min-h-touch items-center justify-between gap-s3 border-0 border-b border-solid border-line-soft px-s4 py-[15px] text-ink no-underline transition-[background,color] duration-[160ms] ease-[ease] hover:bg-[color-mix(in_srgb,var(--accent-wash)_70%,transparent)] active:bg-accent-wash focus-visible:bg-accent-wash focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--accent)] motion-reduce:transition-none";
 
 export const settingsIndexCopy =
-  "settings-index-copy flex min-w-0 flex-col gap-[3px]";
+  "settings-index-copy flex min-w-0 flex-col gap-1";
 
 export const settingsIndexLabel =
-  "settings-index-label text-[13.5px] font-semibold";
+  "settings-index-label text-[13.5px] font-[650] tracking-[-0.01em]";
 
 export const settingsIndexBlurb =
-  "settings-index-blurb overflow-hidden text-xs leading-[1.45] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
+  "settings-index-blurb overflow-hidden text-[12px] leading-[1.5] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
 
 export const settingsIndexMeta =
-  "settings-index-meta flex max-w-[42%] flex-none items-center gap-2";
+  "settings-index-meta flex max-w-[42%] flex-none items-center gap-2.5";
 
 export const settingsIndexStatus =
-  "settings-index-status overflow-hidden text-ellipsis whitespace-nowrap text-right text-xs text-faint max-[560px]:max-w-[72px]";
+  "settings-index-status max-w-[9.5rem] overflow-hidden text-ellipsis whitespace-nowrap rounded-pill border border-solid border-line-soft bg-bg-sunk px-2 py-0.5 text-right text-[11px] leading-[1.4] text-muted max-[560px]:max-w-[72px]";
 
 export const settingsIndexChevron =
-  "settings-index-chevron flex-none text-[18px] leading-none text-faint";
+  "settings-index-chevron grid h-5 w-5 flex-none place-items-center text-faint transition-transform duration-[160ms] ease-[ease] group-hover:translate-x-px group-hover:text-muted motion-reduce:transition-none [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";

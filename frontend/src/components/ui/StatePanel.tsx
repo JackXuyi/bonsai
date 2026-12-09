@@ -28,7 +28,7 @@ export function StatePanel({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-3 px-4 py-5 border border-dashed border-line rounded-[8px] bg-[color-mix(in_srgb,var(--card)_78%,var(--bg))]",
+        "flex flex-col items-start gap-3 rounded-xl border border-dashed border-line bg-[color-mix(in_srgb,var(--card)_82%,var(--bg))] px-s4 py-s5",
         kind === "error" &&
           "border-solid border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_6%,var(--card))]",
         className

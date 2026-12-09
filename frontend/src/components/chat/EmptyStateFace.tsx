@@ -23,12 +23,14 @@ export function EmptyStateFace() {
 
   return (
     <div className={emptyFace} data-testid="empty-state-face">
-      <div className="grid place-items-center rounded-[28px] bg-[radial-gradient(circle,var(--accent-wash)_0%,transparent_72%)] p-s2">
+      <div className="grid place-items-center rounded-[32px] bg-[radial-gradient(circle_at_50%_42%,color-mix(in_srgb,var(--accent-wash)_90%,transparent)_0%,transparent_68%)] p-s3">
         <Model3DStage size="lg" className="empty-model3d" />
       </div>
-      <div className="mt-s2 inline-flex items-center gap-s2">
-        <h1 className="text-[18px] font-[650] tracking-[-0.015em] text-ink">{name}</h1>
-        <span className="inline-flex items-center gap-[5px] rounded-pill border border-solid border-line bg-card px-[9px] py-0.5 text-[11px] text-muted">
+      <div className="mt-s3 inline-flex items-center gap-s2">
+        <h1 className="text-[20px] font-[650] tracking-[-0.025em] text-ink">
+          {name}
+        </h1>
+        <span className="inline-flex items-center gap-1.5 rounded-pill border border-solid border-line bg-[color-mix(in_srgb,var(--card)_92%,transparent)] px-2.5 py-1 text-[11px] text-muted shadow-[0_1px_2px_var(--line-soft)]">
           {/* 动态情绪点色值随 faceState 切换 */}
           <i
             className={moodDot}

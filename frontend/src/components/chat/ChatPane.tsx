@@ -29,10 +29,10 @@ const STARTER_PROMPTS = [
 
 /** 原 empty.css .chip；motion-reduce 已在工具类上。 */
 const starterChipClass =
-  "min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-s4 py-2.5 font-[inherit] font-normal text-[13px] leading-normal text-ink shadow-1 transition-[color,border-color,background,transform] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none";
+  "min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-s4 py-2.5 font-[inherit] font-normal text-[13px] leading-normal text-ink shadow-[0_1px_2px_var(--line-soft)] transition-[color,border-color,background,transform,box-shadow] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--accent)_12%,transparent)] active:translate-y-0 focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 const workspaceClass =
-  "relative flex min-h-0 min-w-0 flex-1 -mx-s3 -mt-s2 -mb-2.5 bg-bg bg-[radial-gradient(ellipse_72%_46%_at_50%_0%,color-mix(in_srgb,var(--accent)_5%,transparent),transparent_72%)]";
+  "relative flex min-h-0 min-w-0 flex-1 -mx-s3 -mt-s2 -mb-2.5 bg-bg bg-[radial-gradient(ellipse_68%_42%_at_50%_8%,color-mix(in_srgb,var(--accent)_6%,transparent),transparent_70%)]";
 
 /** 类名 messages：测试与历史钩子；窄屏 padding 已在工具类。 */
 const messagesClass =
@@ -325,11 +325,15 @@ export function ChatPane() {
                 />
               )}
               {empty && historyStatus === "ready" && (
-                <div className="empty mx-0 my-auto flex flex-col items-center px-s3 pb-7 pt-5 text-center animate-fade-in-slow motion-reduce:animate-none">
+                <div className="empty mx-0 my-auto flex flex-col items-center px-s3 pb-8 pt-6 text-center animate-fade-in-slow motion-reduce:animate-none">
                   <EmptyStateFace />
-                  <p className="mt-2.5 text-[13.5px] leading-normal text-muted">还没聊过</p>
-                  <p className="mt-1 text-[12px] leading-normal text-faint">从一句小事开始就好。</p>
-                  <div className="mt-[18px] flex max-w-[540px] flex-wrap justify-center gap-s2">
+                  <p className="mt-3 max-w-[28ch] text-[14px] font-[550] leading-[1.45] tracking-[-0.01em] text-ink">
+                    还没聊过
+                  </p>
+                  <p className="mt-1.5 max-w-[32ch] text-[12.5px] leading-[1.55] text-muted">
+                    从一句小事开始就好。
+                  </p>
+                  <div className="mt-s5 flex max-w-[540px] flex-wrap justify-center gap-s2">
                     {STARTER_PROMPTS.map((prompt) => (
                       <button
                         key={prompt}

@@ -19,21 +19,21 @@ export function msgTurn(kind: "user" | "bot"): string {
 }
 
 const bubbleBase = cn(
-  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[14px] py-2.5 text-[13.5px] leading-[1.62] animate-rise motion-reduce:animate-none max-[560px]:max-w-[92%]",
+  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[15px] py-[11px] text-[13.5px] leading-[1.65] animate-rise motion-reduce:animate-none max-[560px]:max-w-[92%]",
   chatMdProse,
 );
 
 export function bubbleUser(): string {
   return cn(
     bubbleBase,
-    "user self-end rounded-br-[5px] bg-accent text-white shadow-[0_2px_8px_color-mix(in_srgb,var(--accent)_24%,transparent)] theme-ink:border theme-ink:border-solid theme-ink:border-[rgba(155,180,208,0.25)] theme-ink:bg-[#3b5878] theme-ink:text-[#f4f7fb] theme-ink:shadow-none"
+    "user self-end rounded-br-[6px] bg-accent text-white shadow-[0_2px_10px_color-mix(in_srgb,var(--accent)_22%,transparent)] theme-ink:border theme-ink:border-solid theme-ink:border-[rgba(155,180,208,0.25)] theme-ink:bg-[#3b5878] theme-ink:text-[#f4f7fb] theme-ink:shadow-none"
   );
 }
 
 export function bubbleBot(variant?: "proactive" | "prediction" | "typing" | ""): string {
   return cn(
     bubbleBase,
-    "bot self-start max-w-[min(88%,640px)] rounded-bl-[5px] border border-solid border-line bg-card shadow-[0_1px_3px_var(--line-soft)] theme-ink:shadow-none",
+    "bot self-start max-w-[min(88%,640px)] rounded-bl-[6px] border border-solid border-line bg-card shadow-[0_1px_2px_var(--line-soft),0_4px_14px_color-mix(in_srgb,var(--ink)_3%,transparent)] theme-ink:shadow-none",
     variant === "proactive" &&
       "proactive border-[color-mix(in_srgb,var(--accent)_32%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_6%,var(--card))]",
     variant === "prediction" &&
