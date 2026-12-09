@@ -42,7 +42,13 @@ pub const SETTINGS_ALLOWLIST: &[&str] = &[
     "onboarding_done",
     "age_group",
     "cloud_multi_agent_router",
+    "tools.web.enabled",
+    "tools.web.search_provider",
+    "tools.web.deepseek.base_url",
 ];
 
 /// 导出/导入时必须剔除的 settings 键。
-pub const SECRET_SETTING_KEYS: &[&str] = &["llm_cloud_entries"];
+pub const SECRET_SETTING_KEYS: &[&str] = &[
+    "llm_cloud_entries",
+    "tools.web.deepseek.api_key",
+];

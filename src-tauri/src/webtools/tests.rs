@@ -299,3 +299,109 @@ fn fetch_summary_shape() {
     let summary = build_fetch_summary(&page);
     assert!(summary.ends_with("短正文"));
 }
+
+fn mem_conn() -> rusqlite::Connection {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    crate::memory::db::init_schema_for_test(&conn).unwrap();
+    conn
+}
+
+#[test]
+fn parse_deepseek_prefers_summary_and_respects_count() {
+    let json = r#"{
+      "results": [
+        {
+          "title": "A",
+          "url": "https://a.example/",
+          "snippet": "短",
+          "summary": "长摘要给模型"
+        },
+        {
+          "title": "B",
+          "url": "https://b.example/",
+          "snippet": "只有短",
+          "summary": ""
+        },
+        {
+          "title": "",
+          "url": "https://skip.example/",
+          "snippet": "无标题丢弃"
+        }
+      ]
+    }"#;
+    let hits = parse_deepseek_results(json, 5).unwrap();
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0].snippet, "长摘要给模型");
+    assert_eq!(hits[1].snippet, "只有短");
+    assert_eq!(parse_deepseek_results(json, 1).unwrap().len(), 1);
+    assert!(parse_deepseek_results(r#"{"results":[]}"#, 3)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn deepseek_base_url_and_query_gates() {
+    assert_eq!(
+        validate_deepseek_base_url("https://api.deepseek.com/").unwrap(),
+        DEFAULT_DEEPSEEK_BASE_URL
+    );
+    assert_eq!(
+        validate_deepseek_base_url("http://api.deepseek.com")
+            .unwrap_err()
+            .code,
+        "web_bad_base_url"
+    );
+    assert_eq!(
+        validate_deepseek_base_url("https://api.deepseek.com/v1")
+            .unwrap_err()
+            .code,
+        "web_bad_base_url"
+    );
+    assert_eq!(
+        validate_deepseek_base_url("https://user:pass@api.deepseek.com")
+            .unwrap_err()
+            .code,
+        "web_bad_base_url"
+    );
+    let long: String = "字".repeat(200);
+    assert_eq!(clip_search_query(&long).chars().count(), 128);
+}
+
+/// MUST：模型云端 Key 存在也不能当作 Web Search Key。
+#[test]
+fn deepseek_search_ignores_llm_cloud_entries() {
+    let conn = mem_conn();
+    crate::memory::db::set_setting(
+        &conn,
+        "llm_cloud_entries",
+        r#"[{"id":"x","apiKey":"sk-model-only-key"}]"#,
+    )
+    .unwrap();
+    crate::memory::db::set_setting(&conn, "tools.web.search_provider", "deepseek").unwrap();
+    // 故意不写 tools.web.deepseek.api_key
+    let p = WebToolsProvider::from_settings(&conn);
+    let err = p
+        .execute(&ToolCall {
+            name: "web_search".into(),
+            args: serde_json::json!({"query": "hello"}),
+        })
+        .unwrap_err();
+    assert!(
+        err.starts_with("web_auth:"),
+        "must not fall back to model key, got {err}"
+    );
+}
+
+#[test]
+fn from_settings_defaults_to_duckduckgo() {
+    let conn = mem_conn();
+    // 无 provider 设置 → DDG；执行缺 query 仍走 provider 门（证明已挂载搜索源）
+    let p = WebToolsProvider::from_settings(&conn);
+    let err = p
+        .execute(&ToolCall {
+            name: "web_search".into(),
+            args: serde_json::json!({}),
+        })
+        .unwrap_err();
+    assert_eq!(err, "web_bad_query: 缺少搜索关键词 query");
+}

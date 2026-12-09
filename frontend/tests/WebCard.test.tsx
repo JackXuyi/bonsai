@@ -21,12 +21,11 @@ vi.mock("@/lib/commands", async (importOriginal) => {
   return {
     ...orig,
     webStatus: () => statusMock(),
-    webSetConfig: (opts: { enabled?: boolean }) => setConfigMock(opts),
+    webSetConfig: (opts: Partial<WebStatus> & { deepseek_api_key?: string }) =>
+      setConfigMock(opts),
   };
 });
 
-// WebCard 里 toast 直接调 uiStore 的 action，jsdom 没有 ToastHost——
-// mock 掉拿调用参数断言（FileCard 同款）。
 vi.mock("@/lib/stores/uiStore", () => ({
   toast: (...args: unknown[]) => toastMock(...args),
   useUiStore: (sel: (s: { windowShownAt: number }) => unknown) =>
@@ -34,17 +33,44 @@ vi.mock("@/lib/stores/uiStore", () => ({
 }));
 
 function fixture(over: Partial<WebStatus> = {}): WebStatus {
-  return { enabled: false, ...over };
+  return {
+    enabled: false,
+    search_provider: "duckduckgo",
+    has_deepseek_api_key: false,
+    deepseek_base_url: "https://api.deepseek.com",
+    ...over,
+  };
+}
+
+/** patch 语义：未出现的字段保持 current。 */
+function installStatefulMocks(initial: WebStatus) {
+  let current = initial;
+  statusMock.mockImplementation(async () => current);
+  setConfigMock.mockImplementation(
+    async (opts: Partial<WebStatus> & { deepseek_api_key?: string }) => {
+      current = {
+        ...current,
+        ...(opts.enabled !== undefined ? { enabled: opts.enabled } : {}),
+        ...(opts.search_provider !== undefined
+          ? { search_provider: opts.search_provider }
+          : {}),
+        ...(opts.deepseek_base_url !== undefined
+          ? { deepseek_base_url: opts.deepseek_base_url }
+          : {}),
+        ...(opts.deepseek_api_key !== undefined
+          ? { has_deepseek_api_key: opts.deepseek_api_key.length > 0 }
+          : {}),
+      };
+      return current;
+    }
+  );
 }
 
 beforeEach(() => {
   for (const m of [statusMock, setConfigMock, toastMock]) {
     m.mockReset();
   }
-  statusMock.mockResolvedValue(fixture());
-  setConfigMock.mockImplementation(async (opts: Partial<WebStatus>) =>
-    fixture({ ...opts })
-  );
+  installStatefulMocks(fixture());
 });
 
 describe("WebCard", () => {
@@ -55,17 +81,16 @@ describe("WebCard", () => {
     await waitFor(() =>
       expect(card.textContent).toContain("Web 检索未开启（默认关闭）")
     );
-    // 知情同意的落点：外发说明在关闭态也可见（决定开不开之前就该知道）
     expect(card.textContent).toContain("发送给已配置的云端模型");
     expect(card.textContent).toContain("不会编造搜索结果");
   });
 
   it("开启后状态行切换；开关透传 setConfig", async () => {
-    statusMock.mockResolvedValue(fixture({ enabled: true }));
+    installStatefulMocks(fixture({ enabled: true }));
     render(<WebCard active />);
     await waitFor(() =>
       expect(screen.getByTestId("web-card").textContent).toContain(
-        "已开启 · 可以搜索网页、读取网页正文并总结"
+        "已开启 · DuckDuckGo · 可搜索网页并总结"
       )
     );
     const toggle = screen
@@ -73,10 +98,34 @@ describe("WebCard", () => {
       .querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(toggle.checked).toBe(true);
     fireEvent.click(toggle);
-    await waitFor(() => expect(setConfigMock).toHaveBeenCalledWith({ enabled: false }));
-    // 关闭态回显
+    await waitFor(() =>
+      expect(setConfigMock).toHaveBeenCalledWith({ enabled: false })
+    );
     await waitFor(() =>
       expect(screen.getByTestId("web-card").textContent).toContain("默认关闭")
+    );
+  });
+
+  it("切到 DeepSeek 显示独立 Key 区；缺 key 危险态", async () => {
+    installStatefulMocks(fixture({ enabled: true }));
+    render(<WebCard active />);
+    await waitFor(() => screen.getByTestId("web-provider-deepseek"));
+    fireEvent.click(screen.getByTestId("web-provider-deepseek"));
+    await waitFor(() =>
+      expect(setConfigMock).toHaveBeenCalledWith({
+        search_provider: "deepseek",
+      })
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("web-deepseek-fields")).toBeTruthy()
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("web-card").textContent).toContain(
+        "DeepSeek Search 未配置 API Key"
+      )
+    );
+    expect(screen.getByTestId("web-card").textContent).toContain(
+      "与「云端模型」里的 DeepSeek 配置无关"
     );
   });
 
@@ -84,18 +133,24 @@ describe("WebCard", () => {
     statusMock.mockRejectedValue("boom");
     render(<WebCard active />);
     await waitFor(() =>
-      expect(screen.getByTestId("web-card").textContent).toContain("状态读取失败")
+      expect(screen.getByTestId("web-card").textContent).toContain(
+        "状态读取失败"
+      )
     );
   });
 
   it("设置失败走 toast 提示", async () => {
-    statusMock.mockResolvedValue(fixture({ enabled: true }));
+    installStatefulMocks(fixture({ enabled: true }));
     render(<WebCard active />);
     const toggle = await screen
       .findByTestId("web-card")
-      .then((c) => c.querySelector('input[type="checkbox"]') as HTMLInputElement);
+      .then(
+        (c) => c.querySelector('input[type="checkbox"]') as HTMLInputElement
+      );
     setConfigMock.mockRejectedValue("boom");
     fireEvent.click(toggle);
-    await waitFor(() => expect(toastMock).toHaveBeenCalledWith("Web 检索设置失败"));
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith("Web 检索设置失败")
+    );
   });
 });

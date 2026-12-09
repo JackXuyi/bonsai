@@ -124,7 +124,9 @@ impl MountSource for WebSource {
     }
     fn mount(&self, ctx: &MountCtx<'_>) -> Vec<Box<dyn ToolProvider>> {
         if ctx.cloud && crate::webtools::web_enabled(ctx.conn) {
-            vec![Box::new(crate::webtools::WebToolsProvider::new())]
+            vec![Box::new(crate::webtools::WebToolsProvider::from_settings(
+                ctx.conn,
+            ))]
         } else {
             Vec::new()
         }

@@ -1,10 +1,12 @@
-//! Built-in web tools (P3-3, docs/zh/plan-web.md, roadmap G-06).
+//! Built-in web tools (P3-3, docs/zh/plan-web.md, roadmap G-06;
+//! DeepSeek Search：docs/zh/plan-web-deepseek-search/v1).
 //!
-//! Two read-only tools — `web_search` (DuckDuckGo HTML, no key) and
-//! `web_fetch` (URL → extracted main text for the model to summarize) —
-//! gated behind `tools.web.enabled` (default OFF: search terms go to a
-//! search engine and page content goes to the cloud model; enabling is an
-//! informed choice, plan §3.7).
+//! Two read-only tools — `web_search` (DuckDuckGo HTML or DeepSeek Search
+//! API, selectable) and `web_fetch` (URL → extracted main text for the
+//! model to summarize) — gated behind `tools.web.enabled` (default OFF:
+//! search terms leave the machine; enabling is an informed choice).
+//! DeepSeek Search uses an independent API key (`tools.web.deepseek.*`),
+//! never `llm_cloud_entries`.
 //!
 //! The safety story rests on ONE kernel — [`validate_url`] — that the
 //! initial URL AND every redirect hop must pass (plan §3.2, four
@@ -32,6 +34,7 @@
 
 /// Public so `generate_handler!` can see command inventory macros.
 pub mod provider;
+mod deepseek_search;
 mod search_fetch;
 mod url_guard;
 
@@ -46,6 +49,11 @@ pub use url_guard::validate_url;
 
 pub(crate) use provider::web_enabled;
 
+#[cfg(test)]
+pub(crate) use deepseek_search::{
+    clip_search_query, parse_deepseek_results, validate_deepseek_base_url,
+    DEFAULT_DEEPSEEK_BASE_URL,
+};
 #[cfg(test)]
 pub(crate) use provider::build_fetch_summary;
 #[cfg(test)]
@@ -145,5 +153,20 @@ impl WebError {
     }
     pub fn search_failed(reason: impl Into<String>) -> Self {
         Self::new("web_search_failed", format!("搜索失败：{}", reason.into()))
+    }
+    pub fn auth(reason: impl Into<String>) -> Self {
+        Self::new("web_auth", reason.into())
+    }
+    pub fn billing(reason: impl Into<String>) -> Self {
+        Self::new("web_billing", reason.into())
+    }
+    pub fn rate_limited(reason: impl Into<String>) -> Self {
+        Self::new("web_rate_limited", reason.into())
+    }
+    pub fn bad_base_url(reason: &str) -> Self {
+        Self::new(
+            "web_bad_base_url",
+            format!("DeepSeek Search 接口地址无效：{reason}"),
+        )
     }
 }

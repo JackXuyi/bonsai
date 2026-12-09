@@ -5,14 +5,21 @@ use crate::agent_tools::{
     ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
 };
 
+use super::deepseek_search::{
+    validate_deepseek_base_url, DeepSeekSearch, DEFAULT_DEEPSEEK_BASE_URL,
+};
 use super::search_fetch::{fetch_page, DuckDuckGoSearch, FetchedPage, WebSearchSource};
 use super::{
-    WebError, MAX_SEARCH_RESULTS, SEARCH_SUMMARY_CHARS, UNTRUSTED_FETCH,
-    UNTRUSTED_SEARCH,
+    WebError, MAX_SEARCH_RESULTS, SEARCH_SUMMARY_CHARS, UNTRUSTED_FETCH, UNTRUSTED_SEARCH,
 };
 
-
 const SETTING_ENABLED: &str = "tools.web.enabled";
+const SETTING_PROVIDER: &str = "tools.web.search_provider";
+const SETTING_DEEPSEEK_KEY: &str = "tools.web.deepseek.api_key";
+const SETTING_DEEPSEEK_BASE: &str = "tools.web.deepseek.base_url";
+
+pub(crate) const PROVIDER_DDG: &str = "duckduckgo";
+pub(crate) const PROVIDER_DEEPSEEK: &str = "deepseek";
 
 pub(crate) fn web_enabled(conn: &Connection) -> bool {
     match crate::memory::db::get_setting(conn, SETTING_ENABLED) {
@@ -21,36 +28,90 @@ pub(crate) fn web_enabled(conn: &Connection) -> bool {
     }
 }
 
+pub(crate) fn search_provider(conn: &Connection) -> &'static str {
+    match crate::memory::db::get_setting(conn, SETTING_PROVIDER) {
+        Ok(Some(v)) if v == PROVIDER_DEEPSEEK => PROVIDER_DEEPSEEK,
+        _ => PROVIDER_DDG,
+    }
+}
+
+fn deepseek_api_key(conn: &Connection) -> String {
+    crate::memory::db::get_setting(conn, SETTING_DEEPSEEK_KEY)
+        .ok()
+        .flatten()
+        .unwrap_or_default()
+}
+
+fn deepseek_base_url(conn: &Connection) -> String {
+    match crate::memory::db::get_setting(conn, SETTING_DEEPSEEK_BASE) {
+        Ok(Some(v)) if !v.trim().is_empty() => match validate_deepseek_base_url(&v) {
+            Ok(ok) => ok,
+            Err(_) => DEFAULT_DEEPSEEK_BASE_URL.to_string(),
+        },
+        _ => DEFAULT_DEEPSEEK_BASE_URL.to_string(),
+    }
+}
+
+fn status_of(conn: &Connection) -> WebStatus {
+    let key = deepseek_api_key(conn);
+    WebStatus {
+        enabled: web_enabled(conn),
+        search_provider: search_provider(conn).to_string(),
+        has_deepseek_api_key: !key.trim().is_empty(),
+        deepseek_base_url: deepseek_base_url(conn),
+    }
+}
+
 #[tauri::command]
 pub fn web_status(
     store: tauri::State<'_, crate::memory::MemoryStore>,
 ) -> Result<WebStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    Ok(WebStatus {
-        enabled: web_enabled(&conn),
-    })
+    Ok(status_of(&conn))
 }
 
 #[derive(serde::Serialize)]
 pub struct WebStatus {
     pub enabled: bool,
+    pub search_provider: String,
+    pub has_deepseek_api_key: bool,
+    pub deepseek_base_url: String,
 }
 
 #[tauri::command]
 pub fn web_set_config(
     store: tauri::State<'_, crate::memory::MemoryStore>,
     enabled: Option<bool>,
+    search_provider: Option<String>,
+    deepseek_api_key: Option<String>,
+    deepseek_base_url: Option<String>,
 ) -> Result<WebStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
     if let Some(v) = enabled {
         crate::memory::db::set_setting(&conn, SETTING_ENABLED, if v { "1" } else { "0" })
             .map_err(|e| e.to_string())?;
     }
-    Ok(WebStatus {
-        enabled: web_enabled(&conn),
-    })
+    if let Some(raw) = search_provider {
+        let p = raw.trim();
+        if p != PROVIDER_DDG && p != PROVIDER_DEEPSEEK {
+            return Err(format!(
+                "web_bad_provider:搜索后端只能是 {PROVIDER_DDG} 或 {PROVIDER_DEEPSEEK}"
+            ));
+        }
+        crate::memory::db::set_setting(&conn, SETTING_PROVIDER, p).map_err(|e| e.to_string())?;
+    }
+    if let Some(key) = deepseek_api_key {
+        // 空字符串 = 清除；省略字段（None）= 不改。
+        crate::memory::db::set_setting(&conn, SETTING_DEEPSEEK_KEY, key.trim())
+            .map_err(|e| e.to_string())?;
+    }
+    if let Some(raw) = deepseek_base_url {
+        let normalized = validate_deepseek_base_url(&raw).map_err(|e| e.to_string())?;
+        crate::memory::db::set_setting(&conn, SETTING_DEEPSEEK_BASE, &normalized)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(status_of(&conn))
 }
-
 
 fn web_schema() -> String {
     r#"{"type":"object","properties":{"query":{"type":"string","description":"搜索关键词"},"count":{"type":"integer","description":"可选，返回条数（1-5，默认 3）"}},"required":["query"]}"#.into()
@@ -86,10 +147,23 @@ pub struct WebToolsProvider {
 }
 
 impl WebToolsProvider {
+    /// 单测 / 默认：DuckDuckGo（无 key）。
     pub fn new() -> Self {
         Self {
             search: Box::new(DuckDuckGoSearch),
         }
+    }
+
+    /// 按 settings 快照搜索后端（DeepSeek key 在此快照，不读模型配置）。
+    pub fn from_settings(conn: &Connection) -> Self {
+        let search: Box<dyn WebSearchSource> = match search_provider(conn) {
+            PROVIDER_DEEPSEEK => Box::new(DeepSeekSearch {
+                api_key: deepseek_api_key(conn),
+                base_url: deepseek_base_url(conn),
+            }),
+            _ => Box::new(DuckDuckGoSearch),
+        };
+        Self { search }
     }
 }
 
@@ -119,7 +193,7 @@ fn web_search_tool(
         return Ok(ToolOutput {
             summary: format!("「{query}」没有搜索到结果"),
             full: String::new(),
-                    images: Vec::new(),
+            images: Vec::new(),
         });
     }
     let mut summary = format!("{} 条结果：", hits.len());
@@ -133,7 +207,7 @@ fn web_search_tool(
     Ok(ToolOutput {
         summary: crate::agent_tools::clip_chars(&summary, SEARCH_SUMMARY_CHARS),
         full,
-            images: Vec::new(),
+        images: Vec::new(),
     })
 }
 
@@ -150,7 +224,7 @@ fn web_fetch_tool(args: &serde_json::Value) -> Result<ToolOutput, WebError> {
     Ok(ToolOutput {
         summary,
         full: page.text,
-            images: Vec::new(),
+        images: Vec::new(),
     })
 }
 

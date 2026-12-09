@@ -1,28 +1,39 @@
 "use client";
 
-// Web 检索卡（P3-3，plan-web.md §3.7）：只有总开关一个状态（web 无授权
-// 列表、无目录管理）。默认关——搜索词会发给搜索引擎、网页内容会发给云端
-// 模型，开启是知情选择；断网/失败一律结构化报错，阿盆不会编造搜索结果。
+// Web 检索卡（P3-3 + plan-web-deepseek-search/v1）：总开关 + 搜索后端；
+// DeepSeek 用独立 API Key，与云端模型配置无关。默认关——搜索词会外发。
 import { useCallback, useEffect, useState } from "react";
 import {
   ConnectorOffHint,
   ConnectorStatus,
   type ConnectorStatusTone,
 } from "@/components/tools/ConnectorStatus";
+import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Segmented } from "@/components/ui/Segmented";
 import { Toggle } from "@/components/ui/Toggle";
 import { webSetConfig, webStatus } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
-import type { WebStatus } from "@/lib/types";
+import type { WebSearchProvider, WebStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { uiCard, hintLine } from "@/lib/uiText";
+
+const PROVIDER_OPTS: { value: WebSearchProvider; label: string; testId: string }[] = [
+  { value: "duckduckgo", label: "DuckDuckGo", testId: "web-provider-ddg" },
+  { value: "deepseek", label: "DeepSeek", testId: "web-provider-deepseek" },
+];
 
 export function WebCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<WebStatus | null>(null);
   const [line, setLine] = useState("Web 检索未开启");
   const [tone, setTone] = useState<ConnectorStatusTone>("muted");
   const [loaded, setLoaded] = useState(false);
+  const [keyDraft, setKeyDraft] = useState("");
+  const [baseDraft, setBaseDraft] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const windowShownAt = useUiStore((s) => s.windowShownAt);
 
   const refresh = useCallback(async () => {
@@ -33,7 +44,10 @@ export function WebCard({ active }: { active: boolean }) {
       return;
     }
     try {
-      setSt(await webStatus());
+      const next = await webStatus();
+      setSt(next);
+      setBaseDraft(next.deepseek_base_url);
+      setKeyDraft("");
     } catch {
       setLine("Web 检索状态读取失败");
       setTone("danger");
@@ -44,29 +58,41 @@ export function WebCard({ active }: { active: boolean }) {
 
   useEffect(() => {
     if (!st) return;
-    if (st.enabled) {
-      setLine("已开启 · 可以搜索网页、读取网页正文并总结");
-      setTone("ok");
-    } else {
+    if (!st.enabled) {
       setLine("Web 检索未开启（默认关闭）");
       setTone("muted");
+      return;
     }
+    if (st.search_provider === "deepseek" && !st.has_deepseek_api_key) {
+      setLine("DeepSeek Search 未配置 API Key");
+      setTone("danger");
+      return;
+    }
+    const backend =
+      st.search_provider === "deepseek" ? "DeepSeek Search" : "DuckDuckGo";
+    setLine(`已开启 · ${backend} · 可搜索网页并总结`);
+    setTone("ok");
   }, [st]);
 
   useEffect(() => {
     if (active) void refresh();
   }, [active, refresh, windowShownAt]);
 
-  async function toggleEnabled(on: boolean) {
+  async function patch(opts: Parameters<typeof webSetConfig>[0]) {
     if (!inTauri) return;
     try {
-      setSt(await webSetConfig({ enabled: on }));
+      const next = await webSetConfig(opts);
+      setSt(next);
+      setBaseDraft(next.deepseek_base_url);
+      if (opts.deepseek_api_key !== undefined) setKeyDraft("");
     } catch {
       toast("Web 检索设置失败");
     }
   }
 
   const enabled = !!st?.enabled;
+  const provider: WebSearchProvider = st?.search_provider ?? "duckduckgo";
+  const isDeepseek = provider === "deepseek";
 
   return (
     <section className={uiCard} data-testid="web-card">
@@ -81,14 +107,14 @@ export function WebCard({ active }: { active: boolean }) {
             srLabel="开启 Web 检索"
             checked={enabled}
             disabled={!loaded && inTauri}
-            onCheckedChange={toggleEnabled}
+            onCheckedChange={(on) => void patch({ enabled: on })}
           />
         }
       />
 
       {!enabled ? (
         <ConnectorOffHint>
-          打开后搜索词会发往搜索引擎，网页内容会发往已配置的云端模型。
+          打开后搜索词会发往所选搜索后端，网页内容会发往已配置的云端模型。
         </ConnectorOffHint>
       ) : null}
 
@@ -98,9 +124,97 @@ export function WebCard({ active }: { active: boolean }) {
           !enabled && "pointer-events-none opacity-40"
         )}
       >
+        <Field label="搜索后端" asDiv>
+          <Segmented
+            aria-label="搜索后端"
+            size="sm"
+            value={provider}
+            disabled={!enabled}
+            onChange={(v) => void patch({ search_provider: v })}
+            options={PROVIDER_OPTS}
+          />
+        </Field>
+
+        {isDeepseek ? (
+          <div className="flex flex-col gap-2" data-testid="web-deepseek-fields">
+            <Field label="DeepSeek Search API Key">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="password"
+                  size="sm"
+                  className="min-w-[12rem] flex-1"
+                  autoComplete="off"
+                  placeholder={
+                    st?.has_deepseek_api_key
+                      ? "已保存 · 留空表示不改"
+                      : "sk-…"
+                  }
+                  value={keyDraft}
+                  onChange={(e) => setKeyDraft(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  disabled={!keyDraft.trim()}
+                  onClick={() =>
+                    void patch({ deepseek_api_key: keyDraft.trim() })
+                  }
+                >
+                  保存
+                </Button>
+                {st?.has_deepseek_api_key ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => void patch({ deepseek_api_key: "" })}
+                  >
+                    清除
+                  </Button>
+                ) : null}
+              </div>
+            </Field>
+            <p className={cn(hintLine, "m-0")}>
+              此 Key 仅用于网页搜索，与「云端模型」里的 DeepSeek 配置无关。
+            </p>
+            <button
+              type="button"
+              className="self-start text-xs text-ink-mute underline-offset-2 hover:underline"
+              onClick={() => setShowAdvanced((v) => !v)}
+            >
+              {showAdvanced ? "收起高级" : "高级：接口地址"}
+            </button>
+            {showAdvanced ? (
+              <Field label="接口地址（主机根，不要带 /v1）">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    size="sm"
+                    className="min-w-[12rem] flex-1"
+                    value={baseDraft}
+                    onChange={(e) => setBaseDraft(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="secondary"
+                    onClick={() =>
+                      void patch({ deepseek_base_url: baseDraft.trim() })
+                    }
+                  >
+                    保存地址
+                  </Button>
+                </div>
+              </Field>
+            ) : null}
+          </div>
+        ) : null}
+
         <p className={cn(hintLine, "m-0")}>
-          搜索词会发送给搜索引擎；网页内容会发送给已配置的云端模型（如
-          DeepSeek）用于总结。断网或失败会明说，不会编造搜索结果；内容不进记忆。
+          {isDeepseek
+            ? "搜索词会发送给 DeepSeek 搜索服务；网页内容会发送给已配置的云端模型用于总结。"
+            : "搜索词会发送给 DuckDuckGo；网页内容会发送给已配置的云端模型（如 DeepSeek）用于总结。"}
+          断网或失败会明说，不会编造搜索结果；内容不进记忆。
         </p>
       </div>
 

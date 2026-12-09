@@ -13,6 +13,11 @@ fn mem() -> Connection {
 fn allowlist_excludes_cloud_entries() {
     assert!(!SETTINGS_ALLOWLIST.contains(&"llm_cloud_entries"));
     assert!(SECRET_SETTING_KEYS.contains(&"llm_cloud_entries"));
+    assert!(SECRET_SETTING_KEYS.contains(&"tools.web.deepseek.api_key"));
+    assert!(!SETTINGS_ALLOWLIST.contains(&"tools.web.deepseek.api_key"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"tools.web.enabled"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"tools.web.search_provider"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"tools.web.deepseek.base_url"));
     assert!(SETTINGS_ALLOWLIST.contains(&"proactive_frequency"));
     assert!(SETTINGS_ALLOWLIST.contains(&"ui:session_stats"));
 }

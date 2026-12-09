@@ -2,6 +2,7 @@
 
 > **状态**：T0–T3 已实施（2026-11-23 代码；2026-11-24 T3 真机验收通过，见 §11）
 > **日期**：2026-11-22（实施 2026-11-23）
+> **后续**：搜索后端可选 DeepSeek Search（独立 Key，保留 DDG）见 [`plan-web-deepseek-search/v1`](plan-web-deepseek-search/v1/index.md) / [`specs/web-deepseek-search`](specs/web-deepseek-search/README.md)
 > **依赖**：云端工具循环（dialogue.rs `cloud_tool_loop`，已落地）、权限三档（`ToolAccess::Read`，已落地）、内置工具挂载模式（`builtin_tools()` + `build_agent_kit` 开关门控，filetools 先例）、工具调用审计（`tool_calls` 表，已落地）、reqwest 0.13 + rustls（Cargo.toml:37，已在依赖树）
 > **对应 roadmap**：G-06（改造档）、G-12（untrusted 标签随本项落地）、P4-3（外部内容安全前置）、RK-01/RK-02（隐私）
 > **一句话**：让阿盆能搜网页、抓网页正文并总结——搜索词与网页内容会外发，这是**知情开关默认关**的能力；断网明示、注入防御、URL 可溯源。

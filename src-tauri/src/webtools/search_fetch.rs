@@ -22,7 +22,7 @@ fn http_agent() -> ureq::Agent {
 }
 
 /// 搜索专用 agent：同一套重定向/UA 约定，只是超时更短（理由见常量注释）。
-fn search_agent() -> ureq::Agent {
+pub(crate) fn search_agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout_connect(SEARCH_CONNECT_TIMEOUT)
         .timeout(SEARCH_TOTAL_TIMEOUT)

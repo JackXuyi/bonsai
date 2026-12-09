@@ -190,9 +190,14 @@ export interface DayFsCounts {
   reads: number;
 }
 
-/** P3-3 Web 检索状态（src-tauri/src/webtools.rs WebStatus）。 */
+/** P3-3 / plan-web-deepseek-search Web 检索状态（webtools::WebStatus）。 */
+export type WebSearchProvider = "duckduckgo" | "deepseek";
+
 export interface WebStatus {
   enabled: boolean;
+  search_provider: WebSearchProvider;
+  has_deepseek_api_key: boolean;
+  deepseek_base_url: string;
 }
 
 /** P3-1 邮件状态（src-tauri/src/mail.rs MailStatus）。 */

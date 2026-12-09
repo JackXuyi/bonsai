@@ -207,10 +207,14 @@ export const calendarClearCache = () =>
 export const calendarMuteToday = () => call<void>("calendar_mute_today");
 export const calendarOpenSettings = () => call<void>("calendar_open_settings");
 
-// ---------- webtools（P3-3，plan-web.md §3.7） ----------
+// ---------- webtools（P3-3 + plan-web-deepseek-search/v1） ----------
 export const webStatus = () => call<WebStatus>("web_status");
-export const webSetConfig = (opts: { enabled?: boolean }) =>
-  call<WebStatus>("web_set_config", opts);
+export const webSetConfig = (opts: {
+  enabled?: boolean;
+  search_provider?: WebStatus["search_provider"];
+  deepseek_api_key?: string;
+  deepseek_base_url?: string;
+}) => call<WebStatus>("web_set_config", opts);
 
 // ---------- mail（P3-1，plan-mail/v1） ----------
 export const mailStatus = () => call<MailStatus>("mail_status");
