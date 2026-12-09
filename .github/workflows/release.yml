@@ -48,43 +48,12 @@ jobs:
         run: bash scripts/fetch_sidecar.sh
 
       # Updater 签名：私钥须为 `tauri signer generate` 全文；密码须与生成时一致。
-      # 错密码/私钥残缺会在 bundle 末尾报 Missing comment in secret key。
-      # Windows runner 默认 pwsh，必须显式 bash，否则 `[ -z` 会 ParserError。
+      # 用 Node 脚本（setup-node 后两端都有），避免 Windows 默认 pwsh 解析 bash 语法。
       - name: Prepare updater signing key
-        shell: bash
         env:
           RAW_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           RAW_PASS: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "${RAW_KEY}" ]; then
-            echo "::error::TAURI_SIGNING_PRIVATE_KEY secret is empty. Set it to the full contents of .secrets/tauri-updater.key"
-            exit 1
-          fi
-          export KEY_PATH="${RUNNER_TEMP}/tauri-updater.key"
-          # 私钥是单行 base64；尾部换行(ASCII 10)会导致
-          # "Invalid symbol 10, offset …"。写入前去掉全部空白。
-          PY=python3
-          command -v python3 >/dev/null 2>&1 || PY=python
-          "$PY" - <<'PY'
-          import base64, os, pathlib, sys
-          raw = os.environ["RAW_KEY"]
-          cleaned = "".join(raw.split())
-          try:
-              text = base64.b64decode(cleaned, validate=True).decode()
-          except Exception as e:
-              print(f"::error::TAURI_SIGNING_PRIVATE_KEY base64 decode failed: {e}", file=sys.stderr)
-              sys.exit(1)
-          if "secret key" not in text:
-              print("::error::Decoded key missing 'secret key' — upload the .key private file, not the pubkey.", file=sys.stderr)
-              sys.exit(1)
-          path = pathlib.Path(os.environ["KEY_PATH"])
-          path.write_text(cleaned, encoding="utf-8")  # 无尾部 \n
-          print("updater private key format OK")
-          PY
-          # GitHub Actions on Windows: GITHUB_ENV needs forward slashes or quoted path
-          echo "TAURI_SIGNING_PRIVATE_KEY=${KEY_PATH}" >> "${GITHUB_ENV}"
-          echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=${RAW_PASS}" >> "${GITHUB_ENV}"
+        run: node scripts/prepare_updater_key.mjs
 
       - name: Build and publish release assets
         uses: tauri-apps/tauri-action@v1
