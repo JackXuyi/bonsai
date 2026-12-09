@@ -405,3 +405,19 @@ fn from_settings_defaults_to_duckduckgo() {
         .unwrap_err();
     assert_eq!(err, "web_bad_query: 缺少搜索关键词 query");
 }
+
+#[test]
+fn search_provider_setting_roundtrip() {
+    let conn = mem_conn();
+    assert_eq!(crate::webtools::provider::search_provider(&conn), "duckduckgo");
+    crate::memory::db::set_setting(&conn, "tools.web.search_provider", "deepseek").unwrap();
+    assert_eq!(crate::webtools::provider::search_provider(&conn), "deepseek");
+    let p = WebToolsProvider::from_settings(&conn);
+    let err = p
+        .execute(&ToolCall {
+            name: "web_search".into(),
+            args: serde_json::json!({"query": "x"}),
+        })
+        .unwrap_err();
+    assert!(err.starts_with("web_auth:"), "deepseek without key → {err}");
+}

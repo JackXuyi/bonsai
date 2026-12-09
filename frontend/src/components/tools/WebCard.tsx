@@ -85,8 +85,9 @@ export function WebCard({ active }: { active: boolean }) {
       setSt(next);
       setBaseDraft(next.deepseek_base_url);
       if (opts.deepseek_api_key !== undefined) setKeyDraft("");
-    } catch {
-      toast("Web 检索设置失败");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      toast(msg.includes(":") ? msg.split(":").slice(1).join(":") : "Web 检索设置失败");
     }
   }
 

@@ -78,7 +78,9 @@ pub struct WebStatus {
     pub deepseek_base_url: String,
 }
 
-#[tauri::command]
+// 前端 commands 统一传 snake_case（见 `@/lib/types`）；Tauri 默认 camelCase
+// 会把 `search_provider` 静默丢成 None，表现为「点 DeepSeek 切不过去」。
+#[tauri::command(rename_all = "snake_case")]
 pub fn web_set_config(
     store: tauri::State<'_, crate::memory::MemoryStore>,
     enabled: Option<bool>,
