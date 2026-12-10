@@ -1,6 +1,6 @@
 "use client";
 
-// 最近事件（spec-m3 §2）：kind 可筛 · 派生默认隐藏 · 列表限高滚动。
+// 最近事件（spec-m3 §2）：kind 可筛 · 派生默认隐藏；随设置右栏单层滚动。
 import { useMemo, useState } from "react";
 import { CardHead } from "@/components/ui/CardHead";
 import { cn } from "@/lib/cn";

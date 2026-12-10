@@ -114,7 +114,7 @@ export const logTabsSpacer = "log-tabs-spacer flex-1";
 export const logDirBtn = "log-dir-btn flex-none";
 
 export const logBox =
-  "logbox mb-2 max-h-32 overflow-y-auto break-all rounded-lg bg-[#2b2820] px-3 py-2.5 font-[ui-monospace,Menlo,monospace] text-[10.5px] leading-[1.7] text-[#cfc9b4]";
+  "logbox mb-2 break-all rounded-lg bg-[#2b2820] px-3 py-2.5 font-[ui-monospace,Menlo,monospace] text-[10.5px] leading-[1.7] text-[#cfc9b4]";
 
 export const logEmpty = "log-empty text-[#8a8574]";
 

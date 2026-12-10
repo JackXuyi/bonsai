@@ -87,6 +87,10 @@ const config: Config = {
           from: { opacity: "0", transform: "translateY(4px)" },
           to: { opacity: "1", transform: "none" },
         },
+        "settings-pane-in": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "none" },
+        },
         blink: {
           to: { visibility: "hidden" },
         },
@@ -108,6 +112,8 @@ const config: Config = {
         "fade-in-fast": "fade-in 0.18s ease-out",
         "fade-in-slow": "fade-in 0.25s ease-out",
         rise: "rise 0.18s ease-out",
+        "settings-pane-in":
+          "settings-pane-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both",
         "caret-blink": "blink 1s steps(2, start) infinite",
         "typing-bounce": "typing-bounce 1.1s infinite ease-in-out",
         ripple: "ripple 0.55s ease-out",

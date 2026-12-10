@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   LEGACY_PATH_TO_SECTION,
+  LEGACY_SECTION_MAP,
   SETTINGS_SECTIONS,
   resolveAgentLegacyHref,
+  resolveSettingsLocation,
   sectionById,
   settingsAuditHref,
   settingsCapabilityHref,
@@ -11,62 +13,126 @@ import {
 } from "@/lib/settingsSections";
 
 describe("settingsSections", () => {
-  it("九分区齐全且智能组含 MCP/Skill", () => {
+  it("十四二级四组且含 tabs", () => {
     expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual([
       "presence",
       "persona",
       "memory",
       "model",
-      "mcp",
       "skill",
-      "access",
+      "mcp",
+      "policy",
+      "connectors",
+      "sense",
       "audit",
-      "ops",
+      "appearance",
+      "data",
+      "runtime",
+      "diagnostics",
+      "about",
     ]);
     const groups = settingsGroups();
-    expect(groups.map((g) => g.group)).toEqual(["我与它", "智能", "系统"]);
-    expect(groups[1].items.map((i) => i.id)).toEqual(["model", "mcp", "skill"]);
-    expect(groups[2].items.map((i) => i.id)).toEqual(["access", "audit", "ops"]);
+    expect(groups.map((g) => g.group)).toEqual([
+      "我与它",
+      "智能",
+      "权限与安全",
+      "系统",
+    ]);
+    expect(groups[2].items.map((i) => i.id)).toEqual([
+      "policy",
+      "connectors",
+      "sense",
+      "audit",
+    ]);
+    expect(sectionById("presence")?.tabs.map((t) => t.id)).toEqual([
+      "look",
+      "skin",
+    ]);
   });
 
   it("旧路由映射与 href / sectionById", () => {
     expect(LEGACY_PATH_TO_SECTION["/face"]).toBe("presence");
-    expect(LEGACY_PATH_TO_SECTION["/tools"]).toBe("access");
+    expect(LEGACY_PATH_TO_SECTION["/tools"]).toBe("policy");
     expect(LEGACY_PATH_TO_SECTION["/memory"]).toBe("memory");
+    expect(LEGACY_SECTION_MAP.access).toBe("policy");
+    expect(LEGACY_SECTION_MAP.ops).toBe("about");
     expect(settingsHref()).toBe("/settings");
-    expect(settingsHref("model")).toBe("/settings?section=model");
-    expect(settingsHref("mcp")).toBe("/settings?section=mcp");
-    expect(settingsHref("skill")).toBe("/settings?section=skill");
-    expect(settingsHref("audit")).toBe("/settings?section=audit");
-    expect(settingsAuditHref()).toBe("/settings?section=audit");
-    expect(settingsAuditHref(42)).toBe("/settings?section=audit&highlight=42");
+    expect(settingsHref("model")).toBe("/settings?section=model&tab=local");
+    expect(settingsHref("mcp", "catalog")).toBe(
+      "/settings?section=mcp&tab=catalog"
+    );
+    expect(settingsHref("audit")).toBe(
+      "/settings?section=audit&tab=timeline"
+    );
+    expect(settingsAuditHref()).toBe(
+      "/settings?section=audit&tab=timeline"
+    );
+    expect(settingsAuditHref(42)).toBe(
+      "/settings?section=audit&tab=timeline&highlight=42"
+    );
     expect(sectionById("memory")?.label).toBe("记忆");
-    expect(sectionById("mcp")?.label).toBe("MCP");
+    expect(sectionById("access")?.id).toBe("policy");
+    expect(sectionById("ops")?.id).toBe("about");
     expect(sectionById("agent")).toBeNull();
     expect(sectionById("nope")).toBeNull();
     expect(sectionById(null)).toBeNull();
   });
 
   it("capability href 与 agent legacy 映射", () => {
-    expect(settingsCapabilityHref("mcp")).toBe("/settings?section=mcp");
+    expect(settingsCapabilityHref("mcp")).toBe(
+      "/settings?section=mcp&tab=installed"
+    );
     expect(settingsCapabilityHref("skill", { highlight: "s1" })).toBe(
-      "/settings?section=skill&highlight=s1"
+      "/settings?section=skill&tab=installed&highlight=s1"
     );
     expect(settingsCapabilityHref("mcp", { catalog: true })).toBe(
-      "/settings?section=mcp&catalog=1"
+      "/settings?section=mcp&tab=catalog"
     );
     expect(resolveAgentLegacyHref("agent", null, null)).toBe(
-      "/settings?section=mcp"
+      "/settings?section=mcp&tab=installed"
     );
     expect(resolveAgentLegacyHref("agent", "mcp", "x")).toBe(
-      "/settings?section=mcp&highlight=x"
+      "/settings?section=mcp&tab=installed&highlight=x"
     );
     expect(resolveAgentLegacyHref("agent", "skill", null)).toBe(
-      "/settings?section=skill"
+      "/settings?section=skill&tab=installed"
     );
     expect(resolveAgentLegacyHref("agent", "catalog", "y")).toBe(
-      "/settings?section=mcp&highlight=y&catalog=1"
+      "/settings?section=mcp&tab=catalog&highlight=y"
     );
     expect(resolveAgentLegacyHref("model", "mcp", null)).toBeNull();
+  });
+
+  it("resolveSettingsLocation 默认与兼容", () => {
+    expect(resolveSettingsLocation({ section: null, tab: null })).toEqual({
+      sectionId: "presence",
+      tabId: "look",
+      replaced: true,
+    });
+    expect(
+      resolveSettingsLocation({ section: "access", tab: null })
+    ).toMatchObject({
+      sectionId: "policy",
+      tabId: "tiers",
+      replaced: true,
+    });
+    expect(
+      resolveSettingsLocation({
+        section: "mcp",
+        tab: "installed",
+        catalog: true,
+      })
+    ).toMatchObject({
+      sectionId: "mcp",
+      tabId: "catalog",
+      replaced: true,
+    });
+    expect(
+      resolveSettingsLocation({ section: "persona", tab: "bond" })
+    ).toEqual({
+      sectionId: "persona",
+      tabId: "bond",
+      replaced: false,
+    });
   });
 });

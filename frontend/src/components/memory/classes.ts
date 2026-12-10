@@ -50,8 +50,8 @@ export const memKind =
 
 export const memEmpty = "mx-0 my-1 text-[12px] leading-[1.55] text-muted";
 
-export const memEventScroll =
-  "max-h-[280px] overflow-auto overscroll-contain pr-0.5 max-[560px]:max-h-[220px]";
+/** 事件列表随父级（设置右栏）滚动，禁止内层再套滚动条 */
+export const memEventScroll = "pr-0.5";
 
 export const memGroups = "gap-2.5";
 

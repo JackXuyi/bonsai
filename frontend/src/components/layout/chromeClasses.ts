@@ -113,3 +113,46 @@ export const settingsIndexStatus =
 
 export const settingsIndexChevron =
   "settings-index-chevron grid h-5 w-5 flex-none place-items-center text-faint transition-transform duration-[160ms] ease-[ease] group-hover:translate-x-px group-hover:text-muted motion-reduce:transition-none [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
+
+/** plan-settings-split：双栏壳 */
+export const settingsWorkspace =
+  "settings-workspace flex min-h-0 flex-1 overflow-hidden";
+
+export const settingsNav =
+  "settings-nav relative flex w-[184px] flex-none flex-col gap-1 overflow-y-auto border-0 border-r border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_28%,transparent)] px-2.5 pb-5 pt-3 max-[719px]:hidden";
+
+export const settingsNavGroupLabel =
+  "settings-nav-group-label relative z-[1] mx-2 mb-2 mt-0 text-[11px] font-[650] tracking-[0.04em] text-faint";
+
+export const settingsNavItem =
+  "settings-nav-item relative z-[1] flex min-h-10 w-full cursor-pointer items-center rounded-[10px] border-0 bg-transparent px-3 py-2 text-left text-[13px] tracking-[-0.01em] text-ink transition-colors duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-accent-ink focus-visible:outline-none focus-visible:shadow-focus aria-[current=page]:font-[650] aria-[current=page]:text-accent-ink";
+
+export const settingsChips =
+  "settings-chips hidden flex-none gap-1.5 overflow-x-auto border-0 border-b border-solid border-line-soft px-3 py-2.5 max-[719px]:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+export const settingsChip =
+  "settings-chip flex-none cursor-pointer rounded-pill border border-solid border-line bg-card px-3 py-1.5 text-[12px] text-muted shadow-[0_1px_2px_var(--line-soft)] transition-[border-color,background,color] duration-160 hover:border-accent hover:text-accent-ink aria-[pressed=true]:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] aria-[pressed=true]:bg-accent-wash aria-[pressed=true]:font-semibold aria-[pressed=true]:text-accent-ink focus-visible:outline-none focus-visible:shadow-focus";
+
+export const settingsMain =
+  "settings-main flex h-full min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden";
+
+export const settingsMainHead =
+  "settings-main-head flex-none px-[22px] pb-2.5 pt-[18px]";
+
+export const settingsMainKicker =
+  "settings-main-kicker mb-1.5 text-[11px] font-[650] tracking-[0.03em] text-faint";
+
+export const settingsMainTitle =
+  "settings-main-title m-0 text-[20px] font-[650] leading-[1.25] tracking-[-0.028em] text-ink";
+
+export const settingsMainBlurb =
+  "settings-main-blurb mt-1.5 mb-0 max-w-[42ch] text-[12.5px] leading-[1.55] text-muted";
+
+export const settingsL3Tabs =
+  "settings-l3-tabs relative mt-3.5 inline-flex max-w-full flex-nowrap gap-0.5 rounded-[11px] border border-solid border-line bg-[color-mix(in_srgb,var(--ink)_2.5%,transparent)] p-[3px]";
+
+export const settingsL3Tab =
+  "settings-l3-tab relative z-[1] cursor-pointer rounded-lg border-0 bg-transparent px-[11px] py-1.5 text-[12px] text-muted transition-colors duration-160 hover:text-ink aria-[selected=true]:font-semibold aria-[selected=true]:text-accent-ink focus-visible:outline-none focus-visible:shadow-focus";
+
+export const settingsMainBody =
+  "settings-main-body flex h-full min-h-0 w-full flex-1 flex-col gap-s4 overflow-auto px-[22px] pb-6 pt-2";

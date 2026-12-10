@@ -143,10 +143,13 @@ const STATE_OPTIONS: { value: StateFilter; label: string }[] = [
 export function MarketSection({
   onManage,
   kindFilter,
+  /** 设置右栏内嵌：列表随外层滚，禁止 VirtualList 内层滚动 */
+  embedInPane = false,
 }: {
   onManage: (tab: CapabilityMarketKind, localId?: string) => void;
   /** 嵌在 MCP/Skill 页时锁定 kind，并隐藏「全部/MCP/Skill」切换 */
   kindFilter?: CapabilityMarketKind;
+  embedInPane?: boolean;
 }) {
   const [view, setView] = useState<MarketCatalogView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -353,6 +356,7 @@ export function MarketSection({
           estimateHeight={88}
           threshold={MCP_VIRTUALIZE_THRESHOLD}
           maxHeight={560}
+          scrollable={!embedInPane}
           className="my-2"
           itemClassName="mb-2"
           getKey={(it) => it.id}

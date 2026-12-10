@@ -1,6 +1,6 @@
 "use client";
 
-// 设置索引行状态摘要（有真实数据才显示）。
+// 设置左栏 / chips 状态摘要（有真实数据才显示）。
 import { useEffect, useMemo, useState } from "react";
 import { faceSkinById } from "@/components/face/skins";
 import { useModels } from "@/hooks/useModels";
@@ -45,11 +45,9 @@ export function useSettingsIndexStatus(): Partial<
 
   return useMemo(() => {
     const skin = faceSkinById(skinId, customSkins);
-    const presenceParts = [skin?.name, themeLabel].filter(Boolean);
     const out: Partial<Record<SettingsSectionId, string>> = {};
-    if (presenceParts.length > 0) {
-      out.presence = presenceParts.join(" · ");
-    }
+    if (skin?.name) out.presence = skin.name;
+    if (themeLabel) out.appearance = themeLabel;
     out.model = modelIndexStatus(
       loaded,
       provider,

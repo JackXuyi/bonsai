@@ -13,7 +13,12 @@ import { hintLine, sectionLabel } from "@/lib/uiText";
 import { InstalledModelGrid } from "./InstalledModelGrid";
 import { DownloadList } from "./DownloadList";
 
-export function LocalModelPane() {
+export function LocalModelPane({
+  mode = "all",
+}: {
+  /** all=原样；installed/download 供设置 L3 单挂 */
+  mode?: "all" | "installed" | "download";
+} = {}) {
   const {
     loaded,
     sidecarUp,
@@ -116,6 +121,26 @@ export function LocalModelPane() {
           title="正在读模型列表"
           description="本地服务与目录信息加载中。"
         />
+      ) : mode === "installed" ? (
+        <>
+          {!sidecarUp && (
+            <p className={hintLine}>
+              本地服务起来后才能点选切换。
+            </p>
+          )}
+          {installedBlock}
+        </>
+      ) : mode === "download" ? (
+        <>
+          {!sidecarUp && (
+            <p className={hintLine}>
+              下面是推荐目录（只读）。本地服务起来后才能下载。
+            </p>
+          )}
+          {downloadBlock ?? (
+            <p className={hintLine}>本地服务未就绪，暂无下载目录。</p>
+          )}
+        </>
       ) : (
         <>
           {!sidecarUp && (

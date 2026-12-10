@@ -25,7 +25,14 @@ import { MemoryActions } from "./MemoryActions";
 import { PredictionCard } from "./PredictionCard";
 import { uiCard } from "@/lib/uiText";
 
-export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
+export function MemoryOverview({
+  secondary,
+  showActions = true,
+}: {
+  secondary?: ReactNode;
+  /** 设置双栏「浏览」tab 关掉 sticky 整理动作 */
+  showActions?: boolean;
+}) {
   const { data, boundaries, loading, error, refresh } = useMemoryOverview();
 
   if (error) {
@@ -99,10 +106,11 @@ export function MemoryOverview({ secondary }: { secondary?: ReactNode }) {
 
       {secondary}
 
-      {/* padding 由 SettingsPanel 子项规则给出；overflow-visible 在记忆面板上 */}
-      <div className={memActionsSticky}>
-        <MemoryActions onChanged={() => void refresh()} />
-      </div>
+      {showActions ? (
+        <div className={memActionsSticky}>
+          <MemoryActions onChanged={() => void refresh()} />
+        </div>
+      ) : null}
     </>
   );
 }

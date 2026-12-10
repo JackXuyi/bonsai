@@ -54,7 +54,7 @@ export const toolsCalMute =
   "cal-mute mt-1.5 inline-block cursor-pointer rounded-md border-0 bg-transparent px-2.5 py-[3px] font-[inherit] text-[12px] text-muted hover:text-ink";
 
 export const toolsObsPreview =
-  "obs-preview mt-2 max-h-[220px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[rgba(0,0,0,0.04)] px-2.5 py-2 text-[11px] leading-[1.45]";
+  "obs-preview mt-2 whitespace-pre-wrap break-words rounded-lg bg-[rgba(0,0,0,0.04)] px-2.5 py-2 text-[11px] leading-[1.45]";
 
 export const toolsPersonaNow =
   "persona-now mt-1.5 flex flex-wrap gap-x-[14px] gap-y-1 text-[10.5px] text-faint [&_strong]:font-semibold [&_strong]:text-ink";

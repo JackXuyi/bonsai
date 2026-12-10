@@ -1,13 +1,15 @@
 "use client";
 
-// 设置：索引钻取 / 分区详情（plan-chat-first-ui v2 + capability-market v2）。
-import { Suspense, useEffect } from "react";
+// 设置双栏：?section=&tab=（plan-settings-split v1）。
+import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { SettingsIndex } from "@/components/settings/SettingsIndex";
 import { SettingsSectionView } from "@/components/settings/SettingsSectionView";
+import { SettingsWorkspace } from "@/components/settings/SettingsWorkspace";
 import {
   resolveAgentLegacyHref,
+  resolveSettingsLocation,
   sectionById,
+  settingsHref,
 } from "@/lib/settingsSections";
 
 function SettingsBody() {
@@ -19,36 +21,67 @@ function SettingsBody() {
   const openCatalog = params.get("catalog") === "1";
 
   const legacyHref = resolveAgentLegacyHref(raw, tab, highlight);
+  const loc = resolveSettingsLocation({
+    section: raw,
+    tab,
+    catalog: openCatalog,
+  });
+
+  const prevSection = useRef(loc.sectionId);
+  const sectionChanged = prevSection.current !== loc.sectionId;
+  useEffect(() => {
+    prevSection.current = loc.sectionId;
+  }, [loc.sectionId]);
+
   useEffect(() => {
     if (legacyHref) {
       router.replace(legacyHref, { scroll: false });
+      return;
     }
-  }, [legacyHref, router]);
+    if (loc.replaced) {
+      const href = settingsHref(loc.sectionId, loc.tabId);
+      const keepHighlight =
+        highlight && !/^\d+$/.test(highlight)
+          ? `&highlight=${encodeURIComponent(highlight)}`
+          : highlight && /^\d+$/.test(highlight)
+            ? `&highlight=${highlight}`
+            : "";
+      // catalog=1 已并入 tab；规范化 URL 时丢掉 catalog
+      router.replace(`${href}${keepHighlight}`, { scroll: false });
+    }
+  }, [legacyHref, loc.replaced, loc.sectionId, loc.tabId, highlight, router]);
 
   if (legacyHref) {
-    return <SettingsIndex />;
+    return null;
   }
 
-  const section = sectionById(raw);
+  const section = sectionById(loc.sectionId);
+  if (!section) return null;
+
   const auditHighlight =
     highlight && /^\d+$/.test(highlight) ? Number(highlight) : null;
+  const capabilityHighlight =
+    highlight && !/^\d+$/.test(highlight) ? highlight : null;
 
-  if (section) {
-    return (
+  return (
+    <SettingsWorkspace
+      section={section}
+      tabId={loc.tabId}
+      animatePane={sectionChanged}
+    >
       <SettingsSectionView
         sectionId={section.id}
+        tabId={loc.tabId}
         highlightId={auditHighlight}
-        capabilityHighlight={highlight}
-        openCatalog={openCatalog}
+        capabilityHighlight={capabilityHighlight}
       />
-    );
-  }
-  return <SettingsIndex />;
+    </SettingsWorkspace>
+  );
 }
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<SettingsIndex />}>
+    <Suspense fallback={null}>
       <SettingsBody />
     </Suspense>
   );

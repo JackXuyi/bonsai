@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void (async () => {
       const next = await silentCheckAvailable();
       if (cancelled || !next) return;
-      toast(`发现新版本 ${next.version} — 可在设置 → 运维中更新`);
+      toast(`发现新版本 ${next.version} — 可在设置 → 关于中更新`);
     })();
     return () => {
       cancelled = true;

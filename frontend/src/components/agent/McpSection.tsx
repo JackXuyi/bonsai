@@ -270,6 +270,7 @@ export function McpSection({
             estimateHeight={expanded ? 240 : 76}
             threshold={expanded ? 10_000 : MCP_VIRTUALIZE_THRESHOLD}
             maxHeight={560}
+            scrollable={!embedded}
             className="my-2"
             itemClassName="mb-2"
             getKey={(r) => r.id}

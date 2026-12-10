@@ -279,7 +279,7 @@ export function AuditTimeline({
                         <p className={hintLine} data-testid="audit-task-id">
                           任务：
                           <Link
-                            href={settingsHref("access")}
+                            href={settingsHref("policy", "tiers")}
                             className={auditLink}
                             title="在权限与工具分区查看计划进度"
                           >

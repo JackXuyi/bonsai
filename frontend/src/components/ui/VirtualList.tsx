@@ -21,6 +21,11 @@ export interface VirtualListProps<T> {
   className?: string;
   itemClassName?: string;
   maxHeight?: number;
+  /**
+   * false：不设限高、不自带 overflow（交给外层如设置右栏），且不做窗口虚拟化。
+   * 默认 true，保持对话内嵌列表的内滚动。
+   */
+  scrollable?: boolean;
   threshold?: number;
   "data-testid"?: string;
 }
@@ -34,6 +39,7 @@ export function VirtualList<T>({
   className,
   itemClassName,
   maxHeight = 480,
+  scrollable = true,
   threshold = MCP_VIRTUALIZE_THRESHOLD,
   "data-testid": testId,
 }: VirtualListProps<T>) {
@@ -42,6 +48,7 @@ export function VirtualList<T>({
   const [viewport, setViewport] = useState(maxHeight);
 
   useLayoutEffect(() => {
+    if (!scrollable) return;
     const el = scrollerRef.current;
     if (!el) return;
     const sync = () => setViewport(el.clientHeight || maxHeight);
@@ -50,13 +57,29 @@ export function VirtualList<T>({
     const ro = new ResizeObserver(sync);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [maxHeight, items.length]);
+  }, [maxHeight, items.length, scrollable]);
 
   const onScroll = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
     setScrollTop(el.scrollTop);
   }, []);
+
+  if (!scrollable) {
+    return (
+      <div className={className} data-testid={testId} data-virtualized="0">
+        {items.map((item, index) => (
+          <div
+            key={getKey(item, index)}
+            className={itemClassName}
+            data-virtual-index={index}
+          >
+            {renderItem(item, index)}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   const win = computeVirtualWindow(
     items.length,
