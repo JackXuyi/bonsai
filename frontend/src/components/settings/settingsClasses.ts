@@ -5,9 +5,9 @@ export const dlList = "flex flex-col gap-2";
 
 export function dlRow(running: boolean): string {
   return cn(
-    "dl-row flex items-center gap-2.5 rounded-[10px] border border-solid border-line-soft bg-[#fffefa] px-[11px] py-2.5",
-    running &&
-      "running border-[rgba(76,140,43,0.35)] bg-[rgba(76,140,43,0.04)]",
+    // 与 ModelCard 一致：无描边，靠底色区分
+    "dl-row flex items-center gap-2.5 rounded-[10px] border-0 bg-bg-sunk px-[11px] py-2.5 shadow-none",
+    running && "running bg-[rgba(76,140,43,0.06)]",
   );
 }
 
@@ -127,7 +127,7 @@ export function logLevel(level: string): string {
 }
 
 export const routingRow =
-  "routing-row mt-3.5 border-t border-solid border-[rgba(60,50,30,0.08)] pt-3";
+  "routing-row mt-3.5 border-0 bg-transparent p-0 pt-1 shadow-none";
 
 export const routingHint = "routing-hint mb-0 mt-1.5";
 

@@ -251,55 +251,44 @@ function ModelTab({ tabId }: { tabId: string }) {
   const setBackgroundLocalOnly = useLlmStore((s) => s.setBackgroundLocalOnly);
   const provider = useLlmStore((s) => s.provider);
 
+  // 不包 SettingsPanel：外层 Card 描边会与 ModelCard / 下载行再套一层框。
   if (tabId === "cloud") {
     return (
-      <SettingsSection title="云端">
-        <SettingsPanel>
-          <div className="settings-embed">
-            <CloudSection />
-          </div>
-        </SettingsPanel>
-      </SettingsSection>
+      <div className="flex flex-col gap-2.5">
+        <CloudSection />
+      </div>
     );
   }
 
   if (tabId === "pull") {
     return (
-      <SettingsSection title="下载">
-        <SettingsPanel>
-          <div className="settings-embed">
-            <LocalModelPane mode="download" />
-          </div>
-        </SettingsPanel>
-      </SettingsSection>
+      <div className="flex flex-col gap-2.5">
+        <LocalModelPane mode="download" />
+      </div>
     );
   }
 
   return (
-    <SettingsSection title="本地">
-      <SettingsPanel>
-        <div className="settings-embed flex flex-col gap-2.5">
-          <p
-            className="inline-flex items-center gap-1 px-2 py-[3px] text-[11px] font-semibold leading-[1.35] text-accent-ink rounded-pill bg-accent-wash self-start"
-            data-testid="model-active-chip"
-          >
-            对话生效：{provider === "cloud" ? "云端" : "本地"}
-          </p>
-          <LocalModelPane mode="installed" />
-          <div className={routingRow} data-testid="routing-toggle">
-            <Toggle
-              title="后台任务只用本地模型"
-              label="后台任务只用本地模型"
-              checked={backgroundLocalOnly}
-              onCheckedChange={(next) => void setBackgroundLocalOnly(next)}
-            />
-            <p className={cn(hintLine, routingHint)}>
-              与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。
-            </p>
-          </div>
-        </div>
-      </SettingsPanel>
-    </SettingsSection>
+    <div className="flex flex-col gap-2.5">
+      <p
+        className="inline-flex items-center gap-1 self-start rounded-pill bg-accent-wash px-2 py-[3px] text-[11px] font-semibold leading-[1.35] text-accent-ink"
+        data-testid="model-active-chip"
+      >
+        对话生效：{provider === "cloud" ? "云端" : "本地"}
+      </p>
+      <LocalModelPane mode="installed" />
+      <div className={routingRow} data-testid="routing-toggle">
+        <Toggle
+          title="后台任务只用本地模型"
+          label="后台任务只用本地模型"
+          checked={backgroundLocalOnly}
+          onCheckedChange={(next) => void setBackgroundLocalOnly(next)}
+        />
+        <p className={cn(hintLine, routingHint)}>
+          与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。
+        </p>
+      </div>
+    </div>
   );
 }
 

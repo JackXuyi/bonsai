@@ -30,11 +30,12 @@ export function ModelCard({
     <button
       type="button"
       className={cn(
-        "relative flex flex-col gap-0.5 px-[9px] py-2 border border-line rounded-sm bg-card text-left font-[inherit] text-ink cursor-pointer transition-[border-color,box-shadow,transform] duration-150",
-        "hover:enabled:border-[rgba(76,140,43,0.45)] hover:enabled:-translate-y-px",
+        // preflight 关：必须显式 border-0，否则 UA 按钮描边还在
+        "relative box-border flex flex-col gap-0.5 rounded-[8px] border-0 bg-bg-sunk px-[11px] py-2.5 text-left font-[inherit] text-ink shadow-none cursor-pointer transition-[background,box-shadow] duration-150",
+        "hover:enabled:bg-[color-mix(in_srgb,var(--accent-wash)_70%,var(--bg-sunk))]",
         "focus-visible:outline-none focus-visible:shadow-focus",
-        active && "border-accent shadow-[0_0_0_1px_var(--accent)_inset]",
-        disabled && "opacity-[0.55] cursor-default",
+        active && "bg-accent-wash",
+        disabled && "cursor-default opacity-[0.55]",
         "motion-reduce:transition-none"
       )}
       disabled={disabled || testing}
