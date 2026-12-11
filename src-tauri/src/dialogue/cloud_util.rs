@@ -36,6 +36,31 @@ pub(crate) fn cloud_budget_hit(executed: usize, requests: usize) -> bool {
     executed >= CLOUD_TOOL_CALL_CAP || requests + 1 >= CLOUD_REQUEST_CAP
 }
 
+/// 云端作答轮交出空正文（常见：thinking 吃光 max_tokens → `finish_reason=length`）。
+/// 必须带 Failure，否则轮层抹成 FALLBACK +「本地模型未就绪」。
+pub(crate) fn empty_answer_failure(
+    reply: &crate::llm::ToolReply,
+) -> Option<crate::failure::Failure> {
+    if !reply.tool_calls.is_empty() {
+        return None;
+    }
+    let has_text = reply
+        .content
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+    if has_text {
+        return None;
+    }
+    Some(
+        crate::failure::Failure::new(
+            crate::failure::FailureKind::BadRequest,
+            format!("empty content finish_reason={}", reply.finish_reason),
+        )
+        .downgrade(),
+    )
+}
+
 pub(crate) fn setting_flag_true(store: &MemoryStore, key: &str) -> bool {
     store
         .read_guard()
@@ -345,6 +370,28 @@ mod tests {
             parameters: None,
             retain: true,
         }
+    }
+
+    #[test]
+    fn empty_answer_marks_bad_request_not_silent() {
+        let empty = crate::llm::ToolReply {
+            content: None,
+            tool_calls: vec![],
+            finish_reason: "length".into(),
+            usage: None,
+        };
+        let f = empty_answer_failure(&empty).expect("empty → failure");
+        assert_eq!(f.kind, crate::failure::FailureKind::BadRequest);
+        assert!(!f.retryable);
+        assert!(f.detail.contains("length"));
+
+        let ok = crate::llm::ToolReply {
+            content: Some("你好".into()),
+            tool_calls: vec![],
+            finish_reason: "stop".into(),
+            usage: None,
+        };
+        assert!(empty_answer_failure(&ok).is_none());
     }
 
     #[test]

@@ -457,6 +457,9 @@ pub(crate) fn cloud_tool_loop(
             if recovered_by_closing {
                 let r = out.unwrap();
                 rec.simple("closing", "收尾成功", "ok", None);
+                if let Some(f) = cloud_util::empty_answer_failure(&r) {
+                    last_failure = Some(f);
+                }
                 reply = r.content.unwrap_or_default();
                 break;
             }
@@ -465,6 +468,9 @@ pub(crate) fn cloud_tool_loop(
         record_llm_tools_round(rec, &title, &msgs, &reply_text, t.elapsed());
 
         if reply_text.tool_calls.is_empty() || force_answer {
+            if let Some(f) = cloud_util::empty_answer_failure(&reply_text) {
+                last_failure = Some(f);
+            }
             reply = reply_text.content.unwrap_or_default();
             break;
         }

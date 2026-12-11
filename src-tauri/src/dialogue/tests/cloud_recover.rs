@@ -580,6 +580,41 @@ fn pipeline_empty_model_output_falls_back() {
     assert_eq!(out.reply, FALLBACK_REPLY);
 }
 
+/// 云端作答空正文（thinking 吃光 max_tokens）必须带 failure hint，
+/// 不能抹成 FALLBACK +「本地模型未就绪」。
+#[test]
+fn cloud_empty_length_answer_uses_failure_hint() {
+    let s = mem();
+    let c = card();
+    let empty = crate::llm::ToolReply {
+        content: None,
+        tool_calls: vec![],
+        finish_reason: "length".into(),
+        usage: None,
+    };
+    let (client, _seen) = tool_client(vec![empty]);
+    let mut backend =
+        crate::persona::eval::LocalBackend::with_client(client, crate::llm::ClientKind::Cloud);
+    let mut kit = weather_kit();
+    let out = chat_turn_with_kit(
+        &s,
+        &mut backend,
+        &c,
+        "s1",
+        "生成 html 可预览的页面",
+        10,
+        false,
+        crate::calendar::CalendarAccess::Denied,
+        &mut kit,
+    )
+    .unwrap();
+    assert!(!out.model_used);
+    assert_ne!(out.reply, FALLBACK_REPLY);
+    let f = out.failure.expect("classified failure");
+    assert_eq!(f.kind, "bad_request");
+    assert!(!out.reply.contains("脑子转不动"), "{}", out.reply);
+}
+
 #[test]
 fn cloud_loop_denied_call_and_unknown_tool_fed_back() {
     let s = mem();

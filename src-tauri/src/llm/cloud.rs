@@ -106,6 +106,16 @@ pub fn error_message(body: &str) -> String {
     msg.trim().chars().take(200).collect()
 }
 
+/// DeepSeek V4 Flash/Pro 默认开 thinking：`reasoning_content` 与 `content`
+/// 共用 `max_tokens`。不显式关掉时，4096 预算常被推理吃光 → 正文空、
+/// `finish_reason=length`，前端误报「本地模型未就绪」（turn_trace 90–93）。
+/// 非 deepseek 模型不注入，避免陌生字段被拒。
+fn inject_thinking_disabled(body: &mut serde_json::Value, model: &str) {
+    if model.to_ascii_lowercase().contains("deepseek") {
+        body["thinking"] = serde_json::json!({ "type": "disabled" });
+    }
+}
+
 /// Request body for `/chat/completions`. Pure so the shape has tests.
 /// `response_format` 仅结构化输出传入（plan-structured-routing）；普通 chat / ping 传 `None`。
 pub fn chat_body(
@@ -126,15 +136,15 @@ pub fn chat_body(
     if let Some(fmt) = response_format {
         body["response_format"] = fmt.clone();
     }
+    inject_thinking_disabled(&mut body, model);
     body
 }
 
 /// 工具轮请求体（plan-task-card v0.2 §1.1）。与 `chat_body` 分开：
 /// 带 `tools` + `tool_choice:"auto"`，恒非流式（工具轮的响应是
 /// tool_calls JSON，流式展示会闪 JSON；最终作答轮 v1 也非流式）。
-/// 思考模式不支持 `tool_choice` 的 required/指定工具（协议 400），且
-/// DeepSeek 扩展字段（thinking/title/safety_check）一概不碰——只发
-/// 标准 OpenAI 兼容三件套。
+/// 思考模式不支持 `tool_choice` 的 required/指定工具（协议 400）；
+/// DeepSeek 条目强制 `thinking: disabled`（方案 §1 + 真机空正文事故）。
 ///
 /// `tools` 为空（强制收尾轮）时整个省略 `tools`/`tool_choice` 键——
 /// 协议语义「没有 tool 时默认 tool_choice=none」，模型只能散文作答；
@@ -157,6 +167,7 @@ pub fn tool_chat_body(
         body["tools"] = serde_json::json!(tools);
         body["tool_choice"] = serde_json::json!("auto");
     }
+    inject_thinking_disabled(&mut body, model);
     body
 }
 
@@ -395,10 +406,15 @@ mod tests {
         assert_eq!(body["messages"][0]["role"], serde_json::json!("system"));
         assert_eq!(body["messages"][1]["content"], serde_json::json!("u"));
         assert!(body.get("response_format").is_none());
+        assert_eq!(
+            body["thinking"],
+            serde_json::json!({ "type": "disabled" })
+        );
         // One-token probe reuses the same shape with a smaller cap.
         let probe = chat_body("m", &msgs, 0.0, false, 1, None);
         assert_eq!(probe["max_tokens"], serde_json::json!(1));
         assert_eq!(probe["stream"], serde_json::json!(false));
+        assert!(probe.get("thinking").is_none());
         let structured = chat_body(
             "m",
             &msgs,
@@ -464,8 +480,11 @@ mod tests {
             body["tools"][0]["function"]["parameters"]["type"],
             serde_json::json!("object")
         );
-        // 不携带 DeepSeek 扩展字段（thinking/title/safety_check）
-        assert!(body.get("thinking").is_none());
+        // DeepSeek：强制关 thinking；其它扩展字段仍不碰
+        assert_eq!(
+            body["thinking"],
+            serde_json::json!({ "type": "disabled" })
+        );
         assert!(body.get("title").is_none());
         assert!(body.get("safety_check").is_none());
         // 无参数工具：parameters 省略（协议规定省略即空参数表）
@@ -477,10 +496,16 @@ mod tests {
         }];
         let b2 = tool_chat_body("m", &msgs, &no_args, 0.7, CLOUD_MAX_TOKENS);
         assert!(b2["tools"][0]["function"].get("parameters").is_none());
+        assert!(b2.get("thinking").is_none(), "非 deepseek 不注入 thinking");
         // 空 tools（强制收尾轮）→ 整个省略 tools/tool_choice 键
         let b3 = tool_chat_body("m", &msgs, &[], 0.7, CLOUD_MAX_TOKENS);
         assert!(b3.get("tools").is_none());
         assert!(b3.get("tool_choice").is_none());
+        let plain = chat_body("deepseek-flash", &[], 0.7, false, CLOUD_MAX_TOKENS, None);
+        assert_eq!(
+            plain["thinking"],
+            serde_json::json!({ "type": "disabled" })
+        );
     }
 
     #[test]
