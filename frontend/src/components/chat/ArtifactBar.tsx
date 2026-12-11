@@ -3,8 +3,10 @@
 // 回合产物条（plan-task-delivery M2）：投影 task 写成功路径；系统应用打开。
 import { useEffect, useState } from "react";
 import {
+  ArtifactDownloadButton,
   ArtifactNameButton,
   ArtifactOpenButtons,
+  ArtifactPreviewButton,
   artifactErrText,
 } from "@/components/chat/ArtifactActions";
 import { artifactListTask } from "@/lib/commands";
@@ -92,6 +94,8 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
             </span>
             <span className={artifactActions}>
               <ArtifactOpenButtons path={a.path} revealLabel="访达显示" />
+              <ArtifactPreviewButton path={a.path} />
+              <ArtifactDownloadButton path={a.path} />
               <button type="button" onClick={() => onRevise(a.path)}>
                 再改一版
               </button>

@@ -15,6 +15,7 @@ import type {
   DiscoveredServer,
   Artifact,
   ArtifactPreview,
+  ArtifactSaveResult,
   DayFsCounts,
   FsStatus,
   GrowthStatus,
@@ -257,6 +258,13 @@ export const artifactReveal = (path: string) =>
   call<void>("artifact_reveal", { path });
 export const artifactPreview = (path: string) =>
   call<ArtifactPreview>("artifact_preview", { path });
+export const artifactSaveAs = (path: string) =>
+  call<ArtifactSaveResult>("artifact_save_as", { path });
+export const artifactSaveText = (content: string, suggestedName?: string) =>
+  call<ArtifactSaveResult>("artifact_save_text", {
+    content,
+    ...(suggestedName != null ? { suggestedName } : {}),
+  });
 export const mediaDataUrl = (path: string) =>
   call<string>("media_data_url", { path });
 export const mediaFetchUrl = (url: string) =>

@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { normalizeMathDelimiters, openFenceLanguage } from "@/lib/mdNormalize";
-import { prepareHtmlSrcdoc } from "@/lib/htmlPreview";
+import {
+  listLocalHtmlImgSrcs,
+  prepareHtmlSrcdoc,
+  replaceHtmlSrcAttr,
+} from "@/lib/htmlPreview";
 import { classifyMediaSrc, resolveLocalPath } from "@/lib/mediaUrl";
 import { MARKMAP_TRANSFORMER_PLUGINS } from "@/lib/markmapRender";
+import {
+  isArtifactSaveCanceled,
+  isHtmlArtifactPath,
+} from "@/lib/artifactSave";
 
 describe("normalizeMathDelimiters", () => {
   it("保留 $$ 块，转义裸 $，展开 \\( \\) / \\[ \\]", () => {
@@ -32,6 +40,29 @@ describe("prepareHtmlSrcdoc", () => {
     const out = prepareHtmlSrcdoc('<a href="javascript:alert(1)">x</a>');
     expect(out).toContain("Content-Security-Policy");
     expect(out).not.toMatch(/javascript:/i);
+  });
+
+  it("收集本地相对图并替换 src", () => {
+    const html =
+      '<img src="./a.png"><img src="https://x/y.png"><img src="data:image/png;base64,aa">';
+    expect(listLocalHtmlImgSrcs(html)).toEqual(["./a.png"]);
+    const out = replaceHtmlSrcAttr(html, "./a.png", "data:image/png;base64,zz");
+    expect(out).toContain('src="data:image/png;base64,zz"');
+    expect(out).toContain('src="https://x/y.png"');
+  });
+});
+
+describe("artifactSave helpers", () => {
+  it("识别 html 路径与取消码", () => {
+    expect(isHtmlArtifactPath("notes/a.html")).toBe(true);
+    expect(isHtmlArtifactPath("notes/a.HTM")).toBe(true);
+    expect(isHtmlArtifactPath("notes/a.md")).toBe(false);
+    expect(
+      isArtifactSaveCanceled(new Error("artifact_save_canceled"))
+    ).toBe(true);
+    expect(isArtifactSaveCanceled(new Error("artifact_save_failed:磁盘满"))).toBe(
+      false
+    );
   });
 });
 

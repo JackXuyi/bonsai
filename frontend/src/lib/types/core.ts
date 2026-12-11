@@ -183,6 +183,11 @@ export interface ArtifactPreview {
   data_url?: string | null;
 }
 
+/** plan-html-preview M3：系统另存结果。 */
+export interface ArtifactSaveResult {
+  path: string;
+}
+
 /** 当日读写工具成功次数（与产物投影同源）。 */
 export interface DayFsCounts {
   day: string;

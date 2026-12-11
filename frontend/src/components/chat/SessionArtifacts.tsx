@@ -3,8 +3,10 @@
 // 会话抽屉「产物」小节（plan-task-delivery M2）：只读近期写路径。
 import { useEffect, useState } from "react";
 import {
+  ArtifactDownloadButton,
   ArtifactNameButton,
   ArtifactOpenButtons,
+  ArtifactPreviewButton,
   artifactErrText,
 } from "@/components/chat/ArtifactActions";
 import { artifactListSession } from "@/lib/commands";
@@ -75,6 +77,8 @@ export function SessionArtifacts({
               </span>
               <span className={sessArtifactsActions}>
                 <ArtifactOpenButtons path={a.path} revealLabel="访达" />
+                <ArtifactPreviewButton path={a.path} />
+                <ArtifactDownloadButton path={a.path} />
               </span>
             </li>
           ))}

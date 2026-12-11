@@ -12,6 +12,10 @@ import { MarkdownText } from "@/components/chat/MarkdownText";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useArtifactPreviewWidth } from "@/hooks/useArtifactPreviewWidth";
+import {
+  isArtifactSaveCanceled,
+  runArtifactDownload,
+} from "@/lib/artifactSave";
 import { artifactOpen, artifactPreview, artifactReveal } from "@/lib/commands";
 import { cn } from "@/lib/cn";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
@@ -139,6 +143,19 @@ export function ArtifactPreview({
     useUiStore.getState().setComposerPrefill(`按这个再改一版：${path}`);
   }
 
+  function onDownload() {
+    void runArtifactDownload({ path })
+      .then((result) => {
+        if (!result) return;
+        toast(`已保存到 ${artifactBaseName(result.path)}`);
+      })
+      .catch((e) => {
+        if (!isArtifactSaveCanceled(e)) {
+          toast(artifactErrText(e) || "保存失败");
+        }
+      });
+  }
+
   const title = data?.name || artifactBaseName(path);
   const paneWidth = expanded
     ? undefined
@@ -197,6 +214,13 @@ export function ArtifactPreview({
           <PreviewIconBtn label="访达显示" onClick={onReveal}>
             <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+          </PreviewIconBtn>
+          <PreviewIconBtn label="下载" onClick={onDownload}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
             </svg>
           </PreviewIconBtn>
           <PreviewIconBtn label="再改一版" onClick={onRevise}>
@@ -258,7 +282,12 @@ export function ArtifactPreview({
             baseDir={data.path.replace(/[/\\][^/\\]+$/, "")}
           />
         ) : data?.kind === "html" ? (
-          <HtmlPreviewFrame source={data.text ?? ""} tall />
+          <HtmlPreviewFrame
+            source={data.text ?? ""}
+            tall
+            path={data.path}
+            baseDir={data.path.replace(/[/\\][^/\\]+$/, "")}
+          />
         ) : data?.kind === "image" && data.data_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

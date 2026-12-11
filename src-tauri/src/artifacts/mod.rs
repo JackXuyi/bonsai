@@ -4,6 +4,7 @@
 
 mod media;
 mod preview;
+mod save;
 
 pub use preview::ArtifactPreview;
 
@@ -15,6 +16,27 @@ pub fn artifact_preview(
 ) -> Result<ArtifactPreview, String> {
     let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
     preview::load_preview(&agent.app_data, &conn, &path)
+}
+
+#[tauri::command]
+pub async fn artifact_save_as(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    agent: tauri::State<'_, crate::mcp_admin::AgentState>,
+    path: String,
+) -> Result<save::ArtifactSaveResult, String> {
+    let src = {
+        let conn = store.inner().read_guard().map_err(|e| e.to_string())?;
+        save::resolve_save_as_source(&agent.app_data, &conn, &path)?
+    };
+    save::save_as_resolved(src).await
+}
+
+#[tauri::command]
+pub async fn artifact_save_text(
+    content: String,
+    suggested_name: Option<String>,
+) -> Result<save::ArtifactSaveResult, String> {
+    save::save_text_with_dialog(content, suggested_name).await
 }
 
 #[tauri::command]

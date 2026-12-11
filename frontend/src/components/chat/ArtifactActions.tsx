@@ -1,8 +1,17 @@
 "use client";
 
-// 产物条与会话抽屉共用：路径截断、错误文案、打开 / 访达。
-import { artifactOpen, artifactReveal } from "@/lib/commands";
+// 产物条与会话抽屉共用：路径截断、错误文案、打开 / 访达 / 预览 / 下载。
+import {
+  artifactOpen,
+  artifactReveal,
+} from "@/lib/commands";
+import {
+  isHtmlArtifactPath,
+  runArtifactDownload,
+} from "@/lib/artifactSave";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
+
+export { isHtmlArtifactPath, isArtifactSaveCanceled, runArtifactDownload } from "@/lib/artifactSave";
 
 export function artifactBaseName(path: string): string {
   const parts = path.replace(/\\/g, "/").split("/");
@@ -61,5 +70,40 @@ export function ArtifactOpenButtons({
         {revealLabel}
       </button>
     </>
+  );
+}
+
+/** HTML 产物显式「预览」（与点文件名等价）。 */
+export function ArtifactPreviewButton({ path }: { path: string }) {
+  if (!isHtmlArtifactPath(path)) return null;
+  return (
+    <button
+      type="button"
+      data-testid="artifact-preview-btn"
+      onClick={() => useUiStore.getState().setArtifactPreviewPath(path)}
+    >
+      预览
+    </button>
+  );
+}
+
+/** 产物路径另存下载（UI 本期挂 HTML）。 */
+export function ArtifactDownloadButton({ path }: { path: string }) {
+  if (!isHtmlArtifactPath(path)) return null;
+  return (
+    <button
+      type="button"
+      data-testid="artifact-download-btn"
+      onClick={() => {
+        void runArtifactDownload({ path })
+          .then((result) => {
+            if (!result) return;
+            toast(`已保存到 ${artifactBaseName(result.path)}`);
+          })
+          .catch((e) => toast(artifactErrText(e) || "保存失败"));
+      }}
+    >
+      下载
+    </button>
   );
 }

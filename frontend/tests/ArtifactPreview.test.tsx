@@ -44,6 +44,7 @@ vi.mock("@/lib/tauriInvoke", () => ({
 const listTask = vi.fn();
 const listSession = vi.fn();
 const preview = vi.fn();
+const saveAs = vi.fn();
 const history = vi.fn().mockResolvedValue([]);
 
 vi.mock("@/lib/commands", async (importOriginal) => {
@@ -55,6 +56,7 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     artifactPreview: (path: string) => preview(path),
     artifactOpen: vi.fn().mockResolvedValue(undefined),
     artifactReveal: vi.fn().mockResolvedValue(undefined),
+    artifactSaveAs: (path: string) => saveAs(path),
     dialogueHistory: (...args: unknown[]) => history(...args),
     dialogueChatStream: vi.fn().mockRejectedValue(new Error("not under test")),
   };
@@ -114,6 +116,7 @@ beforeEach(() => {
     },
   ]);
   preview.mockReset().mockResolvedValue(mdPreview("看 **重点** 这一句"));
+  saveAs.mockReset().mockResolvedValue({ path: "/tmp/saved.html" });
   history.mockReset().mockResolvedValue([]);
   useChatStore.setState({
     messages: [{ id: 1, kind: "artifacts", text: "", artifactTaskId: "t1" }],
@@ -234,6 +237,10 @@ describe("ArtifactPreview 正文", () => {
     expect(frame.getAttribute("sandbox")).toBe("");
     expect(frame.getAttribute("srcdoc") || "").toContain("Content-Security-Policy");
     expect(pane.querySelector("script")).toBeNull();
+    // 产物预览头提供下载；围栏工具条不重复
+    expect(within(pane).queryByTestId("html-preview-download")).toBeNull();
+    fireEvent.click(within(pane).getByRole("button", { name: "下载" }));
+    await waitFor(() => expect(saveAs).toHaveBeenCalledWith("notes/a.html"));
   });
 
   it("image kind 显示 data_url", async () => {

@@ -14,6 +14,7 @@ import type { Artifact } from "@/lib/types";
 const listMock = vi.fn();
 const openMock = vi.fn();
 const revealMock = vi.fn();
+const saveAsMock = vi.fn();
 const prefillMock = vi.fn();
 const previewMock = vi.fn();
 const bumpMock = vi.fn();
@@ -27,6 +28,7 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     artifactListTask: (id: string) => listMock(id),
     artifactOpen: (path: string) => openMock(path),
     artifactReveal: (path: string) => revealMock(path),
+    artifactSaveAs: (path: string) => saveAsMock(path),
   };
 });
 
@@ -60,12 +62,22 @@ function art(over: Partial<Artifact> = {}): Artifact {
 
 beforeEach(() => {
   openPath = null;
-  for (const m of [listMock, openMock, revealMock, prefillMock, previewMock, bumpMock, toastMock]) {
+  for (const m of [
+    listMock,
+    openMock,
+    revealMock,
+    saveAsMock,
+    prefillMock,
+    previewMock,
+    bumpMock,
+    toastMock,
+  ]) {
     m.mockReset();
   }
   listMock.mockResolvedValue([art()]);
   openMock.mockResolvedValue(undefined);
   revealMock.mockResolvedValue(undefined);
+  saveAsMock.mockResolvedValue({ path: "/tmp/out.html" });
 });
 
 describe("ArtifactBar", () => {
@@ -87,6 +99,24 @@ describe("ArtifactBar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "a.md" }));
     expect(previewMock).toHaveBeenCalledWith("notes/a.md");
+
+    expect(screen.queryByTestId("artifact-preview-btn")).toBeNull();
+    expect(screen.queryByTestId("artifact-download-btn")).toBeNull();
+  });
+
+  it("html 产物显示预览与下载", async () => {
+    listMock.mockResolvedValue([art({ path: "notes/card.html" })]);
+    render(<ArtifactBar taskId="t1" />);
+    await screen.findByTestId("artifact-bar");
+
+    fireEvent.click(screen.getByTestId("artifact-preview-btn"));
+    expect(previewMock).toHaveBeenCalledWith("notes/card.html");
+
+    fireEvent.click(screen.getByTestId("artifact-download-btn"));
+    await waitFor(() =>
+      expect(saveAsMock).toHaveBeenCalledWith("notes/card.html")
+    );
+    await waitFor(() => expect(toastMock).toHaveBeenCalled());
   });
 
   it("预览已打开同一路径时，列表回来会要求刷新", async () => {

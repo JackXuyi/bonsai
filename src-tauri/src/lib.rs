@@ -267,6 +267,8 @@ pub fn run() {
             artifacts::artifact_day_counts,
             artifacts::artifact_open,
             artifacts::artifact_preview,
+            artifacts::artifact_save_as,
+            artifacts::artifact_save_text,
             artifacts::media_data_url,
             artifacts::media_fetch_url,
             artifacts::artifact_reveal,
