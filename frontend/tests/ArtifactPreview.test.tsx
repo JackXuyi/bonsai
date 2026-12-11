@@ -242,8 +242,15 @@ describe("ArtifactPreview 正文", () => {
     expect(frame.getAttribute("srcdoc") || "").toContain("Content-Security-Policy");
     expect(frame.className).toMatch(/h-full|inset-0/);
     expect(pane.querySelector("script")).toBeNull();
-    // 产物预览头提供下载；围栏工具条不重复
+    // 产物预览头提供下载；围栏工具条不重复。源码 / 复制收进顶栏图标。
     expect(within(pane).queryByTestId("html-preview-download")).toBeNull();
+    expect(within(pane).getByRole("button", { name: "源码" }).getAttribute("title")).toBe(
+      "源码"
+    );
+    expect(within(pane).getByRole("button", { name: "复制" }).getAttribute("title")).toBe(
+      "复制"
+    );
+    expect(htmlPane.textContent).not.toContain("源码");
     fireEvent.click(within(pane).getByRole("button", { name: "下载" }));
     await waitFor(() => expect(saveAs).toHaveBeenCalledWith("notes/a.html"));
 

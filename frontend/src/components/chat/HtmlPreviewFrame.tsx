@@ -27,6 +27,8 @@ export type HtmlPreviewFrameProps = {
   baseDir?: string;
   /** 有路径时下载走 save_as；否则另存源码 */
   path?: string;
+  /** pane 由外层顶栏切换；不传则始终渲染页面 */
+  sourceMode?: "view" | "source";
 };
 
 const toolBtn = cn(
@@ -42,15 +44,10 @@ export function HtmlPreviewFrame({
   variant = "card",
   baseDir,
   path,
+  sourceMode = "view",
 }: HtmlPreviewFrameProps) {
   const [srcdoc, setSrcdoc] = useState(() => prepareHtmlSrcdoc(source));
   const [saving, setSaving] = useState(false);
-  const [mode, setMode] = useState<"view" | "source">("view");
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setMode("view");
-  }, [source, baseDir, path]);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,12 +58,6 @@ export function HtmlPreviewFrame({
       cancelled = true;
     };
   }, [source, baseDir]);
-
-  useEffect(() => {
-    if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 1500);
-    return () => window.clearTimeout(t);
-  }, [copied]);
 
   async function onDownload() {
     if (pending || saving) return;
@@ -86,44 +77,14 @@ export function HtmlPreviewFrame({
     }
   }
 
-  async function copySource() {
-    try {
-      await navigator.clipboard.writeText(source);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   if (variant === "pane") {
-    const showSource = mode === "source" || Boolean(pending);
+    const showSource = sourceMode === "source" || Boolean(pending);
     return (
       <div
         className="relative flex h-full min-h-0 w-full flex-1 flex-col"
         data-testid="html-preview-pane"
         data-variant="pane"
       >
-        {!pending ? (
-          <div className="flex flex-none flex-wrap items-center gap-1.5 border-0 border-b border-solid border-line-soft px-1 py-1">
-            <button
-              type="button"
-              className={toolBtn}
-              onClick={() =>
-                setMode((m) => (m === "view" ? "source" : "view"))
-              }
-              data-testid="html-pane-toggle-source"
-            >
-              {mode === "view" ? "源码" : "预览"}
-            </button>
-            <button
-              type="button"
-              className={toolBtn}
-              onClick={() => void copySource()}
-            >
-              {copied ? "已复制" : "复制"}
-            </button>
-          </div>
-        ) : null}
         <div className="relative min-h-0 flex-1 overflow-hidden">
           {showSource ? (
             <pre

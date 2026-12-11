@@ -60,17 +60,23 @@ function PreviewIconBtn({
   label,
   onClick,
   children,
+  testId,
+  pressed,
 }: {
   label: string;
   onClick: () => void;
   children: ReactNode;
+  testId?: string;
+  pressed?: boolean;
 }) {
   return (
     <button
       type="button"
-      className={iconBtnClass}
+      className={cn(iconBtnClass, pressed && "bg-accent-wash text-accent-ink")}
       aria-label={label}
       title={label}
+      aria-pressed={pressed}
+      data-testid={testId}
       onClick={onClick}
     >
       {children}
@@ -93,12 +99,16 @@ export function ArtifactPreview({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const [htmlSource, setHtmlSource] = useState(false);
+  const [htmlCopied, setHtmlCopied] = useState(false);
   const { width, resizing, startResize, preferMinWidth } =
     useArtifactPreviewWidth();
 
   useEffect(() => {
     setExpanded(false);
-  }, [path]);
+    setHtmlSource(false);
+    setHtmlCopied(false);
+  }, [path, reload]);
 
   useEscapeKey(expanded, () => setExpanded(false));
 
@@ -137,6 +147,12 @@ export function ArtifactPreview({
     }
   }, [data?.kind, preferMinWidth]);
 
+  useEffect(() => {
+    if (!htmlCopied) return;
+    const timer = window.setTimeout(() => setHtmlCopied(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [htmlCopied]);
+
   function onOpen() {
     void artifactOpen(path).catch((e) =>
       toast(artifactErrText(e) || "打不开这个文件")
@@ -151,6 +167,15 @@ export function ArtifactPreview({
 
   function onRevise() {
     useUiStore.getState().setComposerPrefill(`按这个再改一版：${path}`);
+  }
+
+  async function copyHtmlSource() {
+    try {
+      await navigator.clipboard.writeText(data?.text ?? "");
+      setHtmlCopied(true);
+    } catch {
+      setHtmlCopied(false);
+    }
   }
 
   function onDownload() {
@@ -223,6 +248,43 @@ export function ArtifactPreview({
           {title}
         </p>
         <div className="flex flex-none flex-nowrap justify-end gap-px">
+          {isHtml ? (
+            <>
+              <PreviewIconBtn
+                label={htmlSource ? "预览" : "源码"}
+                pressed={htmlSource}
+                testId="html-pane-toggle-source"
+                onClick={() => setHtmlSource((on) => !on)}
+              >
+                {htmlSource ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
+                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
+                    <path d="m8 8-4 4 4 4" />
+                    <path d="m16 8 4 4-4 4" />
+                  </svg>
+                )}
+              </PreviewIconBtn>
+              <PreviewIconBtn
+                label={htmlCopied ? "已复制" : "复制"}
+                onClick={() => void copyHtmlSource()}
+              >
+                {htmlCopied ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                )}
+              </PreviewIconBtn>
+            </>
+          ) : null}
           <PreviewIconBtn label="打开" onClick={onOpen}>
             <svg viewBox="0 0 24 24" aria-hidden="true" className={iconSvgClass}>
               <path d="M14 3h7v7" />
@@ -307,6 +369,7 @@ export function ArtifactPreview({
           <HtmlPreviewFrame
             source={data.text ?? ""}
             variant="pane"
+            sourceMode={htmlSource ? "source" : "view"}
             path={data.path}
             baseDir={data.path.replace(/[/\\][^/\\]+$/, "")}
           />
