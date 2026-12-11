@@ -19,7 +19,7 @@ import { usePersonaStore } from "@/lib/stores/personaStore";
 import { useUpdatePrefsStore } from "@/lib/stores/useUpdatePrefsStore";
 import { silentCheckAvailable } from "@/lib/appUpdate";
 import { toast } from "@/lib/stores/uiStore";
-import { appContent, appPage, appShell } from "./chromeClasses";
+import { appContent, appContentChat, appPage, appShell } from "./chromeClasses";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   useAppEvents();
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <main className={appShell}>
-      <div className={appContent}>
+      <div className={onChat ? appContentChat : appContent}>
         <div className={appPage}>{children}</div>
       </div>
       <OnboardingFlow />

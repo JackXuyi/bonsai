@@ -90,7 +90,7 @@ export const skinSlotEmpty =
 
 /** 空态大舞台：覆盖 lg / model3d-canvas 尺寸（原 empty-face 嵌套 CSS）。 */
 export const emptyFace =
-  "empty-face mb-s2 flex flex-col items-center [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:h-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:min-h-0 [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:w-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:rounded-[20px] [&_.face-lg]:h-[124px] [&_.face-lg]:w-[124px] [&_.face-lg]:border-0 [&_.face-lg]:bg-transparent [&_.face-lg]:shadow-none [&_.face-lg_img]:p-0";
+  "empty-face mb-s2 flex flex-col items-center [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:h-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:min-h-0 [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:w-[min(210px,56vw)] [&_.empty-model3d.model3d-stage-lg_.model3d-canvas]:rounded-[24px] [&_.face-lg]:h-[124px] [&_.face-lg]:w-[124px] [&_.face-lg]:border-0 [&_.face-lg]:bg-transparent [&_.face-lg]:shadow-none [&_.face-lg_img]:p-0";
 
 /** 点击波纹；动画由 poked 时挂 animate-ripple。 */
 export function faceRipple(poked: boolean): string {

@@ -3,7 +3,7 @@
 import { cn } from "@/lib/cn";
 
 export const composerDock =
-  "composer-dock flex-none px-4 pb-[14px] pt-1 max-[540px]:px-3 max-[540px]:pb-[max(12px,env(safe-area-inset-bottom))]";
+  "composer-dock flex-none px-s4 pb-[max(var(--space-4),env(safe-area-inset-bottom))] pt-s2 min-[900px]:px-s5";
 
 export const composerCol =
   "mx-auto flex w-full max-w-reading flex-col gap-2";

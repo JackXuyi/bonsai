@@ -8,7 +8,7 @@ import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
 import { SessionDrawer } from "./SessionDrawer";
 import { ChatChrome } from "@/components/layout/ChatChrome";
-import { EmptyStateFace } from "@/components/chat/EmptyStateFace";
+import { ChatEmpty } from "@/components/chat/ChatEmpty";
 import { useChat } from "@/hooks/useChat";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { subscribeSessionHydrated, useSessionStore } from "@/lib/stores/sessionStore";
@@ -21,22 +21,11 @@ import { cn } from "@/lib/cn";
 import { sessScrim } from "./sessionDrawerClasses";
 import { toBottom, toBottomSvg } from "./bubbleClasses";
 
-const STARTER_PROMPTS = [
-  "在忙什么？",
-  "帮我记一下今天的事",
-  "帮我理一理手头的事",
-];
+const workspaceClass = "relative flex min-h-0 min-w-0 flex-1 bg-bg";
 
-/** 原 empty.css .chip；motion-reduce 已在工具类上。 */
-const starterChipClass =
-  "min-h-touch cursor-pointer rounded-pill border border-solid border-line bg-card px-s4 py-2.5 font-[inherit] font-normal text-[13px] leading-normal text-ink shadow-[0_1px_2px_var(--line-soft)] transition-[color,border-color,background,transform,box-shadow] duration-[0.16s] ease-[ease] hover:-translate-y-px hover:border-accent hover:bg-accent-wash hover:text-accent-ink hover:shadow-[0_4px_14px_color-mix(in_srgb,var(--accent)_12%,transparent)] active:translate-y-0 focus-visible:border-accent focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:hover:translate-y-0";
-
-const workspaceClass =
-  "relative flex min-h-0 min-w-0 flex-1 -mx-s3 -mt-s2 -mb-2.5 bg-bg bg-[radial-gradient(ellipse_68%_42%_at_50%_8%,color-mix(in_srgb,var(--accent)_6%,transparent),transparent_70%)]";
-
-/** 类名 messages：测试与历史钩子；窄屏 padding 已在工具类。 */
+/** 类名 messages：测试与历史钩子。边距跟设计系统：手机 16，宽屏 24。 */
 const messagesClass =
-  "messages flex min-h-0 flex-1 flex-col overflow-y-auto px-s4 pb-s3 pt-3.5 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-transparent [&::-webkit-scrollbar-track]:bg-transparent [&:hover::-webkit-scrollbar-thumb]:bg-line max-[540px]:px-3 max-[540px]:pb-2.5 max-[540px]:pt-3";
+  "messages flex min-h-0 flex-1 flex-col overflow-y-auto px-s4 pb-s3 pt-s4 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-transparent [&::-webkit-scrollbar-track]:bg-transparent [&:hover::-webkit-scrollbar-thumb]:bg-line min-[900px]:px-s5";
 
 type HistoryStatus = "idle" | "loading" | "ready" | "error";
 
@@ -300,8 +289,8 @@ export function ChatPane() {
           <div className={messagesClass} ref={scrollRef} onScroll={onMessagesScroll}>
             <div
               className={cn(
-                "mx-auto flex w-full max-w-reading flex-1 flex-col gap-s3",
-                empty ? "justify-center" : "min-[520px]:pl-s1"
+                "mx-auto flex w-full max-w-reading flex-1 flex-col gap-s4",
+                empty && "justify-center"
               )}
             >
               {showHistoryLoading && (
@@ -337,29 +326,7 @@ export function ChatPane() {
                   }}
                 />
               )}
-              {empty && historyStatus === "ready" && (
-                <div className="empty mx-0 my-auto flex flex-col items-center px-s3 pb-8 pt-6 text-center animate-fade-in-slow motion-reduce:animate-none">
-                  <EmptyStateFace />
-                  <p className="mt-3 max-w-[28ch] text-[14px] font-[550] leading-[1.45] tracking-[-0.01em] text-ink">
-                    还没聊过
-                  </p>
-                  <p className="mt-1.5 max-w-[32ch] text-[12.5px] leading-[1.55] text-muted">
-                    从一句小事开始就好。
-                  </p>
-                  <div className="mt-s5 flex max-w-[540px] flex-wrap justify-center gap-s2">
-                    {STARTER_PROMPTS.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        className={starterChipClass}
-                        onClick={() => send(prompt)}
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {empty && historyStatus === "ready" && <ChatEmpty onStart={send} />}
               {!empty &&
                 messages.map((m: ChatMessage) => (
                   <MessageBubble

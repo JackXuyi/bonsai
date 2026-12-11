@@ -6,6 +6,9 @@ export const appShell = "app flex h-screen flex-col";
 export const appContent =
   "content flex min-h-0 min-w-0 flex-1 flex-col gap-2 px-[max(12px,env(safe-area-inset-left))] pb-[max(10px,env(safe-area-inset-bottom))] pr-[max(12px,env(safe-area-inset-right))] pt-2 min-[900px]:px-5";
 
+/** 聊天页自己管边距，壳层不再垫一圈，避免阅读栏和输入区对不齐。 */
+export const appContentChat = "content flex min-h-0 min-w-0 flex-1 flex-col";
+
 export const appPage = "page flex min-h-0 flex-1 flex-col gap-2";
 
 export const tabBody =
@@ -31,18 +34,18 @@ export const reportBody =
   "report-body box-border min-h-0 min-w-0 max-w-full flex-[1_1_auto] select-text overflow-x-hidden overflow-y-auto whitespace-normal break-words px-3.5 pb-4 pt-3 text-[12px] leading-[1.65] [overflow-wrap:anywhere] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-[3px] [&::-webkit-scrollbar-thumb]:bg-line [&_blockquote]:my-1.5 [&_blockquote]:[border-left:2px_solid_rgba(76,140,43,0.4)] [&_blockquote]:py-1 [&_blockquote]:pl-[9px] [&_blockquote]:text-muted [&_blockquote]:max-w-full [&_blockquote]:break-words [&_blockquote]:whitespace-normal [&_blockquote]:[overflow-wrap:anywhere] [&_h1]:mb-2 [&_h1]:max-w-full [&_h1]:break-words [&_h1]:text-[13.5px] [&_h1]:whitespace-normal [&_h1]:[overflow-wrap:anywhere] [&_h2]:my-[14px] [&_h2]:mb-[5px] [&_h2]:max-w-full [&_h2]:break-words [&_h2]:text-[11px] [&_h2]:tracking-[0.4px] [&_h2]:text-accent-ink [&_h2]:whitespace-normal [&_h2]:[overflow-wrap:anywhere] [&_h2:first-child]:mt-0 [&_li]:my-0.5 [&_li]:max-w-full [&_li]:break-words [&_li]:whitespace-normal [&_li]:[overflow-wrap:anywhere] [&_p]:mb-1 [&_p]:max-w-full [&_p]:break-words [&_p]:whitespace-normal [&_p]:[overflow-wrap:anywhere] [&_p+p]:mt-1 [&_strong]:font-semibold [&_ul]:my-0.5 [&_ul]:mb-1.5 [&_ul]:max-w-full [&_ul]:pl-4";
 
 export const chatChrome =
-  "chat-chrome flex flex-none items-center justify-between gap-2.5 min-h-[48px] border-0 border-b border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_55%,transparent)] px-[14px] py-1.5 backdrop-blur-[6px] min-[900px]:px-[18px]";
+  "chat-chrome flex h-touch flex-none items-center justify-between gap-s2 border-0 border-b border-solid border-line-soft bg-bg px-s3 min-[900px]:px-s4";
 
 export const chatChromeStart = "chat-chrome-start flex min-w-0 flex-1 items-center gap-2";
 
 export const chatChromeTitle =
-  "chat-chrome-title overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-[650] tracking-[-0.018em] text-ink";
+  "chat-chrome-title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-md font-semibold text-ink";
 
 export const chatChromeEnd =
   "chat-chrome-end ml-auto flex flex-none items-center gap-1";
 
 export const chromeIconBtn =
-  "chrome-icon-btn grid h-touch w-touch flex-none cursor-pointer place-items-center rounded-[9px] border-0 bg-transparent text-muted no-underline transition-[color,background,transform] duration-[160ms] ease-[ease] hover:bg-accent-wash hover:text-ink active:scale-[0.96] focus-visible:text-ink focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.75] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
+  "chrome-icon-btn grid h-touch w-touch flex-none cursor-pointer place-items-center rounded-[10px] border-0 bg-transparent text-muted no-underline transition-[color,background,transform] duration-[160ms] ease-[ease] hover:bg-accent-wash hover:text-ink active:scale-[0.96] focus-visible:text-ink focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.75] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]";
 
 export const presenceBadge =
   "presence-badge flex min-w-0 flex-none items-center gap-2";
