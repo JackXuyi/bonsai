@@ -207,9 +207,11 @@ export function ArtifactPreview({
       data-kind={data?.kind ?? (loading ? "loading" : error ? "error" : undefined)}
       aria-label="产物预览"
       className={cn(
-        "artifact-preview relative flex flex-none flex-col self-stretch overflow-hidden border-0 border-l border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_68%,var(--bg))] pt-3",
+        "artifact-preview flex flex-none flex-col self-stretch overflow-hidden border-0 border-l border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_68%,var(--bg))] pt-3",
         isHtml ? "gap-0 px-0 pb-0" : "gap-2 px-[14px] pb-[14px]",
         chatMdProse,
+        // 样式表里 .relative 在 .fixed 之后，两者同时在时全屏定位不生效。
+        !(expanded || layout === "overlay") && "relative",
         layout === "overlay" &&
           !expanded &&
           "fixed bottom-0 right-0 top-0 z-[31] border-line bg-card shadow-[-8px_0_24px_rgba(20,24,34,0.1)]",
