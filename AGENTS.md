@@ -110,7 +110,8 @@
 2. **跨页面复用**：被 ≥2 个 `src/app/` 路由引用的组件必须上移 `src/components/`；页面私有组件就近 feature 目录，一旦跨页立即上移。
 3. **优先复用**：新写前先查 `src/components/`、`src/hooks/`、`src/lib/`；有则复用或扩展（可选 props 向后兼容）。
 4. **状态管理**：跨组件/跨页用 **zustand**（`persist` 等按需）；局部用 `useState`。store 名 `use{Name}Store.ts`，按领域拆分；派生数据组件内计算；用 selector 按字段订阅。
-5. **样式走 Tailwind**：禁止无必要 inline `style`（动态值除外并注释原因）；禁止新建零散 CSS；全局样式进 `globals.css` / theme token，不硬编码颜色间距。
+5. **样式走 Tailwind**：UI 样式 **MUST** 用 Tailwind CSS 实现；禁止无必要 inline `style`（动态值除外并注释原因）；禁止新建零散 CSS / CSS Modules；全局样式进 `globals.css` / theme token，不硬编码颜色间距。
+6. **操作按钮图标优先**：工具栏、列表行内、卡片操作等操作按钮 **MUST** 以图标为主视觉；文案作 `title` / tooltip 提示，并配 `aria-label`（或等价无障碍名）保证可访问。主 CTA、表单提交、首次引导等需要文案才能理解意图的入口可保留文字（或图标+文字）；**MUST NOT** 在密集操作区堆纯文字按钮挤占布局。
 
 ---
 
@@ -141,6 +142,7 @@
 - Props：`{ComponentName}Props` 并导出；签名内解构；`children: React.ReactNode`。
 - 变体用判别式 props（`variant: 'primary' | 'ghost'`），避免布尔堆叠。
 - `clsx` 拼条件 class；Tailwind class 保持静态字符串。
+- 操作按钮默认图标 + `title`/`aria-label`；仅主 CTA / 表单提交等保留可见文字（见前端核心约束 §6）。
 
 ### TypeScript
 
