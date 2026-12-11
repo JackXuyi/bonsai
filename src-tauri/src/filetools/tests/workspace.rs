@@ -168,3 +168,33 @@ fn effective_workspace_isolates_unbound_sessions() {
         crate::filetools::effective_workspace(&app, "sess-a", Some(user.as_path())).unwrap();
     assert_eq!(shared, crate::filetools::workspace_dir(&app));
 }
+
+#[test]
+fn project_workspace_rel_path_prefixes_unbound_session() {
+    use crate::filetools::project_workspace_rel_path;
+    use std::path::Path;
+
+    assert_eq!(
+        project_workspace_rel_path("sess-a", None, "shoe-cabinet.html"),
+        "sessions/sess-a/shoe-cabinet.html"
+    );
+    assert_eq!(
+        project_workspace_rel_path("sess-a", None, "notes/a.md"),
+        "sessions/sess-a/notes/a.md"
+    );
+    // 已是 sessions/ 前缀或绝对路径 → 不改
+    assert_eq!(
+        project_workspace_rel_path("sess-a", None, "sessions/sess-a/x.html"),
+        "sessions/sess-a/x.html"
+    );
+    assert_eq!(
+        project_workspace_rel_path("sess-a", None, "/tmp/abs.html"),
+        "/tmp/abs.html"
+    );
+    // 已绑用户目录 → 相对路径保持（落共享 workspace）
+    let bound = Path::new("/Users/me/proj");
+    assert_eq!(
+        project_workspace_rel_path("sess-a", Some(bound), "shoe-cabinet.html"),
+        "shoe-cabinet.html"
+    );
+}

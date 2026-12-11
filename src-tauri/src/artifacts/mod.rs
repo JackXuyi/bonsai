@@ -64,7 +64,8 @@ use rusqlite::Connection;
 use serde::Serialize;
 
 use crate::filetools::{
-    ensure_app_dirs, load_roots, memory_dir, resolve_in_roots, workspace_dir,
+    ensure_app_dirs, load_roots, memory_dir, project_workspace_rel_path, resolve_in_roots,
+    workspace_dir,
 };
 use crate::task_memory::deliverable_path;
 
@@ -119,6 +120,7 @@ fn push_unique(out: &mut Vec<Artifact>, item: Artifact) {
 }
 
 fn map_write_row(
+    conn: &Connection,
     ts: String,
     tool: String,
     action: String,
@@ -128,7 +130,9 @@ fn map_write_row(
 ) -> Option<Artifact> {
     let name = named_tool(&tool, &action, WRITE_TOOLS)?;
     let op = tool_op(name)?.to_string();
-    let path = deliverable_path(name, &summary)?;
+    let raw = deliverable_path(name, &summary)?;
+    let bound = crate::memory::db::session_workspace(conn, &session_id);
+    let path = project_workspace_rel_path(&session_id, bound.as_deref(), &raw);
     Some(Artifact {
         path,
         op,
@@ -169,6 +173,7 @@ pub fn task_artifacts(conn: &Connection, task_id: &str) -> Result<Vec<Artifact>,
         let (ts, tool, action, summary, session_id) =
             row.map_err(|e| format!("artifact_query:{e}"))?;
         if let Some(a) = map_write_row(
+            conn,
             ts,
             tool,
             action,
@@ -218,7 +223,7 @@ pub fn session_artifacts(
     for row in rows {
         let (ts, tool, action, summary, task_id, sid) =
             row.map_err(|e| format!("artifact_query:{e}"))?;
-        if let Some(mut a) = map_write_row(ts, tool, action, summary, task_id, sid) {
+        if let Some(mut a) = map_write_row(conn, ts, tool, action, summary, task_id, sid) {
             // DESC 扫描：首次见到的 path 即最新，后续同 path 跳过
             if out.iter().any(|x: &Artifact| x.path == a.path) {
                 continue;
@@ -262,7 +267,7 @@ pub fn day_artifacts(conn: &Connection, day: &str) -> Result<Vec<Artifact>, Stri
     for row in rows {
         let (ts, tool, action, summary, task_id, sid) =
             row.map_err(|e| format!("artifact_query:{e}"))?;
-        if let Some(mut a) = map_write_row(ts, tool, action, summary, task_id, sid) {
+        if let Some(mut a) = map_write_row(conn, ts, tool, action, summary, task_id, sid) {
             if a.task_id.as_deref() == Some("") {
                 a.task_id = None;
             }
@@ -549,10 +554,11 @@ mod tests {
 
         let arts = task_artifacts(&conn, &id).unwrap();
         assert_eq!(arts.len(), 2, "{arts:?}");
-        assert_eq!(arts[0].path, "notes/a.md");
+        // 未绑用户目录 → 投影到 sessions/<id>/（与 effective_workspace 一致）
+        assert_eq!(arts[0].path, "sessions/sess-a/notes/a.md");
         assert_eq!(arts[0].op, "write");
         assert_eq!(arts[0].session_id, "sess-a");
-        assert_eq!(arts[1].path, "exports/y.md");
+        assert_eq!(arts[1].path, "sessions/sess-a/exports/y.md");
         assert_eq!(arts[1].op, "copy");
         assert!(arts.iter().all(|a| a.task_id.as_deref() == Some(id.as_str())));
 
@@ -596,7 +602,7 @@ mod tests {
         .unwrap();
         let arts = task_artifacts(&conn, &id).unwrap();
         assert_eq!(arts.len(), 1, "{arts:?}");
-        assert_eq!(arts[0].path, "notes/lake.md");
+        assert_eq!(arts[0].path, "sessions/sess-b/notes/lake.md");
         assert_eq!(arts[0].op, "write");
         let sess = session_artifacts(&conn, "sess-b", 10).unwrap();
         assert_eq!(sess.len(), 1);
@@ -625,6 +631,40 @@ mod tests {
         let resolved = resolve_openable(&dir, &conn, "notes/hi.md").unwrap();
         assert_eq!(resolved, file.canonicalize().unwrap());
         assert!(resolve_openable(&dir, &conn, "/etc/passwd").is_err());
+        drop(conn);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolve_openable_session_sandbox_html() {
+        let dir = std::env::temp_dir().join(format!(
+            "bonsai-art-sess-html-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sess = crate::filetools::ensure_session_dirs(&dir, "sess-html").unwrap();
+        let file = sess.join("shoe-cabinet.html");
+        std::fs::write(&file, "<p>hi</p>").unwrap();
+        let store = crate::memory::MemoryStore::open(&dir.join("t.sqlite3")).unwrap();
+        let conn = store.write_guard().unwrap();
+        // 裸相对路径拼到共享 workspace/ → 文件不存在
+        let bare = preview::load_preview(&dir, &conn, "shoe-cabinet.html").unwrap_err();
+        assert!(bare.starts_with("artifact_not_found:"), "{bare}");
+        let resolved =
+            resolve_openable(&dir, &conn, "sessions/sess-html/shoe-cabinet.html").unwrap();
+        assert_eq!(resolved, file.canonicalize().unwrap());
+        let preview = preview::load_preview(
+            &dir,
+            &conn,
+            "sessions/sess-html/shoe-cabinet.html",
+        )
+        .unwrap();
+        assert_eq!(preview.kind, "html");
+        assert!(preview.text.as_deref().unwrap_or("").contains("<p>hi</p>"));
         drop(conn);
         let _ = std::fs::remove_dir_all(&dir);
     }

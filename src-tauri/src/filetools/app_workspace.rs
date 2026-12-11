@@ -90,6 +90,35 @@ pub fn effective_workspace(
     Ok(shared)
 }
 
+/// 把审计里的相对路径投影成相对应用 `workspace/` 根的可打开路径。
+///
+/// 未绑用户目录时，`location=workspace` 实际落在 `sessions/<id>/`，但
+/// `params_summary` 常只记模型入参（如 `shoe-cabinet.html`）。产物预览 /
+/// 打开若再拼到共享 `workspace/` 会「找不到该文件」。
+pub fn project_workspace_rel_path(
+    session_id: &str,
+    bound_user_dir: Option<&Path>,
+    raw: &str,
+) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return trimmed.to_string();
+    }
+    let p = Path::new(trimmed);
+    if p.is_absolute() {
+        return trimmed.to_string();
+    }
+    let norm = trimmed.replace('\\', "/");
+    if norm.starts_with("sessions/") {
+        return trimmed.to_string();
+    }
+    if bound_user_dir.is_some() || !session_path_id_ok(session_id) {
+        return trimmed.to_string();
+    }
+    let rel = trimmed.trim_start_matches('/');
+    format!("{SESSIONS_SUB}/{session_id}/{rel}")
+}
+
 #[derive(Clone, Copy)]
 pub enum PathIntent {
     Read,

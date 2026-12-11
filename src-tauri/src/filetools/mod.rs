@@ -47,6 +47,7 @@ pub use provider::{
 
 pub(crate) use app_workspace::{
     effective_workspace, ensure_app_dirs, ensure_session_dirs, memory_dir,
+    project_workspace_rel_path,
 };
 pub use app_workspace::workspace_dir;
 pub(crate) use caps::{cloud_read_enabled, fs_enabled, load_roots};
