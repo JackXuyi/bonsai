@@ -5,6 +5,7 @@ import {
   NEW_SESSION_TITLE,
   dayLabel,
   resolveRememberedSession,
+  sessionHasContent,
   sessionTitle,
   splitSessions,
   useSessionStore,
@@ -72,6 +73,13 @@ describe("dayLabel", () => {
 
   it("坏时间戳返回空串（不渲染 NaN）", () => {
     expect(dayLabel("not-a-date", now)).toBe("");
+  });
+});
+
+describe("sessionHasContent", () => {
+  it("0 条不进左侧列表，写过对话才算", () => {
+    expect(sessionHasContent(row("empty"))).toBe(false);
+    expect(sessionHasContent({ ...row("used"), messageCount: 1 })).toBe(true);
   });
 });
 

@@ -48,6 +48,11 @@ export function dayLabel(iso: string, now: Date = new Date()): string {
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** 左侧列表只收已经写进对话的会话；刚建、还是 0 条的不占一行。 */
+export function sessionHasContent(row: Pick<SessionRow, "messageCount">): boolean {
+  return row.messageCount > 0;
+}
+
 /** 主列表 / 归档区分组（后端一次全给时用）。 */
 export function splitSessions(list: SessionRow[]): {
   active: SessionRow[];

@@ -14,6 +14,7 @@ import {
   DEFAULT_SESSION_ID,
   TITLE_MAX_CHARS,
   dayLabel,
+  sessionHasContent,
   sessionTitle,
   splitSessions,
   useSessionStore,
@@ -90,6 +91,8 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
   }, [open, confirming, onClose]);
 
   const { active, archived } = splitSessions(list);
+  const listedActive = active.filter(sessionHasContent);
+  const listedArchived = archived.filter(sessionHasContent);
   const locked = busy || pending;
 
   function pick(id: string) {
@@ -153,7 +156,7 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
       >
         <div className={sessHead}>
           <span className={sessHeadTitle}>会话</span>
-          <span className={sessHeadCount}>{active.length} 个</span>
+          <span className={sessHeadCount}>{listedActive.length} 个</span>
         </div>
         <button
           type="button"
@@ -166,12 +169,12 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
         </button>
 
         <div className={sessList} onClick={() => setMenuId(null)}>
-          {active.length === 0 && (
+          {listedActive.length === 0 && (
             <p className={sessEmpty}>
               {busy ? "等它说完就能开新会话。" : "还没有别的会话。"}
             </p>
           )}
-          {active.map((row) => (
+          {listedActive.map((row) => (
             <SessionItem
               key={row.id}
               row={row}
@@ -198,11 +201,11 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
           ))}
         </div>
 
-        {archived.length > 0 && (
+        {listedArchived.length > 0 && (
           <details className={sessArch}>
-            <summary>已归档（{archived.length}）</summary>
+            <summary>已归档（{listedArchived.length}）</summary>
             <div className={sessList}>
-              {archived.map((row) => (
+              {listedArchived.map((row) => (
                 <SessionItem
                   key={row.id}
                   row={row}

@@ -193,6 +193,22 @@ describe("SessionDrawer", () => {
     expect(useSessionStore.getState().currentId).toBe(DEFAULT_SESSION_ID);
   });
 
+  it("还没写入内容的会话不出现在左侧，个数也不算它", async () => {
+    listMock.mockResolvedValue([
+      row(DEFAULT_SESSION_ID, "默认会话"),
+      row("s-a", "会话 A"),
+      row("s-empty", "空对话", { messageCount: 0 }),
+      row("s-arch-empty", "归档空对话", { messageCount: 0, archived: true }),
+    ]);
+    await mountDrawer(false);
+
+    expect(screen.queryByText("空对话")).toBeNull();
+    expect(screen.queryByText("归档空对话")).toBeNull();
+    expect(screen.queryByText(/已归档/)).toBeNull();
+    expect(screen.getByText("会话 A")).toBeTruthy();
+    expect(screen.getByText("2 个")).toBeTruthy();
+  });
+
   it("不在飞时点一行就切过去并关抽屉", async () => {
     const onClose = vi.fn();
     await mountDrawer(false, onClose);
