@@ -11,7 +11,7 @@ import { ChatChrome } from "@/components/layout/ChatChrome";
 import { EmptyStateFace } from "@/components/chat/EmptyStateFace";
 import { useChat } from "@/hooks/useChat";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
-import { useSessionStore } from "@/lib/stores/sessionStore";
+import { subscribeSessionHydrated, useSessionStore } from "@/lib/stores/sessionStore";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
 import { useUiStore } from "@/lib/stores/uiStore";
 import { dialogueHistory } from "@/lib/commands";
@@ -214,57 +214,70 @@ export function ChatPane() {
 
   const loadedSessionRef = useRef<string | null>(null);
   useEffect(() => {
-    if (useUiStore.getState().artifactPreviewPath !== null) {
-      useUiStore.getState().setArtifactPreviewPath(null);
-    }
-    const switching =
-      loadedSessionRef.current !== null && loadedSessionRef.current !== currentId;
-    loadedSessionRef.current = currentId;
-    void useSessionStatsStore.getState().loadEnabled();
-    void useSessionStatsStore.getState().hydrate(currentId);
-
-    const store = useChatStore.getState();
-    if (switching) {
-      store.reset();
-      oldestIdRef.current = null;
-      hasMoreRef.current = true;
-      restoreRef.current = null;
-      jumpedRef.current = false;
-      pinnedRef.current = true;
-      setHistoryStatus(inTauri ? "loading" : "ready");
-    } else if (store.messages.length > 0) {
-      setHistoryStatus("ready");
-      return;
-    }
-    if (!inTauri) {
-      setHistoryStatus("ready");
-      return;
-    }
-
     let cancelled = false;
-    setHistoryStatus("loading");
-    void (async () => {
-      try {
-        const rows = await dialogueHistory(currentId, PAGE_SIZE);
-        if (cancelled || useChatStore.getState().messages.length > 0) {
-          if (!cancelled) setHistoryStatus("ready");
-          return;
-        }
-        if (rows.length === 0) {
-          setHistoryStatus("ready");
-          return;
-        }
-        oldestIdRef.current = rows[0].id;
-        hasMoreRef.current = rows.length === PAGE_SIZE;
-        useChatStore.getState().prefill(bubblesFromHistory(rows));
-        setHistoryStatus("ready");
-      } catch {
-        // 历史读不到仍允许开聊，但给出可恢复提示。
-        if (!cancelled) setHistoryStatus("error");
+
+    const replay = () => {
+      if (cancelled) return;
+      if (useUiStore.getState().artifactPreviewPath !== null) {
+        useUiStore.getState().setArtifactPreviewPath(null);
       }
-    })();
+      const switching =
+        loadedSessionRef.current !== null && loadedSessionRef.current !== currentId;
+      loadedSessionRef.current = currentId;
+      void useSessionStatsStore.getState().loadEnabled();
+      void useSessionStatsStore.getState().hydrate(currentId);
+
+      const store = useChatStore.getState();
+      if (switching) {
+        store.reset();
+        oldestIdRef.current = null;
+        hasMoreRef.current = true;
+        restoreRef.current = null;
+        jumpedRef.current = false;
+        pinnedRef.current = true;
+        setHistoryStatus(inTauri ? "loading" : "ready");
+      } else if (store.messages.length > 0) {
+        setHistoryStatus("ready");
+        return;
+      }
+      if (!inTauri) {
+        setHistoryStatus("ready");
+        return;
+      }
+
+      setHistoryStatus("loading");
+      void (async () => {
+        try {
+          const rows = await dialogueHistory(currentId, PAGE_SIZE);
+          if (cancelled || useChatStore.getState().messages.length > 0) {
+            if (!cancelled) setHistoryStatus("ready");
+            return;
+          }
+          if (rows.length === 0) {
+            setHistoryStatus("ready");
+            return;
+          }
+          oldestIdRef.current = rows[0].id;
+          hasMoreRef.current = rows.length === PAGE_SIZE;
+          useChatStore.getState().prefill(bubblesFromHistory(rows));
+          setHistoryStatus("ready");
+        } catch {
+          // 历史读不到仍允许开聊，但给出可恢复提示。
+          if (!cancelled) setHistoryStatus("error");
+        }
+      })();
+    };
+
+    // 指针还在从本地恢复时先别拉历史，否则会先闪一屏默认会话。
+    if (!useSessionStore.persist.hasHydrated() && inTauri) {
+      setHistoryStatus("loading");
+    }
+    const unsub = subscribeSessionHydrated(() => {
+      if (!cancelled) replay();
+    });
     return () => {
       cancelled = true;
+      unsub();
     };
   }, [currentId]);
 

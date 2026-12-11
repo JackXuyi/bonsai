@@ -1,12 +1,37 @@
 // 会话索引的纯函数（plan-context.md §8 列表行）：显示名兜底、相对日、分组。
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_SESSION_ID,
   NEW_SESSION_TITLE,
   dayLabel,
+  resolveRememberedSession,
   sessionTitle,
   splitSessions,
+  useSessionStore,
 } from "@/lib/stores/sessionStore";
 import type { SessionRow } from "@/lib/types";
+
+const ipc = vi.hoisted(() => ({
+  tauri: false,
+  fail: false,
+  rows: [] as SessionRow[],
+}));
+
+vi.mock("@/lib/tauriInvoke", () => ({
+  get inTauri() {
+    return ipc.tauri;
+  },
+  invokeWithTimeout: vi.fn(),
+}));
+
+vi.mock("@/lib/commands", () => ({
+  sessionList: () =>
+    ipc.fail ? Promise.reject(new Error("list down")) : Promise.resolve(ipc.rows),
+  sessionCreate: vi.fn(),
+  sessionDelete: vi.fn(),
+  sessionRename: vi.fn(),
+  sessionArchive: vi.fn(),
+}));
 
 const row = (id: string, archived = false): SessionRow => ({
   id,
@@ -56,5 +81,64 @@ describe("splitSessions", () => {
     const { active, archived } = splitSessions(list);
     expect(active.map((r) => r.id)).toEqual(["a", "c"]);
     expect(archived.map((r) => r.id)).toEqual(["b"]);
+  });
+});
+
+describe("resolveRememberedSession", () => {
+  const list = [row(DEFAULT_SESSION_ID), row("s-a", true)];
+
+  it("还在列表里（含归档）就留着", () => {
+    expect(resolveRememberedSession(list, "s-a")).toBe("s-a");
+    expect(resolveRememberedSession(list, "  s-a  ")).toBe("s-a");
+  });
+
+  it("空 id / 已删除 / 空白都回到默认会话", () => {
+    expect(resolveRememberedSession(list, "")).toBe(DEFAULT_SESSION_ID);
+    expect(resolveRememberedSession(list, "   ")).toBe(DEFAULT_SESSION_ID);
+    expect(resolveRememberedSession(list, "gone")).toBe(DEFAULT_SESSION_ID);
+    expect(resolveRememberedSession([], "s-a")).toBe(DEFAULT_SESSION_ID);
+  });
+});
+
+describe("currentId 持久化", () => {
+  afterEach(() => {
+    ipc.tauri = false;
+    ipc.fail = false;
+    ipc.rows = [];
+    useSessionStore.setState({
+      list: [],
+      currentId: DEFAULT_SESSION_ID,
+      loaded: false,
+      pending: false,
+    });
+  });
+
+  it("切换会话后写入本地，下次读回的是这次的选择", () => {
+    useSessionStore.getState().switchTo("s-keep");
+    const raw = localStorage.getItem("bonsai-current-session");
+    expect(raw).toBeTruthy();
+    const saved = JSON.parse(raw!) as { state: { currentId: string } };
+    expect(saved.state.currentId).toBe("s-keep");
+  });
+
+  it("列表回来后，记住的会话还在就留下，不在就回到默认", async () => {
+    ipc.tauri = true;
+    ipc.rows = [row(DEFAULT_SESSION_ID), row("s-a")];
+    useSessionStore.setState({ currentId: "s-a", list: [], loaded: false });
+    await useSessionStore.getState().load();
+    expect(useSessionStore.getState().currentId).toBe("s-a");
+
+    useSessionStore.setState({ currentId: "gone" });
+    await useSessionStore.getState().load();
+    expect(useSessionStore.getState().currentId).toBe(DEFAULT_SESSION_ID);
+  });
+
+  it("列表读失败时不改掉记住的会话", async () => {
+    ipc.tauri = true;
+    ipc.fail = true;
+    useSessionStore.setState({ currentId: "s-keep", list: [], loaded: false });
+    await useSessionStore.getState().load();
+    expect(useSessionStore.getState().currentId).toBe("s-keep");
+    expect(useSessionStore.getState().loaded).toBe(true);
   });
 });
