@@ -98,5 +98,4 @@ export const sessArtifactsRow =
 export const sessArtifactsPath =
   "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-ink";
 
-export const sessArtifactsActions =
-  "flex flex-none gap-0.5 [&_button]:m-0 [&_button]:cursor-pointer [&_button]:rounded-sm [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1.5 [&_button]:py-px [&_button]:font-[inherit] [&_button]:text-[11px] [&_button]:text-muted [&_button:hover]:text-ink";
+export const sessArtifactsActions = "flex flex-none items-center gap-0.5";

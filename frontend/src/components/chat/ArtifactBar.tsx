@@ -8,6 +8,7 @@ import {
   ArtifactOpenButtons,
   ArtifactPreviewButton,
   artifactErrText,
+  artifactIconBtn,
 } from "@/components/chat/ArtifactActions";
 import { artifactListTask } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -96,8 +97,17 @@ export function ArtifactBar({ taskId }: { taskId: string }) {
               <ArtifactOpenButtons path={a.path} revealLabel="访达显示" />
               <ArtifactPreviewButton path={a.path} />
               <ArtifactDownloadButton path={a.path} />
-              <button type="button" onClick={() => onRevise(a.path)}>
-                再改一版
+              <button
+                type="button"
+                className={artifactIconBtn}
+                aria-label="再改一版"
+                title="再改一版"
+                onClick={() => onRevise(a.path)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                </svg>
               </button>
             </span>
           </li>

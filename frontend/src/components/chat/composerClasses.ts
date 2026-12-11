@@ -112,7 +112,7 @@ export const artifactOp =
   "artifact-op mr-1.5 inline-block rounded bg-line px-[5px] text-[11px] text-muted";
 
 export const artifactActions =
-  "artifact-actions flex flex-wrap gap-1 [&_button]:m-0 [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:border [&_button]:border-solid [&_button]:border-line [&_button]:bg-transparent [&_button]:px-2 [&_button]:py-0.5 [&_button]:font-[inherit] [&_button]:text-[12px] [&_button]:text-muted [&_button:hover]:border-muted [&_button:hover]:text-ink";
+  "artifact-actions flex flex-none flex-nowrap items-center gap-0.5";
 
 export const planInline =
   "plan-inline my-0.5 mb-1 w-full max-w-[min(88%,640px)] rounded-2xl border border-solid border-line bg-card px-[14px] py-[11px]";
