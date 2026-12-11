@@ -86,17 +86,14 @@ export const sessArch =
 
 export const sessHint = "flex-none px-1.5 pb-0 pt-1 text-[10.5px] text-warn";
 
-export const sessArtifacts =
-  "mt-2.5 flex-none border-0 border-t border-solid border-line px-1.5 pb-1 pt-2";
+export const sessArtifacts = "flex flex-col gap-s2";
 
-export const sessArtifactsTitle = "mb-1.5 mt-0 text-[11px] text-muted";
-
-export const sessArtifactsEmpty = "m-0 text-[11.5px] text-muted";
+export const sessArtifactsEmpty = "m-0 text-sm text-muted";
 
 export const sessArtifactsList = "m-0 flex list-none flex-col gap-1 p-0";
 
 export const sessArtifactsRow =
-  "flex items-center justify-between gap-1.5 text-[12px]";
+  "flex items-center justify-between gap-s2 py-s1 text-sm";
 
 export const sessArtifactsPath =
   "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-ink";

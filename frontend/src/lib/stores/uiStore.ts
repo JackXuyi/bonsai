@@ -37,6 +37,8 @@ interface UiState {
   windowShownAt: number;
   /** Companion：左会话抽屉开关（⌘⇧O / ChatChrome ≡） */
   sessionDrawerOpen: boolean;
+  /** 右侧产物面板；不持久化。 */
+  artifactPanelOpen: boolean;
   /** 产物条「再改一版」等预填 Composer；消费后清空 */
   composerPrefill: string | null;
   /** 右侧产物预览的路径；null = 关闭。不持久化。 */
@@ -56,6 +58,7 @@ interface UiState {
   bumpWindowShown: () => void;
   setSessionDrawerOpen: (open: boolean) => void;
   toggleSessionDrawer: () => void;
+  setArtifactPanelOpen: (open: boolean) => void;
   setComposerPrefill: (text: string | null) => void;
   setArtifactPreviewPath: (path: string | null) => void;
   /** 仅当当前预览就是该路径时递增 reload。 */
@@ -78,6 +81,7 @@ export const useUiStore = create<UiState>((set) => ({
   toolResult: null,
   windowShownAt: 0,
   sessionDrawerOpen: false,
+  artifactPanelOpen: false,
   composerPrefill: null,
   artifactPreviewPath: null,
   artifactPreviewReload: 0,
@@ -97,6 +101,7 @@ export const useUiStore = create<UiState>((set) => ({
   setSessionDrawerOpen: (open) => set({ sessionDrawerOpen: open }),
   toggleSessionDrawer: () =>
     set((st) => ({ sessionDrawerOpen: !st.sessionDrawerOpen })),
+  setArtifactPanelOpen: (open) => set({ artifactPanelOpen: open }),
   setComposerPrefill: (text) => set({ composerPrefill: text }),
   setArtifactPreviewPath: (path) =>
     set((st) => {

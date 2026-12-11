@@ -3,6 +3,7 @@
 // Companion 对话页：自适应左会话栏/抽屉 + ChatChrome + 居中阅读栏消息流 + 浮起 Composer。
 // 主动搭话等事件在 useAppEvents；消息在 chatStore。
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArtifactPanel } from "./ArtifactPanel";
 import { ArtifactPreview, usePreviewWide } from "./ArtifactPreview";
 import { MessageBubble } from "./MessageBubble";
 import { Composer } from "./Composer";
@@ -60,6 +61,7 @@ export function ChatPane() {
   const currentId = useSessionStore((s) => s.currentId);
   const drawerOpen = useUiStore((s) => s.sessionDrawerOpen);
   const setDrawerOpen = useUiStore((s) => s.setSessionDrawerOpen);
+  const artifactPanelOpen = useUiStore((s) => s.artifactPanelOpen);
   const previewPath = useUiStore((s) => s.artifactPreviewPath);
   const previewReload = useUiStore((s) => s.artifactPreviewReload);
   const previewWide = usePreviewWide();
@@ -366,6 +368,14 @@ export function ChatPane() {
 
         <Composer onSend={send} onCancel={cancel} chatBusy={chatting} showPet={!empty} />
       </div>
+
+      {artifactPanelOpen ? (
+        <ArtifactPanel
+          sessionId={currentId}
+          wide={previewWide}
+          onClose={() => useUiStore.getState().setArtifactPanelOpen(false)}
+        />
+      ) : null}
 
       {previewPath && previewWide ? (
         <ArtifactPreview

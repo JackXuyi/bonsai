@@ -33,6 +33,13 @@ describe("uiStore", () => {
     expect(useUiStore.getState().faceState).toBe("proud");
   });
 
+  it("artifactPanelOpen 可开关", () => {
+    useUiStore.getState().setArtifactPanelOpen(true);
+    expect(useUiStore.getState().artifactPanelOpen).toBe(true);
+    useUiStore.getState().setArtifactPanelOpen(false);
+    expect(useUiStore.getState().artifactPanelOpen).toBe(false);
+  });
+
   it("sessionDrawerOpen 可设可翻", () => {
     useUiStore.getState().setSessionDrawerOpen(true);
     expect(useUiStore.getState().sessionDrawerOpen).toBe(true);

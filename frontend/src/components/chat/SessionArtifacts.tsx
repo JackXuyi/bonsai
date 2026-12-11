@@ -1,6 +1,6 @@
 "use client";
 
-// 会话抽屉「产物」小节（plan-task-delivery M2）：只读近期写路径。
+// 当前会话产物列表（plan-task-delivery M2）：只读近期写路径。右侧面板复用。
 import { useEffect, useState } from "react";
 import {
   ArtifactDownloadButton,
@@ -19,7 +19,6 @@ import {
   sessArtifactsList,
   sessArtifactsPath,
   sessArtifactsRow,
-  sessArtifactsTitle,
 } from "./sessionDrawerClasses";
 
 export function SessionArtifacts({
@@ -61,7 +60,6 @@ export function SessionArtifacts({
 
   return (
     <div className={sessArtifacts} data-testid="session-artifacts">
-      <p className={sessArtifactsTitle}>产物</p>
       {error ? (
         <p className={sessArtifactsEmpty} data-testid="session-artifacts-error">
           {error}

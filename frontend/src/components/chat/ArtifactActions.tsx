@@ -1,6 +1,6 @@
 "use client";
 
-// 产物条与会话抽屉共用：路径截断、错误文案、打开 / 访达 / 预览 / 下载。
+// 产物条与右侧产物面板共用：路径截断、错误文案、打开 / 访达 / 预览 / 下载。
 import {
   artifactOpen,
   artifactReveal,

@@ -22,11 +22,15 @@ vi.mock("next/link", () => ({
 }));
 
 beforeEach(() => {
-  useUiStore.setState({ sessionDrawerOpen: false, faceState: "calm" });
+  useUiStore.setState({
+    sessionDrawerOpen: false,
+    artifactPanelOpen: false,
+    faceState: "calm",
+  });
 });
 
 describe("ChatChrome", () => {
-  it("左会话、右仅设置：设置链到 /settings，无 PresenceBadge", () => {
+  it("左会话、右设置再右产物：设置链到 /settings，无 PresenceBadge", () => {
     const { container } = render(<ChatChrome />);
 
     expect(screen.getByLabelText("会话")).toBeTruthy();
@@ -37,10 +41,15 @@ describe("ChatChrome", () => {
 
     const end = container.querySelector(".chat-chrome-end");
     expect(end).toBeTruthy();
-    expect(end!.children).toHaveLength(1);
+    expect(end!.children).toHaveLength(2);
     expect(end!.children[0].getAttribute("aria-label")).toBe("设置");
+    expect(end!.children[1].getAttribute("aria-label")).toBe("产物");
 
     fireEvent.click(screen.getByLabelText("会话"));
     expect(useUiStore.getState().sessionDrawerOpen).toBe(true);
+
+    fireEvent.click(screen.getByLabelText("产物"));
+    expect(useUiStore.getState().artifactPanelOpen).toBe(true);
+    expect(screen.getByLabelText("产物").getAttribute("aria-expanded")).toBe("true");
   });
 });

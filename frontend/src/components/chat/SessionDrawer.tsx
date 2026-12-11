@@ -22,7 +22,6 @@ import {
 import type { SessionRow } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { SessionArtifacts } from "./SessionArtifacts";
 import {
   sessArch,
   sessDrawer,
@@ -233,8 +232,6 @@ export function SessionDrawer({ open, onClose, busy }: SessionDrawerProps) {
             </div>
           </details>
         )}
-
-        <SessionArtifacts sessionId={currentId} active={open} />
 
         {busy && <p className={sessHint}>等它说完再切换。</p>}
       </aside>
