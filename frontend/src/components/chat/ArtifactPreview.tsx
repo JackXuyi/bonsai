@@ -11,7 +11,10 @@ import { HtmlPreviewFrame } from "@/components/chat/HtmlPreviewFrame";
 import { MarkdownText } from "@/components/chat/MarkdownText";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { useArtifactPreviewWidth } from "@/hooks/useArtifactPreviewWidth";
+import {
+  ARTIFACT_PREVIEW_HTML_MIN_WIDTH,
+  useArtifactPreviewWidth,
+} from "@/hooks/useArtifactPreviewWidth";
 import {
   isArtifactSaveCanceled,
   runArtifactDownload,
@@ -90,7 +93,8 @@ export function ArtifactPreview({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
-  const { width, resizing, startResize } = useArtifactPreviewWidth();
+  const { width, resizing, startResize, preferMinWidth } =
+    useArtifactPreviewWidth();
 
   useEffect(() => {
     setExpanded(false);
@@ -127,6 +131,12 @@ export function ArtifactPreview({
     };
   }, [path, reload]);
 
+  useEffect(() => {
+    if (data?.kind === "html") {
+      preferMinWidth(ARTIFACT_PREVIEW_HTML_MIN_WIDTH);
+    }
+  }, [data?.kind, preferMinWidth]);
+
   function onOpen() {
     void artifactOpen(path).catch((e) =>
       toast(artifactErrText(e) || "打不开这个文件")
@@ -157,6 +167,7 @@ export function ArtifactPreview({
   }
 
   const title = data?.name || artifactBaseName(path);
+  const isHtml = data?.kind === "html";
   const paneWidth = expanded
     ? undefined
     : layout === "overlay"
@@ -168,15 +179,18 @@ export function ArtifactPreview({
       data-testid="artifact-preview"
       data-layout={layout}
       data-expanded={expanded ? "true" : "false"}
+      data-kind={data?.kind ?? (loading ? "loading" : error ? "error" : undefined)}
       aria-label="产物预览"
       className={cn(
-        "artifact-preview relative flex flex-none flex-col gap-2 self-stretch overflow-hidden border-0 border-l border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_68%,var(--bg))] px-[14px] pb-[14px] pt-3",
+        "artifact-preview relative flex flex-none flex-col self-stretch overflow-hidden border-0 border-l border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_68%,var(--bg))] pt-3",
+        isHtml ? "gap-0 px-0 pb-0" : "gap-2 px-[14px] pb-[14px]",
         chatMdProse,
         layout === "overlay" &&
           !expanded &&
           "fixed bottom-0 right-0 top-0 z-[31] border-line bg-card shadow-[-8px_0_24px_rgba(20,24,34,0.1)]",
         expanded &&
-          "fixed inset-0 z-40 max-w-none border-l-0 bg-card px-[22px] pb-5 pt-4 shadow-none"
+          "fixed inset-0 z-40 max-w-none border-l-0 bg-card px-[22px] pb-5 pt-4 shadow-none",
+        expanded && isHtml && "px-0 pb-0"
       )}
       style={paneWidth ? { width: paneWidth } : undefined}
     >
@@ -196,7 +210,12 @@ export function ArtifactPreview({
           }}
         />
       ) : null}
-      <header className="flex flex-none items-center justify-between gap-2 py-0.5 pl-1 pr-0.5">
+      <header
+        className={cn(
+          "flex flex-none items-center justify-between gap-2 py-0.5",
+          isHtml ? "border-0 border-b border-solid border-line-soft px-3.5 pb-2" : "pl-1 pr-0.5"
+        )}
+      >
         <p
           className="m-0 min-w-0 flex-[1_1_8rem] overflow-hidden text-ellipsis whitespace-nowrap text-[12.5px] font-[650] text-ink"
           title={path}
@@ -259,8 +278,11 @@ export function ArtifactPreview({
       </header>
       <div
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto px-1 pb-0 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          expanded && "mx-auto w-full max-w-[820px] px-2 pt-2"
+          "relative flex min-h-0 flex-1 flex-col",
+          isHtml
+            ? "overflow-hidden"
+            : "overflow-y-auto px-1 pb-0 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          expanded && !isHtml && "mx-auto w-full max-w-[820px] px-2 pt-2"
         )}
       >
         {loading ? (
@@ -284,7 +306,7 @@ export function ArtifactPreview({
         ) : data?.kind === "html" ? (
           <HtmlPreviewFrame
             source={data.text ?? ""}
-            tall
+            variant="pane"
             path={data.path}
             baseDir={data.path.replace(/[/\\][^/\\]+$/, "")}
           />
@@ -302,7 +324,14 @@ export function ArtifactPreview({
           </pre>
         )}
         {data?.truncated ? (
-          <p className="mb-0 mt-3 text-xs leading-relaxed text-muted">
+          <p
+            className={cn(
+              "text-xs leading-relaxed text-muted",
+              isHtml
+                ? "absolute bottom-2 left-2 right-2 z-[1] mb-0 rounded-[8px] border border-solid border-line bg-card/95 px-2 py-1.5"
+                : "mb-0 mt-3"
+            )}
+          >
             只显示开头，完整文件请打开
           </p>
         ) : null}

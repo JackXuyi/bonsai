@@ -233,14 +233,26 @@ describe("ArtifactPreview 正文", () => {
       <ArtifactPreview path="notes/a.html" reload={1} layout="dock" onClose={() => {}} />
     );
     const pane = await screen.findByTestId("artifact-preview");
+    const htmlPane = await within(pane).findByTestId("html-preview-pane");
+    expect(htmlPane.getAttribute("data-variant")).toBe("pane");
+    // 产物栏不套 DiagramFrame 卡片壳
+    expect(within(pane).queryByTestId("diagram-frame")).toBeNull();
     const frame = await within(pane).findByTestId("html-preview-frame");
     expect(frame.getAttribute("sandbox")).toBe("");
     expect(frame.getAttribute("srcdoc") || "").toContain("Content-Security-Policy");
+    expect(frame.className).toMatch(/h-full|inset-0/);
     expect(pane.querySelector("script")).toBeNull();
     // 产物预览头提供下载；围栏工具条不重复
     expect(within(pane).queryByTestId("html-preview-download")).toBeNull();
     fireEvent.click(within(pane).getByRole("button", { name: "下载" }));
     await waitFor(() => expect(saveAs).toHaveBeenCalledWith("notes/a.html"));
+
+    fireEvent.click(within(pane).getByTestId("html-pane-toggle-source"));
+    expect(within(pane).getByTestId("html-pane-source").textContent).toContain(
+      "<p>hi</p>"
+    );
+    fireEvent.click(within(pane).getByTestId("html-pane-toggle-source"));
+    expect(within(pane).getByTestId("html-preview-frame")).toBeTruthy();
   });
 
   it("image kind 显示 data_url", async () => {

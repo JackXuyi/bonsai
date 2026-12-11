@@ -8,6 +8,8 @@ export const ARTIFACT_PREVIEW_WIDTH_KEY = "bonsai.artifactPreviewWidth";
 export const ARTIFACT_PREVIEW_DEFAULT_WIDTH = 380;
 export const ARTIFACT_PREVIEW_MIN_WIDTH = 280;
 export const ARTIFACT_PREVIEW_MAX_WIDTH = 720;
+/** 打开 HTML 产物时软加宽下限（plan-html-preview v2 M3）。 */
+export const ARTIFACT_PREVIEW_HTML_MIN_WIDTH = 480;
 /** 给中间对话区留的最小宽度，避免预览拖得过宽。 */
 const CHAT_RESERVE = 360;
 
@@ -77,5 +79,16 @@ export function useArtifactPreviewWidth() {
     window.addEventListener("mouseup", onUp);
   }, []);
 
-  return { width, resizing, startResize };
+  /** 本会话软加宽：不写 localStorage，用户拖拽后仍会持久化其选择。 */
+  const preferMinWidth = useCallback((min: number) => {
+    setWidth((w) => {
+      const winW =
+        typeof window !== "undefined" ? window.innerWidth : undefined;
+      const next = clampArtifactPreviewWidth(Math.max(w, min), winW);
+      widthRef.current = next;
+      return next;
+    });
+  }, []);
+
+  return { width, resizing, startResize, preferMinWidth };
 }
