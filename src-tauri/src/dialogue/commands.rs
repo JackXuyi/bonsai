@@ -217,6 +217,41 @@ pub async fn dialogue_proactive_now(
     .map_err(|e| e.to_string())?
 }
 
+/// 对话「重新编辑」：从指定事件（或该 turn 的 user 事件）起截断会话后缀，
+/// 再由前端用新文案重发。二者至少传一个；都有时以 `from_event_id` 为准。
+#[tauri::command]
+pub fn dialogue_rewind(
+    store: tauri::State<'_, MemoryStore>,
+    session_id: String,
+    from_event_id: Option<i64>,
+    from_turn_id: Option<i64>,
+) -> Result<usize, String> {
+    db::validate_session_id(&session_id)?;
+    let session = session_id.trim().to_string();
+    let cut = match from_event_id.filter(|id| *id > 0) {
+        Some(id) => id,
+        None => {
+            let tid = from_turn_id
+                .filter(|id| *id > 0)
+                .ok_or_else(|| "需要 from_event_id 或 from_turn_id".to_string())?;
+            let row = store
+                .inner()
+                .with_read(|conn| db::turn_trace_get(conn, tid))
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| "找不到该回合".to_string())?;
+            if row.session_id != session {
+                return Err("回合不属于当前会话".to_string());
+            }
+            row.user_event_id
+                .ok_or_else(|| "该回合没有用户事件可截断".to_string())?
+        }
+    };
+    store
+        .inner()
+        .with_write(|conn| db::forget_session_from_event(conn, &session, cut))
+        .map_err(|e| e.to_string())
+}
+
 /// Startup replay for the chat page: the recent dialogue stream as flat
 /// bubbles (oldest first). Read-only — no minor gate needed (nothing is
 /// sent to a model), no session pairing. `limit` defaults to 30;

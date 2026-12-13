@@ -81,4 +81,18 @@ describe("MessageActions（spec-s8 气泡操作条）", () => {
     expect(findMock).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("传入 onEdit 时渲染「编辑」并回调", () => {
+    const onEdit = vi.fn();
+    render(
+      <MessageActions message={msg({ kind: "user", text: "改一下" })} onEdit={onEdit} />
+    );
+    fireEvent.click(screen.getByText("编辑"));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it("无 onEdit 不渲染编辑入口", () => {
+    render(<MessageActions message={msg({ kind: "user", text: "你好" })} />);
+    expect(screen.queryByText("编辑")).toBeNull();
+  });
 });

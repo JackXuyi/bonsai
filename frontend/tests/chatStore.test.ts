@@ -53,4 +53,22 @@ describe("chatStore", () => {
     expect(sameStore.getState().messages).toBe(before);
     expect(sameStore.getState().messages).toHaveLength(1);
   });
+
+  it("trimAfter 保留截断点及之前，丢掉后续", () => {
+    const a = useChatStore.getState().add({ kind: "user", text: "一" });
+    useChatStore.getState().add({ kind: "bot", text: "答一" });
+    const b = useChatStore.getState().add({ kind: "user", text: "二" });
+    useChatStore.getState().add({ kind: "bot", text: "答二" });
+    useChatStore.getState().trimAfter(b);
+    expect(useChatStore.getState().messages.map((m) => m.text)).toEqual([
+      "一",
+      "答一",
+      "二",
+    ]);
+    useChatStore.getState().trimAfter(a);
+    expect(useChatStore.getState().messages.map((m) => m.text)).toEqual(["一"]);
+    // 未知 id 静默不动
+    useChatStore.getState().trimAfter(999);
+    expect(useChatStore.getState().messages).toHaveLength(1);
+  });
 });

@@ -124,6 +124,16 @@ export const dialogueCancel = (taskId: string) =>
  *  beforeId 为滚动加载游标（只取更早的行）。 */
 export const dialogueHistory = (sessionId: string, limit?: number, beforeId?: number) =>
   call<DialogueBubble[]>("dialogue_history", { sessionId, limit, beforeId });
+/** 重新编辑：从 event / turn 截断会话后缀（含截断点），返回删掉的事件数。 */
+export const dialogueRewind = (
+  sessionId: string,
+  opts: { fromEventId?: number; fromTurnId?: number }
+) =>
+  call<number>("dialogue_rewind", {
+    sessionId,
+    fromEventId: opts.fromEventId ?? null,
+    fromTurnId: opts.fromTurnId ?? null,
+  });
 export const dialogueProactiveNow = () => call<ProactiveReply>("dialogue_proactive_now");
 
 // ---------- 会话（session.rs，plan-context.md §6.7）----------

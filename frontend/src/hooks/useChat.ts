@@ -12,6 +12,7 @@ import {
   artifactListTask,
   dialogueCancel,
   dialogueChatStream,
+  dialogueRewind,
   facePreview,
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
@@ -433,5 +434,43 @@ export function useChat() {
     [beginTurn, chat]
   );
 
-  return { send, chatting, cancel, retry, regenerate };
+  /** 用户气泡「编辑」：截断后续 → 改文案 → 重发（复用同一气泡）。 */
+  const editResend = useCallback(
+    async (userMessageId: number, raw: string) => {
+      if (chattingRef.current) return;
+      const text = raw.trim();
+      const msgs = chat.getState().messages;
+      const idx = msgs.findIndex((m) => m.id === userMessageId);
+      if (idx < 0) return;
+      const user = msgs[idx];
+      if (user.kind !== "user") return;
+      const pins = user.pinnedSkills;
+      if (!text && !(pins && pins.length)) return;
+
+      if (inTauri && (user.eventId || user.turnId)) {
+        const sessionId = useSessionStore.getState().currentId;
+        try {
+          await dialogueRewind(sessionId, {
+            fromEventId: user.eventId,
+            fromTurnId: user.turnId,
+          });
+        } catch {
+          toast("截断历史失败，没有改动");
+          return;
+        }
+      }
+
+      chat.getState().trimAfter(userMessageId);
+      chat.getState().patch(userMessageId, {
+        text,
+        eventId: undefined,
+        turnId: undefined,
+        regenUsed: undefined,
+      });
+      beginTurn(text, userMessageId, pins);
+    },
+    [beginTurn, chat]
+  );
+
+  return { send, chatting, cancel, retry, regenerate, editResend };
 }

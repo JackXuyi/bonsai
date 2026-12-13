@@ -242,6 +242,14 @@ pub fn forget_event(conn: &Connection, event_id: i64) -> rusqlite::Result<usize>
     crate::memory::forget::forget_event(conn, event_id)
 }
 
+pub fn forget_session_from_event(
+    conn: &Connection,
+    session_id: &str,
+    from_event_id: i64,
+) -> rusqlite::Result<usize> {
+    crate::memory::forget::forget_session_from_event(conn, session_id, from_event_id)
+}
+
 /// 返回删除的 events 行数（沿用旧语义）。
 pub fn forget_session(conn: &Connection, session_id: &str) -> rusqlite::Result<usize> {
     crate::memory::forget::forget_session(conn, session_id)

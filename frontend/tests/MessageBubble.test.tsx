@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import type { ChatMessage } from "@/lib/stores/chatStore";
 
@@ -106,5 +106,29 @@ describe("MessageBubble", () => {
     const body = userView.container.querySelector(".bubble.user .body")!;
     expect(body.textContent).toBe("**照原样显示**");
     expect(userView.container.querySelector(".bubble.user .md")).toBeNull();
+  });
+
+  it("用户消息可进入行内编辑并提交", () => {
+    const onEditResend = vi.fn();
+    const user: ChatMessage = { id: 7, kind: "user", text: "原话" };
+    const { container, getByText, getByLabelText } = render(
+      <MessageBubble message={user} onEditResend={onEditResend} />
+    );
+    fireEvent.click(getByText("编辑"));
+    const area = getByLabelText("编辑消息") as HTMLTextAreaElement;
+    expect(area.value).toBe("原话");
+    fireEvent.change(area, { target: { value: "改过的话" } });
+    fireEvent.click(getByText("发送"));
+    expect(onEditResend).toHaveBeenCalledWith(7, "改过的话");
+    // 提交后退出编辑态
+    expect(container.querySelector("textarea")).toBeNull();
+  });
+
+  it("回合进行中不展示编辑入口", () => {
+    const user: ChatMessage = { id: 8, kind: "user", text: "忙着" };
+    const { queryByText } = render(
+      <MessageBubble message={user} onEditResend={vi.fn()} chatBusy />
+    );
+    expect(queryByText("编辑")).toBeNull();
   });
 });

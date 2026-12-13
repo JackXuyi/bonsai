@@ -1,12 +1,14 @@
 "use client";
 
 // 单条消息气泡：按回合包裹；助手行挂 AssistantPresence（W2）。
+import { useState } from "react";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 import { PredictionCard } from "./PredictionCard";
 import { ReminderBubble } from "./ReminderBubble";
 import { PlanInlineBubble } from "./PlanInlineBubble";
 import { ArtifactBar } from "./ArtifactBar";
 import { MessageActions } from "./MessageActions";
+import { UserBubbleEdit } from "./UserBubbleEdit";
 import { MarkdownText } from "./MarkdownText";
 import { StanceMark, stanceKindFromFilter } from "./StanceMark";
 import { AssistantPresence } from "./AssistantPresence";
@@ -33,6 +35,8 @@ export function MessageBubble({
   onStick,
   onRetry,
   onRegenerate,
+  onEditResend,
+  chatBusy,
 }: {
   message: ChatMessage;
   onStick?: () => void;
@@ -40,7 +44,13 @@ export function MessageBubble({
   onRetry?: (botMessageId: number) => void;
   /** W1-T9：立场命中后换个说法 */
   onRegenerate?: (botMessageId: number) => void;
+  /** 用户消息重新编辑并重发 */
+  onEditResend?: (userMessageId: number, text: string) => void | Promise<void>;
+  /** 回合进行中禁用编辑入口 */
+  chatBusy?: boolean;
 }) {
+  const [editing, setEditing] = useState(false);
+
   if (message.kind === "typing") {
     return (
       <div className={msgTurn("bot")}>
@@ -105,6 +115,23 @@ export function MessageBubble({
         ? "proactive"
         : "";
 
+  if (isUser && editing && onEditResend) {
+    return (
+      <div className={msgTurn("user")}>
+        <UserBubbleEdit
+          initialText={message.text}
+          pinnedSkills={message.pinnedSkills}
+          busy={chatBusy}
+          onCancel={() => setEditing(false)}
+          onSubmit={(text) => {
+            setEditing(false);
+            void onEditResend(message.id, text);
+          }}
+        />
+      </div>
+    );
+  }
+
   const bubble = (
     <>
       <div className={isUser ? bubbleUser() : bubbleBot(variant || undefined)}>
@@ -165,6 +192,11 @@ export function MessageBubble({
         <MessageActions
           message={message}
           onRegenerate={canOfferRegenerate(message) ? onRegenerate : undefined}
+          onEdit={
+            isUser && onEditResend && !chatBusy
+              ? () => setEditing(true)
+              : undefined
+          }
         />
       )}
     </>

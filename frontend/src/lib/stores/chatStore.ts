@@ -66,6 +66,8 @@ interface ChatState {
   setNote: (id: number, note: string) => void;
   /** 局部补丁（spec-s8）：落库后回填 turnId / eventId / ts，不触发整条替换 */
   patch: (id: number, partial: Partial<ChatMessage>) => void;
+  /** 重新编辑：丢掉 id 之后的气泡（含该 id 则保留到该条为止） */
+  trimAfter: (id: number) => void;
   /** 启动回放：整批灌入历史气泡（仅在消息流为空时由 ChatPane 调用） */
   prefill: (msgs: Omit<ChatMessage, "id">[]) => void;
   /** 切会话：整条流清空（旧会话的气泡一个不留，A12）；id 序号不回退，
@@ -108,6 +110,12 @@ export const useChatStore = create<ChatState>((set) => ({
     set((st) => ({
       messages: st.messages.map((m) => (m.id === id ? { ...m, ...partial } : m)),
     })),
+  trimAfter: (id) =>
+    set((st) => {
+      const idx = st.messages.findIndex((m) => m.id === id);
+      if (idx < 0) return st;
+      return { messages: st.messages.slice(0, idx + 1) };
+    }),
   prefill: (msgs) => {
     const filled = msgs.map((m) => ({ ...m, id: ++seq }));
     set({ messages: filled });

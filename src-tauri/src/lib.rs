@@ -179,6 +179,7 @@ pub fn run() {
             mcp_admin::runtime::dialogue_cancel,
             dialogue::commands::dialogue_proactive_now,
             dialogue::commands::dialogue_history,
+            dialogue::commands::dialogue_rewind,
             dialogue::commands::turn_trace_get,
             dialogue::commands::turn_trace_find_by_event,
             dialogue::commands::session_stats_get,

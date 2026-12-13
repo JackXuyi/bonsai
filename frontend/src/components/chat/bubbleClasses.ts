@@ -90,6 +90,21 @@ export const msgAct =
 
 export const msgActTrace = cn(msgAct, "text-accent");
 
+/** 用户气泡行内编辑（重新发送） */
+export const userEditForm =
+  "bubble user self-end flex w-full max-w-[min(84%,580px)] flex-col gap-2 rounded-2xl rounded-br-[6px] bg-accent px-[15px] py-[11px] text-white shadow-[0_2px_10px_color-mix(in_srgb,var(--accent)_22%,transparent)] theme-ink:border theme-ink:border-solid theme-ink:border-[rgba(155,180,208,0.25)] theme-ink:bg-[#3b5878] theme-ink:text-[#f4f7fb] theme-ink:shadow-none max-[560px]:max-w-[92%]";
+
+export const userEditTextarea =
+  "m-0 w-full resize-none border-0 bg-transparent p-0 font-[inherit] text-[13.5px] leading-[1.65] text-inherit outline-none placeholder:text-white/55 [caret-color:currentColor]";
+
+export const userEditActions = "flex items-center justify-end gap-2";
+
+export const userEditBtn =
+  "cursor-pointer rounded-[7px] border border-solid border-white/35 bg-transparent px-[9px] py-0.5 font-[inherit] text-[11.5px] text-white/90 hover:bg-white/10 disabled:cursor-default disabled:opacity-45";
+
+export const userEditBtnPrimary =
+  "cursor-pointer rounded-[7px] border border-solid border-white/55 bg-white/18 px-[9px] py-0.5 font-[inherit] text-[11.5px] text-white hover:bg-white/28 disabled:cursor-default disabled:opacity-45";
+
 export const caret =
   "caret ml-0.5 inline-block h-3 w-0.5 align-[-2px] bg-accent animate-caret-blink motion-reduce:animate-none";
 

@@ -2,7 +2,7 @@
 //!
 //! Session / Event / All 的级联删除只住这里；`db::forget_*` 薄封装委托。
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use super::clock;
 use super::evidence::{self, EvidenceRef, TYPE_BOUNDARY, TYPE_FACT, TYPE_PREFERENCE, TYPE_PROFILE};
@@ -87,6 +87,98 @@ pub fn forget_session(conn: &Connection, session_id: &str) -> rusqlite::Result<u
         params![session_id],
     )?;
     conn.execute("DELETE FROM sessions WHERE id = ?1", params![session_id])?;
+    Ok(n)
+}
+
+/// 对话「重新编辑」：从某条事件起截断会话后缀（含该事件）。
+///
+/// 删 `id >= from_event_id` 且同会话的 events（经 [`forget_events`] 级联派生记忆），
+/// 并清掉挂在这些事件上的 `turn_trace` / `trace_steps`。若摘要水位压过截断点，
+/// 整段 digest 作废（指针与正文一并清），避免摘要仍引用已删轮次。
+/// `message_count` 按剩余 dialogue 行重算。返回删掉的 event 条数。
+pub fn forget_session_from_event(
+    conn: &Connection,
+    session_id: &str,
+    from_event_id: i64,
+) -> rusqlite::Result<usize> {
+    if from_event_id <= 0 {
+        return Ok(0);
+    }
+    // 归属校验：截断点必须是本会话里真实存在的行，防止串会话误删。
+    let owned: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM events WHERE id = ?1 AND session_id = ?2",
+            params![from_event_id, session_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if owned.is_none() {
+        return Ok(0);
+    }
+
+    let event_ids: Vec<i64> = {
+        let mut stmt = conn.prepare(
+            "SELECT id FROM events WHERE session_id = ?1 AND id >= ?2 ORDER BY id ASC",
+        )?;
+        let rows = stmt.query_map(params![session_id, from_event_id], |r| r.get(0))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    // 先清 trace（events 无 FK 级联到 turn_trace），再 forget events。
+    conn.execute(
+        "DELETE FROM trace_steps WHERE turn_id IN (
+             SELECT id FROM turn_trace
+              WHERE session_id = ?1
+                AND (
+                  COALESCE(user_event_id, 0) >= ?2
+                  OR COALESCE(assistant_event_id, 0) >= ?2
+                )
+         )",
+        params![session_id, from_event_id],
+    )?;
+    conn.execute(
+        "DELETE FROM turn_trace
+          WHERE session_id = ?1
+            AND (
+              COALESCE(user_event_id, 0) >= ?2
+              OR COALESCE(assistant_event_id, 0) >= ?2
+            )",
+        params![session_id, from_event_id],
+    )?;
+
+    let n = forget_events(conn, &event_ids)?;
+
+    // 摘要若已覆盖到截断点之后，正文不可信 → 整段作废，留给后续压缩重建。
+    let digest_upto: Option<i64> = conn
+        .query_row(
+            "SELECT digest_upto_event_id FROM sessions WHERE id = ?1",
+            params![session_id],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
+    if digest_upto.is_some_and(|u| u >= from_event_id) {
+        conn.execute(
+            "UPDATE sessions SET digest = NULL,
+                 digest_upto_event_id = NULL,
+                 digest_secondary_upto = NULL
+             WHERE id = ?1",
+            params![session_id],
+        )?;
+    }
+
+    let remaining: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM events
+          WHERE session_id = ?1 AND kind = 'dialogue'
+            AND role IN ('user', 'assistant')",
+        params![session_id],
+        |r| r.get(0),
+    )?;
+    conn.execute(
+        "UPDATE sessions SET message_count = ?2, updated_at = ?3 WHERE id = ?1",
+        params![session_id, remaining, clock::now_iso()],
+    )?;
+
     Ok(n)
 }
 
@@ -295,5 +387,80 @@ mod tests {
         forget_session(&conn, "s1").unwrap();
         let hits = db::search(&conn, "紫水晶编年", 10, true).unwrap();
         assert!(hits.is_empty(), "删除后 FTS/search 不得残留: {hits:?}");
+    }
+
+    /// 重新编辑：从中间 user 事件截断，前缀保留，trace / digest / 计数同步。
+    #[test]
+    fn rewind_from_event_keeps_prefix_and_clears_suffix() {
+        let conn = mem();
+        let u1 =
+            add_event_meta(&conn, "dialogue", "第一问", Some("user"), Some("s1")).unwrap();
+        let a1 =
+            add_event_meta(&conn, "dialogue", "第一答", Some("assistant"), Some("s1")).unwrap();
+        let u2 =
+            add_event_meta(&conn, "dialogue", "第二问", Some("user"), Some("s1")).unwrap();
+        let a2 =
+            add_event_meta(&conn, "dialogue", "第二答", Some("assistant"), Some("s1")).unwrap();
+        conn.execute(
+            "INSERT INTO turn_trace (session_id, user_event_id, assistant_event_id, kind, ts)
+             VALUES ('s1', ?1, ?2, 'model', '2026-11-23T00:00:00Z')",
+            params![u1, a1],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO turn_trace (session_id, user_event_id, assistant_event_id, kind, ts)
+             VALUES ('s1', ?1, ?2, 'model', '2026-11-23T00:00:01Z')",
+            params![u2, a2],
+        )
+        .unwrap();
+        db::session_set_digest(&conn, "s1", "含第二轮的摘要", a2).unwrap();
+
+        let n = forget_session_from_event(&conn, "s1", u2).unwrap();
+        assert_eq!(n, 2, "删掉第二问+第二答");
+
+        let left: Vec<(String, String)> = {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT role, content FROM events
+                     WHERE session_id='s1' AND kind='dialogue' ORDER BY id",
+                )
+                .unwrap();
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap()
+        };
+        assert_eq!(
+            left,
+            vec![
+                ("user".into(), "第一问".into()),
+                ("assistant".into(), "第一答".into())
+            ]
+        );
+
+        let traces: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM turn_trace WHERE session_id='s1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(traces, 1, "只留第一轮 trace");
+
+        let (digest, upto) = db::session_digest(&conn, "s1").unwrap();
+        assert!(digest.is_none() && upto.is_none(), "压过截断点的摘要作废");
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT message_count FROM sessions WHERE id='s1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 2);
+
+        // 串会话 / 不存在的截断点 → 0，不误伤。
+        assert_eq!(forget_session_from_event(&conn, "s1", 999_999).unwrap(), 0);
+        assert_eq!(forget_session_from_event(&conn, "other", u1).unwrap(), 0);
     }
 }
