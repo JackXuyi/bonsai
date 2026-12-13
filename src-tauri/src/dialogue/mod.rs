@@ -14,6 +14,7 @@ mod skill_preload;
 /// can see the inventory macros (`__cmd__*`) next to the fn items.
 pub mod commands;
 mod llm_call;
+mod local_honesty;
 mod local_legs;
 mod persist;
 mod proactive;
@@ -41,6 +42,7 @@ pub(crate) use cloud_router::{
     mount_force_domains, RouteDomain, SETTING_CLOUD_MULTI_AGENT_ROUTER,
 };
 pub(crate) use cloud_util::*;
+pub(crate) use local_honesty::*;
 pub(crate) use local_legs::*;
 pub(crate) use persist::{clip, filter_json, persist_model_turn};
 pub(crate) use prompt::{

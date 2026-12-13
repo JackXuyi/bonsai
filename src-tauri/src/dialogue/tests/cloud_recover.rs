@@ -395,7 +395,7 @@ fn kit_never_preempts_crisis() {
     assert!(!out.model_used);
     assert_eq!(out.reply, crate::onboarding::CRISIS_REPLY);
 
-    // 日程问句：无规则腿劫持；云端 kit 可走 FC（此处 Mock 直答）。
+    // 日程问句：无规则腿劫持。Mock 无 tool_client，按本地路径诚实提示开云端。
     let mut backend2 = MockBackend::new("请开日历权限后再问我。");
     let out2 = chat_turn_with_kit(
         &s,
@@ -409,7 +409,7 @@ fn kit_never_preempts_crisis() {
         &mut kit,
     )
     .unwrap();
-    assert!(out2.model_used);
+    assert_eq!(out2.reply, LOCAL_CLOUD_TOOLS_HINT);
     assert_ne!(out2.tool.as_deref(), Some("mcp:weather"));
     let rows = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
     assert!(

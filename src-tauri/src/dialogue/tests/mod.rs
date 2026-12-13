@@ -18,6 +18,7 @@ mod cloud_loop;
 mod cloud_recover;
 mod cloud_router;
 mod local_builtin;
+mod local_honesty;
 mod trace_lock;
 
 #[allow(unused_imports)]

@@ -241,7 +241,7 @@ fn a1_a3_cloud_status_failures_surface_distinct_hints() {
     }
 }
 
-/// 规则腿退役后：日程问句不再被前置劫持，走普通模型回合。
+/// 规则腿退役后：本地日程问句不代答日历，改为诚实提示开云端（L3 B2）。
 #[test]
 fn schedule_question_no_longer_hijacked_by_rule_leg() {
     let s = mem();
@@ -257,7 +257,7 @@ fn schedule_question_no_longer_hijacked_by_rule_leg() {
         crate::calendar::CalendarAccess::Denied,
     )
     .unwrap();
-    assert!(out.model_used, "无规则腿代答");
+    assert_eq!(out.reply, LOCAL_CLOUD_TOOLS_HINT);
     assert!(out.tool.is_none());
     let rows = with_conn(&s, |conn| db::tool_call_records(conn, 10).unwrap());
     assert!(

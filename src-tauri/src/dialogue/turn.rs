@@ -6,6 +6,7 @@ use crate::memory::MemoryStore;
 use crate::persona::{eval::DialogueBackend, Persona};
 
 use super::cloud_loop::cloud_tool_loop;
+use super::local_honesty::{local_honesty_turn, local_needs_cloud_tools};
 use super::local_legs::{local_perception_answer, local_recall_answer};
 use super::persist::persist_model_turn;
 use super::prompt::{env_prefix, system_prompt, turn_budget};
@@ -225,8 +226,20 @@ pub(crate) fn chat_turn_inner(
     // 日历 / 邮件：已退役对话前置规则腿（2026-11-25）。
     // 仅云端 + 对应开关开时由 build_agent_kit 挂 CalendarToolsProvider /
     // MailToolsProvider，走 cloud_tool_loop → execute_audited（含 tool_call 迹）。
-    // 本地模式不挂、不代答——模型需诚实提示开云端。`access` 在 kit 构建时快照。
+    // 本地模式不挂、不代答。2B 会编造日程/邮件，故本地在进模型前诚实拦截
+    // （L3 B2）：只提示开云端，不查日历、不读邮件。`access` 在 kit 构建时快照。
     let _access = access;
+    if backend.tool_client().is_none() && local_needs_cloud_tools(user_text) {
+        let mut reborrow = on_delta.as_deref_mut();
+        return local_honesty_turn(
+            store,
+            &mut rec,
+            session_id,
+            user_text,
+            card,
+            reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
+        );
+    }
 
     // ---- phase: context read (one short lock) → then inference runs FREE
     // 装配统一走 `context::build`（plan-context §6.3，T2）：预算充足时与旧
