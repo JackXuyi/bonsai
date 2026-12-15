@@ -150,6 +150,9 @@ describe("自定义皮肤管理", () => {
     render(<FaceSkinCard />);
     expect(screen.getByTestId("slot-calm").getAttribute("data-filled")).toBe("true");
     expect(screen.getByTestId("slot-sleepy").getAttribute("data-filled")).toBe("false");
+    const manage = screen.getByTestId("skin-manage").className;
+    expect(manage).toContain("[border-top:1px_solid_var(--line)]");
+    expect(manage).not.toContain("border-dashed");
   });
 
   it("点上传 → faceSkinPickAndImport", async () => {

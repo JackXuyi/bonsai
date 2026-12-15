@@ -68,8 +68,9 @@ export const stageBleed =
 export const stageBleedHint =
   "stage-bleed-hint pointer-events-none absolute bottom-2.5 left-0 right-0 z-[1] m-0 px-3 text-center text-[10.5px] leading-[1.5] text-faint [text-shadow:0_1px_2px_rgba(255,255,255,0.85)]";
 
+/** 与皮肤列表的分隔。preflight 关闭时只写单边，避免 border-t + border-dashed 把其余三边留成 UA medium 虚线。 */
 export const skinManage =
-  "skin-manage mt-3.5 border-t border-dashed border-line pt-3";
+  "skin-manage mt-3.5 pt-3 [border-top:1px_solid_var(--line)]";
 
 export const skinManageHead =
   "skin-manage-head mb-2 flex items-center justify-between";
