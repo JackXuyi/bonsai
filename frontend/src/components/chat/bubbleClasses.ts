@@ -19,7 +19,7 @@ export function msgTurn(kind: "user" | "bot"): string {
 }
 
 const bubbleBase = cn(
-  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[15px] py-[11px] text-[13.5px] leading-[1.65] animate-rise motion-reduce:animate-none max-[560px]:max-w-[92%]",
+  "bubble max-w-[min(84%,580px)] select-text break-words whitespace-pre-wrap rounded-2xl px-[15px] py-[11px] text-[13.5px] leading-[1.65] max-[560px]:max-w-[92%]",
   chatMdProse,
 );
 
@@ -76,19 +76,27 @@ export const turnFailureText = "turn-failure-text min-w-0 flex-1";
 export const turnFailureRetry =
   "turn-failure-retry shrink-0 cursor-pointer rounded-[7px] border border-solid border-line bg-card px-[9px] py-0.5 font-[inherit] text-[11.5px] text-accent-ink transition-[border-color,background] duration-[160ms] ease-[ease] hover:border-accent hover:bg-accent-wash motion-reduce:transition-none";
 
+/** 触屏常显；细指针 hover 延迟 200ms 浮现，离焦立刻收。 */
 export function msgActions(isUser: boolean): string {
   return cn(
-    "msg-actions flex max-w-[82%] items-center gap-2.5 px-1 text-[11px] opacity-0 transition-opacity duration-[160ms] ease-[ease] hover:opacity-100 focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none",
+    "msg-actions flex max-w-[82%] items-center gap-1 px-1 text-[11px] opacity-100 transition-[opacity] duration-[160ms] ease-[ease] motion-reduce:transition-none",
+    "[@media(hover:hover)_and_(pointer:fine)]:opacity-0",
+    "[@media(hover:hover)_and_(pointer:fine)]:delay-0",
+    "[@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100",
+    "[@media(hover:hover)_and_(pointer:fine)]:group-hover:delay-[200ms]",
+    "[@media(hover:hover)_and_(pointer:fine)]:focus-within:opacity-100",
+    "[@media(hover:hover)_and_(pointer:fine)]:focus-within:delay-0",
     isUser && "self-end"
   );
 }
 
-export const msgTime = "tabular-nums text-faint";
+export const msgTime = "mr-1 tabular-nums text-faint";
 
 export const msgAct =
-  "cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-muted hover:text-accent-ink";
+  "grid h-6 w-6 flex-none cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted transition-[color,background] duration-[160ms] ease-[ease] hover:bg-accent-wash hover:text-accent-ink focus-visible:bg-accent-wash focus-visible:text-accent-ink focus-visible:outline-none motion-reduce:transition-none";
 
-export const msgActTrace = cn(msgAct, "text-accent");
+export const msgActSvg =
+  "h-3.5 w-3.5 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]";
 
 /** 用户气泡行内编辑（重新发送） */
 export const userEditForm =
@@ -108,8 +116,11 @@ export const userEditBtnPrimary =
 export const caret =
   "caret ml-0.5 inline-block h-3 w-0.5 align-[-2px] bg-accent animate-caret-blink motion-reduce:animate-none";
 
+/** 静态三点：状态指示，不抢发送坞的单一动效主角。 */
 export const typingDot =
-  "inline-block h-[5px] w-[5px] rounded-full bg-faint animate-typing-bounce motion-reduce:animate-none";
+  "inline-block h-[5px] w-[5px] rounded-full bg-faint opacity-70";
+
+export const typingLabel = "ml-1.5 text-[11.5px] leading-none text-faint";
 
 export const toBottom =
   "absolute bottom-3 right-[max(16px,calc(50%-370px))] grid h-8 w-8 cursor-pointer place-items-center rounded-pill border border-solid border-line bg-card text-muted shadow-2 transition-[color,border-color,transform] duration-[160ms] ease-[ease] animate-fade-in-fast hover:-translate-y-px hover:border-accent hover:text-accent-ink motion-reduce:animate-none motion-reduce:transition-none";

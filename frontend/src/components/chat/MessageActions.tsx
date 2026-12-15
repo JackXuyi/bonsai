@@ -1,8 +1,7 @@
 "use client";
 
-// 气泡底部操作条（spec-s8 S8-c）：时间常驻灰字，复制 / 编辑 / 查看详情 hover 浮现。
-// 「查看详情」跳 /trace/[turnId]；历史气泡只带 eventId 时点击反查（旧消息
-// 查不到 → toast 说明，而不是预知性的隐藏入口）。
+// 气泡底部操作条（spec-s8 S8-c）：时间常驻灰字；复制 / 编辑 / 换个说法 / 详情
+// 以图标 + aria-label 呈现，细指针设备 hover 延迟浮现（触屏常显）。
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { turnTraceFindByEvent } from "@/lib/commands";
@@ -10,7 +9,31 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { formatWhen } from "@/lib/format";
 import { toast } from "@/lib/stores/uiStore";
 import type { ChatMessage } from "@/lib/stores/chatStore";
-import { msgAct, msgActTrace, msgActions, msgTime } from "./bubbleClasses";
+import { msgAct, msgActSvg, msgActions, msgTime } from "./bubbleClasses";
+
+function ActIcon({
+  children,
+  label,
+  onClick,
+}: {
+  children: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={msgAct}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={msgActSvg}>
+        {children}
+      </svg>
+    </button>
+  );
+}
 
 export function MessageActions({
   message,
@@ -54,27 +77,28 @@ export function MessageActions({
   return (
     <div className={msgActions(message.kind === "user")}>
       {message.ts && <span className={msgTime}>{formatWhen(message.ts)}</span>}
-      <button type="button" className={msgAct} onClick={copy}>
-        复制
-      </button>
+      <ActIcon label="复制" onClick={copy}>
+        <rect x="9" y="9" width="13" height="13" rx="2" />
+        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+      </ActIcon>
       {onEdit ? (
-        <button type="button" className={msgAct} onClick={onEdit}>
-          编辑
-        </button>
+        <ActIcon label="编辑" onClick={onEdit}>
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </ActIcon>
       ) : null}
       {onRegenerate ? (
-        <button
-          type="button"
-          className={msgAct}
-          onClick={() => onRegenerate(message.id)}
-        >
-          换个说法
-        </button>
+        <ActIcon label="换个说法" onClick={() => onRegenerate(message.id)}>
+          <polyline points="1 4 1 10 7 10" />
+          <path d="M3.5 15a9 9 0 1 0 .7-5.3L1 10" />
+        </ActIcon>
       ) : null}
       {canTrace && (
-        <button type="button" className={msgActTrace} onClick={openTrace}>
-          查看详情 →
-        </button>
+        <ActIcon label="查看详情" onClick={openTrace}>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
+        </ActIcon>
       )}
     </div>
   );

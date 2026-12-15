@@ -41,7 +41,10 @@ describe("MessageBubble", () => {
 
     const typing: ChatMessage = { id: 4, kind: "typing", text: "" };
     rerender(<MessageBubble message={typing} />);
-    expect(container.querySelector(".bubble.typing")?.querySelectorAll("i")).toHaveLength(3);
+    const typingEl = container.querySelector(".bubble.typing");
+    expect(typingEl?.getAttribute("aria-label")).toBe("正在想");
+    expect(typingEl?.querySelectorAll("i")).toHaveLength(3);
+    expect(typingEl?.textContent).toContain("正在想");
   });
 
   it("失败行展示 hint；retryable 才出重试按钮", () => {
@@ -111,10 +114,10 @@ describe("MessageBubble", () => {
   it("用户消息可进入行内编辑并提交", () => {
     const onEditResend = vi.fn();
     const user: ChatMessage = { id: 7, kind: "user", text: "原话" };
-    const { container, getByText, getByLabelText } = render(
+    const { container, getByRole, getByText, getByLabelText } = render(
       <MessageBubble message={user} onEditResend={onEditResend} />
     );
-    fireEvent.click(getByText("编辑"));
+    fireEvent.click(getByRole("button", { name: "编辑" }));
     const area = getByLabelText("编辑消息") as HTMLTextAreaElement;
     expect(area.value).toBe("原话");
     fireEvent.change(area, { target: { value: "改过的话" } });
@@ -126,9 +129,9 @@ describe("MessageBubble", () => {
 
   it("回合进行中不展示编辑入口", () => {
     const user: ChatMessage = { id: 8, kind: "user", text: "忙着" };
-    const { queryByText } = render(
+    const { queryByRole } = render(
       <MessageBubble message={user} onEditResend={vi.fn()} chatBusy />
     );
-    expect(queryByText("编辑")).toBeNull();
+    expect(queryByRole("button", { name: "编辑" })).toBeNull();
   });
 });

@@ -24,10 +24,10 @@ export function EmptyStateFace() {
   return (
     <div className={emptyFace} data-testid="empty-state-face">
       <Model3DStage size="lg" className="empty-model3d" />
-      <div className="mt-s3 inline-flex items-center gap-s2">
+      <div className="mt-s3 flex flex-col items-center gap-s1">
         <h1 className="text-balance text-xl font-semibold text-ink">{name}</h1>
-        <span className="inline-flex items-center gap-s1 rounded-pill border border-solid border-line-soft bg-bg-sunk px-s2 py-s1 text-xs text-muted">
-          {/* 动态情绪点色值随 faceState 切换 */}
+        <span className="inline-flex items-center gap-s1 text-xs text-muted">
+          {/* 动态情绪点色值随 faceState 切换；并入脸旁极淡状态，避免徽章抢焦点 */}
           <i
             className={moodDot}
             style={{ background: dotColor }}

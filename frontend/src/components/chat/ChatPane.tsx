@@ -368,7 +368,13 @@ export function ChatPane() {
           )}
         </div>
 
-        <Composer onSend={send} onCancel={cancel} chatBusy={chatting} showPet={!empty} />
+        <Composer
+          onSend={send}
+          onCancel={cancel}
+          chatBusy={chatting}
+          showPet={!empty}
+          compact={showToBottom}
+        />
       </div>
 
       {artifactPanelOpen ? (

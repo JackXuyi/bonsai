@@ -1,13 +1,14 @@
 "use client";
 
-// composer：浮起双层输入卡片 + ModelChip + `/` skill pin + Ask/Plan/Do + 发送/停
-// （plan-chat-first-ui v2 · plan-skill-slash · plan-task-delivery M1）。
+// composer：静默坞（⋯ / 输入 / 模型 / 发送）+ 按需菜单 + skill pin + 发送/停
+// （plan-chat-first-ui v2 · plan-skill-slash · plan-task-delivery M1 · 交互减负）。
 // 授权条挂在 dock 顶部（plan-chat-agent-inline）。
-// ChatPet 贴在输入框右上角（注视感）。
+// ChatPet 贴在输入框右上角（注视感）；滚动收缩由 ChatPane 传入 compact。
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isImeKey, shouldBlockSubmit } from "@/lib/ime";
 import { ModelChip } from "@/components/chat/ModelChip";
 import { ChatPet } from "@/components/chat/ChatPet";
+import { ComposerMoreMenu } from "@/components/chat/ComposerMoreMenu";
 import { InlineApprovalBar } from "@/components/agent/InlineApprovalBar";
 import { SkillSlashMenu } from "@/components/chat/SkillSlashMenu";
 import { McpToolsPanel } from "@/components/chat/McpToolsPanel";
@@ -15,7 +16,7 @@ import { SessionStatsStrip } from "@/components/chat/SessionStatsStrip";
 import { useComposerSkillSlash } from "@/hooks/useComposerSkillSlash";
 import type { PinnedSkill } from "@/hooks/useComposerSkillSlash";
 import { sessionSetRunMode } from "@/lib/commands";
-import { normalizeRunMode, runModeChoices, type RunMode } from "@/lib/sessionPolicy";
+import { normalizeRunMode, type RunMode } from "@/lib/sessionPolicy";
 import { usePlanStore } from "@/lib/stores/planStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
@@ -25,17 +26,13 @@ import {
   composerCol,
   composerDock,
   composerForm,
-  composerKbd,
+  composerMoreBtn,
   composerPin,
   composerPinLabel,
   composerPinX,
   composerPins,
-  composerRunMode,
-  composerRunModeBtn,
   composerStage,
   composerTextarea,
-  composerToolBtn,
-  composerToolSlash,
   composerToolbar,
   composerTools,
   sendBtn,
@@ -47,11 +44,14 @@ export type ComposerSendMeta = {
   pinnedSkills: PinnedSkill[];
 };
 
+const SEND_PULSE_MS = 480;
+
 export function Composer({
   onSend,
   onCancel,
   chatBusy,
   showPet = true,
+  compact = false,
   inputRef,
 }: {
   onSend: (text: string, meta?: ComposerSendMeta) => void;
@@ -60,14 +60,19 @@ export function Composer({
   chatBusy: boolean;
   /** 空会话不显示输入框右上角偷看脸 */
   showPet?: boolean;
+  /** 离底滚动时坞收缩（ChatPane 与「回到最新」同源） */
+  compact?: boolean;
   inputRef?: React.RefObject<HTMLTextAreaElement>;
 }) {
   const innerRef = useRef<HTMLTextAreaElement>(null);
   const ref = inputRef ?? innerRef;
   /** WKWebView：确认候选的 Enter 可能在 compositionend 之后才到 */
   const composingRef = useRef(false);
+  const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [value, setValue] = useState("");
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [sendPulse, setSendPulse] = useState(false);
   /** 待批时藏偷看脸，避免盖住允许/拒绝 */
   const [approvalActive, setApprovalActive] = useState(false);
   const onApprovalActive = useCallback((active: boolean) => {
@@ -85,7 +90,18 @@ export function Composer({
   );
   const canSend =
     (value.trim().length > 0 || slash.pinned.length > 0) && !chatBusy;
-  const petVisible = showPet && !approvalActive;
+  const petVisible = showPet && !approvalActive && !compact;
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+    };
+  }, []);
+
+  // `/` 唤起技能菜单时收起 ⋯，避免双浮层叠压。
+  useEffect(() => {
+    if (slash.menuOpen) setMoreOpen(false);
+  }, [slash.menuOpen]);
 
   useEffect(() => {
     if (composerPrefill == null) return;
@@ -120,6 +136,15 @@ export function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }
 
+  function flashSendPulse() {
+    setSendPulse(true);
+    if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = setTimeout(() => {
+      setSendPulse(false);
+      pulseTimerRef.current = null;
+    }, SEND_PULSE_MS);
+  }
+
   function submit() {
     if (!canSend) return;
     const text = value;
@@ -128,6 +153,8 @@ export function Composer({
     slash.clearPins();
     slash.closeMenu();
     setToolsOpen(false);
+    setMoreOpen(false);
+    flashSendPulse();
     if (ref.current) ref.current.style.height = "auto";
     onSend(text, { pinnedSkills });
   }
@@ -163,7 +190,11 @@ export function Composer({
         <div className={composerStage}>
           {petVisible ? <ChatPet chatting={chatBusy} /> : null}
           <form
-            className={composerForm}
+            className={composerForm({
+              compact,
+              pulse: sendPulse,
+              solid: approvalActive,
+            })}
             onSubmit={(e) => {
               e.preventDefault();
               if (canSend) submit();
@@ -241,59 +272,20 @@ export function Composer({
 
             <div className={composerToolbar}>
               <div className={composerTools}>
-                <div
-                  className={composerRunMode}
-                  role="radiogroup"
-                  aria-label="运行模式"
-                >
-                  {runModeChoices().map((choice) => (
-                    <button
-                      key={choice.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={runMode === choice.id}
-                      className={composerRunModeBtn(runMode === choice.id)}
-                      title={choice.hint}
-                      disabled={chatBusy}
-                      onClick={() => void setRunMode(choice.id)}
-                    >
-                      {choice.label}
-                    </button>
-                  ))}
-                </div>
                 <button
                   type="button"
-                  className={composerToolBtn(slash.menuOpen)}
-                  aria-label="选择技能"
-                  aria-expanded={slash.menuOpen}
-                  title="选择本轮技能（/）"
+                  className={composerMoreBtn(moreOpen)}
+                  aria-label="更多"
+                  aria-expanded={moreOpen}
+                  title="运行模式、技能与工具"
                   onClick={() => {
-                    setToolsOpen(false);
-                    triggerSlash();
+                    setMoreOpen((v) => !v);
+                    if (toolsOpen) setToolsOpen(false);
+                    if (slash.menuOpen) slash.closeMenu();
                   }}
                 >
-                  <span className={composerToolSlash} aria-hidden="true">
-                    /
-                  </span>
-                  <span>技能</span>
+                  <span aria-hidden="true">⋯</span>
                 </button>
-                <button
-                  type="button"
-                  className={composerToolBtn(toolsOpen)}
-                  aria-label="可用 MCP 工具"
-                  aria-expanded={toolsOpen}
-                  title="查看已启用的 MCP 工具"
-                  data-testid="composer-mcp-tools"
-                  onClick={() => {
-                    slash.closeMenu();
-                    setToolsOpen((v) => !v);
-                  }}
-                >
-                  <span>工具</span>
-                </button>
-                <span className={composerKbd} aria-hidden="true">
-                  Enter 发送
-                </span>
               </div>
 
               <div className={composerActions}>
@@ -332,6 +324,25 @@ export function Composer({
                 )}
               </div>
             </div>
+
+            <ComposerMoreMenu
+              open={moreOpen}
+              runMode={runMode}
+              chatBusy={chatBusy}
+              slashOpen={slash.menuOpen}
+              toolsOpen={toolsOpen}
+              onSetRunMode={(mode) => void setRunMode(mode)}
+              onSkill={() => {
+                setToolsOpen(false);
+                setMoreOpen(false);
+                triggerSlash();
+              }}
+              onTools={() => {
+                slash.closeMenu();
+                setMoreOpen(false);
+                setToolsOpen((v) => !v);
+              }}
+            />
 
             {slash.menuOpen ? (
               <SkillSlashMenu

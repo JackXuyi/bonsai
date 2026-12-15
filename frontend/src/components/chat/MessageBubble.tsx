@@ -15,7 +15,6 @@ import { AssistantPresence } from "./AssistantPresence";
 import { ProactiveShutUp } from "./ProactiveShutUp";
 import { faceForMessage } from "@/lib/turnFace";
 import { ToolTurnDetails } from "@/components/chat/ToolTurnDetails";
-import { cn } from "@/lib/cn";
 import {
   bubbleBot,
   bubblePin,
@@ -28,6 +27,7 @@ import {
   turnFailureRetry,
   turnFailureText,
   typingDot,
+  typingLabel,
 } from "./bubbleClasses";
 
 export function MessageBubble({
@@ -55,10 +55,11 @@ export function MessageBubble({
     return (
       <div className={msgTurn("bot")}>
         <AssistantPresence faceState="thinking">
-          <div className={bubbleBot("typing")} aria-label="正在输入">
+          <div className={bubbleBot("typing")} aria-label="正在想">
             <i className={typingDot} />
-            <i className={cn(typingDot, "[animation-delay:0.16s]")} />
-            <i className={cn(typingDot, "[animation-delay:0.32s]")} />
+            <i className={typingDot} />
+            <i className={typingDot} />
+            <span className={typingLabel}>正在想</span>
           </div>
         </AssistantPresence>
       </div>

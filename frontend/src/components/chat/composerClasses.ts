@@ -10,8 +10,28 @@ export const composerCol =
 
 export const composerStage = "relative flex-none";
 
-export const composerForm =
-  "composer relative flex flex-none flex-col items-stretch gap-1.5 rounded-[18px] border border-solid border-line bg-card px-2.5 pb-2 pl-[14px] pt-2.5 shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)] transition-[border-color,box-shadow] duration-200 ease-[ease] focus-within:border-accent focus-within:shadow-[var(--focus-ring),0_10px_28px_color-mix(in_srgb,var(--ink)_6%,transparent)] theme-ink:shadow-[0_2px_14px_rgba(0,0,0,0.32)] motion-reduce:transition-none";
+/** 坞：静默玻璃感；审批时降实体；滚动收缩；发送瞬间高光脉冲。 */
+export function composerForm(opts?: {
+  compact?: boolean;
+  pulse?: boolean;
+  solid?: boolean;
+}): string {
+  const compact = Boolean(opts?.compact);
+  const pulse = Boolean(opts?.pulse);
+  const solid = Boolean(opts?.solid);
+  return cn(
+    "composer relative flex flex-none flex-col items-stretch gap-1.5 border border-solid border-line px-2.5 pb-2 pl-[14px] pt-2.5",
+    "transition-[border-color,box-shadow,border-radius,padding,background] duration-[480ms] ease-[cubic-bezier(0.23,1,0.32,1)]",
+    "focus-within:border-accent focus-within:shadow-[var(--focus-ring),0_10px_28px_color-mix(in_srgb,var(--ink)_6%,transparent)]",
+    "motion-reduce:transition-none theme-ink:shadow-[0_2px_14px_rgba(0,0,0,0.32)]",
+    compact ? "rounded-[14px] pt-2 pb-1.5" : "rounded-[18px]",
+    solid
+      ? "bg-card shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)]"
+      : "bg-[color-mix(in_srgb,var(--card)_90%,transparent)] shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)] backdrop-blur-[10px] backdrop-saturate-[1.05]",
+    pulse &&
+      "border-accent shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent)_35%,transparent),0_10px_28px_color-mix(in_srgb,var(--accent)_14%,transparent)]"
+  );
+}
 
 export const composerPins =
   "flex max-h-12 flex-wrap gap-[5px] overflow-hidden pt-0.5";
@@ -50,17 +70,28 @@ export function composerToolBtn(on: boolean): string {
   );
 }
 
+export const composerMoreBtn = composerToolBtn;
+
+export const composerMoreMenu =
+  "absolute bottom-[calc(100%+8px)] left-0 z-[25] flex min-w-[200px] max-w-[min(100%,280px)] flex-col gap-1 rounded-[14px] border border-solid border-line bg-card p-1.5 shadow-2";
+
+export const composerMoreSeg = cn(composerRunMode, "w-full justify-between px-0.5");
+
+export function composerMoreItem(on: boolean): string {
+  return cn(
+    "flex w-full cursor-pointer items-center gap-2 rounded-[9px] border-0 bg-transparent px-2.5 py-2 text-left font-[inherit] text-[12.5px] text-ink transition-[background,color] duration-[160ms] ease-[ease] hover:bg-accent-wash hover:text-accent-ink motion-reduce:transition-none",
+    on && "bg-accent-wash text-accent-ink"
+  );
+}
+
 export const composerToolSlash =
   "font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[11.5px] font-semibold";
-
-export const composerKbd =
-  "whitespace-nowrap text-[11px] text-faint max-[540px]:hidden";
 
 export const composerActions = "flex flex-none items-center gap-1.5";
 
 export function sendBtn(stop: boolean): string {
   return cn(
-    "send grid h-8 w-8 flex-none place-items-center rounded-[10px] border-0 text-white transition-[background,transform] duration-[160ms] ease-[ease] motion-reduce:transition-none",
+    "send grid h-8 w-8 flex-none place-items-center rounded-[10px] border-0 text-white transition-[background,transform] duration-[120ms] ease-[ease] motion-reduce:transition-none",
     stop
       ? "cursor-pointer bg-muted hover:enabled:bg-danger"
       : "cursor-pointer bg-accent hover:enabled:bg-accent-ink active:enabled:scale-95 disabled:cursor-default disabled:bg-bg-sunk disabled:text-faint"
