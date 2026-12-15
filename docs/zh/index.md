@@ -7,14 +7,14 @@
 ## 工程约束
 
 - [`AGENTS.md`](../../AGENTS.md) — 全项目 MUST/SHOULD
-- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 2026-12-08 复验部分通过 / 未闭合**）
+- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 + §2 2026-12-15 已全部通过**）
 
 ## 架构路线
 
 | 文档 | 说明 |
 |---|---|
-| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先（工程稳态轨；L3 未闭合；下一轮停新垂直） |
-| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | **有温度 personal agent** 体验轨（W1–W3 L2 已完成；**W0 L3 未闭合**；W4 待 W0 过闸） |
+| [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先（工程稳态轨；L3 §1+§2 已过；下一轮停新垂直） |
+| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | **有温度 personal agent** 体验轨（W1–W3 L2 已完成；**W0 已闭合**；W4 触发驱动） |
 | [`roadmap-architecture-r2/v2`](roadmap-architecture-r2/v2/index.md) | 历史（2026-11-25 回填） |
 | [`roadmap-architecture-r2/v1`](roadmap-architecture-r2/v1/index.md) | 历史裁决 |
 | [`roadmap-agent-capabilities.md`](roadmap-agent-capabilities.md) | 能力扩展主线（P2–P5；状态以文首 / 变更记录为准） |
@@ -60,4 +60,4 @@
 
 Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)：**富渲染与样式已并行，下一轮停新垂直**。
 
-温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（W1–W3 **L2** 已完成；**W0 L3 未闭合**（2026-12-08 复验）；W4 待 W0 过闸；换机 L3 与 W1/W2 真机尾巴另排）。
+温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（W1–W3 **L2** 已完成；**W0 已闭合**；W4 触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。
