@@ -207,17 +207,23 @@ export function PerceptionCard({ active }: { active: boolean }) {
 
       {!enabled ? (
         <ConnectorOffHint>
-          打开总开关后可选择剪贴板、前台应用等子源；原文仅本地处理。
+          打开总开关后可选择子源；原文仅本地处理。
         </ConnectorOffHint>
       ) : null}
 
       <div
         className={cn(
           "flex flex-col gap-3",
-          off && "pointer-events-none opacity-40"
+          off &&
+            "pointer-events-none rounded-[8px] border border-dashed border-line-soft px-2.5 py-2 opacity-[0.55] [background:repeating-linear-gradient(-45deg,transparent,transparent_6px,color-mix(in_srgb,var(--ink)_3%,transparent)_6px,color-mix(in_srgb,var(--ink)_3%,transparent)_7px)]"
         )}
+        aria-disabled={off || undefined}
+        data-testid="perception-depend-block"
       >
-        <PolicyControlRow label="剪贴板">
+        <PolicyControlRow
+          label="剪贴板"
+          hint={off ? "先打开上面的开关" : undefined}
+        >
           <Toggle
             checked={!!cfg?.clipboard}
             disabled={off || !loaded}
@@ -225,7 +231,10 @@ export function PerceptionCard({ active }: { active: boolean }) {
           />
         </PolicyControlRow>
 
-        <PolicyControlRow label="前台应用">
+        <PolicyControlRow
+          label="前台应用"
+          hint={off ? "先打开上面的开关" : undefined}
+        >
           <Toggle
             checked={!!cfg?.active_app}
             disabled={off || !loaded}
@@ -235,7 +244,10 @@ export function PerceptionCard({ active }: { active: boolean }) {
           />
         </PolicyControlRow>
 
-        <PolicyControlRow label="下载目录">
+        <PolicyControlRow
+          label="下载目录"
+          hint={off ? "先打开上面的开关" : undefined}
+        >
           <Toggle
             checked={!!cfg?.downloads}
             disabled={off || !loaded}
@@ -243,7 +255,10 @@ export function PerceptionCard({ active }: { active: boolean }) {
           />
         </PolicyControlRow>
 
-        <PolicyControlRow label="窗口标题（白名单）">
+        <PolicyControlRow
+          label="窗口标题（白名单）"
+          hint={off ? "先打开上面的开关" : undefined}
+        >
           <Toggle
             checked={windowOn}
             disabled={off || !loaded}

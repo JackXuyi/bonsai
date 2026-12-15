@@ -140,7 +140,7 @@ export const settingsMain =
   "settings-main flex h-full min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden";
 
 export const settingsMainHead =
-  "settings-main-head flex-none px-[22px] pb-2.5 pt-[18px]";
+  "settings-main-head flex-none px-[22px] pb-2 pt-[16px]";
 
 export const settingsMainKicker =
   "settings-main-kicker mb-1.5 text-[11px] font-[650] tracking-[0.03em] text-faint";
@@ -151,11 +151,19 @@ export const settingsMainTitle =
 export const settingsMainBlurb =
   "settings-main-blurb mt-1.5 mb-0 max-w-[42ch] text-[12.5px] leading-[1.55] text-muted";
 
+/** 静默页头：分区说明按需展开 */
+export const settingsMainBlurbToggle =
+  "settings-main-blurb-toggle mt-1.5 inline-flex cursor-pointer border-0 bg-transparent p-0 text-[11.5px] text-faint transition-colors duration-160 hover:text-muted focus-visible:outline-none focus-visible:shadow-focus";
+
+/** L3 轻文字 Tab + 底边指示（非分段胶囊） */
 export const settingsL3Tabs =
-  "settings-l3-tabs relative mt-3.5 inline-flex max-w-full flex-nowrap gap-0.5 rounded-[11px] border border-solid border-line bg-[color-mix(in_srgb,var(--ink)_2.5%,transparent)] p-[3px]";
+  "settings-l3-tabs relative mt-2.5 flex w-full max-w-full flex-wrap items-stretch gap-0 border-0 border-b border-solid border-line-soft bg-transparent p-0";
 
 export const settingsL3Tab =
-  "settings-l3-tab relative z-[1] cursor-pointer rounded-lg border-0 bg-transparent px-[11px] py-1.5 text-[12px] text-muted transition-colors duration-160 hover:text-ink aria-[selected=true]:font-semibold aria-[selected=true]:text-accent-ink focus-visible:outline-none focus-visible:shadow-focus";
+  "settings-l3-tab relative z-0 cursor-pointer rounded-none border-0 bg-transparent px-3 pb-2.5 pt-2 text-[13px] tracking-[-0.01em] text-muted transition-colors duration-160 hover:text-ink aria-[selected=true]:font-[650] aria-[selected=true]:text-ink focus-visible:outline-none focus-visible:shadow-focus";
+
+export const settingsL3Ink =
+  "settings-l3-ink pointer-events-none absolute bottom-[-1px] left-0 z-[1] h-0.5 rounded-[1px] bg-accent opacity-0 transition-[transform,width,opacity] duration-[280ms] ease-[cubic-bezier(0.22,0.8,0.36,1)] motion-reduce:transition-none";
 
 export const settingsMainBody =
   "settings-main-body flex h-full min-h-0 w-full flex-1 flex-col gap-s4 overflow-auto px-[22px] pb-6 pt-2";

@@ -1,8 +1,8 @@
 "use client";
 
-// 设置双栏壳：顶栏返回对话 + 左 L2 / 窄屏 chips + 右标题/L3/内容（plan-settings-split v1）。
+// 设置双栏壳：顶栏返回对话 + 左 L2 / 窄屏 chips + 静默页头 + 轻文字 L3。
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   chromeBack,
   secondaryChrome,
@@ -13,9 +13,9 @@ import {
   settingsChip,
   settingsMain,
   settingsMainBlurb,
+  settingsMainBlurbToggle,
   settingsMainBody,
   settingsMainHead,
-  settingsMainKicker,
   settingsMainTitle,
   settingsWorkspace,
 } from "@/components/layout/chromeClasses";
@@ -43,6 +43,13 @@ export function SettingsWorkspace({
   animatePane = false,
   children,
 }: SettingsWorkspaceProps) {
+  const [blurbOpen, setBlurbOpen] = useState(false);
+
+  // 换分区收回说明，保持静默页头默认态。
+  useEffect(() => {
+    setBlurbOpen(false);
+  }, [section.id]);
+
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
       <header className={secondaryChrome(false)}>
@@ -82,9 +89,20 @@ export function SettingsWorkspace({
 
           <div className={settingsMain}>
             <div className={settingsMainHead}>
-              <p className={settingsMainKicker}>{section.group}</p>
+              {/* 分组名已在左栏；页头只留分区标题 + L3 */}
               <h2 className={settingsMainTitle}>{section.label}</h2>
-              <p className={settingsMainBlurb}>{section.blurb}</p>
+              {blurbOpen ? (
+                <p className={settingsMainBlurb}>{section.blurb}</p>
+              ) : (
+                <button
+                  type="button"
+                  className={settingsMainBlurbToggle}
+                  aria-expanded={false}
+                  onClick={() => setBlurbOpen(true)}
+                >
+                  了解这个分区
+                </button>
+              )}
               <SettingsL3Tabs section={section} tabId={tabId} />
             </div>
             <div

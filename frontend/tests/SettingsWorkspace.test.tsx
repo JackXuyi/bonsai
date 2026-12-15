@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SettingsWorkspace } from "@/components/settings/SettingsWorkspace";
 import { sectionById } from "@/lib/settingsSections";
 
@@ -25,5 +25,28 @@ describe("SettingsWorkspace", () => {
     expect(screen.getByTestId("settings-tab-presence-skin")).toBeTruthy();
     expect(screen.getByText("pane-body")).toBeTruthy();
     expect(screen.getByLabelText("返回对话")).toBeTruthy();
+  });
+
+  it("静默页头：默认藏 blurb，可按需展开", () => {
+    const section = sectionById("presence")!;
+    render(
+      <SettingsWorkspace section={section} tabId="look">
+        <div>pane-body</div>
+      </SettingsWorkspace>
+    );
+    expect(screen.queryByText(section.blurb)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "了解这个分区" }));
+    expect(screen.getByText(section.blurb)).toBeTruthy();
+  });
+
+  it("单 Tab 分区不渲染 L3 条", () => {
+    const section = sectionById("appearance")!;
+    render(
+      <SettingsWorkspace section={section} tabId="theme">
+        <div>theme-body</div>
+      </SettingsWorkspace>
+    );
+    expect(screen.queryByRole("tablist", { name: "三级" })).toBeNull();
+    expect(screen.getByText("theme-body")).toBeTruthy();
   });
 });

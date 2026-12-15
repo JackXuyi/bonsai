@@ -74,4 +74,19 @@ describe("PerceptionCard", () => {
       )
     );
   });
+
+  it("总开关关闭时子源依赖禁用并提示先打开开关", async () => {
+    getCfg.mockResolvedValue(fixture({ enabled: false }));
+    statusMock.mockResolvedValue({
+      enabled: false,
+      idle_secs: 0,
+      front_app: null,
+      front_title: null,
+    });
+    render(<PerceptionCard active />);
+    await waitFor(() => expect(getCfg).toHaveBeenCalled());
+    const block = await screen.findByTestId("perception-depend-block");
+    expect(block.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getAllByText("先打开上面的开关").length).toBeGreaterThanOrEqual(1);
+  });
 });

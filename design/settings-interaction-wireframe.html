@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bonsai · 设置页交互线框（全分区）</title>
+<style>
+  :root {
+    --bg: #f5f2e9; --bg-sunk: #eae5d7; --card: #fffcf8;
+    --ink: #322f20; --muted: #6f6a50; --faint: #8e8871;
+    --accent: #4c8c2b; --accent-ink: #3a6e21;
+    --accent-wash: rgba(76, 140, 43, 0.1);
+    --line: #d4ccb8; --line-soft: rgba(60, 50, 30, 0.08);
+    --wire: #7a7460; --wire-soft: rgba(60, 50, 30, 0.14);
+    --anno: #9a6516; --anno-wash: rgba(154, 101, 22, 0.1);
+    --danger: #a33b2b; --danger-wash: rgba(163, 59, 43, 0.09);
+    --shadow: 0 1px 2px rgba(60, 50, 30, 0.08), 0 12px 32px rgba(60, 50, 30, 0.1);
+    --win-w: 760px; --win-h: 600px; --nav-w: 156px;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --dur: 220ms; --dur-hero: 480ms;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    min-height: 100vh;
+    font: 13px/1.5 -apple-system, "PingFang SC", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse 60% 40% at 50% -10%, rgba(76, 140, 43, 0.08), transparent 70%),
+      var(--bg-sunk);
+    padding: 24px 16px 64px;
+  }
+  button, a { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.45; }
+  :where(button, a, [tabindex]):focus-visible {
+    outline: none; box-shadow: 0 0 0 2px rgba(76, 140, 43, 0.35);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  .wb { max-width: 1360px; margin: 0 auto; }
+  .wb-head { margin-bottom: 16px; }
+  .wb-head h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+  .wb-head p { margin-top: 6px; color: var(--muted); max-width: 78ch; }
+  .wb-meta {
+    margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 16px;
+    font-size: 12px; color: var(--faint);
+  }
+  .wb-meta b { color: var(--muted); font-weight: 600; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; justify-content: space-between; margin-bottom: 16px;
+  }
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 4px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--card); box-shadow: var(--shadow);
+  }
+  .tabs button {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); border-radius: 8px;
+    padding: 7px 11px; min-height: 32px; font-size: 12px;
+  }
+  .tabs button:hover { color: var(--ink); background: var(--bg-sunk); }
+  .tabs button[aria-selected="true"] {
+    background: var(--accent-wash); border-color: var(--accent);
+    color: var(--accent-ink); font-weight: 600;
+  }
+  .hint { font-size: 12px; color: var(--muted); max-width: 48ch; }
+
+  .board {
+    display: grid;
+    grid-template-columns: var(--win-w) minmax(280px, 1fr);
+    gap: 24px; align-items: start;
+  }
+  @media (max-width: 1120px) {
+    .board { grid-template-columns: 1fr; justify-items: center; }
+    .notes { width: min(100%, var(--win-w)); }
+  }
+
+  .phone {
+    width: var(--win-w); height: var(--win-h);
+    border: 1px solid var(--line); border-radius: 18px;
+    background: var(--bg); box-shadow: var(--shadow);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  .phone.narrow { width: 420px; }
+  .phone::before {
+    content: "线框 · 非视觉定稿";
+    position: absolute; top: 8px; right: 12px; z-index: 6;
+    font-size: 10px; color: var(--faint); pointer-events: none;
+  }
+
+  .top {
+    flex: none; height: 44px;
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: center; gap: 8px; padding: 0 10px;
+    border-bottom: 1px dashed var(--wire-soft);
+  }
+  .back {
+    justify-self: start; display: inline-flex; align-items: center; gap: 4px;
+    border: 0; background: transparent; color: var(--muted);
+    border-radius: 8px; padding: 6px 8px; font-size: 12px;
+  }
+  .back:hover { background: var(--line-soft); color: var(--ink); }
+  .top h1 { justify-self: center; font-size: 15px; font-weight: 650; letter-spacing: -0.02em; }
+
+  .body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+  .rail {
+    width: var(--nav-w); flex: none;
+    border-right: 1px dashed var(--wire-soft);
+    padding: 10px 8px 16px; overflow: auto;
+    background: color-mix(in srgb, var(--card) 35%, transparent);
+  }
+  .phone.narrow .rail { display: none; }
+  .g-label {
+    margin: 0 8px 6px; font-size: 10px; font-weight: 650;
+    letter-spacing: 0.04em; color: var(--faint);
+  }
+  .g + .g { margin-top: 12px; }
+  .rail-list { list-style: none; display: flex; flex-direction: column; gap: 2px; position: relative; }
+  .nav-item {
+    display: block; width: 100%; text-align: left;
+    border: 0; background: transparent; border-radius: 10px;
+    padding: 7px 10px; font-size: 12.5px; color: var(--ink); position: relative; z-index: 1;
+  }
+  .nav-item:hover { color: var(--accent-ink); }
+  .nav-item[aria-current="page"] { font-weight: 650; color: var(--accent-ink); }
+  .nav-marker {
+    position: absolute; left: 0; right: 0; top: 0; z-index: 0;
+    height: 32px; border-radius: 10px;
+    background: var(--accent-wash); box-shadow: inset 2px 0 0 var(--accent);
+    transition: transform 280ms cubic-bezier(0.22, 0.8, 0.36, 1), height 280ms var(--ease);
+    pointer-events: none;
+  }
+
+  .main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .chips {
+    display: none; flex: none; gap: 6px; overflow-x: auto;
+    padding: 8px 12px; border-bottom: 1px dashed var(--wire-soft);
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .phone.narrow .chips { display: flex; }
+  .chip {
+    flex: none; border: 1px dashed var(--wire); background: var(--card);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; color: var(--muted);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--accent); background: var(--accent-wash);
+    color: var(--accent-ink); font-weight: 600;
+  }
+
+  .head { flex: none; padding: 12px 18px 6px; }
+  .phone.quiet .kicker, .phone.quiet .blurb { display: none; }
+  .kicker {
+    font-size: 11px; font-weight: 650; letter-spacing: 0.03em;
+    color: var(--faint); margin-bottom: 4px;
+  }
+  .sec-title {
+    margin: 0; font-size: 18px; font-weight: 650;
+    letter-spacing: -0.028em; line-height: 1.25;
+  }
+  .blurb { margin: 6px 0 0; max-width: 44ch; font-size: 12px; color: var(--muted); }
+  .blurb-toggle {
+    display: none; margin-top: 4px; border: 0; background: transparent;
+    color: var(--faint); font-size: 11px; padding: 0;
+  }
+  .phone.quiet .blurb-toggle { display: inline; }
+
+  .l3 {
+    position: relative; display: flex; flex-wrap: wrap;
+    gap: 0; margin-top: 10px; width: 100%; padding: 0;
+    border: 0; border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+  }
+  .l3.hidden { display: none; }
+  .l3-ink {
+    position: absolute; left: 0; bottom: -1px; z-index: 1;
+    height: 2px; width: 40px; background: var(--accent); border-radius: 1px;
+    transition: transform 280ms cubic-bezier(0.22, 0.8, 0.36, 1), width 280ms var(--ease);
+    pointer-events: none;
+  }
+  .l3 button {
+    border: 0; background: transparent; border-radius: 0;
+    padding: 8px 12px 10px; font-size: 13px; letter-spacing: -0.01em; color: var(--muted);
+  }
+  .l3 button:hover { color: var(--ink); }
+  .l3 button[aria-selected="true"] { color: var(--ink); font-weight: 650; }
+
+  .scroll {
+    flex: 1; min-height: 0; overflow: auto;
+    padding: 10px 18px 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  .panel {
+    border: 1px dashed var(--wire); border-radius: 14px;
+    background: transparent; overflow: hidden;
+  }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; min-height: 44px; padding: 10px 12px;
+    border-bottom: 1px dashed var(--wire-soft);
+  }
+  .row:last-child { border-bottom: 0; }
+  .row .label { font-size: 13px; font-weight: 600; }
+  .row .meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .row.disabled {
+    opacity: 0.55; border-style: dashed;
+    background: repeating-linear-gradient(
+      -45deg, transparent, transparent 6px,
+      color-mix(in srgb, var(--ink) 3%, transparent) 6px,
+      color-mix(in srgb, var(--ink) 3%, transparent) 7px
+    );
+  }
+  .row.disabled .meta { color: var(--anno); }
+
+  .seg {
+    display: inline-flex; gap: 2px; padding: 2px;
+    border: 1px dashed var(--wire); border-radius: 9px;
+  }
+  .seg button {
+    border: 0; background: transparent; border-radius: 7px;
+    padding: 4px 9px; font-size: 11.5px; color: var(--muted);
+  }
+  .seg button.on, .seg button[aria-checked="true"] {
+    background: var(--card); color: var(--accent-ink);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .switch {
+    width: 36px; height: 22px; border-radius: 999px; border: 1px dashed var(--wire);
+    background: var(--bg-sunk); position: relative; flex: none;
+  }
+  .switch.on { background: var(--accent-wash); border-color: var(--accent); }
+  .switch i {
+    position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--muted);
+  }
+  .switch.on i { transform: translateX(14px); background: var(--accent); }
+
+  .btn {
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 8px; padding: 6px 10px; font-size: 11.5px;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.danger {
+    border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+    color: var(--danger); background: var(--danger-wash);
+  }
+
+  .stage {
+    height: 120px; border: 1.5px dashed var(--wire); border-radius: 14px;
+    background: var(--bg-sunk); display: grid; place-items: center;
+    color: var(--muted); font-size: 12px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 600;
+    background: var(--accent-wash); color: var(--accent-ink);
+  }
+  .pill.warn { background: var(--anno-wash); color: var(--anno); }
+  .pill.mute { background: var(--bg-sunk); color: var(--muted); font-weight: 500; }
+
+  .list-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-bottom: 1px dashed var(--wire-soft);
+  }
+  .list-item:last-child { border-bottom: 0; }
+  .list-item .name { font-size: 12.5px; font-weight: 600; }
+  .list-item .desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px dashed var(--wire); border-radius: 10px;
+    padding: 8px 10px; color: var(--faint); font-size: 12px;
+  }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--muted); }
+  .note-line { font-size: 11.5px; color: var(--faint); }
+
+  .diffbar {
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--card); padding: 10px 12px; box-shadow: var(--shadow);
+  }
+  .diffbar .line { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .diffbar .line b { color: var(--ink); }
+  .diffbar .acts { margin-top: 8px; display: flex; justify-content: flex-end; gap: 6px; }
+
+  .armed {
+    border: 1.5px dashed var(--danger); background: var(--danger-wash);
+    border-radius: 12px; padding: 12px;
+  }
+  .armed h3 { font-size: 13px; color: var(--danger); margin-bottom: 4px; }
+  .armed p { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-row {
+    display: grid; grid-template-columns: 14px 1fr; gap: 10px;
+    padding: 8px 4px;
+  }
+  .tl-dot {
+    width: 10px; height: 10px; margin-top: 4px; border-radius: 50%;
+    border: 1.5px dashed var(--wire); background: var(--card);
+  }
+  .tl-dot.ok { background: var(--accent-wash); border-color: var(--accent); }
+  .tl-dot.bad { background: var(--danger-wash); border-color: var(--danger); }
+
+  .grid2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .swatch {
+    border: 1px dashed var(--wire); border-radius: 10px; padding: 10px;
+    display: flex; align-items: center; gap: 8px; font-size: 12px;
+  }
+  .swatch i {
+    width: 16px; height: 16px; border-radius: 3px; border: 1px solid var(--line); flex: none;
+  }
+  .swatch.on { border-color: var(--accent); background: var(--accent-wash); }
+
+  .notes {
+    border: 1px solid var(--line); border-radius: 16px;
+    background: var(--card); padding: 16px 18px 18px; box-shadow: var(--shadow);
+  }
+  .notes h2 {
+    font-size: 13px; font-weight: 650; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .notes h2 .tag {
+    font-size: 10px; font-weight: 600; color: var(--anno);
+    background: var(--anno-wash); border-radius: 999px; padding: 2px 8px;
+  }
+  .notes ul { list-style: none; display: grid; gap: 10px; }
+  .notes li {
+    display: grid; grid-template-columns: 52px 1fr; gap: 10px;
+    font-size: 12.5px; line-height: 1.45;
+  }
+  .notes .pid {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+    color: var(--accent-ink); background: var(--accent-wash);
+    border-radius: 6px; height: fit-content; padding: 3px 6px; text-align: center;
+  }
+  .notes .pid.warn { color: var(--anno); background: var(--anno-wash); }
+  .notes .muted { color: var(--muted); }
+  .diff { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--wire-soft); }
+  .diff h3 { font-size: 12px; font-weight: 650; margin-bottom: 8px; }
+  .diff table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .diff th, .diff td {
+    border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top;
+  }
+  .diff th { background: var(--bg-sunk); font-weight: 600; width: 72px; }
+  .diff td.bad { color: var(--muted); }
+  .diff td.good { color: var(--accent-ink); }
+
+  .legend {
+    margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px 18px;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .legend span::before {
+    content: ""; display: inline-block; width: 14px; height: 2px;
+    margin-right: 6px; vertical-align: middle; border-top: 1.5px dashed var(--wire);
+  }
+</style>
+</head>
+<body>
+  <div class="wb">
+    <header class="wb-head">
+      <h1>设置页 · 全分区交互线框</h1>
+      <p>左侧点分区看具体布局；顶栏可叠交互原则演示。L3 统一轻文字 Tab；内容优先行组，少叠卡。虚线 = 结构占位。</p>
+      <div class="wb-meta">
+        <span><b>范围</b> 15 个 L2 · 33 个 L3</span>
+        <span><b>L3</b> 轻文字 Tab · 不升二级</span>
+        <span><b>原则</b> 静默页头 · diff-first · 依赖可见</span>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="交互原则">
+        <button type="button" role="tab" aria-selected="true" data-mode="browse">分区浏览</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="quiet">静默页头</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="depend">依赖禁用</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="diff">diff-first</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="danger">危险确认</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="narrow">窄屏</button>
+      </div>
+      <p class="hint" id="stateHint">点左侧菜单查看各分区具体设计。</p>
+    </div>
+
+    <div class="board">
+      <div class="phone quiet" id="phone" aria-label="设置全分区线框">
+        <header class="top">
+          <button type="button" class="back" aria-label="返回对话">← 对话</button>
+          <h1>设置</h1>
+          <span></span>
+        </header>
+        <div class="body">
+          <nav class="rail" aria-label="设置导航" id="rail"></nav>
+          <div class="main">
+            <div class="chips" id="chips" role="navigation" aria-label="设置分区"></div>
+            <div class="head">
+              <p class="kicker" id="kicker">我与它</p>
+              <h2 class="sec-title" id="secTitle">人格</h2>
+              <p class="blurb" id="secBlurb">它是谁、跟你熟到哪、能帮到哪。</p>
+              <button type="button" class="blurb-toggle" id="blurbToggle">了解这个分区</button>
+              <div class="l3" id="l3" role="tablist" aria-label="三级">
+                <div class="l3-ink" id="l3Ink" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="scroll" id="pane"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="notes" aria-live="polite">
+        <h2>本区要点 <span class="tag" id="noteTag">人格</span></h2>
+        <ul id="noteList"></ul>
+        <div class="diff">
+          <h3>相对现状</h3>
+          <table>
+            <tr><th>现状</th><td class="bad" id="diffNow">—</td></tr>
+            <tr><th>提案</th><td class="good" id="diffNext">—</td></tr>
+          </table>
+        </div>
+      </aside>
+    </div>
+
+    <div class="legend">
+      <span>虚线 = 结构热区</span>
+      <span>L3 = 轻文字 Tab + 底边</span>
+      <span>行组优先于叠卡</span>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const GROUPS = [
+    {
+      group: "我与它",
+      items: [
+        {
+          id: "presence", label: "形象",
+          blurb: "舞台、称呼与主动频率；皮肤另页。",
+          tabs: [
+            { id: "look", label: "形象" },
+            { id: "skin", label: "皮肤" },
+          ],
+          now: "舞台 + 多张独立卡纵向堆叠",
+          next: "舞台独占一块；称呼/频率收成行组；皮肤另 Tab 网格",
+          points: [
+            ["P0", false, "舞台优先", "形象 Tab 上方大舞台预览，不与设置行抢高。"],
+            ["P0", false, "行组", "称呼、主动频率用行，不各包一张卡。"],
+            ["P1", true, "皮肤", "皮肤 Tab：槽位网格 + 说明主题色在外观。"],
+          ],
+        },
+        {
+          id: "persona", label: "人格",
+          blurb: "它是谁、跟你熟到哪、能帮到哪。",
+          tabs: [
+            { id: "rules", label: "人格" },
+            { id: "bond", label: "关系与能力" },
+            { id: "portrait", label: "画像" },
+          ],
+          now: "三张重卡 + L3 粗胶囊",
+          next: "轻文字 Tab；人格行组；关系/能力两段；画像只读摘要",
+          points: [
+            ["P0", false, "L3", "人格 / 关系与能力 / 画像：文字 Tab，不拆 L2。"],
+            ["P0", false, "人格行", "语气用短词分段；底线进编辑。"],
+            ["P1", true, "画像", "只读画像卡，编辑入口回人格/关系。"],
+          ],
+        },
+        {
+          id: "memory", label: "记忆",
+          blurb: "只读查看；可整理，不可偷偷改写。",
+          tabs: [
+            { id: "browse", label: "浏览" },
+            { id: "maintain", label: "整理" },
+          ],
+          now: "概览卡 + 动作散落",
+          next: "浏览=搜索+徽章+列表；整理=动作行 + diff-first 结果",
+          points: [
+            ["P0", false, "浏览", "搜索 + 4 类徽章 + 事件行；无编辑。"],
+            ["P0", false, "整理", "整理/报告动作；完成后差异条可撤销。"],
+            ["P1", true, "来源", "行尾可回跳对话原消息（生产已有）。"],
+          ],
+        },
+      ],
+    },
+    {
+      group: "智能",
+      items: [
+        {
+          id: "model", label: "模型",
+          blurb: "本地、下载目录与云端 opt-in。",
+          tabs: [
+            { id: "local", label: "本地" },
+            { id: "pull", label: "下载" },
+            { id: "cloud", label: "云端" },
+          ],
+          now: "本地/下载/云端信息密度不均，卡套卡",
+          next: "生效来源 pill；列表行；云端授权从按钮弹出",
+          points: [
+            ["P0", false, "本地", "当前生效 pill + 已装模型行 + 后台仅本地开关。"],
+            ["P0", false, "下载", "进度行；无外层再套 Card。"],
+            ["P1", true, "云端", "列表 +「切到云端」→ L0/L1/L2 授权模态。"],
+          ],
+        },
+        {
+          id: "skill", label: "Skill",
+          blurb: "已入库、目录与待处理。",
+          tabs: [
+            { id: "installed", label: "已入库" },
+            { id: "catalog", label: "目录" },
+            { id: "inbox", label: "待处理" },
+          ],
+          now: "三套列表视觉分叉",
+          next: "统一行：名 / 摘要 / 状态；目录可装；待处理待确认",
+          points: [
+            ["P0", false, "已入库", "开关 + 管理；高亮深链可定位。"],
+            ["P0", false, "目录", "市场行 + 安装；装完跳已入库。"],
+            ["P1", true, "待处理", "需确认的导入/更新，空态一句话。"],
+          ],
+        },
+        {
+          id: "mcp", label: "MCP",
+          blurb: "本机接入、目录与日志。",
+          tabs: [
+            { id: "installed", label: "本机" },
+            { id: "catalog", label: "目录" },
+            { id: "logs", label: "日志" },
+          ],
+          now: "与 Skill 结构近似但日志另页",
+          next: "本机行 + 风险标签；目录同市场；日志等宽 mono",
+          points: [
+            ["P0", false, "本机", "启用态 + 风险 ask_write 等标签。"],
+            ["P0", false, "目录", "与 Skill 目录同一行组件语言。"],
+            ["P1", true, "日志", "时间线 mono；可筛选错误。"],
+          ],
+        },
+      ],
+    },
+    {
+      group: "权限与安全",
+      items: [
+        {
+          id: "policy", label: "工具策略",
+          blurb: "档位预设、Ask 与预算。",
+          tabs: [
+            { id: "tiers", label: "档位" },
+            { id: "ask", label: "Ask 与预算" },
+          ],
+          now: "档位卡偏说明文",
+          next: "三档可选行；Ask 表只读声明",
+          points: [
+            ["P0", false, "档位", "标准/只读等预设一行一选，带短说明。"],
+            ["P0", false, "Ask", "引擎只读表 + 跳转审计；不可在此改档。"],
+            ["P1", true, "预算", "云端循环上限与 Ask 同页次级块。"],
+          ],
+        },
+        {
+          id: "connectors", label: "连接器",
+          blurb: "日历 / 邮件 / 文件 / 网页；关则只留开关。",
+          tabs: [
+            { id: "calendar", label: "日历" },
+            { id: "mail", label: "邮件" },
+            { id: "files", label: "文件" },
+            { id: "web", label: "网页" },
+          ],
+          now: "四 Tab 各一张大卡",
+          next: "总开关 + 授权/范围行；关则子项依赖禁用",
+          points: [
+            ["P0", false, "同构", "四连接器同一骨架：开关 → 账号/范围 → 测试。"],
+            ["P0", false, "关闭", "关总开关后子行虚线禁用。"],
+            ["P1", true, "云端依赖", "需云端时诚实提示，不装本地执行。"],
+          ],
+        },
+        {
+          id: "sense", label: "感知与边界",
+          blurb: "感知范围、对话边界与计划进度。",
+          tabs: [
+            { id: "perception", label: "感知" },
+            { id: "boundary", label: "边界" },
+            { id: "plan", label: "计划" },
+          ],
+          now: "子开关灰掉原因不清",
+          next: "总开关依赖链；边界列表；计划进度只读",
+          points: [
+            ["P0", false, "感知", "总开关关 → 子源虚线 +「先打开上面的开关」。"],
+            ["P0", false, "边界", "规则行 + 编辑；本地优先文案。"],
+            ["P1", true, "计划", "进行中任务进度条，少操作。"],
+          ],
+        },
+        {
+          id: "audit", label: "工具审计",
+          blurb: "工具调用时间线。",
+          tabs: [{ id: "timeline", label: "时间线" }],
+          now: "时间线密度高",
+          next: "节点行：工具名 / 结果点 / 时间；可下钻详情",
+          points: [
+            ["P0", false, "时间线", "成功/失败色点 + 工具名 + 相对时间。"],
+            ["P1", true, "无 L3", "单 Tab 时隐藏轻文字 Tab 条，避免空壳。"],
+            ["P2", true, "筛选", "可按成功/失败滤（提案）。"],
+          ],
+        },
+      ],
+    },
+    {
+      group: "系统",
+      items: [
+        {
+          id: "appearance", label: "外观",
+          blurb: "主题色；表情预览默认折叠。",
+          tabs: [{ id: "theme", label: "主题" }],
+          now: "主题卡 + 折叠预览尚可",
+          next: "主题色块网格；表情预览默认折叠",
+          points: [
+            ["P0", false, "主题", "鲸蓝/苔绿/墨色色块点选，即时预览。"],
+            ["P1", true, "预览", "表情预览 details 默认收起，降噪。"],
+            ["P1", true, "单 Tab", "隐藏空 L3 条。"],
+          ],
+        },
+        {
+          id: "data", label: "数据",
+          blurb: "导出 / 导入与可携带。",
+          tabs: [{ id: "portability", label: "可携带" }],
+          now: "导入导出与危险操作同层",
+          next: "导出/导入主行；危险操作单独武装区",
+          points: [
+            ["P0", false, "可携带", "导出、导入主按钮分行。"],
+            ["P0", false, "危险", "忘记/清空走两段确认 + 4s 回弹。"],
+            ["P1", true, "单 Tab", "隐藏空 L3 条。"],
+          ],
+        },
+        {
+          id: "runtime", label: "运行",
+          blurb: "后台作业与循环。",
+          tabs: [
+            { id: "jobs", label: "作业" },
+            { id: "loops", label: "循环" },
+          ],
+          now: "状态卡偏技术",
+          next: "作业队列行；循环开关 + 上次运行",
+          points: [
+            ["P0", false, "作业", "忙碌/空闲行；可取消进行中任务。"],
+            ["P0", false, "循环", "夜间整理等循环开关 + 时间戳。"],
+            ["P1", true, "文案", "少术语，说「后台在干什么」。"],
+          ],
+        },
+        {
+          id: "diagnostics", label: "诊断",
+          blurb: "观测、会话统计与日志。",
+          tabs: [
+            { id: "status", label: "状态" },
+            { id: "logs", label: "日志" },
+          ],
+          now: "多卡堆诊断信息",
+          next: "状态摘要行组；日志等宽可复制",
+          points: [
+            ["P0", false, "状态", "观测/会话统计/自检合成行组。"],
+            ["P0", false, "日志", "级别 + mono 行；复制按钮。"],
+            ["P2", true, "导出", "一键导出诊断包（提案）。"],
+          ],
+        },
+        {
+          id: "about", label: "关于",
+          blurb: "版本与检查更新。",
+          tabs: [{ id: "update", label: "更新" }],
+          now: "版本卡即可",
+          next: "版本号 + 检查更新 + 发布说明链",
+          points: [
+            ["P0", false, "更新", "当前版本、检查按钮、上次检查时间。"],
+            ["P1", true, "单 Tab", "隐藏空 L3 条。"],
+            ["P2", true, "渠道", "稳定/预览通道（若产品需要再开）。"],
+          ],
+        },
+      ],
+    },
+  ];
+
+  const ALL = [];
+  GROUPS.forEach(function (g) {
+    g.items.forEach(function (it) {
+      it.group = g.group;
+      ALL.push(it);
+    });
+  });
+  const BY_ID = Object.fromEntries(ALL.map(function (s) { return [s.id, s]; }));
+
+  function h(tag, attrs, children) {
+    attrs = attrs || {};
+    const parts = ["<" + tag];
+    Object.keys(attrs).forEach(function (k) {
+      if (attrs[k] === false || attrs[k] == null) return;
+      if (attrs[k] === true) parts.push(" " + k);
+      else parts.push(" " + k + '="' + String(attrs[k]).replace(/"/g, "&quot;") + '"');
+    });
+    parts.push(">");
+    if (children != null) parts.push(children);
+    if (children != null) parts.push("</" + tag + ">");
+    else if (!/^(br|hr|img|input)$/i.test(tag)) parts.push("</" + tag + ">");
+    return parts.join("");
+  }
+
+  function row(label, meta, right, extraClass) {
+    return (
+      '<div class="row' + (extraClass ? " " + extraClass : "") + '">' +
+      '<div><div class="label">' + label + '</div>' +
+      (meta ? '<div class="meta">' + meta + "</div>" : "") +
+      "</div>" + right + "</div>"
+    );
+  }
+  function panel(inner) { return '<div class="panel">' + inner + "</div>"; }
+  function btn(label, cls) { return '<button type="button" class="btn' + (cls ? " " + cls : "") + '">' + label + "</button>"; }
+  function seg(opts, on) {
+    return (
+      '<div class="seg">' +
+      opts.map(function (o, i) {
+        return '<button type="button"' + (i === on ? ' class="on" aria-checked="true"' : "") + ">" + o + "</button>";
+      }).join("") +
+      "</div>"
+    );
+  }
+  function sw(on) {
+    return '<button type="button" class="switch' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"><i></i></button>';
+  }
+  function listItem(name, desc, right) {
+    return (
+      '<div class="list-item"><div><div class="name">' + name + "</div>" +
+      (desc ? '<div class="desc">' + desc + "</div>" : "") +
+      "</div>" + right + "</div>"
+    );
+  }
+
+  const RENDER = {
+    presence: function (tab) {
+      if (tab === "skin") {
+        return (
+          panel(
+            listItem("默认皮肤", "当前舞台用", '<span class="pill">使用中</span>') +
+            listItem("苔绿盆栽", "暖纸搭配", btn("选用", "ghost")) +
+            listItem("墨色线稿", "深色友好", btn("选用", "ghost"))
+          ) +
+          '<p class="note-line">主题色在「系统 · 外观」，皮肤只管表情/舞台贴图。</p>'
+        );
+      }
+      return (
+        '<div class="stage">形象舞台预览 · 点击可戳</div>' +
+        panel(
+          row("称呼", "它对你怎么叫", '<span class="pill mute">你</span>') +
+          row("主动频率", "忙碌时延后", seg(["少", "中", "多"], 0))
+        )
+      );
+    },
+    persona: function (tab) {
+      if (tab === "bond") {
+        return (
+          panel(
+            row("熟悉度", "跟你熟到哪", seg(["初识", "熟悉", "默契"], 1)) +
+            row("能帮什么", "能力边界摘要", btn("编辑", "ghost"))
+          ) +
+          panel(
+            row("日程助手", "需云端", sw(true)) +
+            row("代写邮件", "需云端 + 连接器", sw(false))
+          )
+        );
+      }
+      if (tab === "portrait") {
+        return (
+          panel(
+            row("画像摘要", "由对话与记忆沉淀，只读", '<span class="pill mute">只读</span>') +
+            listItem("偏好", "喜欢短句、少废话", "") +
+            listItem("忌讳", "不主动提薪资", "") +
+            listItem("近况", "这周在赶设置改版", "")
+          ) +
+          '<p class="note-line">要改规则请回「人格 / 关系与能力」，画像不提供偷偷改写。</p>'
+        );
+      }
+      return (
+        panel(
+          row("语气", "说话松紧", seg(["委婉", "直说", "更冲"], 1)) +
+          row("底线", "3 条 · 点开编辑", btn("编辑", "ghost")) +
+          row("自称", "它怎么称呼自己", '<span class="pill mute">盆栽</span>')
+        )
+      );
+    },
+    memory: function (tab) {
+      if (tab === "maintain") {
+        return (
+          panel(
+            row("整理记忆", "合并重复、抽取事实", btn("整理一次", "primary")) +
+            row("导出报告", "Markdown", btn("生成", "ghost"))
+          ) +
+          '<div class="diffbar"><strong>刚整理完</strong><div class="line">事件 <b>128 → 121</b> · 合并 4 · 抽取 3</div><div class="acts">' +
+          btn("看看改了什么", "ghost") + btn("撤销") + "</div></div>"
+        );
+      }
+      return (
+        '<div class="search">⌕  问过去：搜一件小事…</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
+        '<span class="pill">全部 128</span><span class="pill mute">事实 34</span><span class="pill mute">偏好 12</span><span class="pill mute">事件 82</span>' +
+        "</div>" +
+        panel(
+          listItem("今天下午改设置线框", "事件 · 14:20", '<span class="mono">来源</span>') +
+          listItem("喜欢结论先行", "偏好", '<span class="mono">来源</span>') +
+          listItem("项目名 bonsai", "事实", '<span class="mono">来源</span>')
+        )
+      );
+    },
+    model: function (tab) {
+      if (tab === "pull") {
+        return panel(
+          listItem("qwen2.5:7b", "下载中 62%", '<span class="pill warn">进行中</span>') +
+          listItem("llama3.2:3b", "1.9 GB", btn("下载", "ghost")) +
+          listItem("nomic-embed", "嵌入模型", btn("下载", "ghost"))
+        );
+      }
+      if (tab === "cloud") {
+        return (
+          panel(
+            listItem("DeepSeek Chat", "已配置 · 未作为对话源", btn("切到云端", "primary")) +
+            listItem("自定义 OpenAI 兼容", "未填写", btn("配置", "ghost"))
+          ) +
+          '<p class="note-line">切云端会弹出 L0/L1/L2 授权；人格与记忆仍在本机。</p>'
+        );
+      }
+      return (
+        '<span class="pill">对话生效：本地</span>' +
+        panel(
+          listItem("qwen2.5:7b", "已安装", '<span class="pill">当前</span>') +
+          listItem("llama3.2:3b", "已安装", btn("启用", "ghost"))
+        ) +
+        panel(row("后台任务只用本地模型", "与对话来源独立；夜间整理不走云", sw(true)))
+      );
+    },
+    skill: function (tab) {
+      if (tab === "catalog") {
+        return (
+          '<div class="search">⌕  搜技能包…</div>' +
+          panel(
+            listItem("frontend-design", "前端视觉方向", btn("安装", "ghost")) +
+            listItem("ui-design", "界面审计与构建", btn("安装", "ghost"))
+          )
+        );
+      }
+      if (tab === "inbox") {
+        return (
+          panel(listItem("待确认更新 · design-engineer", "来自目录", btn("查看", "primary"))) +
+          '<p class="note-line">没有待办时：一句话空态即可，不放插画。</p>'
+        );
+      }
+      return panel(
+        listItem("design-engineer", "本机已启用", sw(true)) +
+        listItem("svg-figures", "已入库 · 停用", sw(false))
+      );
+    },
+    mcp: function (tab) {
+      if (tab === "catalog") {
+        return (
+          '<div class="search">⌕  搜 MCP…</div>' +
+          panel(
+            listItem("filesystem", "本机文件 · curated", btn("安装", "ghost")) +
+            listItem("playwright", "浏览器自动化", btn("安装", "ghost"))
+          )
+        );
+      }
+      if (tab === "logs") {
+        return panel(
+          listItem('<span class="mono">14:02:11</span> filesystem/list', "ok", '<span class="pill">成功</span>') +
+          listItem('<span class="mono">14:01:02</span> github/search', "timeout", '<span class="pill warn">失败</span>')
+        );
+      }
+      return panel(
+        listItem("filesystem", "stdio · 已启用", '<span class="pill">ask_write</span>') +
+        listItem("chrome-devtools", "已安装 · 停用", sw(false))
+      );
+    },
+    policy: function (tab) {
+      if (tab === "ask") {
+        return (
+          panel(
+            row("只读工具表", "引擎声明，不可在此改档", '<span class="pill mute">只读</span>') +
+            listItem("memory_search", "本地 · 免问", '<span class="pill mute">allow</span>') +
+            listItem("shell_exec", "每次确认", '<span class="pill warn">ask</span>')
+          ) +
+          panel(row("工具审计", "查看最近调用", btn("打开", "ghost")))
+        );
+      }
+      return panel(
+        row("标准", "默认可写，危险动作仍问", '<span class="pill">当前</span>') +
+        row("只读", "不改文件、不发外", btn("选用", "ghost"))
+      );
+    },
+    connectors: function (tab) {
+      const names = { calendar: "日历", mail: "邮件", files: "文件", web: "网页" };
+      const name = names[tab] || "日历";
+      return panel(
+        row(name + "连接", "关则子项不可用", sw(tab === "calendar")) +
+        row("账号 / 范围", tab === "calendar" ? "本机日历" : "未连接", btn("配置", "ghost"), tab === "calendar" ? "" : "disabled") +
+        row("测试连接", "失败不切状态", btn("测试", "ghost"), tab === "calendar" ? "" : "disabled")
+      );
+    },
+    sense: function (tab) {
+      if (tab === "boundary") {
+        return panel(
+          listItem("不主动提薪资", "底线", btn("编辑", "ghost")) +
+          listItem("深夜少打扰", "偏好", btn("编辑", "ghost")) +
+          row("新增边界", "", btn("添加", "ghost"))
+        );
+      }
+      if (tab === "plan") {
+        return panel(
+          listItem("整理设置线框", "进行中 2/5", '<span class="pill warn">进行中</span>') +
+          listItem("上周总结", "已完成", '<span class="pill mute">完成</span>')
+        );
+      }
+      return panel(
+        row("感知总开关", "关则子源不可用", sw(false)) +
+        row("剪贴板", "先打开上面的开关", sw(false), "disabled") +
+        row("前台应用", "先打开上面的开关", sw(false), "disabled") +
+        row("输入节奏", "先打开上面的开关", sw(false), "disabled")
+      );
+    },
+    audit: function () {
+      return (
+        '<div class="panel timeline">' +
+        '<div class="tl-row"><div class="tl-dot ok"></div><div><div class="label">calendar.list</div><div class="meta">成功 · 180ms · 14:02</div></div></div>' +
+        '<div class="tl-row"><div class="tl-dot bad"></div><div><div class="label">shell_exec</div><div class="meta">拒绝 · 用户点拒 · 13:55</div></div></div>' +
+        '<div class="tl-row"><div class="tl-dot ok"></div><div><div class="label">memory_search</div><div class="meta">成功 · 42ms · 13:40</div></div></div>' +
+        "</div>"
+      );
+    },
+    appearance: function () {
+      return (
+        '<div class="grid2">' +
+        '<button type="button" class="swatch on"><i style="background:#4d6bfe"></i>鲸蓝</button>' +
+        '<button type="button" class="swatch"><i style="background:#4c8c2b"></i>苔绿</button>' +
+        '<button type="button" class="swatch"><i style="background:#6b8cae"></i>墨色</button>' +
+        "</div>" +
+        '<details style="border:1px dashed var(--wire);border-radius:10px;padding:8px 12px">' +
+        "<summary style=\"cursor:pointer;color:var(--muted);font-size:12.5px\">表情预览（默认折叠）</summary>" +
+        '<div class="stage" style="height:72px;margin-top:8px">表情条</div></details>'
+      );
+    },
+    data: function () {
+      return (
+        panel(
+          row("导出", "对话与记忆打包", btn("导出", "ghost")) +
+          row("导入", "从备份恢复", btn("选择文件", "ghost"))
+        ) +
+        '<div class="armed"><h3>危险区</h3><p>忘记会话会连带清掉生成记录。</p>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        btn("取消", "ghost") + btn("确认忘记", "danger") + "</div></div>"
+      );
+    },
+    runtime: function (tab) {
+      if (tab === "loops") {
+        return panel(
+          row("夜间记忆整理", "上次 03:12", sw(true)) +
+          row("周报循环", "关闭", sw(false))
+        );
+      }
+      return panel(
+        listItem("记忆整理", "运行中", '<span class="pill warn">忙碌</span>') +
+        listItem("空闲", "没有排队作业", '<span class="pill mute">空闲</span>')
+      );
+    },
+    diagnostics: function (tab) {
+      if (tab === "logs") {
+        return panel(
+          listItem('<span class="mono">[info]</span> session hydrated', "14:01", btn("复制", "ghost")) +
+          listItem('<span class="mono">[warn]</span> history page slow', "13:58", btn("复制", "ghost"))
+        );
+      }
+      return panel(
+        row("观测", "事件吞吐正常", '<span class="pill">正常</span>') +
+        row("本会话", "消息 24 · 工具 3", '<span class="mono">stats</span>') +
+        row("自检", "一键跑诊断", btn("开始", "ghost"))
+      );
+    },
+    about: function () {
+      return panel(
+        row("版本", "0.3.0", '<span class="mono">build</span>') +
+        row("检查更新", "上次：今天 09:00", btn("检查", "primary"))
+      );
+    },
+  };
+
+  const phone = document.getElementById("phone");
+  const rail = document.getElementById("rail");
+  const chips = document.getElementById("chips");
+  const pane = document.getElementById("pane");
+  const l3 = document.getElementById("l3");
+  const l3Ink = document.getElementById("l3Ink");
+  const hint = document.getElementById("stateHint");
+  let sectionId = "persona";
+  let tabId = "rules";
+  let mode = "browse";
+
+  function buildRail() {
+    rail.innerHTML = GROUPS.map(function (g) {
+      return (
+        '<div class="g"><p class="g-label">' + g.group + "</p><ul class=\"rail-list\">" +
+        (g === GROUPS[0] ? '<div class="nav-marker" id="navMarker" aria-hidden="true"></div>' : "") +
+        g.items.map(function (it) {
+          return (
+            '<li><button type="button" class="nav-item" data-nav="' + it.id + '"' +
+            (it.id === sectionId ? ' aria-current="page"' : "") + ">" + it.label + "</button></li>"
+          );
+        }).join("") +
+        "</ul></div>"
+      );
+    }).join("");
+    chips.innerHTML = ALL.map(function (it) {
+      return (
+        '<button type="button" class="chip" data-nav="' + it.id + '"' +
+        (it.id === sectionId ? ' aria-pressed="true"' : "") + ">" + it.label + "</button>"
+      );
+    }).join("");
+  }
+
+  function placeNavMarker() {
+    const marker = document.getElementById("navMarker");
+    const current = rail.querySelector('.nav-item[aria-current="page"]');
+    if (!marker || !current) return;
+    const list = current.closest(".rail-list");
+    if (marker.parentElement !== list) list.insertBefore(marker, list.firstChild);
+    const lr = list.getBoundingClientRect();
+    const ar = current.getBoundingClientRect();
+    marker.style.height = ar.height + "px";
+    marker.style.transform = "translateY(" + (ar.top - lr.top + list.scrollTop) + "px)";
+  }
+
+  function placeL3() {
+    const btn = l3.querySelector('[aria-selected="true"]');
+    if (!btn || l3.classList.contains("hidden")) return;
+    const lr = l3.getBoundingClientRect();
+    const ar = btn.getBoundingClientRect();
+    const pad = 12;
+    l3Ink.style.width = Math.max(16, ar.width - pad * 2) + "px";
+    l3Ink.style.transform = "translateX(" + (ar.left - lr.left + pad) + "px)";
+  }
+
+  function renderNotes(sec) {
+    document.getElementById("noteTag").textContent = sec.label;
+    document.getElementById("diffNow").textContent = sec.now;
+    document.getElementById("diffNext").textContent = sec.next;
+    document.getElementById("noteList").innerHTML = sec.points.map(function (p) {
+      return (
+        '<li><span class="pid' + (p[1] ? " warn" : "") + '">' + p[0] +
+        '</span><div><strong>' + p[2] + '</strong><div class="muted">' + p[3] +
+        "</div></div></li>"
+      );
+    }).join("");
+  }
+
+  function renderPane() {
+    const sec = BY_ID[sectionId];
+    const fn = RENDER[sectionId];
+    let html = fn ? fn(tabId) : "<p class='note-line'>（待补）</p>";
+    if (mode === "diff" && sectionId === "persona" && tabId === "rules") {
+      html +=
+        '<div class="diffbar"><strong>刚改了这些</strong><div class="line">语气：<b>委婉 → 直说</b></div><div class="acts">' +
+        btn("知道了", "ghost") + btn("撤销") + "</div></div>";
+    }
+    pane.innerHTML = html;
+  }
+
+  function showSection(id, keepTab) {
+    const sec = BY_ID[id];
+    if (!sec) return;
+    sectionId = id;
+    if (!keepTab || !sec.tabs.some(function (t) { return t.id === tabId; })) {
+      tabId = sec.tabs[0].id;
+    }
+    document.getElementById("kicker").textContent = sec.group;
+    document.getElementById("secTitle").textContent = sec.label;
+    document.getElementById("secBlurb").textContent = sec.blurb;
+    document.getElementById("secBlurb").style.display = "";
+
+    rail.querySelectorAll(".nav-item").forEach(function (n) {
+      if (n.dataset.nav === id) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
+    });
+    chips.querySelectorAll(".chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", c.dataset.nav === id ? "true" : "false");
+    });
+
+    const multi = sec.tabs.length > 1;
+    l3.classList.toggle("hidden", !multi);
+    if (multi) {
+      l3.innerHTML =
+        '<div class="l3-ink" id="l3Ink" aria-hidden="true"></div>' +
+        sec.tabs.map(function (t) {
+          return (
+            '<button type="button" role="tab" data-tab="' + t.id + '" title="' + t.label + '"' +
+            (t.id === tabId ? ' aria-selected="true"' : ' aria-selected="false"') +
+            ">" + t.label + "</button>"
+          );
+        }).join("");
+      // rebind ink ref
+      window.__l3Ink = document.getElementById("l3Ink");
+    }
+
+    renderNotes(sec);
+    renderPane();
+    requestAnimationFrame(function () {
+      placeNavMarker();
+      // fix placeL3 to use current ink
+      const ink = document.getElementById("l3Ink");
+      const btn = l3.querySelector('[aria-selected="true"]');
+      if (ink && btn && !l3.classList.contains("hidden")) {
+        const lr = l3.getBoundingClientRect();
+        const ar = btn.getBoundingClientRect();
+        const pad = 12;
+        ink.style.width = Math.max(16, ar.width - pad * 2) + "px";
+        ink.style.transform = "translateX(" + (ar.left - lr.left + pad) + "px)";
+      }
+    });
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.querySelectorAll('.tabs [role="tab"]').forEach(function (t) {
+      t.setAttribute("aria-selected", t.dataset.mode === next ? "true" : "false");
+    });
+    phone.classList.toggle("quiet", next === "quiet" || next === "browse");
+    phone.classList.toggle("narrow", next === "narrow");
+    const hints = {
+      browse: "点左侧菜单查看各分区具体设计。",
+      quiet: "静默页头：藏 kicker/blurb；L3 轻文字 Tab。",
+      depend: "跳到感知：总开关关 → 子项依赖禁用。",
+      diff: "在人格分区展示 diff-first 差异条。",
+      danger: "在数据分区展示危险武装确认。",
+      narrow: "窄屏 chips 代左轨。",
+    };
+    hint.textContent = hints[next];
+    if (next === "depend") showSection("sense");
+    else if (next === "diff") showSection("persona");
+    else if (next === "danger") showSection("data");
+    else showSection(sectionId, true);
+  }
+
+  buildRail();
+  rail.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-nav]");
+    if (!btn) return;
+    if (mode === "depend" || mode === "diff" || mode === "danger") {
+      mode = "browse";
+      document.querySelectorAll('.tabs [role="tab"]').forEach(function (t) {
+        t.setAttribute("aria-selected", t.dataset.mode === "browse" ? "true" : "false");
+      });
+      hint.textContent = "点左侧菜单查看各分区具体设计。";
+      phone.classList.add("quiet");
+    }
+    showSection(btn.dataset.nav);
+  });
+  chips.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-nav]");
+    if (btn) showSection(btn.dataset.nav);
+  });
+  l3.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-tab]");
+    if (!btn) return;
+    tabId = btn.dataset.tab;
+    l3.querySelectorAll("[role=tab]").forEach(function (t) {
+      t.setAttribute("aria-selected", t === btn ? "true" : "false");
+    });
+    renderPane();
+    requestAnimationFrame(function () {
+      const ink = document.getElementById("l3Ink");
+      if (!ink) return;
+      const lr = l3.getBoundingClientRect();
+      const ar = btn.getBoundingClientRect();
+      const pad = 12;
+      ink.style.width = Math.max(16, ar.width - pad * 2) + "px";
+      ink.style.transform = "translateX(" + (ar.left - lr.left + pad) + "px)";
+    });
+  });
+  document.querySelectorAll('.tabs [role="tab"]').forEach(function (t) {
+    t.addEventListener("click", function () { setMode(t.dataset.mode); });
+  });
+  document.getElementById("blurbToggle").addEventListener("click", function () {
+    const b = document.getElementById("secBlurb");
+    b.style.display = b.style.display === "block" ? "none" : "block";
+  });
+  window.addEventListener("resize", function () {
+    placeNavMarker();
+    const btn = l3.querySelector('[aria-selected="true"]');
+    const ink = document.getElementById("l3Ink");
+    if (btn && ink && !l3.classList.contains("hidden")) {
+      const lr = l3.getBoundingClientRect();
+      const ar = btn.getBoundingClientRect();
+      const pad = 12;
+      ink.style.width = Math.max(16, ar.width - pad * 2) + "px";
+      ink.style.transform = "translateX(" + (ar.left - lr.left + pad) + "px)";
+    }
+  });
+
+  setMode("browse");
+  showSection("persona");
+})();
+</script>
+</body>
+</html>

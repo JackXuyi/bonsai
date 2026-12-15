@@ -28,10 +28,17 @@ export function SettingsSection({
   return (
     <section className={cn("flex flex-col flex-shrink-0 gap-2", className)}>
       {title ? (
-        <h2 className="m-0 mx-0.5 text-sm font-[650] text-muted">{title}</h2>
+        <h2 className="m-0 mx-0.5 text-[12.5px] font-[650] tracking-[-0.01em] text-faint">
+          {title}
+        </h2>
       ) : null}
       {description ? (
-        <p className="m-0 mx-0.5 -mt-0.5 text-xs leading-snug text-faint">
+        <p
+          className={cn(
+            "m-0 mx-0.5 text-xs leading-snug text-faint",
+            title ? "-mt-0.5" : null
+          )}
+        >
           {description}
         </p>
       ) : null}
@@ -68,8 +75,9 @@ export function SettingsPanel({
   }
   return (
     <Card
+      tone="soft"
       className={cn(
-        "settings-panel flex-shrink-0 gap-0 p-0 overflow-hidden rounded-[8px] shadow-none",
+        "settings-panel flex-shrink-0 gap-0 overflow-hidden rounded-[10px] border-line-soft p-0 shadow-none",
         panelFlatten,
         panelChildPad,
         className

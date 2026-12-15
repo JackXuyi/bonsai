@@ -97,7 +97,7 @@ export function SettingsSectionView({
       return <AppearanceTab />;
     case "data":
       return (
-        <SettingsSection title="可携带">
+        <SettingsSection>
           <SettingsPanel>
             <PortabilityCard />
           </SettingsPanel>
@@ -105,13 +105,13 @@ export function SettingsSectionView({
       );
     case "runtime":
       return tabId === "loops" ? (
-        <SettingsSection title="循环">
+        <SettingsSection>
           <SettingsPanel>
             <LoopsCard />
           </SettingsPanel>
         </SettingsSection>
       ) : (
-        <SettingsSection title="作业">
+        <SettingsSection>
           <SettingsPanel>
             <JobsBusyCard />
           </SettingsPanel>
@@ -119,14 +119,14 @@ export function SettingsSectionView({
       );
     case "diagnostics":
       return tabId === "logs" ? (
-        <SettingsSection title="日志">
+        <SettingsSection>
           <SettingsPanel>
             <LogsCard />
             <ToolResult />
           </SettingsPanel>
         </SettingsSection>
       ) : (
-        <SettingsSection title="状态">
+        <SettingsSection>
           <SettingsPanel>
             <ObservabilityCard />
             <SessionStatsCard />
@@ -136,7 +136,7 @@ export function SettingsSectionView({
       );
     case "about":
       return (
-        <SettingsSection title="更新">
+        <SettingsSection>
           <SettingsPanel>
             <UpdateCard />
           </SettingsPanel>
@@ -165,10 +165,7 @@ function PresenceLookTab() {
 
 function PresenceSkinTab() {
   return (
-    <SettingsSection
-      title="皮肤"
-      description="主题色在「系统 · 外观」。"
-    >
+    <SettingsSection description="主题色在「系统 · 外观」。">
       <SettingsPanel>
         <FaceSkinCard embedded />
       </SettingsPanel>
@@ -179,7 +176,7 @@ function PresenceSkinTab() {
 function PersonaTab({ tabId }: { tabId: string }) {
   if (tabId === "bond") {
     return (
-      <SettingsSection title="关系与能力">
+      <SettingsSection>
         <SettingsPanel>
           <RelationshipCard />
           <AbilityCard />
@@ -189,7 +186,7 @@ function PersonaTab({ tabId }: { tabId: string }) {
   }
   if (tabId === "portrait") {
     return (
-      <SettingsSection title="画像">
+      <SettingsSection>
         <SettingsPanel>
           <ProfileCard active surface="persona" />
         </SettingsPanel>
@@ -197,7 +194,7 @@ function PersonaTab({ tabId }: { tabId: string }) {
     );
   }
   return (
-    <SettingsSection title="人格">
+    <SettingsSection>
       <SettingsPanel>
         <PersonaCard />
       </SettingsPanel>
@@ -214,7 +211,7 @@ function MemoryTab({ tabId }: { tabId: string }) {
   if (tabId === "maintain") {
     return (
       <>
-        <SettingsSection title="整理">
+        <SettingsSection>
           <SettingsPanel className="overflow-visible">
             <div className={memSecondaryTools}>
               <p className={memSecondaryLabel}>其它动作</p>
@@ -237,7 +234,7 @@ function MemoryTab({ tabId }: { tabId: string }) {
   }
 
   return (
-    <SettingsSection title="浏览">
+    <SettingsSection>
       <SettingsPanel className="overflow-visible">
         <MemoryOverview showActions={false} />
       </SettingsPanel>
@@ -302,7 +299,7 @@ function SkillTab({
   const router = useRouter();
   if (tabId === "catalog") {
     return (
-      <SettingsSection title="目录">
+      <SettingsSection>
         <SettingsPanel>
           <MarketSection
             kindFilter="skill"
@@ -318,7 +315,7 @@ function SkillTab({
     );
   }
   return (
-    <SettingsSection title={tabId === "inbox" ? "待处理" : "已入库"}>
+    <SettingsSection>
       <SettingsPanel>
         <SkillSection
           highlightId={highlightId}
@@ -340,7 +337,7 @@ function McpTab({
   const router = useRouter();
   if (tabId === "catalog") {
     return (
-      <SettingsSection title="目录">
+      <SettingsSection>
         <SettingsPanel>
           <MarketSection
             kindFilter="mcp"
@@ -357,7 +354,7 @@ function McpTab({
   }
   if (tabId === "logs") {
     return (
-      <SettingsSection title="日志">
+      <SettingsSection>
         <SettingsPanel>
           <McpLogsInline />
         </SettingsPanel>
@@ -365,7 +362,7 @@ function McpTab({
     );
   }
   return (
-    <SettingsSection title="本机">
+    <SettingsSection>
       <SettingsPanel>
         <McpSection highlightId={highlightId} embedded />
       </SettingsPanel>
@@ -376,10 +373,7 @@ function McpTab({
 function PolicyTab({ tabId }: { tabId: string }) {
   if (tabId === "ask") {
     return (
-      <SettingsSection
-        title="Ask 与预算"
-        description="引擎声明的只读表；不可在此改写档位。"
-      >
+      <SettingsSection description="引擎声明的只读表；不可在此改写档位。">
         <SettingsPanel>
           <PermissionAccessCatalog />
           <AuditNavCard />
@@ -388,10 +382,7 @@ function PolicyTab({ tabId }: { tabId: string }) {
     );
   }
   return (
-    <SettingsSection
-      title="档位"
-      description="本会话预设、只读确认与云端循环上限。"
-    >
+    <SettingsSection description="本会话预设、只读确认与云端循环上限。">
       <SettingsPanel>
         <PermissionTiersCard />
       </SettingsPanel>
@@ -411,7 +402,7 @@ function ConnectorsTab({ tabId }: { tabId: string }) {
       <CalendarCard active />
     );
   return (
-    <SettingsSection title="连接器">
+    <SettingsSection>
       <SettingsPanel>{card}</SettingsPanel>
     </SettingsSection>
   );
@@ -420,7 +411,7 @@ function ConnectorsTab({ tabId }: { tabId: string }) {
 function SenseTab({ tabId }: { tabId: string }) {
   if (tabId === "boundary") {
     return (
-      <SettingsSection title="边界">
+      <SettingsSection>
         <SettingsPanel>
           <BoundaryCard active />
         </SettingsPanel>
@@ -429,7 +420,7 @@ function SenseTab({ tabId }: { tabId: string }) {
   }
   if (tabId === "plan") {
     return (
-      <SettingsSection title="计划">
+      <SettingsSection>
         <SettingsPanel>
           <PlanProgressCard active />
         </SettingsPanel>
@@ -437,7 +428,7 @@ function SenseTab({ tabId }: { tabId: string }) {
     );
   }
   return (
-    <SettingsSection title="感知">
+    <SettingsSection>
       <SettingsPanel>
         <PerceptionCard active />
       </SettingsPanel>
@@ -448,7 +439,7 @@ function SenseTab({ tabId }: { tabId: string }) {
 function AppearanceTab() {
   return (
     <>
-      <SettingsSection title="主题">
+      <SettingsSection>
         <SettingsPanel>
           <ThemeCard embedded />
         </SettingsPanel>
