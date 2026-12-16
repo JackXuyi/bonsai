@@ -196,6 +196,35 @@ pub fn pick_reminder(
     None
 }
 
+/// CandidateGen 用：只 peek，不 refresh / 不 mark / 不审计。
+pub fn peek_reminder(conn: &Connection, now: DateTime<Local>) -> Option<Reminder> {
+    if !is_enabled(conn) || !is_remind_on(conn) {
+        return None;
+    }
+    if muted_today(conn, now.date_naive()) {
+        return None;
+    }
+    let (day_start, day_end) = crate::report::local_day_window(now.date_naive())?;
+    let today_count = count_reminders_today(conn, &day_start, &day_end);
+    let last_remind_at = db::last_tool_call_ts(conn, "calendar", "remind")
+        .ok()
+        .flatten()
+        .and_then(|ts| DateTime::parse_from_rfc3339(&ts).ok())
+        .map(|t| t.with_timezone(&Local));
+    let rows = db::calendar_between(
+        conn,
+        &now.with_timezone(&Utc).to_rfc3339(),
+        &(now.with_timezone(&Utc) + ChronoDuration::hours(12)).to_rfc3339(),
+    )
+    .ok()?;
+    let ctx = ReminderContext {
+        today_count,
+        last_remind_at,
+        muted_today: false,
+    };
+    pick_reminder(now, &rows, &ctx)
+}
+
 /// One reminder tick, testable without a runtime: refresh-if-stale → pick →
 /// mark → audit. Returns the reminder that should be announced, if any.
 pub fn tick(
@@ -220,34 +249,7 @@ pub fn tick(
         let _ = db::log_tool_call(conn, "calendar", "refresh", "ok", None, None);
     }
 
-    if muted_today(conn, now.date_naive()) {
-        return Ok(None);
-    }
-
-    let (day_start, day_end) = crate::report::local_day_window(now.date_naive())
-        .ok_or_else(|| CalendarError::Unavailable("bad day".into()))?;
-    // Only successful "remind" rows count; the refresh rows share the tool name.
-    let today_count = count_reminders_today(conn, &day_start, &day_end);
-
-    let last_remind_at = db::last_tool_call_ts(conn, "calendar", "remind")
-        .ok()
-        .flatten()
-        .and_then(|ts| DateTime::parse_from_rfc3339(&ts).ok())
-        .map(|t| t.with_timezone(&Local));
-
-    let rows = db::calendar_between(
-        conn,
-        &now.with_timezone(&Utc).to_rfc3339(),
-        &(now.with_timezone(&Utc) + ChronoDuration::hours(12)).to_rfc3339(),
-    )
-    .map_err(|e| CalendarError::Unavailable(e.to_string()))?;
-
-    let ctx = ReminderContext {
-        today_count,
-        last_remind_at,
-        muted_today: false,
-    };
-    let Some(reminder) = pick_reminder(now, &rows, &ctx) else {
+    let Some(reminder) = peek_reminder(conn, now) else {
         return Ok(None);
     };
 

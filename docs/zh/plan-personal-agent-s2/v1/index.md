@@ -51,4 +51,4 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v1 | 2026-12-16 | 初稿；M0–M4 L2 合入；M2 真机待 |
+| v1 | 2026-12-16 | 初稿；M0–M4 L2 合入；M2 真机待；后续 S3 见 [`plan-personal-agent-s3/v1`](../../plan-personal-agent-s3/v1/index.md) |

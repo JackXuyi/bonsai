@@ -108,6 +108,61 @@ pub fn proactive_text(
     Ok(Some((reply.to_string(), turn_id)))
 }
 
+/// Remind 胜出：走权威 `calendar::tick` + `calendar:remind`（与 job 幂等）。
+fn speak_remind(app: &tauri::AppHandle, store: &MemoryStore, dedupe_key: &str) -> bool {
+    use tauri::{Emitter, Manager};
+    let Some(state) = app.try_state::<crate::calendar::CalendarState>() else {
+        return false;
+    };
+    let now = chrono::Local::now();
+    let result = store.write_guard().ok().and_then(|mut conn| {
+        crate::calendar::tick(&mut conn, state.source(), now)
+            .ok()
+            .flatten()
+    });
+    let Some(r) = result else {
+        return false;
+    };
+    let _ = store.with_write(|conn| crate::action_rank::mark_spoken(conn, dedupe_key));
+    let _ = app.emit("calendar:remind", r);
+    true
+}
+
+/// Digest 胜出：短催办，不跑 Ambient LLM。
+fn speak_digest(
+    store: &MemoryStore,
+    payload: &serde_json::Value,
+    dedupe_key: &str,
+) -> Option<(String, i64)> {
+    let text = crate::action_rank::digest_speak_line(payload);
+    let conn = store.write_guard().ok()?;
+    let asst_id = db::add_event_meta(
+        &conn,
+        "dialogue",
+        &text,
+        Some("assistant"),
+        Some(PROACTIVE_SESSION),
+    )
+    .ok()?;
+    let rec = TraceRecorder::with_user("(digest nudge)");
+    let turn_id = rec
+        .persist(
+            &conn,
+            PROACTIVE_SESSION,
+            None,
+            Some(asst_id),
+            "proactive",
+            true,
+            None,
+            None,
+            None,
+            Some(&text),
+        )
+        .ok()?;
+    let _ = crate::action_rank::mark_spoken(&conn, dedupe_key);
+    Some((text, turn_id))
+}
+
 // ---------------------------------------------------------------- proactive loop
 
 /// One iteration of the proactive check: L1 signals + memory → L4 decision.
@@ -160,53 +215,89 @@ pub fn spawn_proactive(app: tauri::AppHandle) {
                 let Some(store) = app.try_state::<MemoryStore>() else {
                     return; // evaluate 已持有同一 store；此处失败极端罕见
                 };
-                // Phase 3 A4：CandidateGen + Rank（与 Decision 分立）。
-                // 日配额已由 should_speak 预留；此处无合格候选 → 释放配额沉默。
-                // D6：本 tick 不因 Silent 降级到第二名（此处仅 Ambient 一种）。
-                let day = chrono::Local::now()
-                    .date_naive()
-                    .format("%Y-%m-%d")
-                    .to_string();
-                let has_candidate = store.inner().write_guard().ok().is_some_and(|c| {
+                // Phase 3 A4 + S3：Remind / Digest / Ambient 竞争；无候选则释放配额。
+                // D6：本 tick 不因 Silent 降级到第二名。
+                let now = chrono::Local::now();
+                let top = store.inner().write_guard().ok().and_then(|c| {
                     let obs = today_observations(&c);
-                    let cands = crate::action_rank::generate_ambient(&obs, &day);
-                    crate::action_rank::pick_top(cands, &[]).is_some()
+                    let cands = crate::action_rank::collect_candidates(&c, now, &obs);
+                    let spoken = crate::action_rank::spoken_keys_for(&c, &cands);
+                    crate::action_rank::pick_top(cands, &spoken)
                 });
-                if !has_candidate {
-                    let _ = store
-                        .inner()
-                        .with_write(|conn| crate::decision::release_reserve(conn));
-                    return;
-                }
-                let Ok(mut backend) = crate::persona::backend() else {
+                let Some(top) = top else {
                     let _ = store
                         .inner()
                         .with_write(|conn| crate::decision::release_reserve(conn));
                     return;
                 };
-                let hour = chrono::Local::now().hour() as u32;
-                let message = (|| -> Option<(String, i64)> {
-                    let state = app.try_state::<PersonaState>()?;
-                    let card = state.lock().ok()?.clone();
-                    // proactive_text locks per phase itself — no guard held here.
-                    proactive_text(store.inner(), backend.as_mut(), &card, hour, false)
-                        .ok()
-                        .flatten()
-                })();
 
-                if let Some((text, turn_id)) = message {
-                    let _ = store
-                        .inner()
-                        .with_write(|conn| crate::decision::commit_speak(conn));
-                    use tauri::Emitter;
-                    let _ = app.emit(
-                        "proactive:message",
-                        serde_json::json!({ "text": text, "turn_id": turn_id }),
-                    );
-                } else {
-                    let _ = store
-                        .inner()
-                        .with_write(|conn| crate::decision::release_reserve(conn));
+                use crate::action_rank::ActionKind;
+                use tauri::Emitter;
+                match top.kind {
+                    ActionKind::Remind => {
+                        if speak_remind(&app, store.inner(), &top.dedupe_key) {
+                            let _ = store
+                                .inner()
+                                .with_write(|conn| crate::decision::commit_speak(conn));
+                        } else {
+                            let _ = store
+                                .inner()
+                                .with_write(|conn| crate::decision::release_reserve(conn));
+                        }
+                    }
+                    ActionKind::DigestNudge => {
+                        if let Some((text, turn_id)) =
+                            speak_digest(store.inner(), &top.payload, &top.dedupe_key)
+                        {
+                            let _ = store
+                                .inner()
+                                .with_write(|conn| crate::decision::commit_speak(conn));
+                            let _ = app.emit(
+                                "proactive:message",
+                                serde_json::json!({ "text": text, "turn_id": turn_id }),
+                            );
+                        } else {
+                            let _ = store
+                                .inner()
+                                .with_write(|conn| crate::decision::release_reserve(conn));
+                        }
+                    }
+                    ActionKind::AmbientChat => {
+                        let Ok(mut backend) = crate::persona::backend() else {
+                            let _ = store
+                                .inner()
+                                .with_write(|conn| crate::decision::release_reserve(conn));
+                            return;
+                        };
+                        let hour = now.hour() as u32;
+                        let message = (|| -> Option<(String, i64)> {
+                            let state = app.try_state::<PersonaState>()?;
+                            let card = state.lock().ok()?.clone();
+                            proactive_text(store.inner(), backend.as_mut(), &card, hour, false)
+                                .ok()
+                                .flatten()
+                        })();
+                        if let Some((text, turn_id)) = message {
+                            let _ = store.inner().with_write(|conn| {
+                                let _ = crate::action_rank::mark_spoken(conn, &top.dedupe_key);
+                                crate::decision::commit_speak(conn)
+                            });
+                            let _ = app.emit(
+                                "proactive:message",
+                                serde_json::json!({ "text": text, "turn_id": turn_id }),
+                            );
+                        } else {
+                            let _ = store
+                                .inner()
+                                .with_write(|conn| crate::decision::release_reserve(conn));
+                        }
+                    }
+                    ActionKind::PredictVerify | ActionKind::JobReport => {
+                        // S3 未接线：本 tick 沉默，不耗配额。
+                        let _ = store
+                            .inner()
+                            .with_write(|conn| crate::decision::release_reserve(conn));
+                    }
                 }
             });
             if guard.stopped() {
