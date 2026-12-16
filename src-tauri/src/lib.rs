@@ -277,6 +277,7 @@ pub fn run() {
             webtools::provider::web_set_config,
             mail::provider::mail_status,
             mail::provider::mail_set_enabled,
+            mail::provider::mail_set_send_enabled,
             mail::provider::mail_probe,
             observability::observability_day_export,
             faceskins::face_skin_list,

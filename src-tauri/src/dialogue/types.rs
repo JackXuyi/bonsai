@@ -30,6 +30,14 @@ pub struct TaskStep {
     pub status: String,
 }
 
+/// Personal Agent S2：一轮里成功的副作用工具汇报（聊天清单）。
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct DeliveryItem {
+    pub tool: String,
+    /// 人话一行（已剥 untrusted）。
+    pub line: String,
+}
+
 /// 轮层失败载荷（plan-retry §7.1 / T7）：`kind` 决定文案与是否可重试，
 /// 前端不再靠字符串 `includes` 猜 401/429/超时。
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -75,6 +83,9 @@ pub struct DialogueOutcome {
     /// Personal Agent S1：本地诚实条 CTA，如 `switch_cloud_do`。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cta: Option<String>,
+    /// Personal Agent S2：办完汇报清单；空则省略。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delivery: Option<Vec<DeliveryItem>>,
 }
 
 /// Honest fallback when the model is unavailable **and** no classified

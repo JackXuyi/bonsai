@@ -299,6 +299,7 @@ export function useChat() {
           filter?: DialogueFilter;
           faceState?: FaceState;
           cta?: string;
+          delivery?: { tool: string; line: string }[];
         } = {};
         if (outcome.turn_id) {
           patch.turnId = outcome.turn_id;
@@ -313,6 +314,9 @@ export function useChat() {
         }
         if (outcome.cta) {
           patch.cta = outcome.cta;
+        }
+        if (outcome.delivery?.length) {
+          patch.delivery = outcome.delivery;
         }
         // W2-T2：本轮表情结算（规则映射；同步顶栏/ChatPet）。
         const faceSettled = settleTurnFace({

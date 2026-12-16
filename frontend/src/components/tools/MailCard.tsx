@@ -1,6 +1,6 @@
 "use client";
 
-// 邮件卡（P3-1，plan-mail/v1）：只读未读 + 草稿；默认关；仅 Mail.app。
+// 邮件卡（P3-1 / S2）：未读 + 草稿 + 可选发送；默认关；仅 Mail.app。
 import { useCallback, useEffect, useState } from "react";
 import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import {
@@ -11,7 +11,12 @@ import {
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
-import { mailProbe, mailSetEnabled, mailStatus } from "@/lib/commands";
+import {
+  mailProbe,
+  mailSetEnabled,
+  mailSetSendEnabled,
+  mailStatus,
+} from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { MailStatus } from "@/lib/types";
@@ -56,7 +61,7 @@ export function MailCard({ active }: { active: boolean }) {
       return;
     }
     setLine(
-      `已开启 · 今日读 ${st.today_reads} · 标已读 ${st.today_marks ?? 0} · 草稿 ${st.today_drafts} · ${st.note}`
+      `已开启 · 今日读 ${st.today_reads} · 标已读 ${st.today_marks ?? 0} · 草稿 ${st.today_drafts} · 发送 ${st.today_sends ?? 0} · ${st.note}`
     );
     setTone("ok");
   }, [st]);
@@ -71,6 +76,15 @@ export function MailCard({ active }: { active: boolean }) {
       setSt(await mailSetEnabled(on));
     } catch {
       toast("邮件设置失败");
+    }
+  }
+
+  async function toggleSend(on: boolean) {
+    if (!inTauri) return;
+    try {
+      setSt(await mailSetSendEnabled(on));
+    } catch {
+      toast("发送开关失败");
     }
   }
 
@@ -94,7 +108,7 @@ export function MailCard({ active }: { active: boolean }) {
     <section className={uiCard} data-testid="mail-card">
       <CardHead
         title="邮件（实验）"
-        sub="未读 · 标已读 · 草稿不发送 · 仅 Mail.app"
+        sub="未读 · 草稿 · 发送需批准 · 仅 Mail.app"
         action={
           <Toggle
             variant="master"
@@ -121,8 +135,20 @@ export function MailCard({ active }: { active: boolean }) {
         )}
       >
         <PolicyControlRow
+          label="允许发送邮件"
+          hint="云端「做」模式 · Ask 确认；默认关"
+        >
+          <Toggle
+            checked={!!st?.send}
+            disabled={!enabled || !loaded}
+            onCheckedChange={toggleSend}
+            srLabel="允许发送邮件"
+          />
+        </PolicyControlRow>
+
+        <PolicyControlRow
           label="连通性"
-          hint="主题与发件人仅当次可见，不进长期记忆。草稿只会打开编辑窗口，绝不会代你发送。"
+          hint="主题与发件人仅当次可见，不进长期记忆。草稿不发送；发送走独立开关。"
         >
           {enabled && st?.supported ? (
             <Button

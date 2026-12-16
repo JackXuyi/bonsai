@@ -14,7 +14,7 @@ use super::types::DialogueOutcome;
 
 /// 稳定文案：测试与 L3 B2 都按这句断言「提示需开云端」。
 pub(crate) const LOCAL_CLOUD_TOOLS_HINT: &str =
-    "本地模式不能查日程或邮件，我也不会假装已经查过。要看这些，请先开启云端模式，并打开对应的工具开关。";
+    "本地模式不能查日程或邮件，也不能代发信，我也不会假装已经做过。要办这些，请先开启云端模式，并打开对应的工具开关。";
 
 /// 前端 CTA：`DialogueOutcome.cta` 取值。
 pub(crate) const CTA_SWITCH_CLOUD_DO: &str = "switch_cloud_do";
@@ -94,6 +94,7 @@ pub(crate) fn local_honesty_turn(
         turn_id: Some(turn_id),
         failure: None,
         cta: Some(CTA_SWITCH_CLOUD_DO.to_string()),
+        delivery: None,
     })
 }
 

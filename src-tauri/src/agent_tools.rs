@@ -322,6 +322,14 @@ fn format_args_body(tool: &str, args: &serde_json::Value) -> String {
                 format!("将在系统日历创建：{title}\n{start} – {end}")
             }
         }
+        "mail_send" => {
+            let to = str_field(obj, "to");
+            let subject = str_field(obj, "subject");
+            let body = str_field(obj, "body");
+            let preview = clip_chars(&body, 120);
+            let more = if body.chars().count() > 120 { "…" } else { "" };
+            format!("将发送邮件\n收件人：{to}\n主题：{subject}\n正文预览：{preview}{more}")
+        }
         _ => pretty_args(args),
     }
 }

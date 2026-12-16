@@ -138,6 +138,25 @@ end tell"#
         Ok(())
     }
 
+    fn send_message(&self, to: &str, subject: &str, body: &str) -> Result<(), MailError> {
+        let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+        let to = esc(to);
+        let subject = esc(subject);
+        let body = esc(body);
+        // visible:false — 发出去不必弹编辑窗；失败仍走 Denied≠empty。
+        let script = format!(
+            r#"tell application "Mail"
+  set newMessage to make new outgoing message with properties {{subject:"{subject}", content:"{body}", visible:false}}
+  tell newMessage
+    make new to recipient at end of to recipients with properties {{address:"{to}"}}
+    send
+  end tell
+end tell"#
+        );
+        let _ = run_osascript(&script)?;
+        Ok(())
+    }
+
     fn mark_read(&self, indexes: &[usize]) -> Result<usize, MailError> {
         if indexes.is_empty() {
             return Ok(0);
@@ -188,6 +207,11 @@ impl MailSource for AppleMailSource {
         ))
     }
     fn create_draft(&self, _: &str, _: &str, _: &str) -> Result<(), MailError> {
+        Err(MailError::Unavailable(
+            "邮件工具仅支持 macOS Mail.app".into(),
+        ))
+    }
+    fn send_message(&self, _: &str, _: &str, _: &str) -> Result<(), MailError> {
         Err(MailError::Unavailable(
             "邮件工具仅支持 macOS Mail.app".into(),
         ))

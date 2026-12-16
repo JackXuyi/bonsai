@@ -22,6 +22,7 @@ import { MarkdownText } from "./MarkdownText";
 import { StanceMark, stanceKindFromFilter } from "./StanceMark";
 import { AssistantPresence } from "./AssistantPresence";
 import { ProactiveShutUp } from "./ProactiveShutUp";
+import { DeliveryReport } from "./DeliveryReport";
 import { faceForMessage } from "@/lib/turnFace";
 import { ToolTurnDetails } from "@/components/chat/ToolTurnDetails";
 import {
@@ -229,6 +230,9 @@ export function MessageBubble({
             切换云端并设为做
           </button>
         </div>
+      ) : null}
+      {!isUser && !message.streaming && message.delivery?.length ? (
+        <DeliveryReport items={message.delivery} />
       ) : null}
       {!message.streaming && (
         <MessageActions

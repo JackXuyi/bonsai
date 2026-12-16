@@ -254,7 +254,7 @@ pub(crate) fn tool_guidance(tools: &[crate::llm::ToolSpec]) -> String {
         );
     }
     if names.iter().any(|n| n.starts_with("mail_")) {
-        lines.push("- mail_*：邮件列表/标记/草稿；不拿来查聊天或日历");
+        lines.push("- mail_*：未读/标已读/草稿；可 send（Ask）发出去；不拿来查聊天或日历");
     }
     if names.iter().any(|n| n.starts_with("fs_")) {
         lines.push(

@@ -46,7 +46,7 @@ fn mem() -> Connection {
     #[test]
     fn provider_draft_full_marks_not_sent() {
         let mock = MockMail::default();
-        let p = MailToolsProvider::new(Box::new(mock));
+        let p = MailToolsProvider::new(Box::new(mock), false);
         let out = p
             .execute(&ToolCall {
                 name: "mail_draft".into(),
@@ -55,6 +55,32 @@ fn mem() -> Connection {
             .unwrap();
         assert!(out.full.contains("not_sent"));
         assert!(out.summary.contains("未发送"));
+    }
+
+    #[test]
+    fn provider_send_records_and_hides_when_off() {
+        let mock = MockMail::default();
+        let p = MailToolsProvider::new(Box::new(mock), true);
+        assert!(p.descriptors().iter().any(|d| d.name == "mail_send"));
+        let out = p
+            .execute(&ToolCall {
+                name: "mail_send".into(),
+                args: serde_json::json!({"to":"a@b.com","subject":"hi","body":"body"}),
+            })
+            .unwrap();
+        assert!(out.summary.contains("已发送"));
+        assert!(out.full.contains("mail_sent"));
+
+        let mock2 = MockMail::default();
+        let p_off = MailToolsProvider::new(Box::new(mock2), false);
+        assert!(!p_off.descriptors().iter().any(|d| d.name == "mail_send"));
+        let err = p_off
+            .execute(&ToolCall {
+                name: "mail_send".into(),
+                args: serde_json::json!({"to":"a@b.com","subject":"hi"}),
+            })
+            .unwrap_err();
+        assert!(err.contains("mail_send_disabled"), "{err}");
     }
 
     #[test]
@@ -111,13 +137,15 @@ end tell"#;
     #[test]
     fn draft_is_ask_unread_is_read() {
         let descs = builtin_descriptors();
-        assert_eq!(descs.len(), 3);
+        assert_eq!(descs.len(), 4);
         let unread = descs.iter().find(|d| d.name == "mail_unread").unwrap();
         let mark = descs.iter().find(|d| d.name == "mail_mark_read").unwrap();
         let draft = descs.iter().find(|d| d.name == "mail_draft").unwrap();
+        let send = descs.iter().find(|d| d.name == "mail_send").unwrap();
         assert_eq!(unread.access, ToolAccess::Read);
         assert_eq!(mark.access, ToolAccess::Ask);
         assert_eq!(draft.access, ToolAccess::Ask);
+        assert_eq!(send.access, ToolAccess::Ask);
     }
 
     #[test]
@@ -148,7 +176,7 @@ end tell"#;
                 subject: "二".into(),
             },
         ]);
-        let p = MailToolsProvider::new(Box::new(mock));
+        let p = MailToolsProvider::new(Box::new(mock), false);
         let out = p
             .execute(&ToolCall {
                 name: "mail_mark_read".into(),
@@ -180,7 +208,7 @@ end tell"#;
                 subject: "二".into(),
             },
         ]);
-        let p = MailToolsProvider::new(Box::new(mock));
+        let p = MailToolsProvider::new(Box::new(mock), false);
         let out = p
             .execute(&ToolCall {
                 name: "mail_mark_read".into(),

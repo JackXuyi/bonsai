@@ -4,8 +4,8 @@ use crate::agent_tools::{
 use crate::memory::db;
 
 use super::access::{
-    format_unread_list, is_enabled, set_enabled, status, MailError, MailSource, MailStatus,
-    MAX_UNREAD, UNTRUSTED,
+    format_unread_list, is_enabled, set_enabled, set_send_enabled, status,
+    MailError, MailSource, MailStatus, MAX_UNREAD, UNTRUSTED,
 };
 use super::fetch::AppleMailSource;
 
@@ -13,15 +13,19 @@ use super::fetch::AppleMailSource;
 
 pub struct MailToolsProvider {
     source: Box<dyn MailSource>,
+    send_enabled: bool,
 }
 
 impl MailToolsProvider {
-    pub fn new(source: Box<dyn MailSource>) -> Self {
-        Self { source }
+    pub fn new(source: Box<dyn MailSource>, send_enabled: bool) -> Self {
+        Self {
+            source,
+            send_enabled,
+        }
     }
 
-    pub fn apple() -> Self {
-        Self::new(Box::new(AppleMailSource))
+    pub fn apple(send_enabled: bool) -> Self {
+        Self::new(Box::new(AppleMailSource), send_enabled)
     }
 }
 
@@ -58,9 +62,20 @@ pub fn resolve_mark_indexes(
     Ok(vec![index])
 }
 
-/// 设置页常显；provider 仅在 `tools.mail.enabled` 时挂载。
+fn send_descriptor() -> ToolDescriptor {
+    ToolDescriptor {
+        name: "mail_send".into(),
+        summary: "通过 Mail.app 发送一封邮件（会征求确认；不是聊天记录）".into(),
+        detail: r#"{"type":"object","properties":{"to":{"type":"string","description":"收件人邮箱"},"subject":{"type":"string","description":"主题"},"body":{"type":"string","description":"正文"}},"required":["to","subject"]}"#.into(),
+        kind: ToolKind::Builtin,
+        remote: false,
+        access: ToolAccess::Ask,
+    }
+}
+
+/// 设置页常显（含 send）；挂载层按 `tools.mail.send` 裁剪。
 pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
-    vec![
+    let mut v = vec![
         ToolDescriptor {
             name: "mail_unread".into(),
             summary: "列出最近未读邮件的发件人与主题（不是聊天记忆；不读正文）".into(),
@@ -85,12 +100,18 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
             remote: false,
             access: ToolAccess::Ask,
         },
-    ]
+    ];
+    v.push(send_descriptor());
+    v
 }
 
 impl ToolProvider for MailToolsProvider {
     fn descriptors(&self) -> Vec<ToolDescriptor> {
-        builtin_descriptors()
+        let mut v = builtin_descriptors();
+        if !self.send_enabled {
+            v.retain(|d| d.name != "mail_send");
+        }
+        v
     }
 
     fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String> {
@@ -157,7 +178,40 @@ impl ToolProvider for MailToolsProvider {
                 Ok(ToolOutput {
                     summary: format!("已在 Mail 创建草稿（未发送）→ {to} · {subject}"),
                     full: "draft_created_not_sent".into(),
-                                    images: Vec::new(),
+                    images: Vec::new(),
+                })
+            }
+            "mail_send" => {
+                if !self.send_enabled {
+                    return Err("mail_send_disabled:未开启「允许发送邮件」".into());
+                }
+                let to = call
+                    .args
+                    .get("to")
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| "mail_send: 缺少 to".to_string())?;
+                let subject = call
+                    .args
+                    .get("subject")
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| "mail_send: 缺少 subject".to_string())?;
+                let body = call
+                    .args
+                    .get("body")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
+                self.source
+                    .send_message(to, subject, body)
+                    .map_err(|e| e.to_string())?;
+                Ok(ToolOutput {
+                    summary: format!("已发送 → {to} · {subject}"),
+                    full: "mail_sent".into(),
+                    images: Vec::new(),
                 })
             }
             _ => Err("unsupported".into()),
@@ -194,6 +248,19 @@ pub fn mail_set_enabled(
     store
         .with_write(|conn| {
             set_enabled(conn, enabled)?;
+            Ok(status(conn))
+        })
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn mail_set_send_enabled(
+    store: tauri::State<'_, crate::memory::MemoryStore>,
+    send: bool,
+) -> Result<MailStatus, String> {
+    store
+        .with_write(|conn| {
+            set_send_enabled(conn, send)?;
             Ok(status(conn))
         })
         .map_err(|e| e.to_string())

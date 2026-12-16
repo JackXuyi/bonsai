@@ -142,5 +142,6 @@ pub(crate) fn summary_turn(
         turn_id: Some(turn_id),
         failure: None,
         cta: None,
+        delivery: None,
     })
 }

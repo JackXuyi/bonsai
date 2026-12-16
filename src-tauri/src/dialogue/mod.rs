@@ -9,6 +9,7 @@ mod cloud_plan;
 mod cloud_resume;
 mod cloud_router;
 mod cloud_util;
+mod delivery;
 mod skill_preload;
 /// Tauri commands live in a **public** submodule so `generate_handler!`
 /// can see the inventory macros (`__cmd__*`) next to the fn items.
@@ -31,8 +32,8 @@ mod tests;
 pub use proactive::{proactive_iteration, proactive_text, spawn_proactive};
 pub use turn::{chat_turn, chat_turn_streaming, chat_turn_streaming_with_kit, chat_turn_with_kit};
 pub use types::{
-    DialogueOutcome, FailureInfo, ProactiveReply, TaskCard, TaskStep, PROACTIVE_POLL_SECS,
-    PROACTIVE_SESSION,
+    DeliveryItem, DialogueOutcome, FailureInfo, ProactiveReply, TaskCard, TaskStep,
+    PROACTIVE_POLL_SECS, PROACTIVE_SESSION,
 };
 
 // ---- crate-visible re-exports so `tests` can `use super::*` ----

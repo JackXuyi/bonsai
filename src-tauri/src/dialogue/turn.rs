@@ -221,6 +221,7 @@ pub(crate) fn chat_turn_inner(
             turn_id: Some(turn_id),
             failure: None,
             cta: None,
+            delivery: None,
         });
     }
 
@@ -400,7 +401,8 @@ pub(crate) fn chat_turn_inner(
     if let Some(kit) = kit.take().filter(|k| k.has_capabilities()) {
         let mut reborrow = on_delta.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str));
         let reborrow = &mut reborrow;
-        let (raw, tool_label, task_card, streamed, loop_fail) = match backend.tool_client() {
+        let (raw, tool_label, task_card, streamed, loop_fail, delivery) =
+            match backend.tool_client() {
             Some(client) => {
                 kit.trace("mode:cloud".into());
                 cloud_tool_loop(
@@ -432,7 +434,7 @@ pub(crate) fn chat_turn_inner(
                     &mut rec,
                     reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                 )? {
-                    Some(triple) => (triple.0, triple.1, None, triple.2, None),
+                    Some(triple) => (triple.0, triple.1, None, triple.2, None, None),
                     None => {
                         match local_perception_answer(
                             store,
@@ -444,7 +446,7 @@ pub(crate) fn chat_turn_inner(
                             &mut rec,
                             reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                         )? {
-                            Some(triple) => (triple.0, triple.1, None, triple.2, None),
+                            Some(triple) => (triple.0, triple.1, None, triple.2, None, None),
                             None => {
                                 // 直答：Failure 进 trace 并交回轮层（T2/T7）。
                                 let mut reborrow = on_delta.as_deref_mut();
@@ -457,7 +459,7 @@ pub(crate) fn chat_turn_inner(
                                     reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                                     &mut rec,
                                 );
-                                (raw, None, None, true, f)
+                                (raw, None, None, true, f, None)
                             }
                         }
                     }
@@ -497,6 +499,7 @@ pub(crate) fn chat_turn_inner(
             turn_id: Some(turn_id),
             failure,
             cta: None,
+            delivery: delivery.filter(|d| !d.is_empty()),
         });
     }
 
@@ -533,5 +536,6 @@ pub(crate) fn chat_turn_inner(
         turn_id: Some(turn_id),
         failure,
         cta: None,
+        delivery: None,
     })
 }

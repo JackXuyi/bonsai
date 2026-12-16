@@ -236,6 +236,8 @@ export const webSetConfig = (opts: {
 export const mailStatus = () => call<MailStatus>("mail_status");
 export const mailSetEnabled = (enabled: boolean) =>
   call<MailStatus>("mail_set_enabled", { enabled });
+export const mailSetSendEnabled = (send: boolean) =>
+  call<MailStatus>("mail_set_send_enabled", { send });
 export const mailProbe = () =>
   call<{ ok: boolean; count: number }>("mail_probe");
 

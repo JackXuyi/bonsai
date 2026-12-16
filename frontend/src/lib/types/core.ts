@@ -208,13 +208,16 @@ export interface WebStatus {
   deepseek_base_url: string;
 }
 
-/** P3-1 邮件状态（src-tauri/src/mail.rs MailStatus）。 */
+/** P3-1 / S2 邮件状态（src-tauri/src/mail MailStatus）。 */
 export interface MailStatus {
   enabled: boolean;
+  /** 允许 mail_send */
+  send?: boolean;
   supported: boolean;
   today_reads: number;
   today_drafts: number;
   today_marks: number;
+  today_sends?: number;
   note: string;
 }
 

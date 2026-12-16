@@ -24,9 +24,10 @@ pub(crate) use super::cloud_util::*;
 
 /// 云端工具循环（v0.2 §4）：模型决定调什么，Rust 执行并回传，直到模型
 /// 给出最终散文或触发护栏上限。
-/// 返回 `(reply, tool_label, 任务卡, streamed=false, failure)`——
+/// 返回 `(reply, tool_label, 任务卡, streamed=false, failure, delivery)`——
 /// `failure` 在整轮请求最终仍失败时带出（含本地拼装路径），供轮层
 /// 把 hint 交给 UI，而不是抹成「脑子转不动」。
+/// `delivery`：副作用工具成功清单（S2 办完汇报）。
 #[allow(clippy::too_many_lines)]
 pub(crate) fn cloud_tool_loop(
     store: &MemoryStore,
@@ -46,6 +47,7 @@ pub(crate) fn cloud_tool_loop(
     Option<TaskCard>,
     bool,
     Option<crate::failure::Failure>,
+    Option<Vec<super::types::DeliveryItem>>,
 )> {
     let (skill_text, _skill_names) = cloud_util::skill_section(kit);
     let mut system = if skill_text.is_empty() {
@@ -81,6 +83,7 @@ pub(crate) fn cloud_tool_loop(
     let mut executed = 0usize;
     let mut requests = 0usize;
     let mut summaries: Vec<String> = Vec::new();
+    let mut delivery: Vec<super::types::DeliveryItem> = Vec::new();
     let mut forced_note_sent = false;
     let resume_active = super::cloud_resume::try_mount_session_resume(
         store,
@@ -545,6 +548,7 @@ pub(crate) fn cloud_tool_loop(
                         );
                         let summary = out.summary;
                         summaries.push(format!("{}：{}", call.name, summary));
+                        super::delivery::maybe_push(&mut delivery, &call.name, &summary);
                         if attempts > 1 {
                             rec.simple("retry", "工具重试成功", "ok", Some(&call.name));
                         }
@@ -680,5 +684,10 @@ pub(crate) fn cloud_tool_loop(
             cb(serde_json::json!({ "event": "task_done", "id": task_id, "status": status }));
         }
     }
-    Ok((reply, label, card, false, last_failure))
+    let delivery = if delivery.is_empty() {
+        None
+    } else {
+        Some(delivery)
+    };
+    Ok((reply, label, card, false, last_failure, delivery))
 }

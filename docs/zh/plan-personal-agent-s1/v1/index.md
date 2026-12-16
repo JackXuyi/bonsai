@@ -244,7 +244,7 @@ errors (前缀码，Denied≠empty):
 
 | Sprint | 内容 |
 |---|---|
-| **S2** | 邮件发送 Ask +「办完汇报」气泡范式 |
+| **S2** | 邮件发送 Ask +「办完汇报」气泡范式 → [`plan-personal-agent-s2/v1`](../../plan-personal-agent-s2/v1/index.md) |
 | **S3** | proactive：Remind/Digest 进 `action_rank` |
 | **S4** | 换机 L3 + 用户 Job 模板 |
 

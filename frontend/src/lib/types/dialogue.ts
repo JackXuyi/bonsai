@@ -31,6 +31,8 @@ export interface DialogueOutcome {
   failure?: TurnFailure | null;
   /** Personal Agent S1：如 `switch_cloud_do` */
   cta?: string | null;
+  /** Personal Agent S2：办完汇报 */
+  delivery?: { tool: string; line: string }[] | null;
 }
 
 /** 主动搭话手动触发的返回（spec-s8：文本 + trace turn id）。 */

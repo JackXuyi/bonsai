@@ -175,7 +175,8 @@ impl MountSource for MailSource {
     }
     fn mount(&self, ctx: &MountCtx<'_>) -> Vec<Box<dyn ToolProvider>> {
         if ctx.cloud && crate::mail::is_enabled(ctx.conn) {
-            vec![Box::new(crate::mail::MailToolsProvider::apple())]
+            let send = crate::mail::is_send_enabled(ctx.conn);
+            vec![Box::new(crate::mail::MailToolsProvider::apple(send))]
         } else {
             Vec::new()
         }
