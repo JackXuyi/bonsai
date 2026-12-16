@@ -73,7 +73,7 @@ export function PersonaNameField({
             aria-label="称呼"
           />
           <Button
-            variant="primary"
+            variant="secondary"
             size="md"
             data-testid="persona-name-save"
             loading={busy}

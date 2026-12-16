@@ -34,8 +34,20 @@ describe("ui primitives", () => {
     const secondary = screen.getByRole("button", { name: "次" });
     expect(secondary.className).toMatch(/\bbg-card\b/);
     expect(secondary.className).toMatch(/\bborder-line\b/);
-    expect(secondary.className).toMatch(/\btext-accent-ink\b/);
+    expect(secondary.className).toMatch(/\btext-ink\b/);
     expect(secondary.className).not.toMatch(/\bbg-transparent\b/);
+  });
+
+  it("Button primary 禁用态用 accent-ink，避免白字低对比", () => {
+    render(
+      <Button variant="primary" disabled>
+        保存
+      </Button>
+    );
+    const btn = screen.getByRole("button", { name: "保存" });
+    expect(btn.className).toMatch(/disabled:bg-accent-wash/);
+    expect(btn.className).toMatch(/disabled:text-accent-ink/);
+    expect(btn.className).not.toMatch(/disabled:opacity-/);
   });
 
   it("StatePanel error 可触发恢复动作", () => {

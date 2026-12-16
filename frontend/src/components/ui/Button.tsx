@@ -19,17 +19,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 // - 悬停加深描边；聚焦 2px wash 环
 // preflight 关闭时必须显式 border-solid，否则 width 有了但 style 仍是 none，描边看不见。
 const baseClass =
-  "inline-flex items-center justify-center gap-1.5 box-border border border-solid rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:opacity-[0.45] disabled:cursor-not-allowed motion-reduce:transition-none";
+  "inline-flex items-center justify-center gap-1.5 box-border border border-solid rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed motion-reduce:transition-none";
 
 const variantClass: Record<ButtonVariant, string> = {
+  // disabled：wash + accent-ink，避免白字叠浅色 accent 在禁用态几乎看不见
   primary:
-    "border-accent bg-accent text-white hover:enabled:border-accent-ink hover:enabled:bg-accent-ink",
+    "border-accent bg-accent text-white hover:enabled:border-accent-ink hover:enabled:bg-accent-ink disabled:border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] disabled:bg-accent-wash disabled:text-accent-ink",
   secondary:
-    "bg-card border-line text-ink hover:enabled:border-accent hover:enabled:text-accent-ink",
+    "bg-card border-line text-ink hover:enabled:border-accent hover:enabled:text-accent-ink disabled:opacity-[0.45]",
   ghost:
-    "border-transparent bg-transparent text-ink hover:enabled:bg-accent-wash hover:enabled:text-accent-ink",
+    "border-transparent bg-transparent text-ink hover:enabled:bg-accent-wash hover:enabled:text-accent-ink disabled:opacity-[0.45]",
   danger:
-    "bg-card border-[color-mix(in_srgb,var(--danger)_45%,var(--line))] text-danger hover:enabled:border-danger hover:enabled:bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))]",
+    "bg-card border-[color-mix(in_srgb,var(--danger)_45%,var(--line))] text-danger hover:enabled:border-danger hover:enabled:bg-[color-mix(in_srgb,var(--danger)_8%,var(--card))] disabled:opacity-[0.45]",
 };
 
 const sizeClass: Record<ButtonSize, string> = {

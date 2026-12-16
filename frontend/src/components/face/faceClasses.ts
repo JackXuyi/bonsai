@@ -62,11 +62,12 @@ export function model3dCanvasClass(size: "md" | "lg"): string {
   );
 }
 
+/** PNG 回落与 3D 同高；hint 走文档流，避免绝对定位盖住脚部。 */
 export const stageBleed =
-  "stage-bleed relative mb-2 flex w-full flex-col items-stretch overflow-hidden border-0 bg-transparent p-0 shadow-none max-[560px]:shrink-0 [&_.model3d-stage-lg_.face-lg]:h-[120px] [&_.model3d-stage-lg_.face-lg]:w-[120px] [&_.model3d-stage-lg_.face-lg]:p-0";
+  "stage-bleed relative mb-3 flex w-full min-h-[min(36vh,320px)] flex-col items-center justify-center gap-3 overflow-visible border-0 bg-transparent p-0 shadow-none max-[560px]:min-h-[240px] max-[560px]:shrink-0 [&_.model3d-stage-lg_.face-lg]:h-[min(220px,56vw)] [&_.model3d-stage-lg_.face-lg]:w-[min(220px,56vw)] [&_.model3d-stage-lg_.face-lg]:overflow-visible [&_.model3d-stage-lg_.face-lg]:rounded-none [&_.model3d-stage-lg_.face-lg]:p-0";
 
 export const stageBleedHint =
-  "stage-bleed-hint pointer-events-none absolute bottom-2.5 left-0 right-0 z-[1] m-0 px-3 text-center text-[10.5px] leading-[1.5] text-faint [text-shadow:0_1px_2px_rgba(255,255,255,0.85)]";
+  "stage-bleed-hint pointer-events-none relative z-[1] m-0 max-w-[36ch] px-3 text-center text-[10.5px] leading-[1.5] text-faint";
 
 /** 与皮肤列表的分隔。preflight 关闭时只写单边，避免 border-t + border-dashed 把其余三边留成 UA medium 虚线。 */
 export const skinManage =
