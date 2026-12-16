@@ -2,6 +2,7 @@
 
 // W3-T5：主动频率 low/default/high → 日配额 0/1/2（非「亲密度」）。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -13,7 +14,7 @@ import {
 import { inTauri } from "@/lib/tauriInvoke";
 import { cn } from "@/lib/cn";
 import { toast } from "@/lib/stores/uiStore";
-import { uiCard, hintLine } from "@/lib/uiText";
+import { uiCard } from "@/lib/uiText";
 
 export type ProactiveFrequency = "low" | "default" | "high";
 
@@ -78,10 +79,6 @@ export function ProactiveFrequencyCard({
       {embedded ? null : (
         <CardHead title="主动频率" sub="它多久会先开口 · 可随时拧" />
       )}
-      <p className={hintLine}>
-        决定它会不会主动来找你。气泡上点「别烦我」，三天内都会安静一点。
-      </p>
-
       {loadError ? (
         <InlineAlert className="mt-2">
           读不到当前频率。
@@ -96,25 +93,29 @@ export function ProactiveFrequencyCard({
         </InlineAlert>
       ) : null}
 
-      <Segmented
-        className="mt-2"
-        aria-label="主动频率"
-        size="md"
-        value={value}
-        disabled={loading}
-        onChange={(next) => void pick(next)}
-        options={OPTIONS.map((o) => ({
-          value: o.value,
-          label: o.label,
-          title: o.hint,
-          testId: `proactive-freq-${o.value}`,
-        }))}
-      />
-      {loading ? (
-        <p className={hintLine} role="status">
-          读取中…
-        </p>
-      ) : null}
+      <PolicyControlRow
+        className="mt-1"
+        label="主动频率"
+        hint={
+          loading
+            ? "读取中…"
+            : "决定它会不会主动来找你。气泡上点「别烦我」，三天内都会安静一点。"
+        }
+      >
+        <Segmented
+          aria-label="主动频率"
+          size="md"
+          value={value}
+          disabled={loading}
+          onChange={(next) => void pick(next)}
+          options={OPTIONS.map((o) => ({
+            value: o.value,
+            label: o.label,
+            title: o.hint,
+            testId: `proactive-freq-${o.value}`,
+          }))}
+        />
+      </PolicyControlRow>
     </section>
   );
 }

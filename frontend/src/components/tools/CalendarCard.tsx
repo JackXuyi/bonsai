@@ -187,21 +187,30 @@ export function CalendarCard({ active }: { active: boolean }) {
           </InlineAlert>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-1 text-xs text-ink">
-            {st ? CAL_ACCESS_TEXT[st.access] ?? st.access : "还没授权"}
-          </span>
-          {needGrant ? (
-            <Button variant="secondary" size="xs" onClick={grant}>
-              {stickyDeny ? "打开系统设置" : "去授权"}
-            </Button>
-          ) : null}
-          {!!st?.cache_count ? (
-            <Button variant="secondary" size="xs" onClick={clearCache}>
-              清缓存
-            </Button>
-          ) : null}
-        </div>
+        <PolicyControlRow
+          label="系统权限"
+          hint={
+            !!st?.cache_count
+              ? `本地缓存 ${st.cache_count} 条`
+              : undefined
+          }
+        >
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="text-xs text-ink">
+              {st ? CAL_ACCESS_TEXT[st.access] ?? st.access : "还没授权"}
+            </span>
+            {needGrant ? (
+              <Button variant="secondary" size="xs" onClick={grant}>
+                {stickyDeny ? "打开系统设置" : "去授权"}
+              </Button>
+            ) : null}
+            {!!st?.cache_count ? (
+              <Button variant="secondary" size="xs" onClick={clearCache}>
+                清缓存
+              </Button>
+            ) : null}
+          </div>
+        </PolicyControlRow>
       </div>
 
       <ConnectorStatus tone={tone}>{line}</ConnectorStatus>

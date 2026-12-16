@@ -3,6 +3,7 @@
 // Web 检索卡（P3-3 + plan-web-deepseek-search/v1）：总开关 + 搜索后端；
 // DeepSeek 用独立 API Key，与云端模型配置无关。默认关——搜索词会外发。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import {
   ConnectorOffHint,
   ConnectorStatus,
@@ -10,7 +11,6 @@ import {
 } from "@/components/tools/ConnectorStatus";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
-import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
 import { Toggle } from "@/components/ui/Toggle";
@@ -19,7 +19,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { WebSearchProvider, WebStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { uiCard, hintLine } from "@/lib/uiText";
+import { uiCard } from "@/lib/uiText";
 
 const PROVIDER_OPTS: { value: WebSearchProvider; label: string; testId: string }[] = [
   { value: "duckduckgo", label: "DuckDuckGo", testId: "web-provider-ddg" },
@@ -121,11 +121,18 @@ export function WebCard({ active }: { active: boolean }) {
 
       <div
         className={cn(
-          "flex flex-col gap-2",
+          "flex flex-col gap-3",
           !enabled && "pointer-events-none opacity-40"
         )}
       >
-        <Field label="搜索后端" asDiv>
+        <PolicyControlRow
+          label="搜索后端"
+          hint={
+            isDeepseek
+              ? "搜索词会发送给 DeepSeek 搜索服务；网页内容会发送给已配置的云端模型用于总结。断网或失败会明说，不会编造搜索结果；内容不进记忆。"
+              : "搜索词会发送给 DuckDuckGo；网页内容会发送给已配置的云端模型（如 DeepSeek）用于总结。断网或失败会明说，不会编造搜索结果；内容不进记忆。"
+          }
+        >
           <Segmented
             aria-label="搜索后端"
             size="sm"
@@ -134,16 +141,19 @@ export function WebCard({ active }: { active: boolean }) {
             onChange={(v) => void patch({ search_provider: v })}
             options={PROVIDER_OPTS}
           />
-        </Field>
+        </PolicyControlRow>
 
         {isDeepseek ? (
-          <div className="flex flex-col gap-2" data-testid="web-deepseek-fields">
-            <Field label="DeepSeek Search API Key">
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-3" data-testid="web-deepseek-fields">
+            <PolicyControlRow
+              label="DeepSeek Search API Key"
+              hint="此 Key 仅用于网页搜索，与「云端模型」里的 DeepSeek 配置无关。"
+            >
+              <div className="flex w-full max-w-md flex-wrap items-center justify-end gap-2">
                 <Input
                   type="password"
                   size="sm"
-                  className="min-w-[12rem] flex-1"
+                  className="!w-[min(100%,12rem)]"
                   autoComplete="off"
                   placeholder={
                     st?.has_deepseek_api_key
@@ -175,23 +185,20 @@ export function WebCard({ active }: { active: boolean }) {
                   </Button>
                 ) : null}
               </div>
-            </Field>
-            <p className={cn(hintLine, "m-0")}>
-              此 Key 仅用于网页搜索，与「云端模型」里的 DeepSeek 配置无关。
-            </p>
+            </PolicyControlRow>
             <button
               type="button"
-              className="self-start text-xs text-ink-mute underline-offset-2 hover:underline"
+              className="self-start text-xs text-muted underline-offset-2 hover:underline min-[560px]:self-end"
               onClick={() => setShowAdvanced((v) => !v)}
             >
               {showAdvanced ? "收起高级" : "高级：接口地址"}
             </button>
             {showAdvanced ? (
-              <Field label="接口地址（主机根，不要带 /v1）">
-                <div className="flex flex-wrap items-center gap-2">
+              <PolicyControlRow label="接口地址（主机根，不要带 /v1）">
+                <div className="flex w-full max-w-md flex-wrap items-center justify-end gap-2">
                   <Input
                     size="sm"
-                    className="min-w-[12rem] flex-1"
+                    className="!w-[min(100%,12rem)]"
                     value={baseDraft}
                     onChange={(e) => setBaseDraft(e.target.value)}
                   />
@@ -206,17 +213,10 @@ export function WebCard({ active }: { active: boolean }) {
                     保存地址
                   </Button>
                 </div>
-              </Field>
+              </PolicyControlRow>
             ) : null}
           </div>
         ) : null}
-
-        <p className={cn(hintLine, "m-0")}>
-          {isDeepseek
-            ? "搜索词会发送给 DeepSeek 搜索服务；网页内容会发送给已配置的云端模型用于总结。"
-            : "搜索词会发送给 DuckDuckGo；网页内容会发送给已配置的云端模型（如 DeepSeek）用于总结。"}
-          断网或失败会明说，不会编造搜索结果；内容不进记忆。
-        </p>
       </div>
 
       <ConnectorStatus tone={tone}>{line}</ConnectorStatus>

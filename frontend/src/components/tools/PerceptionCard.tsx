@@ -17,7 +17,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { PerceptionConfig, TaughtNoun } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { uiCard, hintLine } from "@/lib/uiText";
+import { uiCard } from "@/lib/uiText";
 
 function fmtIdle(secs: number) {
   if (!Number.isFinite(secs) || secs > 24 * 3600) return "未知";
@@ -269,11 +269,11 @@ export function PerceptionCard({ active }: { active: boolean }) {
         </PolicyControlRow>
 
         {windowOn && !off ? (
-          <div className="flex flex-col gap-2 pl-0.5">
-            <p className={cn(hintLine, "m-0")}>
-              仅勾选的 App 会记窗口粗标签；未勾选的 App 事件里没有窗口信息。可能需要「屏幕录制」权限才能读到标题。
-            </p>
-            <div>
+          <div className="flex flex-col gap-3">
+            <PolicyControlRow
+              label="窗口标题白名单"
+              hint="仅勾选的 App 会记窗口粗标签；未勾选的 App 事件里没有窗口信息。可能需要「屏幕录制」权限才能读到标题。"
+            >
               <Button
                 variant="secondary"
                 size="xs"
@@ -281,78 +281,80 @@ export function PerceptionCard({ active }: { active: boolean }) {
               >
                 加入当前前台{frontApp ? `（${frontApp}）` : ""}
               </Button>
-            </div>
-            {allowlist.length > 0 ? (
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {allowlist.map((name) => (
-                  <li
-                    key={name}
-                    className="flex min-w-0 items-center gap-2 py-0.5"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-xs text-ink">
-                      {name}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => removeAllowlisted(name)}
+              {allowlist.length > 0 ? (
+                <ul className="m-0 flex w-full list-none flex-col items-stretch gap-1 p-0 min-[560px]:items-end">
+                  {allowlist.map((name) => (
+                    <li
+                      key={name}
+                      className="flex min-w-0 max-w-full items-center justify-end gap-2 py-0.5"
                     >
-                      移除
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className={cn(hintLine, "m-0")}>
-              教名词：标题含匹配词时，只存你给的粗标签
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                size="sm"
-                className="min-w-[100px] flex-1"
-                placeholder="匹配词"
-                value={needle}
-                onChange={(e) => setNeedle(e.target.value)}
-                aria-label="教名词匹配词"
-              />
-              <Input
-                size="sm"
-                className="min-w-[100px] flex-1"
-                placeholder="粗标签"
-                value={nounLabel}
-                onChange={(e) => setNounLabel(e.target.value)}
-                aria-label="教名词粗标签"
-              />
-              <Button variant="secondary" size="xs" onClick={addTaughtNoun}>
-                教给盆栽
-              </Button>
-            </div>
-            {nouns.length > 0 ? (
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {nouns.map((n) => (
-                  <li
-                    key={n.needle}
-                    className="flex min-w-0 items-center gap-2 py-0.5"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-xs text-ink">
-                      「{n.needle}」→ {n.label}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => removeTaught(n.needle)}
+                      <span className="min-w-0 truncate text-right text-xs text-ink">
+                        {name}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => removeAllowlisted(name)}
+                      >
+                        移除
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </PolicyControlRow>
+
+            <PolicyControlRow
+              label="教名词"
+              hint={
+                frontTitle
+                  ? `标题含匹配词时，只存你给的粗标签。当前窗口粗标签：${frontTitle}`
+                  : "标题含匹配词时，只存你给的粗标签。"
+              }
+            >
+              <div className="flex w-full max-w-md flex-wrap items-center justify-end gap-2">
+                <Input
+                  size="sm"
+                  className="!w-[min(100%,100px)]"
+                  placeholder="匹配词"
+                  value={needle}
+                  onChange={(e) => setNeedle(e.target.value)}
+                  aria-label="教名词匹配词"
+                />
+                <Input
+                  size="sm"
+                  className="!w-[min(100%,100px)]"
+                  placeholder="粗标签"
+                  value={nounLabel}
+                  onChange={(e) => setNounLabel(e.target.value)}
+                  aria-label="教名词粗标签"
+                />
+                <Button variant="secondary" size="xs" onClick={addTaughtNoun}>
+                  教给盆栽
+                </Button>
+              </div>
+              {nouns.length > 0 ? (
+                <ul className="m-0 flex w-full list-none flex-col items-stretch gap-1 p-0 min-[560px]:items-end">
+                  {nouns.map((n) => (
+                    <li
+                      key={n.needle}
+                      className="flex min-w-0 max-w-full items-center justify-end gap-2 py-0.5"
                     >
-                      删除
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {frontTitle ? (
-              <p className={cn(hintLine, "m-0")}>
-                当前窗口粗标签：{frontTitle}
-              </p>
-            ) : null}
+                      <span className="min-w-0 truncate text-right text-xs text-ink">
+                        「{n.needle}」→ {n.label}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => removeTaught(n.needle)}
+                      >
+                        删除
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </PolicyControlRow>
           </div>
         ) : null}
       </div>

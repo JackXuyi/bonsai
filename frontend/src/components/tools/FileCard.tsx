@@ -183,21 +183,23 @@ export function FileCard({ active }: { active: boolean }) {
           !enabled && "pointer-events-none opacity-40"
         )}
       >
-        <div className="flex flex-col gap-1.5">
-          <p className={cn(hintLine, "m-0")}>允许读写的用户目录</p>
+        <PolicyControlRow
+          label="允许读写的用户目录"
+          hint="范围越大风险越高，建议只给需要的子目录。"
+        >
           {roots.length === 0 ? (
-            <p className={cn(hintLine, "m-0")}>
+            <p className={cn(hintLine, "m-0 min-[560px]:text-right")}>
               尚未添加。应用工作区仍可用；需要读写用户文件时再添加。
             </p>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <ul className="m-0 flex w-full list-none flex-col items-stretch gap-1 p-0 min-[560px]:items-end">
               {roots.map((path, i) => (
                 <li
                   key={path}
-                  className="flex min-w-0 items-center gap-2 border-0 bg-transparent py-0.5"
+                  className="flex min-w-0 max-w-full items-center justify-end gap-2 border-0 bg-transparent py-0.5"
                 >
                   <span
-                    className="min-w-0 flex-1 truncate font-mono text-xs text-ink"
+                    className="min-w-0 truncate text-right font-mono text-xs text-ink"
                     title={path}
                   >
                     {path}
@@ -215,21 +217,16 @@ export function FileCard({ active }: { active: boolean }) {
             </ul>
           )}
           {canAdd ? (
-            <div>
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={addRoot}
-                data-testid="add-root"
-              >
-                + 添加目录…
-              </Button>
-            </div>
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={addRoot}
+              data-testid="add-root"
+            >
+              + 添加目录…
+            </Button>
           ) : null}
-          <p className={cn(hintLine, "m-0")}>
-            范围越大风险越高，建议只给需要的子目录。
-          </p>
-        </div>
+        </PolicyControlRow>
 
         <PolicyControlRow
           label="读取内容发送云端总结"
@@ -245,7 +242,6 @@ export function FileCard({ active }: { active: boolean }) {
         <div className="flex flex-col gap-2.5">
           <ConnectorGroupLabel>本会话</ConnectorGroupLabel>
           <PolicyControlRow
-            stack
             label="工作目录"
             hint={
               roots.length === 0
@@ -255,7 +251,7 @@ export function FileCard({ active }: { active: boolean }) {
           >
             <Select
               size="sm"
-              className="w-full"
+              className="!w-[min(100%,280px)]"
               aria-label="本会话工作目录"
               value={workspace || ""}
               disabled={!inTauri || roots.length === 0}

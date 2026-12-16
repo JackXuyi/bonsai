@@ -2,6 +2,7 @@
 
 // 邮件卡（P3-1，plan-mail/v1）：只读未读 + 草稿；默认关；仅 Mail.app。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import {
   ConnectorOffHint,
   ConnectorStatus,
@@ -15,7 +16,7 @@ import { inTauri } from "@/lib/tauriInvoke";
 import { toast, useUiStore } from "@/lib/stores/uiStore";
 import type { MailStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { uiCard, hintLine } from "@/lib/uiText";
+import { uiCard } from "@/lib/uiText";
 
 export function MailCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<MailStatus | null>(null);
@@ -115,15 +116,15 @@ export function MailCard({ active }: { active: boolean }) {
 
       <div
         className={cn(
-          "flex flex-col gap-2",
+          "flex flex-col gap-3",
           !enabled && "pointer-events-none opacity-40"
         )}
       >
-        <p className={cn(hintLine, "m-0")}>
-          主题与发件人仅当次可见，不进长期记忆。草稿只会打开编辑窗口，绝不会代你发送。
-        </p>
-        {enabled && st?.supported ? (
-          <div>
+        <PolicyControlRow
+          label="连通性"
+          hint="主题与发件人仅当次可见，不进长期记忆。草稿只会打开编辑窗口，绝不会代你发送。"
+        >
+          {enabled && st?.supported ? (
             <Button
               variant="secondary"
               size="xs"
@@ -132,8 +133,10 @@ export function MailCard({ active }: { active: boolean }) {
             >
               {probing ? "读取中…" : "试读未读"}
             </Button>
-          </div>
-        ) : null}
+          ) : (
+            <span className="text-xs text-muted">打开总开关后可用</span>
+          )}
+        </PolicyControlRow>
       </div>
 
       <ConnectorStatus tone={tone}>{line}</ConnectorStatus>
