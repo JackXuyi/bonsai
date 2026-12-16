@@ -26,6 +26,7 @@
 |---|---|
 | Reliability / Intelligence / Autonomy | `plan-reliability-phase1/v1` · `plan-intelligence-phase2/v1` · `plan-autonomy-phase3/v1` |
 | Chat-first / presence / agent inline | `plan-chat-first-ui/v3` · `plan-presence-im/v4` · `plan-chat-agent-inline/v2` · [`plan-settings-split/v1`](plan-settings-split/v1/index.md)（双栏 L2+L3；搜索另 PR） |
+| 设置页控件行布局 | [`design-settings-layout/v1`](design-settings-layout/v1/index.md)（左标签 / 右数值；`PolicyControlRow`） |
 | Files / mail / calendar FC | `plan-files/v3` · `plan-mail/v2` · `plan-calendar-cloud-fc/v1` · `plan-mail-cloud-fc/v1` |
 | Jobs / skill auto | `plan-jobs/v1` · [`plan-skill-auto-extract/v4`](plan-skill-auto-extract/v4/index.md)（**部分实施**：M4 T2/T4/T5 + M5 + M6；T1/T3 未做；[v3](plan-skill-auto-extract/v3/index.md) 的 M3 已实施） |
 | 数据可携带 | [`plan-data-portability/v1`](plan-data-portability/v1/index.md)（W3；密钥零导出；replace=暂存+重启） |

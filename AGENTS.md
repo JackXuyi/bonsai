@@ -112,6 +112,7 @@
 4. **状态管理**：跨组件/跨页用 **zustand**（`persist` 等按需）；局部用 `useState`。store 名 `use{Name}Store.ts`，按领域拆分；派生数据组件内计算；用 selector 按字段订阅。
 5. **样式走 Tailwind**：UI 样式 **MUST** 用 Tailwind CSS 实现；禁止无必要 inline `style`（动态值除外并注释原因）；禁止新建零散 CSS / CSS Modules；全局样式进 `globals.css` / theme token，不硬编码颜色间距。
 6. **操作按钮图标优先**：工具栏、列表行内、卡片操作等操作按钮 **MUST** 以图标为主视觉；文案作 `title` / tooltip 提示，并配 `aria-label`（或等价无障碍名）保证可访问。主 CTA、表单提交、首次引导等需要文案才能理解意图的入口可保留文字（或图标+文字）；**MUST NOT** 在密集操作区堆纯文字按钮挤占布局。
+7. **设置控件行左右对比**：设置页「标签 + 控件」行 **MUST** 左标签、右数值；载体为 `PolicyControlRow`（默认非 `stack`）。CardHead 总开关、多字段表单、只读清单与选择网格除外。细则见 [`docs/zh/design-settings-layout/v1`](docs/zh/design-settings-layout/v1/index.md)。
 
 ---
 

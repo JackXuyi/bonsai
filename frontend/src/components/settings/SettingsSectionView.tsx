@@ -47,13 +47,11 @@ import { PlanProgressCard } from "@/components/tools/PlanProgressCard";
 import { ToolResult } from "@/components/tools/ToolResult";
 import { ReportDialog } from "@/components/tools/ReportDialog";
 import { PreviewPane } from "@/components/preview/PreviewPane";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Toggle } from "@/components/ui/Toggle";
 import { useModels } from "@/hooks/useModels";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/cn";
-import { hintLine } from "@/lib/uiText";
-import { routingHint, routingRow } from "@/components/settings/settingsClasses";
 import {
   settingsCapabilityHref,
   type SettingsSectionId,
@@ -274,17 +272,17 @@ function ModelTab({ tabId }: { tabId: string }) {
         对话生效：{provider === "cloud" ? "云端" : "本地"}
       </p>
       <LocalModelPane mode="installed" />
-      <div className={routingRow} data-testid="routing-toggle">
+      <PolicyControlRow
+        data-testid="routing-toggle"
+        label="后台任务只用本地模型"
+        hint="与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。"
+      >
         <Toggle
           title="后台任务只用本地模型"
-          label="后台任务只用本地模型"
           checked={backgroundLocalOnly}
           onCheckedChange={(next) => void setBackgroundLocalOnly(next)}
         />
-        <p className={cn(hintLine, routingHint)}>
-          与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。
-        </p>
-      </div>
+      </PolicyControlRow>
     </div>
   );
 }

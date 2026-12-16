@@ -1,4 +1,5 @@
-// 策略行：左标签 / 右控件（设置密度；stack=标签在上，适合全宽多行表单）。
+// 策略行：左标签 / 右控件（settings 布局权威：docs/zh/design-settings-layout/v1；
+// stack=标签在上，仅长表单例外）。
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";

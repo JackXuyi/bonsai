@@ -2,6 +2,7 @@
 
 // 关于与更新（plan-app-updater/v1）：手动检查；自动检查默认关。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
@@ -159,16 +160,21 @@ export function UpdateCard() {
         </p>
       ) : null}
 
-      <Toggle
-        checked={autoCheck}
-        onCheckedChange={setAutoCheck}
-        label="启动时检查更新（仅通知，不自动安装）"
-        title="默认关闭，避免隐式联网"
-        data-testid="update-auto-check"
-        disabled={busy}
-      />
+      <PolicyControlRow
+        label="启动时检查更新"
+        hint="仅通知，不自动安装。默认关闭，避免隐式联网。"
+      >
+        <Toggle
+          checked={autoCheck}
+          onCheckedChange={setAutoCheck}
+          title="默认关闭，避免隐式联网"
+          data-testid="update-auto-check"
+          disabled={busy}
+        />
+      </PolicyControlRow>
 
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <PolicyControlRow label="版本操作" hint="从 GitHub Releases 拉取签名更新包；下载前需确认。">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
         <Button
           variant="secondary"
           size="sm"
@@ -200,7 +206,8 @@ export function UpdateCard() {
         >
           打开发布页
         </Button>
-      </div>
+        </div>
+      </PolicyControlRow>
     </section>
   );
 }

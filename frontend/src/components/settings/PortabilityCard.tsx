@@ -2,6 +2,7 @@
 
 // W3：本地 zip 导出/导入（密钥不进包；关系分默认关）。
 import { useCallback, useEffect, useState } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
@@ -102,46 +103,52 @@ export function PortabilityCard() {
           已有待应用的替换包——请完全退出后重新打开应用。
         </p>
       ) : null}
-      <Toggle
-        checked={scores}
-        onCheckedChange={setScores}
-        label="导出时包含关系逐日分（二次确认）"
-        title="默认不含逐日关系分"
-        data-testid="portability-scores"
-        disabled={busy !== null}
-      />
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        <Button
-          variant="secondary"
-          size="sm"
+      <PolicyControlRow
+        label="导出关系逐日分"
+        hint="默认不含。开启后导出会二次确认。"
+      >
+        <Toggle
+          checked={scores}
+          onCheckedChange={setScores}
+          title="默认不含逐日关系分"
+          data-testid="portability-scores"
           disabled={busy !== null}
-          loading={busy === "export"}
-          onClick={() => void onExport()}
-          data-testid="portability-export"
-        >
-          {busy === "export" ? "导出中…" : "导出 zip"}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={busy !== null}
-          loading={busy === "replace"}
-          onClick={() => void onImport("replace")}
-          data-testid="portability-replace"
-        >
-          {busy === "replace" ? "导入中…" : "导入并替换"}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={busy !== null}
-          loading={busy === "merge"}
-          onClick={() => void onImport("merge")}
-          data-testid="portability-merge"
-        >
-          {busy === "merge" ? "合并中…" : "仅合并偏好"}
-        </Button>
-      </div>
+        />
+      </PolicyControlRow>
+      <PolicyControlRow label="打包与还原" hint="云端 API Key 与 MCP 密钥永不导出。">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy !== null}
+            loading={busy === "export"}
+            onClick={() => void onExport()}
+            data-testid="portability-export"
+          >
+            {busy === "export" ? "导出中…" : "导出 zip"}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy !== null}
+            loading={busy === "replace"}
+            onClick={() => void onImport("replace")}
+            data-testid="portability-replace"
+          >
+            {busy === "replace" ? "导入中…" : "导入并替换"}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy !== null}
+            loading={busy === "merge"}
+            onClick={() => void onImport("merge")}
+            data-testid="portability-merge"
+          >
+            {busy === "merge" ? "合并中…" : "仅合并偏好"}
+          </Button>
+        </div>
+      </PolicyControlRow>
     </section>
   );
 }

@@ -4,6 +4,7 @@
 // 各自 pane 独立渲染（不用 hidden —— display:flex 会压掉 [hidden]）。
 // 底部 Auto 开关：后台任务钉本地（plan-structured-routing T5）。
 import { useRef, type KeyboardEvent } from "react";
+import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
 import { useModels } from "@/hooks/useModels";
@@ -11,8 +12,7 @@ import { useLlmStore } from "@/lib/stores/llmStore";
 import { CloudSection } from "./CloudSection";
 import { LocalModelPane } from "./LocalModelPane";
 import { cn } from "@/lib/cn";
-import { uiCard, hintLine } from "@/lib/uiText";
-import { routingHint, routingRow } from "./settingsClasses";
+import { uiCard } from "@/lib/uiText";
 
 type ModelTab = "local" | "cloud";
 
@@ -126,17 +126,17 @@ export function ModelSection({
         </div>
       )}
 
-      <div className={routingRow} data-testid="routing-toggle">
+      <PolicyControlRow
+        data-testid="routing-toggle"
+        label="后台任务只用本地模型"
+        hint="与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。"
+      >
         <Toggle
           title="后台任务只用本地模型"
-          label="后台任务只用本地模型"
           checked={backgroundLocalOnly}
           onCheckedChange={(next) => void setBackgroundLocalOnly(next)}
         />
-        <p className={cn(hintLine, routingHint)}>
-          与上方对话来源独立。开启后，夜间记忆整理、总结与周报只在本机运行。
-        </p>
-      </div>
+      </PolicyControlRow>
     </div>
   );
 }

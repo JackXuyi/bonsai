@@ -126,11 +126,6 @@ export function logLevel(level: string): string {
   );
 }
 
-export const routingRow =
-  "routing-row mt-3.5 border-0 bg-transparent p-0 pt-1 shadow-none";
-
-export const routingHint = "routing-hint mb-0 mt-1.5";
-
 export const loopsHint = "loops-hint mb-2 mt-0";
 
 export const loopsList =
