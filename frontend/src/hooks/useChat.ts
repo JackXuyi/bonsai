@@ -298,6 +298,7 @@ export function useChat() {
           failure?: TurnFailure;
           filter?: DialogueFilter;
           faceState?: FaceState;
+          cta?: string;
         } = {};
         if (outcome.turn_id) {
           patch.turnId = outcome.turn_id;
@@ -309,6 +310,9 @@ export function useChat() {
         // W1-T2：FilterReport 随 turn_done 落到气泡，供 StanceMark。
         if (outcome.filter) {
           patch.filter = outcome.filter;
+        }
+        if (outcome.cta) {
+          patch.cta = outcome.cta;
         }
         // W2-T2：本轮表情结算（规则映射；同步顶栏/ChatPet）。
         const faceSettled = settleTurnFace({

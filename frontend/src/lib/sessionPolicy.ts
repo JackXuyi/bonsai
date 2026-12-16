@@ -18,9 +18,12 @@ export function runModeChoices(): { id: RunMode; label: string; hint: string }[]
   return [
     { id: "ask", label: "问", hint: "只读问答，不改文件" },
     { id: "plan", label: "想", hint: "先出计划，确认后再干" },
-    { id: "do", label: "做", hint: "直接执行并落盘" },
+    { id: "do", label: "做", hint: "可改文件/日历等（需批准）" },
   ];
 }
+
+/** 本地诚实条 CTA：`DialogueOutcome.cta === "switch_cloud_do"` */
+export const CTA_SWITCH_CLOUD_DO = "switch_cloud_do" as const;
 
 export function normalizeRunMode(raw?: string | null): RunMode {
   if (raw === "ask" || raw === "plan" || raw === "do") return raw;

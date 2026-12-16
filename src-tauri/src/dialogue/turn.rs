@@ -220,6 +220,7 @@ pub(crate) fn chat_turn_inner(
             task: None,
             turn_id: Some(turn_id),
             failure: None,
+            cta: None,
         });
     }
 
@@ -495,6 +496,7 @@ pub(crate) fn chat_turn_inner(
             task: task_card,
             turn_id: Some(turn_id),
             failure,
+            cta: None,
         });
     }
 
@@ -530,5 +532,6 @@ pub(crate) fn chat_turn_inner(
         task: None,
         turn_id: Some(turn_id),
         failure,
+        cta: None,
     })
 }

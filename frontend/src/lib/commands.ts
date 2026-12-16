@@ -213,8 +213,11 @@ export const perceptionStatus = () => call<PerceptionStatus>("perception_status"
 export const calendarStatus = () => call<CalendarStatus>("calendar_status");
 export const calendarRequestAccess = () =>
   call<CalendarStatus>("calendar_request_access");
-export const calendarSetConfig = (opts: { enabled?: boolean; remind?: boolean }) =>
-  call<CalendarStatus>("calendar_set_config", opts);
+export const calendarSetConfig = (opts: {
+  enabled?: boolean;
+  remind?: boolean;
+  write?: boolean;
+}) => call<CalendarStatus>("calendar_set_config", opts);
 export const calendarClearCache = () =>
   call<CalendarStatus>("calendar_clear_cache");
 export const calendarMuteToday = () => call<void>("calendar_mute_today");

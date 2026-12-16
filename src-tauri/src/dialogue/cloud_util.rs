@@ -247,9 +247,10 @@ pub(crate) fn tool_guidance(tools: &[crate::llm::ToolSpec]) -> String {
     if names.contains("calendar_agenda")
         || names.contains("calendar_next")
         || names.contains("calendar_search")
+        || names.contains("calendar_create")
     {
         lines.push(
-            "- calendar_*：系统日历（今天/明天全表、下一场、按标题搜）；不是聊天记忆",
+            "- calendar_*：系统日历（查今天/明天、下一场、搜标题；可 create 一场并征求确认）；不是聊天记忆",
         );
     }
     if names.iter().any(|n| n.starts_with("mail_")) {

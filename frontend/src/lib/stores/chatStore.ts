@@ -52,6 +52,8 @@ export interface ChatMessage {
   turnId?: number;
   /** 本轮失败（plan-retry T7）：细行 + 可选「重试」 */
   failure?: TurnFailure;
+  /** Personal Agent S1：本地诚实条 CTA，如 switch_cloud_do */
+  cta?: string;
   /** Composer `/` 本轮点名的 skill（仅会话内展示，不落库）。 */
   pinnedSkills?: { id: string; name: string }[];
 }

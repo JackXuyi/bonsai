@@ -16,6 +16,22 @@ use super::types::DialogueOutcome;
 pub(crate) const LOCAL_CLOUD_TOOLS_HINT: &str =
     "本地模式不能查日程或邮件，我也不会假装已经查过。要看这些，请先开启云端模式，并打开对应的工具开关。";
 
+/// 前端 CTA：`DialogueOutcome.cta` 取值。
+pub(crate) const CTA_SWITCH_CLOUD_DO: &str = "switch_cloud_do";
+
+/// 创建/预约类措辞（不只是查日程）。
+const CREATE_HINTS: &[&str] = &[
+    "帮我约",
+    "约个",
+    "约一",
+    "创建日程",
+    "加个日程",
+    "安排个会",
+    "建个会",
+    "订个会",
+    "帮我订",
+];
+
 /// 本地路径上，这句是否在要日历或邮件结果。
 ///
 /// 总结意图仍走总结引擎。记忆 / 感知强制召回腿保持原样，除非问句本身
@@ -25,8 +41,14 @@ pub(crate) fn local_needs_cloud_tools(user_text: &str) -> bool {
         return false;
     }
     let calendar = crate::tools::route(user_text) != crate::tools::ToolIntent::None;
+    let create = looks_like_calendar_create(user_text);
     let mail = crate::mail::might_ask_mail(user_text);
-    calendar || mail
+    calendar || create || mail
+}
+
+fn looks_like_calendar_create(text: &str) -> bool {
+    let t = crate::intent_router::normalise(text);
+    CREATE_HINTS.iter().any(|h| t.contains(h))
 }
 
 /// 本地诚实回复：落库、可流式推出，不调用模型。
@@ -71,6 +93,7 @@ pub(crate) fn local_honesty_turn(
         task: None,
         turn_id: Some(turn_id),
         failure: None,
+        cta: Some(CTA_SWITCH_CLOUD_DO.to_string()),
     })
 }
 
@@ -84,6 +107,7 @@ mod tests {
         assert!(local_needs_cloud_tools("今天有什么会"));
         assert!(local_needs_cloud_tools("今天有什么邮件"));
         assert!(local_needs_cloud_tools("今天的日程"));
+        assert!(local_needs_cloud_tools("帮我约明天下午开会"));
     }
 
     #[test]

@@ -29,6 +29,8 @@ export interface DialogueOutcome {
   turn_id?: number | null;
   /** 本轮失败：有值时气泡下方出失败行；401/429/超时各说各话 */
   failure?: TurnFailure | null;
+  /** Personal Agent S1：如 `switch_cloud_do` */
+  cta?: string | null;
 }
 
 /** 主动搭话手动触发的返回（spec-s8：文本 + trace turn id）。 */

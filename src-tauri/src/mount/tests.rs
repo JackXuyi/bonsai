@@ -83,6 +83,54 @@ fn cloud_idle_always_mounts_retrieval_tools() {
 }
 
 #[test]
+fn calendar_create_only_when_write_and_do() {
+    let store = fresh_store();
+    let conn = store.write_guard().unwrap();
+    db::session_touch(&conn, "s1", Some("hi")).unwrap();
+    db::set_setting(&conn, "tools.calendar.enabled", "1").unwrap();
+    db::set_setting(&conn, "tools.calendar.write", "1").unwrap();
+    let state = state();
+    let kit_do = build_agent_kit(
+        &conn,
+        &state,
+        "约个会",
+        crate::calendar::CalendarAccess::Full,
+        true,
+        &[],
+        "s1",
+    );
+    assert!(
+        kit_do
+            .catalog_all()
+            .iter()
+            .any(|d| d.name == "calendar_create"),
+        "do + write should mount create"
+    );
+    conn.execute(
+        "UPDATE sessions SET run_mode = 'ask', tool_preset = 'read_only' WHERE id = 's1'",
+        [],
+    )
+    .unwrap();
+    let kit_ask = build_agent_kit(
+        &conn,
+        &state,
+        "约个会",
+        crate::calendar::CalendarAccess::Full,
+        true,
+        &[],
+        "s1",
+    );
+    assert!(
+        !kit_ask
+            .catalog_all()
+            .iter()
+            .any(|d| d.name == "calendar_create"),
+        "ask mode must hide create"
+    );
+    drop(conn);
+}
+
+#[test]
 fn read_only_hides_ask_tools() {
     let store = fresh_store();
     let conn = store.write_guard().unwrap();

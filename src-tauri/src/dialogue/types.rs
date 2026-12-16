@@ -72,6 +72,9 @@ pub struct DialogueOutcome {
     /// 不再把 401/429/超时抹成同一句「脑子转不动」。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failure: Option<FailureInfo>,
+    /// Personal Agent S1：本地诚实条 CTA，如 `switch_cloud_do`。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cta: Option<String>,
 }
 
 /// Honest fallback when the model is unavailable **and** no classified

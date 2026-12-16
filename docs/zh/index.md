@@ -28,6 +28,7 @@
 | Chat-first / presence / agent inline | `plan-chat-first-ui/v3` · `plan-presence-im/v4` · `plan-chat-agent-inline/v2` · [`plan-settings-split/v1`](plan-settings-split/v1/index.md)（双栏 L2+L3；搜索另 PR） |
 | 设置页控件行布局 | [`design-settings-layout/v1`](design-settings-layout/v1/index.md)（左标签 / 右数值；`PolicyControlRow`） |
 | Files / mail / calendar FC | `plan-files/v3` · `plan-mail/v2` · `plan-calendar-cloud-fc/v1` · `plan-mail-cloud-fc/v1` |
+| Personal Agent S1（办事入口 + 日历最小创建） | [`plan-personal-agent-s1/v1`](plan-personal-agent-s1/v1/index.md)（**L2 已实施**：云端+做 CTA；`calendar_create` Ask；改删/发信不在本期；M2 真机待） |
 | Jobs / skill auto | `plan-jobs/v1` · [`plan-skill-auto-extract/v4`](plan-skill-auto-extract/v4/index.md)（**部分实施**：M4 T2/T4/T5 + M5 + M6；T1/T3 未做；[v3](plan-skill-auto-extract/v3/index.md) 的 M3 已实施） |
 | 数据可携带 | [`plan-data-portability/v1`](plan-data-portability/v1/index.md)（W3；密钥零导出；replace=暂存+重启） |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |
@@ -62,3 +63,5 @@
 Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)：**富渲染与样式已并行，下一轮停新垂直**。
 
 温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（W1–W3 **L2** 已完成；**W0 已闭合**；W4 触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。
+
+Personal Agent 写闭环见 [`plan-personal-agent-s1/v1`](plan-personal-agent-s1/v1/index.md)（办事入口 + 日历 create Ask；**L2 已实施**，真机 M2 待勾）。

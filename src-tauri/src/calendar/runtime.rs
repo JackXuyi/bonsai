@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
@@ -8,12 +9,13 @@ use crate::memory::db;
 
 use super::types::{
     CalendarSource, EventItem, POLL_SECS, SETTING_ENABLED, SETTING_MUTED_DATE, SETTING_REMIND,
+    SETTING_WRITE,
 };
 
 // ---------------------------------------------------------------- managed state
 
 pub struct CalendarState {
-    pub source: Box<dyn CalendarSource>,
+    pub source: Arc<dyn CalendarSource>,
 }
 
 impl CalendarState {
@@ -40,6 +42,11 @@ pub fn is_enabled(conn: &Connection) -> bool {
 /// switched the calendar on wants the one thing it is for.
 pub fn is_remind_on(conn: &Connection) -> bool {
     setting_bool(conn, SETTING_REMIND, true)
+}
+
+/// `calendar_create` 开关；默认关。须同时 `is_enabled`。
+pub fn is_write_enabled(conn: &Connection) -> bool {
+    is_enabled(conn) && setting_bool(conn, SETTING_WRITE, false)
 }
 
 pub fn muted_today(conn: &Connection, today: NaiveDate) -> bool {
@@ -129,11 +136,15 @@ pub struct CalendarStatus {
     pub can_read: bool,
     pub enabled: bool,
     pub remind: bool,
+    /// 允许创建日程（`tools.calendar.write`）。
+    pub write: bool,
     pub muted_today: bool,
     pub last_fetch: Option<String>,
     pub cache_count: usize,
     pub today_reads: i64,
     pub today_reminds: i64,
+    /// 今日成功 create 次数（审计，无标题）。
+    pub today_creates: i64,
     pub next: Option<EventItem>,
     /// True when the platform has no calendar bridge at all.
     pub supported: bool,
@@ -159,6 +170,7 @@ pub fn status(
     .map(|a| count_audit(conn, "calendar", Some(a), &day_start, &day_end))
     .sum();
     let today_reminds = count_reminders_today(conn, &day_start, &day_end) as i64;
+    let today_creates = count_audit(conn, "calendar", Some("create"), &day_start, &day_end);
     let next = db::calendar_next_after(conn, &now.with_timezone(&Utc).to_rfc3339())
         .ok()
         .flatten()
@@ -175,11 +187,13 @@ pub fn status(
         can_read: access.can_read(),
         enabled: is_enabled(conn),
         remind: is_remind_on(conn),
+        write: is_write_enabled(conn),
         muted_today: muted_today(conn, now.date_naive()),
         last_fetch: db::calendar_last_fetch(conn).ok().flatten(),
         cache_count,
         today_reads,
         today_reminds,
+        today_creates,
         next,
         supported: cfg!(target_os = "macos"),
     }

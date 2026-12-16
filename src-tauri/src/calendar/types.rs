@@ -29,6 +29,8 @@ pub const POLL_SECS: u64 = 60;
 pub const SETTING_ENABLED: &str = "tools.calendar.enabled";
 pub const SETTING_REMIND: &str = "tools.calendar.remind";
 pub const SETTING_MUTED_DATE: &str = "tools.calendar.muted_date";
+/// 允许 `calendar_create`（默认关；须同时 enabled）。
+pub const SETTING_WRITE: &str = "tools.calendar.write";
 
 // ---------------------------------------------------------------- types
 
@@ -66,6 +68,8 @@ pub enum CalendarError {
     Access(CalendarAccess),
     Unavailable(String),
     Timeout,
+    /// EventKit / Mock 写入失败（不含权限；权限走 Access）。
+    SaveFailed(String),
 }
 
 impl CalendarError {
@@ -79,8 +83,18 @@ impl CalendarError {
             CalendarError::Access(CalendarAccess::Full) => "calendar_unavailable",
             CalendarError::Unavailable(_) => "calendar_unavailable",
             CalendarError::Timeout => "calendar_timeout",
+            CalendarError::SaveFailed(_) => "calendar_save_failed",
         }
     }
+}
+
+/// 创建日程入参（墙钟已换算为 UTC）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewEvent {
+    pub title: String,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
+    pub all_day: bool,
 }
 
 /// One occurrence, as the rest of the app sees it.
@@ -130,7 +144,7 @@ impl EventItem {
     }
 }
 
-/// Read-only source. There is intentionally no write method.
+/// 日历权威源。读需要 Full；写（create）同样要求 Full（WriteOnly 拒绝，见 S1 D4）。
 pub trait CalendarSource: Send + Sync {
     fn access(&self) -> CalendarAccess;
     /// Ask the system (or, in tests, pretend to). Must not block forever.
@@ -140,4 +154,8 @@ pub trait CalendarSource: Send + Sync {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<Vec<EventItem>, CalendarError>;
+    /// 创建一场事件；成功返回 external_id。默认不可用（非 mac / 未实现）。
+    fn create_event(&self, _event: &NewEvent) -> Result<String, CalendarError> {
+        Err(CalendarError::Unavailable("calendar create unsupported".into()))
+    }
 }

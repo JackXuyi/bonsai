@@ -17,4 +17,9 @@ describe("sessionPolicy run mode", () => {
   it("runModeChoices exposes ask/plan/do", () => {
     expect(runModeChoices().map((c) => c.id)).toEqual(["ask", "plan", "do"]);
   });
+
+  it("做 mode hint mentions calendar approval", () => {
+    const doChoice = runModeChoices().find((c) => c.id === "do");
+    expect(doChoice?.hint).toMatch(/日历|批准/);
+  });
 });

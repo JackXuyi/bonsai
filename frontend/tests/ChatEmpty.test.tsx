@@ -5,6 +5,11 @@ vi.mock("@/components/chat/EmptyStateFace", () => ({
   EmptyStateFace: () => <div data-testid="empty-state-face" />,
 }));
 
+vi.mock("@/lib/stores/llmStore", () => ({
+  useLlmStore: (sel: (s: { cloudEntries: unknown[] }) => unknown) =>
+    sel({ cloudEntries: [] }),
+}));
+
 import { ChatEmpty } from "@/components/chat/ChatEmpty";
 
 describe("ChatEmpty", () => {
@@ -15,6 +20,7 @@ describe("ChatEmpty", () => {
     expect(screen.getByTestId("empty-state-face")).toBeTruthy();
     expect(screen.getByText("还没聊过")).toBeTruthy();
     expect(screen.getByText("从一句小事开始就好。")).toBeTruthy();
+    expect(screen.getByTestId("empty-do-tip").textContent).toMatch(/云端/);
 
     fireEvent.click(screen.getByRole("button", { name: "在忙什么？" }));
     expect(onStart).toHaveBeenCalledWith("在忙什么？");

@@ -86,7 +86,9 @@ export function CalendarCard({ active }: { active: boolean }) {
     } else {
       bits.push("接下来没安排");
     }
-    bits.push(`今天读 ${st.today_reads ?? 0} 次 · 提醒 ${st.today_reminds ?? 0} 次`);
+    bits.push(
+      `今天读 ${st.today_reads ?? 0} 次 · 提醒 ${st.today_reminds ?? 0} 次 · 创建 ${st.today_creates ?? 0} 次`
+    );
     setLine(bits.join(" · "));
     setTone("ok");
   }, [st]);
@@ -114,6 +116,15 @@ export function CalendarCard({ active }: { active: boolean }) {
       setSt(await calendarSetConfig({ remind: on }));
     } catch {
       toast("提醒设置失败");
+    }
+  }
+
+  async function toggleWrite(on: boolean) {
+    if (!inTauri) return;
+    try {
+      setSt(await calendarSetConfig({ write: on }));
+    } catch {
+      toast("创建日程开关失败");
     }
   }
 
@@ -147,7 +158,7 @@ export function CalendarCard({ active }: { active: boolean }) {
     <section className={uiCard} data-testid="calendar-card">
       <CardHead
         title="日历"
-        sub="只读 · 日程不进记忆"
+        sub="日程不进记忆 · 创建需批准"
         action={
           <Toggle
             variant="master"
@@ -181,9 +192,21 @@ export function CalendarCard({ active }: { active: boolean }) {
           />
         </PolicyControlRow>
 
+        <PolicyControlRow
+          label="允许创建日程"
+          hint="云端「做」模式 · Ask 确认；需要完全访问"
+        >
+          <Toggle
+            checked={!!st?.write}
+            disabled={!enabled || !loaded}
+            onCheckedChange={toggleWrite}
+            srLabel="允许创建日程"
+          />
+        </PolicyControlRow>
+
         {stickyDeny ? (
           <InlineAlert>
-            {CAL_ACCESS_TEXT[st?.access ?? "denied"]}。请到系统设置打开日历权限。
+            {CAL_ACCESS_TEXT[st?.access ?? "denied"]}。创建日程需要完全访问，请到系统设置打开。
           </InlineAlert>
         ) : null}
 

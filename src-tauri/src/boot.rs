@@ -193,14 +193,15 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // macOS denials are sticky). The source lives in this process on
     // purpose — TCC attributes permission to the responsible process.
     #[cfg(target_os = "macos")]
-    let calendar_source: Box<dyn crate::calendar::CalendarSource> =
-        Box::new(crate::calendar::EkCalendarSource {
+    let calendar_source: std::sync::Arc<dyn crate::calendar::CalendarSource> =
+        std::sync::Arc::new(crate::calendar::EkCalendarSource {
             app: app.handle().clone(),
         });
     #[cfg(not(target_os = "macos"))]
-    let calendar_source: Box<dyn crate::calendar::CalendarSource> = Box::new(
-        crate::calendar::MockCalendar::new(crate::calendar::CalendarAccess::NotDetermined),
-    );
+    let calendar_source: std::sync::Arc<dyn crate::calendar::CalendarSource> =
+        std::sync::Arc::new(crate::calendar::MockCalendar::new(
+            crate::calendar::CalendarAccess::NotDetermined,
+        ));
     app.manage(crate::calendar::CalendarState {
         source: calendar_source,
     });

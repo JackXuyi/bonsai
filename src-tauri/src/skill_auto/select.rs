@@ -35,6 +35,7 @@ pub(crate) const TOOL_LEAVES: &[&str] = &[
     "calendar_agenda",
     "calendar_next",
     "calendar_search",
+    "calendar_create",
     "mail_unread",
     "mail_draft",
     "mail_mark_read",
@@ -48,7 +49,7 @@ pub(crate) fn class_of(leaf: &str) -> ToolClass {
         | "mail_unread" => ToolClass::Lookup,
         "fs_read" => ToolClass::Read,
         "market_install" | "fs_write" | "fs_edit" | "fs_delete" | "fs_copy" | "fs_move"
-        | "mail_draft" | "mail_mark_read" => ToolClass::Mutate,
+        | "mail_draft" | "mail_mark_read" | "calendar_create" => ToolClass::Mutate,
         "skill_load" => ToolClass::Meta,
         _ => ToolClass::Other,
     }

@@ -277,3 +277,95 @@ fn horizon_covers_today_and_tomorrow_only() {
     assert_eq!(s.format("%Y-%m-%d %H:%M").to_string(), "2026-11-19 00:00");
     assert_eq!(e.format("%Y-%m-%d %H:%M").to_string(), "2026-11-21 00:00");
 }
+
+// --- S1 calendar_create -------------------------------------------------
+
+#[test]
+fn create_requires_full_access() {
+    use crate::agent_tools::{ToolCall, ToolProvider};
+    use crate::calendar::CalendarToolsProvider;
+    use serde_json::json;
+    use std::sync::Arc;
+
+    let mut conn = mem();
+    db::init_schema_for_test(&conn).unwrap();
+    db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
+    db::set_setting(&conn, SETTING_WRITE, "1").unwrap();
+
+    let denied = Arc::new(MockCalendar::new(CalendarAccess::Denied));
+    let p = CalendarToolsProvider::new(CalendarAccess::Denied, denied, true);
+    let call = ToolCall {
+        name: "calendar_create".into(),
+        args: json!({
+            "title": "评审",
+            "start": "2026-12-17T15:00",
+            "end": "2026-12-17T16:00"
+        }),
+    };
+    let err = p.execute_with_conn(&conn, &call).unwrap_err();
+    assert!(err.starts_with("calendar_denied"), "{err}");
+
+    let wo = Arc::new(MockCalendar::new(CalendarAccess::WriteOnly));
+    let p = CalendarToolsProvider::new(CalendarAccess::WriteOnly, wo.clone(), true);
+    let err = p.execute_with_conn(&conn, &call).unwrap_err();
+    assert!(err.starts_with("calendar_write_only"), "{err}");
+    assert!(wo.items.lock().unwrap().is_empty());
+}
+
+#[test]
+fn create_full_writes_and_hides_when_write_off() {
+    use crate::agent_tools::{ToolAccess, ToolCall, ToolProvider};
+    use crate::calendar::CalendarToolsProvider;
+    use serde_json::json;
+    use std::sync::Arc;
+
+    let mut conn = mem();
+    db::init_schema_for_test(&conn).unwrap();
+    db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
+    db::set_setting(&conn, SETTING_WRITE, "1").unwrap();
+
+    let src = Arc::new(MockCalendar::new(CalendarAccess::Full));
+    let p = CalendarToolsProvider::new(CalendarAccess::Full, src.clone(), true);
+    assert!(p
+        .descriptors()
+        .iter()
+        .any(|d| d.name == "calendar_create" && d.access == ToolAccess::Ask));
+
+    let call = ToolCall {
+        name: "calendar_create".into(),
+        args: json!({
+            "title": "产品评审",
+            "start": "2026-12-17T15:00",
+            "end": "2026-12-17T16:00"
+        }),
+    };
+    let out = p.execute_with_conn(&conn, &call).unwrap();
+    assert!(out.summary.contains("产品评审"));
+    assert_eq!(src.items.lock().unwrap().len(), 1);
+    // 审计 detail 不含 title
+    let rows = db::tool_calls_recent(&conn, 10).unwrap();
+    let create = rows
+        .iter()
+        .find(|(_, tool, action, _, _)| tool == "calendar" && action == "create")
+        .expect("create audit");
+    assert_eq!(create.3, "ok");
+    assert!(!create.4.as_deref().unwrap_or("").contains("产品评审"));
+
+    let p_off = CalendarToolsProvider::new(CalendarAccess::Full, src, false);
+    assert!(!p_off
+        .descriptors()
+        .iter()
+        .any(|d| d.name == "calendar_create"));
+}
+
+#[test]
+fn write_enabled_requires_calendar_on() {
+    let mut conn = mem();
+    db::init_schema_for_test(&conn).unwrap();
+    assert!(!is_write_enabled(&conn));
+    db::set_setting(&conn, SETTING_WRITE, "1").unwrap();
+    // write=1 但 enabled 默认关 → 仍不可写
+    assert!(!is_write_enabled(&conn));
+    db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
+    assert!(is_write_enabled(&conn));
+}

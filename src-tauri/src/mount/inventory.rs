@@ -1,6 +1,7 @@
 //! 静态登记。新增能力 = 新结构体 + 在 `sources()` 加一行。
 
 use rusqlite::Connection;
+use tauri::Manager;
 
 use crate::agent_tools::{ToolDescriptor, ToolProvider};
 use crate::mcp::{McpClient, ERR_UNREACHABLE};
@@ -138,17 +139,31 @@ impl MountSource for CalendarSource {
         "calendar"
     }
     fn settings_descriptors(&self, _: &Connection) -> Vec<ToolDescriptor> {
-        crate::tools::builtin_descriptors()
+        crate::calendar::builtin_descriptors()
     }
     fn mount(&self, ctx: &MountCtx<'_>) -> Vec<Box<dyn ToolProvider>> {
         if ctx.cloud && crate::calendar::is_enabled(ctx.conn) {
-            vec![Box::new(crate::tools::CalendarToolsProvider::new(
-                ctx.calendar_access.clone(),
+            let source = resolve_calendar_source(ctx);
+            let write = crate::calendar::is_write_enabled(ctx.conn);
+            vec![Box::new(crate::calendar::CalendarToolsProvider::new(
+                ctx.calendar_access,
+                source,
+                write,
             ))]
         } else {
             Vec::new()
         }
     }
+}
+
+fn resolve_calendar_source(ctx: &MountCtx<'_>) -> std::sync::Arc<dyn crate::calendar::CalendarSource> {
+    if let Some(app) = &ctx.state.app {
+        if let Some(cal) = app.try_state::<crate::calendar::CalendarState>() {
+            return cal.source.clone();
+        }
+    }
+    // 无 AppHandle 的单测：用与当前 access 一致的 Mock，读路径行为对齐。
+    std::sync::Arc::new(crate::calendar::MockCalendar::new(ctx.calendar_access))
 }
 
 impl MountSource for MailSource {

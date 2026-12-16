@@ -9,7 +9,7 @@ use super::cache::agenda_for_day;
 use super::runtime::{log_read, status, CalendarState, CalendarStatus};
 use super::types::{
     CalendarAccess, CalendarError, EventItem, REQUEST_TIMEOUT_SECS, SETTING_ENABLED,
-    SETTING_MUTED_DATE, SETTING_REMIND,
+    SETTING_MUTED_DATE, SETTING_REMIND, SETTING_WRITE,
 };
 
 // ---------------------------------------------------------------- commands
@@ -74,6 +74,7 @@ pub fn calendar_set_config(
     state: tauri::State<'_, CalendarState>,
     enabled: Option<bool>,
     remind: Option<bool>,
+    write: Option<bool>,
 ) -> Result<CalendarStatus, String> {
     let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
     if let Some(v) = enabled {
@@ -81,10 +82,18 @@ pub fn calendar_set_config(
             .map_err(|e| e.to_string())?;
         if !v {
             let _ = db::clear_calendar_cache(&conn);
+            // 总开关关时同步关掉写，避免下次打开静默可写。
+            let _ = db::set_setting(&conn, SETTING_WRITE, "0");
         }
     }
     if let Some(v) = remind {
         db::set_setting(&conn, SETTING_REMIND, if v { "1" } else { "0" })
+            .map_err(|e| e.to_string())?;
+    }
+    if let Some(v) = write {
+        // 写开关仅在日历已启用时生效；未启用则强制 0。
+        let on = v && super::runtime::is_enabled(&conn);
+        db::set_setting(&conn, SETTING_WRITE, if on { "1" } else { "0" })
             .map_err(|e| e.to_string())?;
     }
     Ok(status(&conn, state.inner().source(), Local::now()))

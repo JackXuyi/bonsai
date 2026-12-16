@@ -1,8 +1,17 @@
 "use client";
 
 // 单条消息气泡：按回合包裹；助手行挂 AssistantPresence（W2）。
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
+import { useSessionStore } from "@/lib/stores/sessionStore";
+import {
+  CTA_SWITCH_CLOUD_DO,
+} from "@/lib/sessionPolicy";
+import {
+  cloudSettingsHref,
+  switchCloudAndDo,
+} from "@/lib/switchCloudDo";
 import { PredictionCard } from "./PredictionCard";
 import { ReminderBubble } from "./ReminderBubble";
 import { PlanInlineBubble } from "./PlanInlineBubble";
@@ -50,6 +59,22 @@ export function MessageBubble({
   chatBusy?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [ctaBusy, setCtaBusy] = useState(false);
+  const router = useRouter();
+  const sessionId = useSessionStore((s) => s.currentId);
+
+  async function onSwitchCloudDo() {
+    if (ctaBusy) return;
+    setCtaBusy(true);
+    try {
+      const r = await switchCloudAndDo(sessionId);
+      if (!r.ok && r.reason === "no_cloud") {
+        router.push(cloudSettingsHref());
+      }
+    } finally {
+      setCtaBusy(false);
+    }
+  }
 
   if (message.kind === "typing") {
     return (
@@ -187,6 +212,22 @@ export function MessageBubble({
               重试
             </button>
           ) : null}
+        </div>
+      ) : null}
+      {!isUser &&
+      !message.streaming &&
+      message.cta === CTA_SWITCH_CLOUD_DO ? (
+        <div className={turnFailure} role="group" aria-label="切换办事模式">
+          <button
+            type="button"
+            className={turnFailureRetry}
+            disabled={ctaBusy || chatBusy}
+            title="切换云端并设为做"
+            aria-label="切换云端并设为做"
+            onClick={() => void onSwitchCloudDo()}
+          >
+            切换云端并设为做
+          </button>
         </div>
       ) : null}
       {!message.streaming && (

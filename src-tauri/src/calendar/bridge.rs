@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 
-use super::types::{CalendarAccess, CalendarError, CalendarSource, EventItem};
+use super::types::{CalendarAccess, CalendarError, CalendarSource, EventItem, NewEvent};
 
 // ---------------------------------------------------------------- mock
 
@@ -59,13 +59,41 @@ impl CalendarSource for MockCalendar {
         }
         Ok(self.items.lock().unwrap().clone())
     }
+
+    fn create_event(&self, event: &NewEvent) -> Result<String, CalendarError> {
+        let access = self.access();
+        // S1 D4：WriteOnly 拒绝；仅 Full 可写（与冲突预览一致）。
+        if !matches!(access, CalendarAccess::Full) {
+            return Err(CalendarError::Access(access));
+        }
+        let id = format!(
+            "mock-{}-{}",
+            event.start.timestamp(),
+            self.items.lock().unwrap().len()
+        );
+        self.items.lock().unwrap().push(EventItem {
+            external_id: id.clone(),
+            start_at: event.start.to_rfc3339(),
+            end_at: event.end.to_rfc3339(),
+            title: event.title.clone(),
+            calendar_name: Some("Mock".into()),
+            all_day: event.all_day,
+            attendee_count: 0,
+            declined: false,
+            canceled: false,
+            availability: Some("busy".into()),
+            reminded: false,
+        });
+        Ok(id)
+    }
 }
 
 // ---------------------------------------------------------------- macOS bridge
 
 #[cfg(target_os = "macos")]
 mod ek {
-    use super::{CalendarAccess, CalendarError, CalendarSource, EventItem};
+    use super::{CalendarAccess, CalendarError, CalendarSource, EventItem, NewEvent};
+    use crate::calendar::types::REQUEST_TIMEOUT_SECS;
     use chrono::{DateTime, Utc};
     use std::time::Duration;
 
@@ -73,9 +101,9 @@ mod ek {
     use objc2::runtime::Bool;
     use objc2_event_kit::{
         EKAuthorizationStatus, EKCalendar, EKEntityType, EKEvent, EKEventStatus, EKEventStore,
-        EKParticipantStatus,
+        EKParticipantStatus, EKSpan,
     };
-    use objc2_foundation::{NSArray, NSDate, NSError};
+    use objc2_foundation::{NSArray, NSDate, NSError, NSString};
 
     fn map_status(s: EKAuthorizationStatus) -> CalendarAccess {
         if s == EKAuthorizationStatus::FullAccess {
@@ -151,6 +179,49 @@ mod ek {
                 Ok(collect(&events))
             }
         }
+
+        fn create_event(&self, event: &NewEvent) -> Result<String, CalendarError> {
+            let access = current_access();
+            if !matches!(access, CalendarAccess::Full) {
+                return Err(CalendarError::Access(access));
+            }
+            let payload = event.clone();
+            let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+            let dispatched = self.app.run_on_main_thread(move || {
+                let result = unsafe { save_event_on_main(&payload) };
+                let _ = tx.send(result);
+            });
+            if dispatched.is_err() {
+                return Err(CalendarError::Unavailable("main thread unavailable".into()));
+            }
+            match rx.recv_timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS)) {
+                Ok(Ok(id)) => Ok(id),
+                Ok(Err(msg)) => Err(CalendarError::SaveFailed(msg)),
+                Err(_) => Err(CalendarError::Timeout),
+            }
+        }
+    }
+
+    unsafe fn save_event_on_main(event: &NewEvent) -> Result<String, String> {
+        let store = EKEventStore::new();
+        let cal = store
+            .defaultCalendarForNewEvents()
+            .ok_or_else(|| "没有默认可写日历".to_string())?;
+        let ek = EKEvent::eventWithEventStore(&store);
+        let title = NSString::from_str(&event.title);
+        ek.setTitle(Some(&title));
+        let start = NSDate::dateWithTimeIntervalSince1970(event.start.timestamp() as f64);
+        let end = NSDate::dateWithTimeIntervalSince1970(event.end.timestamp() as f64);
+        ek.setStartDate(Some(&start));
+        ek.setEndDate(Some(&end));
+        ek.setAllDay(event.all_day);
+        ek.setCalendar(Some(&cal));
+        store
+            .saveEvent_span_error(&ek, EKSpan::ThisEvent)
+            .map_err(|e| e.localizedDescription().to_string())?;
+        ek.eventIdentifier()
+            .map(|id| id.to_string())
+            .ok_or_else(|| "保存后无 eventIdentifier".into())
     }
 
     unsafe fn collect(events: &NSArray<EKEvent>) -> Vec<EventItem> {

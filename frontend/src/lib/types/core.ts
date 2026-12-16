@@ -138,12 +138,15 @@ export interface CalendarNextEvent {
 export interface CalendarStatus {
   enabled: boolean;
   remind?: boolean;
+  /** 允许创建日程 */
+  write?: boolean;
   access: string;
   can_read?: boolean;
   cache_count?: number;
   next?: CalendarNextEvent | null;
   today_reads?: number;
   today_reminds?: number;
+  today_creates?: number;
 }
 
 export interface CalendarRemindPayload {

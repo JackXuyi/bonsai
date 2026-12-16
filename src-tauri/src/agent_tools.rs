@@ -308,6 +308,20 @@ fn format_args_body(tool: &str, args: &serde_json::Value) -> String {
                 format!("目录：{path}")
             }
         }
+        "calendar_create" => {
+            let title = str_field(obj, "title");
+            let start = str_field(obj, "start");
+            let end = str_field(obj, "end");
+            let all_day = obj
+                .and_then(|o| o.get("all_day"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            if all_day {
+                format!("将在系统日历创建（全天）：{title}\n{start} → {end}")
+            } else {
+                format!("将在系统日历创建：{title}\n{start} – {end}")
+            }
+        }
         _ => pretty_args(args),
     }
 }
@@ -633,5 +647,16 @@ mod tests {
         assert!(weather.contains("city：杭州"), "{weather}");
         assert!(weather.contains("••••"), "应脱敏: {weather}");
         assert!(!weather.contains("abcdefgh123"), "{weather}");
+
+        let cal = format_args_summary(
+            "calendar_create",
+            &serde_json::json!({
+                "title": "产品评审",
+                "start": "2026-12-17T15:00",
+                "end": "2026-12-17T16:00"
+            }),
+        );
+        assert!(cal.contains("将在系统日历创建"), "{cal}");
+        assert!(cal.contains("产品评审"), "{cal}");
     }
 }
