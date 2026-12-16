@@ -85,7 +85,7 @@ export function McpLogsInline({ serverId = null }: { serverId?: string | null })
           {rows.map((r) => (
             <li
               key={r.id}
-              className="border-b border-solid border-line-soft py-1.5 last:border-b-0"
+              className="border-0 border-b border-solid border-line-soft py-1.5 last:border-b-0"
             >
               <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-faint">{r.at.slice(11, 19)}</span>

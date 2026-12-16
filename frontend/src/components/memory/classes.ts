@@ -74,7 +74,7 @@ export const memSecondaryTools = [
 export const memSecondaryLabel = "m-0 text-[11px] leading-[1.4] text-muted";
 
 export const memActionsSticky =
-  "sticky bottom-0 z-[2] m-0 border-t border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_94%,transparent)] backdrop-blur";
+  "sticky bottom-0 z-[2] m-0 border-0 border-t border-solid border-line-soft bg-[color-mix(in_srgb,var(--card)_94%,transparent)] backdrop-blur";
 
 export const memActions = "flex flex-wrap items-center gap-2 p-0";
 

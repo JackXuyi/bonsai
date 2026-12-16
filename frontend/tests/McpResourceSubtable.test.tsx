@@ -23,7 +23,10 @@ describe("McpResourceSubtable", () => {
 
   it("lists resources for a server", async () => {
     render(<McpResourceSubtable serverId="s1" />);
-    expect(await screen.findByTestId("resources-of-s1")).toBeTruthy();
+    const table = await screen.findByTestId("resources-of-s1");
+    expect(table.className).toContain("border-0");
+    expect(table.className).toContain("border-t");
+    expect(table.className).toContain("border-dashed");
     expect(screen.getByText("notes")).toBeTruthy();
     expect(screen.getByText("file:///tmp/notes.md")).toBeTruthy();
   });

@@ -38,7 +38,7 @@ export function ConnectorStatus({
   return (
     <p
       className={cn(
-        "m-0 flex items-center gap-1.5 border-t border-dashed border-line-soft pt-1.5",
+        "m-0 flex items-center gap-1.5 border-0 border-t border-dashed border-line-soft pt-1.5",
         hintLine,
         toneClass[tone],
         className

@@ -135,7 +135,7 @@ export function McpConfigImportDialog({
             {preview.map((r) => (
               <li
                 key={r.signature}
-                className="flex flex-wrap items-center gap-2 border-b border-solid border-line-soft py-1.5"
+                className="flex flex-wrap items-center gap-2 border-0 border-b border-solid border-line-soft py-1.5"
               >
                 <input
                   type="checkbox"

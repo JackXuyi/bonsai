@@ -26,17 +26,17 @@ export const toolsSubs =
   "subs flex flex-col gap-px transition-opacity duration-200 ease-[ease]";
 
 export const toolsStatusLine =
-  "status-line flex items-center gap-[5px] border-t border-dashed border-line-soft pt-1.5 text-[9.5px] text-faint [&[hidden]]:hidden";
+  "status-line flex items-center gap-[5px] border-0 border-t border-dashed border-line-soft pt-1.5 text-[9.5px] text-faint [&[hidden]]:hidden";
 
 export const toolsRowLabel = "row-label flex-1 text-[11.5px]";
 
 export const toolsBoundaryRow =
-  "boundary-row flex items-center gap-2 border-b border-solid border-line-soft px-0.5 py-1.5 last:border-b-0 [&_.row-label]:select-text";
+  "boundary-row flex items-center gap-2 border-0 border-b border-solid border-line-soft px-0.5 py-1.5 last:border-b-0 [&_.row-label]:select-text";
 
 export const toolsBoundaryDel = "boundary-del flex-none";
 
 export const toolsProfileRow =
-  "profile-row flex items-center gap-2 border-b border-solid border-line-soft px-0.5 py-1.5 last:border-b-0";
+  "profile-row flex items-center gap-2 border-0 border-b border-solid border-line-soft px-0.5 py-1.5 last:border-b-0";
 
 export const toolsProfileKey =
   "profile-key flex-none whitespace-nowrap text-[12px] text-muted";
@@ -62,7 +62,7 @@ export const toolsPersonaNow =
 export const toolsPersonaDormant = "persona-dormant not-italic text-[#a07a2a]";
 
 export const toolsPersonaFold =
-  "persona-fold border-t border-solid border-line py-1.5 [&_summary]:flex [&_summary]:cursor-pointer [&_summary]:select-none [&_summary]:items-center [&_summary]:gap-1.5 [&_summary]:text-[11.5px] [&_summary]:text-ink [&_summary::-webkit-details-marker]:hidden";
+  "persona-fold border-0 border-t border-solid border-line py-1.5 [&_summary]:flex [&_summary]:cursor-pointer [&_summary]:select-none [&_summary]:items-center [&_summary]:gap-1.5 [&_summary]:text-[11.5px] [&_summary]:text-ink [&_summary::-webkit-details-marker]:hidden";
 
 export const toolsPersonaCount = "persona-count text-[9.5px] text-faint";
 

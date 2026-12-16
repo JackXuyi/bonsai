@@ -10,7 +10,7 @@ export function AuditNavCard() {
   const router = useRouter();
   return (
     <div
-      className="flex flex-col gap-2 border-t border-solid border-line-soft bg-transparent"
+      className="flex flex-col gap-2 border-0 border-t border-solid border-line-soft bg-transparent"
       data-testid="audit-nav-card"
     >
       <CardHead

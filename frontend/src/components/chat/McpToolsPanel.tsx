@@ -239,7 +239,7 @@ function ToolsTab({
             return (
               <div
                 key={s.id}
-                className="border-b border-solid border-line-soft px-2 py-1.5"
+                className="border-0 border-b border-solid border-line-soft px-2 py-1.5"
               >
                 <button
                   type="button"

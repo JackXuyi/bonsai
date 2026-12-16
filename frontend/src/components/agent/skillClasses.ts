@@ -53,10 +53,10 @@ export const skillPreviewMeta =
   "skill-preview-meta m-0 grid grid-cols-2 overflow-hidden rounded-xl border border-solid border-line bg-card p-0";
 
 export const skillPreviewMetaRow =
-  "skill-preview-meta-row grid grid-cols-[52px_1fr] items-start gap-2.5 border-b border-solid border-line px-3 py-2.5 odd:border-r [&:nth-child(3)]:border-b-0 [&:nth-child(4)]:border-b-0";
+  "skill-preview-meta-row grid grid-cols-[52px_1fr] items-start gap-2.5 border-0 border-b border-solid border-line px-3 py-2.5 odd:border-r [&:nth-child(3)]:border-b-0 [&:nth-child(4)]:border-b-0";
 
 export const skillPreviewMetaDesc =
-  "skill-preview-meta-row skill-preview-meta-desc col-span-full grid grid-cols-[52px_1fr] items-start gap-2.5 border-t border-solid border-line border-r-0 border-b-0 px-3 py-2.5";
+  "skill-preview-meta-row skill-preview-meta-desc col-span-full grid grid-cols-[52px_1fr] items-start gap-2.5 border-0 border-t border-solid border-line px-3 py-2.5";
 
 export const skillPreviewMetaDt =
   "m-0 text-[11px] font-semibold leading-[1.55] text-faint";

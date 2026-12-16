@@ -115,7 +115,7 @@ export function McpPanelPrompts({
   return (
     <div className="max-h-[280px] overflow-auto">
       {withPrompts.map((s) => (
-        <div key={s.id} className="border-b border-solid border-line-soft px-2 py-1.5">
+        <div key={s.id} className="border-0 border-b border-solid border-line-soft px-2 py-1.5">
           <div className="mb-1 text-xs font-semibold text-ink">{s.name}</div>
           <ul className="m-0 list-none p-0">
             {s.prompts.map((p) => (

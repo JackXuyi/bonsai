@@ -96,7 +96,7 @@ export const tracePre =
   "trace-pre overflow-hidden rounded-lg border border-solid border-line bg-[rgba(0,0,0,0.02)]";
 
 export const tracePreHead =
-  "trace-pre-head flex items-center justify-between border-b border-solid border-line px-2 py-1";
+  "trace-pre-head flex items-center justify-between border-0 border-b border-solid border-line px-2 py-1";
 
 export const tracePreLabel = "trace-pre-label text-[11px] text-muted";
 
@@ -120,7 +120,7 @@ export function tracePromptMsg(role: string): string {
 }
 
 export const tracePromptRole =
-  "trace-prompt-role flex items-center gap-1.5 border-b border-solid border-line px-2.5 py-[5px]";
+  "trace-prompt-role flex items-center gap-1.5 border-0 border-b border-solid border-line px-2.5 py-[5px]";
 
 export function tracePromptBadge(role: string): string {
   return cn(
@@ -153,7 +153,7 @@ export const tracePromptCall =
   "trace-prompt-call overflow-hidden rounded-md border border-solid border-line bg-[rgba(255,255,255,0.5)]";
 
 export const tracePromptCallName =
-  "trace-prompt-call-name block select-text border-b border-solid border-line px-2 py-1 text-[11px] font-semibold text-accent";
+  "trace-prompt-call-name block select-text border-0 border-b border-solid border-line px-2 py-1 text-[11px] font-semibold text-accent";
 
 export const tracePromptCallArgs =
   "trace-prompt-call-args m-0 select-text whitespace-pre-wrap break-words px-2 py-[5px] font-[var(--mono,ui-monospace,monospace)] text-[11px] leading-[1.5]";
@@ -162,7 +162,7 @@ export const traceToolResult =
   "trace-tool-result overflow-hidden rounded-lg border border-solid border-line bg-[rgba(0,0,0,0.02)]";
 
 export const traceToolHead =
-  "trace-tool-head flex items-center justify-between border-b border-solid border-line bg-[rgba(0,0,0,0.02)] px-2.5 py-1.5";
+  "trace-tool-head flex items-center justify-between border-0 border-b border-solid border-line bg-[rgba(0,0,0,0.02)] px-2.5 py-1.5";
 
 export const traceToolWindow =
   "trace-tool-window text-[12px] font-semibold";
@@ -176,7 +176,7 @@ export const traceToolEmpty =
   "trace-tool-empty m-0 p-2.5 text-[12px] text-muted";
 
 export const traceToolLines =
-  "trace-tool-lines m-0 list-none p-0 [&_li]:flex [&_li]:items-baseline [&_li]:gap-2 [&_li]:border-b [&_li]:border-solid [&_li]:border-line [&_li]:px-2.5 [&_li]:py-1.5 [&_li]:text-[12px] [&_li]:leading-[1.5] [&_li:last-child]:border-b-0";
+  "trace-tool-lines m-0 list-none p-0 [&_li]:flex [&_li]:items-baseline [&_li]:gap-2 [&_li]:border-0 [&_li]:border-b [&_li]:border-solid [&_li]:border-line [&_li]:px-2.5 [&_li]:py-1.5 [&_li]:text-[12px] [&_li]:leading-[1.5] [&_li:last-child]:border-b-0";
 
 export const traceToolTs =
   "trace-tool-ts shrink-0 whitespace-nowrap font-[var(--mono,ui-monospace,monospace)] text-[11px] text-muted";
@@ -195,7 +195,7 @@ export const traceToolText =
 
 export function traceToolFacts(beyond = false): string {
   return cn(
-    "trace-tool-facts border-t border-line bg-[rgba(0,0,0,0.02)] px-2.5 py-1.5",
+    "trace-tool-facts border-0 border-t border-line bg-[rgba(0,0,0,0.02)] px-2.5 py-1.5",
     beyond ? "trace-tool-beyond border-dashed" : "border-solid",
   );
 }

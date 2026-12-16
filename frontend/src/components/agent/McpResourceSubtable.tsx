@@ -42,7 +42,7 @@ export function McpResourceSubtable({ serverId }: McpResourceSubtableProps) {
 
   return (
     <div
-      className="mt-1 grid grid-cols-1 gap-x-5 gap-y-0.5 border-t border-dashed border-line pt-1.5"
+      className="mt-1 grid grid-cols-1 gap-x-5 gap-y-0.5 border-0 border-t border-dashed border-line pt-1.5"
       data-testid={`resources-of-${serverId}`}
     >
       <p className={`${hintLine} col-span-full mb-0.5`}>资源</p>
