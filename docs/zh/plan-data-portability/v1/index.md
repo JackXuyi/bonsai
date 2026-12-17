@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-11-30 |
-| 状态 | **已实施**（W3-T1–T4 L2；导入为「暂存 + 重启应用」） |
+| 状态 | **已实施**（W3-T1–T4 L2；导入为「暂存 + 重启应用」；换机 L3 勾选见 [`runbook-l3-acceptance/v1/checklist`](../../runbook-l3-acceptance/v1/checklist.md) §K / [`plan-personal-agent-s4/v1`](../../plan-personal-agent-s4/v1/index.md)） |
 | 上游 | [`roadmap-warm-personal-agent/v1`](../../roadmap-warm-personal-agent/v1/index.md) §4；[`roadmap-agent-capabilities`](../../roadmap-agent-capabilities.md) P2-5 |
 | 一句话 | **本地 zip 带走记忆与人格称呼；密钥永不进包；关系逐日分默认不导出** |
 

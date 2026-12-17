@@ -20,6 +20,42 @@ fn allowlist_excludes_cloud_entries() {
     assert!(SETTINGS_ALLOWLIST.contains(&"tools.web.deepseek.base_url"));
     assert!(SETTINGS_ALLOWLIST.contains(&"proactive_frequency"));
     assert!(SETTINGS_ALLOWLIST.contains(&"ui:session_stats"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"tools.mail.enabled"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"tools.mail.send"));
+    assert!(SETTINGS_ALLOWLIST.contains(&"tools.calendar.write"));
+}
+
+#[test]
+fn sanitize_keeps_boundaries_for_device_move() {
+    let dir = tempfile_dir();
+    let path = dir.join("t.sqlite");
+    {
+        let conn = Connection::open(&path).unwrap();
+        crate::memory::db::init_schema_for_test(&conn).unwrap();
+        crate::memory::db::set_setting(&conn, "llm_cloud_entries", r#"[{"apiKey":"sk-x"}]"#)
+            .unwrap();
+        crate::memory::db::set_setting(&conn, "tools.mail.enabled", "1").unwrap();
+        let fact = crate::memory::db::add_fact(&conn, "边界锚点", None).unwrap();
+        crate::memory::db::add_boundary(&conn, "不准推荐含花生的食物", Some(fact)).unwrap();
+    }
+    {
+        let conn = Connection::open(&path).unwrap();
+        for key in SECRET_SETTING_KEYS {
+            conn.execute("DELETE FROM settings WHERE key = ?1", rusqlite::params![key])
+                .unwrap();
+        }
+        assert!(crate::memory::db::get_setting(&conn, "llm_cloud_entries")
+            .unwrap()
+            .is_none());
+        assert_eq!(
+            crate::memory::db::get_setting(&conn, "tools.mail.enabled")
+                .unwrap()
+                .as_deref(),
+            Some("1")
+        );
+        assert!(crate::memory::db::boundary_exists(&conn, "不准推荐含花生的食物").unwrap());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

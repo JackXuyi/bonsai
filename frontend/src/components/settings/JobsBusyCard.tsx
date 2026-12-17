@@ -8,12 +8,18 @@ import { inTauri } from "@/lib/tauriInvoke";
 import type { JobRow } from "@/lib/types";
 import { uiCard, hintLine } from "@/lib/uiText";
 
-const WATCH = ["consolidate", "calendar_remind", "daily_digest"] as const;
+const WATCH = [
+  "consolidate",
+  "calendar_remind",
+  "daily_digest",
+  "mail_unread_digest",
+] as const;
 
 const LABELS: Record<string, string> = {
   consolidate: "夜间整理",
   calendar_remind: "日历提醒",
   daily_digest: "日摘要",
+  mail_unread_digest: "未读汇总",
 };
 
 function fmtRun(iso?: string | null) {

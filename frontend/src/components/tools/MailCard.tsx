@@ -1,6 +1,6 @@
 "use client";
 
-// 邮件卡（P3-1 / S2）：未读 + 草稿 + 可选发送；默认关；仅 Mail.app。
+// 邮件卡（P3-1 / S2 / S4）：未读 + 草稿 + 可选发送 + 未读汇总 Job；默认关；仅 Mail.app。
 import { useCallback, useEffect, useState } from "react";
 import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import {
@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
 import {
+  jobList,
+  jobSetEnabled,
   mailProbe,
   mailSetEnabled,
   mailSetSendEnabled,
@@ -23,12 +25,15 @@ import type { MailStatus } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { uiCard } from "@/lib/uiText";
 
+const UNREAD_DIGEST_JOB = "mail_unread_digest";
+
 export function MailCard({ active }: { active: boolean }) {
   const [st, setSt] = useState<MailStatus | null>(null);
   const [line, setLine] = useState("邮件未开启");
   const [tone, setTone] = useState<ConnectorStatusTone>("muted");
   const [probing, setProbing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [digestOn, setDigestOn] = useState(false);
   const windowShownAt = useUiStore((s) => s.windowShownAt);
 
   const refresh = useCallback(async () => {
@@ -40,6 +45,8 @@ export function MailCard({ active }: { active: boolean }) {
     }
     try {
       setSt(await mailStatus());
+      const jobs = await jobList();
+      setDigestOn(!!jobs.find((j) => j.name === UNREAD_DIGEST_JOB)?.enabled);
     } catch {
       setLine("邮件状态读取失败");
       setTone("danger");
@@ -85,6 +92,16 @@ export function MailCard({ active }: { active: boolean }) {
       setSt(await mailSetSendEnabled(on));
     } catch {
       toast("发送开关失败");
+    }
+  }
+
+  async function toggleDigest(on: boolean) {
+    if (!inTauri) return;
+    try {
+      await jobSetEnabled(UNREAD_DIGEST_JOB, on);
+      setDigestOn(on);
+    } catch {
+      toast("未读汇总开关失败");
     }
   }
 
@@ -143,6 +160,18 @@ export function MailCard({ active }: { active: boolean }) {
             disabled={!enabled || !loaded}
             onCheckedChange={toggleSend}
             srLabel="允许发送邮件"
+          />
+        </PolicyControlRow>
+
+        <PolicyControlRow
+          label="每日未读汇总"
+          hint="约上午 9 点主动汇报 · 默认关"
+        >
+          <Toggle
+            checked={digestOn}
+            disabled={!enabled || !loaded}
+            onCheckedChange={toggleDigest}
+            srLabel="每日未读汇总"
           />
         </PolicyControlRow>
 

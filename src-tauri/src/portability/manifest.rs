@@ -45,6 +45,12 @@ pub const SETTINGS_ALLOWLIST: &[&str] = &[
     "tools.web.enabled",
     "tools.web.search_provider",
     "tools.web.deepseek.base_url",
+    // Personal Agent S4：换机后连接器偏好跟走（非密钥）
+    "tools.mail.enabled",
+    "tools.mail.send",
+    "tools.calendar.enabled",
+    "tools.calendar.remind",
+    "tools.calendar.write",
 ];
 
 /// 导出/导入时必须剔除的 settings 键。

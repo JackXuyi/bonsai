@@ -92,7 +92,7 @@ export function PortabilityCard() {
     >
       <CardHead title="数据可携带" sub="本地 zip · 密钥不进包" />
       <p className={hintLine}>
-        带走记忆、边界与人格称呼。云端 API Key 与 MCP 密钥永不导出。
+        带走记忆、边界与人格称呼。云端 API Key 与 MCP 密钥永不导出。换机验收：导入后人格名与边界仍在。
       </p>
       {pending ? (
         <p

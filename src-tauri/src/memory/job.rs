@@ -58,6 +58,36 @@ pub fn seed_builtin_jobs(conn: &Connection) -> rusqlite::Result<()> {
         "daily@21:00",
         "{}",
     )?;
+    // S4 用户模板：默认关；用户在 MailCard 打开。
+    seed_job_default_off(
+        conn,
+        "job-mail-unread-digest",
+        "mail_unread_digest",
+        "cron_like",
+        "daily@09:00",
+        r#"{"template":"mail_unread"}"#,
+    )?;
+    Ok(())
+}
+
+/// 首次插入 enabled=0；已存在则只刷 schedule / payload，不改 enabled。
+fn seed_job_default_off(
+    conn: &Connection,
+    id: &str,
+    name: &str,
+    schedule_kind: &str,
+    schedule_expr: &str,
+    payload_json: &str,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO jobs (id, name, schedule_kind, schedule_expr, enabled, payload_json)
+         VALUES (?1, ?2, ?3, ?4, 0, ?5)
+         ON CONFLICT(name) DO UPDATE SET
+           schedule_kind = excluded.schedule_kind,
+           schedule_expr = excluded.schedule_expr,
+           payload_json = excluded.payload_json",
+        params![id, name, schedule_kind, schedule_expr, payload_json],
+    )?;
     Ok(())
 }
 
@@ -316,7 +346,7 @@ pub fn is_due(job: &JobRow, now: DateTime<Local>) -> Option<DueKind> {
                 None
             }
         }
-        "daily_digest" => {
+        "daily_digest" | "mail_unread_digest" => {
             if daily_at_due(
                 &job.schedule_expr,
                 now,
@@ -370,9 +400,14 @@ mod tests {
             vec![
                 "calendar_remind".to_string(),
                 "consolidate".to_string(),
-                "daily_digest".to_string()
+                "daily_digest".to_string(),
+                "mail_unread_digest".to_string(),
             ]
         );
+        assert!(!get_job(&conn, "mail_unread_digest")
+            .unwrap()
+            .unwrap()
+            .enabled);
     }
 
     #[test]

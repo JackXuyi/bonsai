@@ -31,6 +31,7 @@
 | Personal Agent S1（办事入口 + 日历最小创建） | [`plan-personal-agent-s1/v1`](plan-personal-agent-s1/v1/index.md)（**L2 已实施**：云端+做 CTA；`calendar_create` Ask；M2 真机待） |
 | Personal Agent S2（邮件发送 + 办完汇报） | [`plan-personal-agent-s2/v1`](plan-personal-agent-s2/v1/index.md)（**L2 已实施**：`mail_send` Ask；`delivery` 气泡；M2 真机待） |
 | Personal Agent S3（Remind/Digest 进 action_rank） | [`plan-personal-agent-s3/v1`](plan-personal-agent-s3/v1/index.md)（**L2 已实施**：Remind≫Digest≫Ambient；真机待） |
+| Personal Agent S4（换机 L3 + 未读汇总 Job） | [`plan-personal-agent-s4/v1`](plan-personal-agent-s4/v1/index.md)（**L2 已实施**：`mail_unread_digest`；换机 §K 待勾） |
 | Jobs / skill auto | `plan-jobs/v1` · [`plan-skill-auto-extract/v4`](plan-skill-auto-extract/v4/index.md)（**部分实施**：M4 T2/T4/T5 + M5 + M6；T1/T3 未做；[v3](plan-skill-auto-extract/v3/index.md) 的 M3 已实施） |
 | 数据可携带 | [`plan-data-portability/v1`](plan-data-portability/v1/index.md)（W3；密钥零导出；replace=暂存+重启） |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |

@@ -169,6 +169,13 @@
 - [x] **J4** MCP：至少连一个 stdio/HTTP server；Ask 路径可拒；审计可见（能力 roadmap P3-4）
   - 证据：2026-12-15 人工验收
 
+### K. 换机可携带（Personal Agent S4 / W3-T3 L3）
+
+- [ ] **K1** 机 A：设置人格称呼 + 至少一条边界 → 导出 zip（默认不含关系逐日分）
+- [ ] **K2** 打开 zip：无 `llm_cloud_entries` / 无明文 API key；`manifest` 含 persona_name
+- [ ] **K3** 机 B（或同机干净库）：replace 导入 → 完全退出再开 → 人格名与边界仍在
+- [ ] **K4**（可选）MailCard 开「每日未读汇总」→ 次日约 9 点或改钟后有汇总气泡 / Denied 诚实
+
 ---
 
 ## 3. 结果记录（复制到 PR / release）

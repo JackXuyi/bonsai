@@ -30,10 +30,12 @@ describe("jobsBusySummary", () => {
         lastRunAt: "2026-11-29T21:00:00Z",
         lastStatus: "failed",
       }),
+      row({ name: "mail_unread_digest", enabled: false }),
     ]);
     expect(line).toContain("夜间整理");
     expect(line).toContain("日历提醒");
     expect(line).toContain("日摘要");
+    expect(line).toContain("未读汇总");
     expect(line).toContain("尚无");
   });
 });

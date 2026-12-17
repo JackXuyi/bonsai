@@ -76,6 +76,11 @@ fn tick_all(app: &AppHandle) -> Result<(), String> {
                     run_daily_digest(app, &store, now_local)?;
                 }
             }
+            "mail_unread_digest" => {
+                if job::is_due(&j, now_local).is_some() {
+                    run_mail_unread_digest(app, &store)?;
+                }
+            }
             other => log::debug!("jobs: unknown name `{other}`, skip"),
         }
     }
@@ -330,6 +335,79 @@ fn run_daily_digest(
         }),
     );
     log::info!("daily_digest: ready for {day}");
+    Ok(())
+}
+
+/// S4 用户模板：每日未读汇总 → `proactive:message`（主题不进 facts）。
+fn run_mail_unread_digest(app: &AppHandle, store: &MemoryStore) -> Result<(), String> {
+    use tauri::Emitter;
+    let Some(mail) = app.try_state::<crate::mail::MailState>() else {
+        return Ok(());
+    };
+    let outcome = {
+        let conn = store.write_guard().map_err(|e| e.to_string())?;
+        if !crate::mail::is_enabled(&conn) {
+            let _ = job::record_job_ok(&conn, "mail_unread_digest");
+            log::info!("mail_unread_digest: mail off, marked ok");
+            return Ok(());
+        }
+        match mail.source().unread(crate::mail::MAX_UNREAD) {
+            Ok(items) => {
+                let _ = crate::memory::db::log_tool_call(
+                    &conn,
+                    "mail",
+                    "unread_digest",
+                    "ok",
+                    Some(&format!("n={}", items.len())),
+                    None,
+                );
+                if items.is_empty() {
+                    None
+                } else {
+                    Some(format!(
+                        "未读汇总\n{}",
+                        crate::mail::format_unread_list(&items)
+                    ))
+                }
+            }
+            Err(e) => {
+                let code = e.code();
+                let _ = crate::memory::db::log_tool_call(
+                    &conn,
+                    "mail",
+                    "unread_digest",
+                    "error",
+                    Some(code),
+                    None,
+                );
+                // Denied ≠ empty：诚实一句，不装零未读。
+                Some(format!("未读汇总没读到：{code}"))
+            }
+        }
+    };
+    {
+        let conn = store.write_guard().map_err(|e| e.to_string())?;
+        let _ = job::record_job_ok(&conn, "mail_unread_digest");
+    }
+    if let Some(text) = outcome {
+        let _ = store.write_guard().ok().and_then(|conn| {
+            crate::memory::db::add_event_meta(
+                &conn,
+                "dialogue",
+                &text,
+                Some("assistant"),
+                Some(crate::memory::db::PROACTIVE_SESSION_ID),
+            )
+            .ok()
+        });
+        let _ = app.emit(
+            "proactive:message",
+            serde_json::json!({ "text": text }),
+        );
+        log::info!("mail_unread_digest: emitted");
+    } else {
+        log::info!("mail_unread_digest: nothing unread");
+    }
     Ok(())
 }
 

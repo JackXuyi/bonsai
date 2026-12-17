@@ -246,7 +246,7 @@ errors (前缀码，Denied≠empty):
 |---|---|
 | **S2** | 邮件发送 Ask +「办完汇报」气泡范式 → [`plan-personal-agent-s2/v1`](../../plan-personal-agent-s2/v1/index.md) |
 | **S3** | proactive：Remind/Digest 进 `action_rank` → [`plan-personal-agent-s3/v1`](../../plan-personal-agent-s3/v1/index.md) |
-| **S4** | 换机 L3 + 用户 Job 模板 |
+| **S4** | 换机 L3 + 用户 Job 模板 → [`plan-personal-agent-s4/v1`](../../plan-personal-agent-s4/v1/index.md) |
 
 S1 完成后更新：[`docs/zh/index.md`](../../index.md) 本条状态；能力矩阵 G-06 邻行或日历写注记；R2「停新垂直」下本页算**写闭环补齐**而非新垂直生态。
 

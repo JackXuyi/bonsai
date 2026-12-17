@@ -17,6 +17,7 @@
 | `consolidate` | `daily@03:00` + 36h catchup | `consolidate::` | 既有夜间巩固；失败 ≤3 + JobGuard 退避 |
 | `calendar_remind` | `interval:60` | `calendar::tick` | 从独立 remind 线程迁入；原 `calendar` loop 只保活心跳（齐套 8 行） |
 | `daily_digest` | `daily@21:00` | `report::build` | 每日一次生成日报落 settings + emit；无活动可 skipped |
+| `mail_unread_digest` | `daily@09:00` | `mail::unread` → `proactive:message` | **S4 用户模板**，默认关；见 [`plan-personal-agent-s4/v1`](../../plan-personal-agent-s4/v1/index.md) |
 
 非目标：完整 cron 解析库、用户自定义脚本引擎、把 predict/growth/relationship 强行并进（另议）。
 
