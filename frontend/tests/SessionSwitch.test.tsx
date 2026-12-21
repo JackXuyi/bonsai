@@ -92,7 +92,7 @@ const texts = () => useChatStore.getState().messages.map((m) => m.text);
 
 beforeEach(() => {
   h.tauri = true;
-  useChatStore.setState({ messages: [] });
+  useChatStore.setState({ messages: [], chatting: false, activeTaskId: null });
   useSessionStore.setState({
     list: [row(DEFAULT_SESSION_ID, "默认会话"), row("s-a", "会话 A"), row("s-b", "会话 B")],
     currentId: DEFAULT_SESSION_ID,

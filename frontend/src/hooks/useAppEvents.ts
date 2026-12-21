@@ -40,9 +40,10 @@ export function useAppEvents() {
   useTauriEvent<unknown>("ability:stage", () => {
     drainAbilityAnnouncements().catch(() => {});
   });
-  // sidecar 起来了 → 补一次配置读取（页头状态依赖 provider / activeId）。
+  // sidecar 起来了 → 强制重读配置（页头状态依赖 provider / activeId）。
+  // 不能走默认 load()：壳层启动已把 loaded 钉死，短路会留下 sidecar_down。
   useTauriEvent<unknown>("llm:ready", () => {
-    void useLlmStore.getState().load();
+    void useLlmStore.getState().load(true);
   });
 
   // plan-mcp-parity：roots 拒绝；elicitation 降级（URL/无 UI）仍 toast。

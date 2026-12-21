@@ -68,6 +68,9 @@ export function humanizeLlmError(err: unknown): string {
 
 const TERMINAL: PullProgress["status"][] = ["done", "error", "cancelled"];
 
+/** 并发 load / llm:ready 强制刷新时丢弃过期结果 */
+let loadGen = 0;
+
 interface LlmState {
   loaded: boolean;
   provider: LlmProvider;
@@ -87,7 +90,8 @@ interface LlmState {
   modelTab: ModelTab;
   cloudEntries: CloudEntryView[];
 
-  load: () => Promise<void>;
+  /** force：sidecar 就绪等场景必须重读，不能被 loaded 短路 */
+  load: (force?: boolean) => Promise<void>;
   refreshInstalled: () => Promise<void>;
   setModelTab: (tab: ModelTab) => void;
   loadCloud: () => Promise<void>;
@@ -121,9 +125,10 @@ export const useLlmStore = create<LlmState>((set, get) => ({
   modelTab: "local",
   cloudEntries: [],
 
-  load: async () => {
-    // 壳层与设置页都会触发；只跑一次（设置页的 refreshInstalled 负责增量）。
-    if (get().loaded) return;
+  load: async (force) => {
+    // 壳层与设置页都会触发；默认只跑一次。llm:ready 必须 force 重读。
+    if (get().loaded && !force) return;
+    const gen = ++loadGen;
     if (!inTauri) {
       set({
         loaded: true,
@@ -145,6 +150,7 @@ export const useLlmStore = create<LlmState>((set, get) => ({
         llmCatalog().catch(() => [] as CatalogRow[]),
         llmCloudEntriesGet().catch(() => [] as CloudEntryView[]),
       ]);
+      if (gen !== loadGen) return;
       set({
         loaded: true,
         provider: cfg.provider,
@@ -158,6 +164,7 @@ export const useLlmStore = create<LlmState>((set, get) => ({
         lastError: installed === null ? humanizeLlmError("sidecar_down") : null,
       });
     } catch (err) {
+      if (gen !== loadGen) return;
       set({ loaded: true, lastError: humanizeLlmError(err) });
     }
   },
@@ -241,8 +248,10 @@ export const useLlmStore = create<LlmState>((set, get) => ({
       }
       return true;
     } catch (err) {
-      // 失败还原：不留 testing 态、不改 activeId
-      set({ testingId: null, lastError: humanizeLlmError(err) });
+      // 失败还原：不留 testing 态、不改 activeId；对话页也能看见 toast
+      const msg = humanizeLlmError(err);
+      set({ testingId: null, lastError: msg });
+      toast(msg);
       return false;
     }
   },

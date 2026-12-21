@@ -2,9 +2,10 @@
 
 // 云端 opt-in 警示（spec-m2 §4.1）：每会话一次，三条必须说到——
 // 文本上传 / 人格与记忆不出机器 / key 明文存在本机。
+// 三条入口共用：设置页、Composer 模型芯片、办事 CTA。
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { optinList } from "./settingsClasses";
+import { optinList } from "@/components/settings/settingsClasses";
 
 interface CloudOptinModalProps {
   onCancel: () => void;

@@ -6,7 +6,7 @@
 // 跑几分钟也不会被 IPC 兜底超时误判（旧实现是「命令整轮才 resolve」）。
 // 兜底改为**事件静默看门狗**：超过 IDLE_TIMEOUT_MS 没有任何事件才算断。
 // task_* → planStore；planned 任务另插 kind=plan 气泡（plan-chat-agent-inline）。
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
 import { Channel } from "@tauri-apps/api/core";
 import {
   artifactListTask,
@@ -69,15 +69,12 @@ export function pickReplyText(local: string, outcomeReply: string): string {
 }
 
 export function useChat() {
-  const [chatting, setChatting] = useState(false);
-  const chattingRef = useRef(false);
-  /** 本轮任务 id（task_start 事件带的 id，单步任务也有）：点「停」时用 */
-  const activeTaskRef = useRef<string | null>(null);
+  const chatting = useChatStore((s) => s.chatting);
   const chat = useChatStore;
 
   /** 叫停本轮：后端取消标志置位，循环会在下一步边界收尾（T4）。 */
   const cancel = useCallback(async () => {
-    const taskId = activeTaskRef.current;
+    const taskId = chat.getState().activeTaskId;
     if (!taskId) {
       toast("还没开始执行，等它动起来再叫停");
       return;
@@ -88,7 +85,7 @@ export function useChat() {
     } catch {
       toast("叫停没生效，再看看日志");
     }
-  }, []);
+  }, [chat]);
 
   /** 开一轮流：`reuseUserId` 有值时不插新 user 气泡（失败重试）。 */
   const beginTurn = useCallback(
@@ -98,7 +95,7 @@ export function useChat() {
       pinnedSkills?: { id: string; name: string }[]
     ) => {
     const pins = pinnedSkills ?? [];
-    if (chattingRef.current) return;
+    if (chat.getState().chatting) return;
     if (!text.trim() && pins.length === 0) return;
 
     // Q2：本地 + skill pin → 阻止（技能只在云端注入）。
@@ -132,8 +129,7 @@ export function useChat() {
         pinnedSkills: pins.length ? pins : undefined,
       });
     const sessionId = useSessionStore.getState().currentId;
-    chattingRef.current = true;
-    setChatting(true);
+    if (!store.beginChat()) return;
     let typingId = store.add({ kind: "typing", text: "" });
     const pinnedIds = pins.map((p) => p.id);
 
@@ -147,9 +143,7 @@ export function useChat() {
     };
 
     const endTurn = () => {
-      activeTaskRef.current = null;
-      chattingRef.current = false;
-      setChatting(false);
+      store.endChat();
       if (idle) clearTimeout(idle);
       idle = undefined;
     };
@@ -209,7 +203,7 @@ export function useChat() {
           goal?: string;
         };
         if (ev?.event === "task_start" && typeof ev.id === "string") {
-          activeTaskRef.current = ev.id;
+          store.setActiveTaskId(ev.id);
           if (ev.planned) {
             const snap = chat.getState().messages;
             const existing = snap.find(
@@ -383,7 +377,7 @@ export function useChat() {
   /** 失败气泡「重试」：去掉失败 bot，复用上一句 user，不插第二条用户气泡。 */
   const retry = useCallback(
     (botMessageId: number) => {
-      if (chattingRef.current) return;
+      if (chat.getState().chatting) return;
       const msgs = chat.getState().messages;
       const idx = msgs.findIndex((m) => m.id === botMessageId);
       if (idx < 0) return;
@@ -409,7 +403,7 @@ export function useChat() {
   /** W1-T9：立场命中后「换个说法」——同轮最多一次，不静默改写。 */
   const regenerate = useCallback(
     (botMessageId: number) => {
-      if (chattingRef.current) return;
+      if (chat.getState().chatting) return;
       const msgs = chat.getState().messages;
       const idx = msgs.findIndex((m) => m.id === botMessageId);
       if (idx < 0) return;
@@ -445,7 +439,7 @@ export function useChat() {
   /** 用户气泡「编辑」：截断后续 → 改文案 → 重发（复用同一气泡）。 */
   const editResend = useCallback(
     async (userMessageId: number, raw: string) => {
-      if (chattingRef.current) return;
+      if (chat.getState().chatting) return;
       const text = raw.trim();
       const msgs = chat.getState().messages;
       const idx = msgs.findIndex((m) => m.id === userMessageId);

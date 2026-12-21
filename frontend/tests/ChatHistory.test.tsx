@@ -58,7 +58,7 @@ const ts = (d: Date) => d.toISOString();
 
 beforeEach(() => {
   h.tauri = true;
-  useChatStore.setState({ messages: [] });
+  useChatStore.setState({ messages: [], chatting: false, activeTaskId: null });
   historyMock.mockReset().mockResolvedValue([]);
 });
 

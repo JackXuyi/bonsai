@@ -101,6 +101,36 @@ describe("llmStore", () => {
     expect(st.activeId).toBe("cloud:c1");
   });
 
+  it("load 默认只跑一次；force 会重读配置", async () => {
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "llm_config_get") {
+        return {
+          provider: "ollama",
+          localModel: "qwen3.5:2b",
+          activeId: "ollama:qwen3.5:2b",
+          sidecarUp: true,
+          backgroundLocalOnly: false,
+        };
+      }
+      if (cmd === "llm_model_list_installed") return [];
+      if (cmd === "llm_catalog") return [];
+      if (cmd === "llm_cloud_entries_get") return [];
+      return null;
+    });
+    useLlmStore.setState({ loaded: false, sidecarUp: false });
+    await useLlmStore.getState().load();
+    const first = invokeMock.mock.calls.filter((c) => c[0] === "llm_config_get").length;
+    expect(first).toBe(1);
+    expect(useLlmStore.getState().loaded).toBe(true);
+
+    await useLlmStore.getState().load();
+    expect(invokeMock.mock.calls.filter((c) => c[0] === "llm_config_get").length).toBe(1);
+
+    await useLlmStore.getState().load(true);
+    expect(invokeMock.mock.calls.filter((c) => c[0] === "llm_config_get").length).toBe(2);
+    expect(useLlmStore.getState().sidecarUp).toBe(true);
+  });
+
   it("clearPull 只清指定 tag", () => {
     const { applyPull, clearPull } = useLlmStore.getState();
     applyPull({ tag: "a", status: "done", percent: 100, completed: 1, total: 1 });

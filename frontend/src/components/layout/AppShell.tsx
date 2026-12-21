@@ -4,6 +4,7 @@
 // Onboarding / Toast / 全局事件 / 快捷键在壳层挂载。
 // 授权：聊天页由 Composer dock 挂 InlineApprovalBar；其它路由在此挂 toast 条。
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
+import { CloudOptinHost } from "@/components/CloudOptinHost";
 import { ToastHost } from "@/components/ToastHost";
 import { InlineApprovalBar } from "@/components/agent/InlineApprovalBar";
 import { McpElicitationDialog } from "@/components/agent/McpElicitationDialog";
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className={appPage}>{children}</div>
       </div>
       <OnboardingFlow />
+      <CloudOptinHost />
       <ToastHost />
       <McpElicitationDialog />
       <McpRootsConfirmDialog />

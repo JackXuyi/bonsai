@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { requestCloudActivate } from "@/lib/cloudOptin";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { modelShortLabel } from "@/lib/modelLabel";
 import { settingsHref } from "@/lib/settingsSections";
@@ -49,6 +50,10 @@ export function ModelChip() {
   async function pick(id: string) {
     setOpen(false);
     if (id === activeId || busy) return;
+    if (id.startsWith("cloud:")) {
+      requestCloudActivate(id.slice("cloud:".length));
+      return;
+    }
     await activateId(id);
   }
 

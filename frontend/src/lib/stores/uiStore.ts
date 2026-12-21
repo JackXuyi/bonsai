@@ -20,6 +20,11 @@ export interface ToolResult {
   pairs?: [string, string][];
 }
 
+/** 未确认云端 opt-in 时挂起的动作；确认后由 CloudOptinHost 执行。 */
+export type CloudOptinIntent =
+  | { type: "activate"; entryId: string }
+  | { type: "switch_do"; sessionId: string };
+
 const TOAST_CAP = 4;
 const TOAST_VISIBLE_MS = 1900;
 
@@ -32,6 +37,8 @@ interface UiState {
   stagePreview: { stage: number; dormant: boolean } | null;
   /** 云端 opt-in 警示每会话只弹一次（spec-m2 §3） */
   cloudOptinAcked: boolean;
+  /** 未确认时挂起的切云端动作；null = 无弹窗 */
+  cloudOptinIntent: CloudOptinIntent | null;
   toolResult: ToolResult | null;
   /** window:shown 断点计数（托盘唤起 / growth 播报重引导的触发器） */
   windowShownAt: number;
@@ -54,6 +61,8 @@ interface UiState {
   setAbility: (a: AbilityStatus | null) => void;
   setStagePreview: (p: { stage: number; dormant: boolean } | null) => void;
   ackCloudOptin: () => void;
+  openCloudOptin: (intent: CloudOptinIntent) => void;
+  clearCloudOptin: () => void;
   setToolResult: (r: ToolResult | null) => void;
   bumpWindowShown: () => void;
   setSessionDrawerOpen: (open: boolean) => void;
@@ -78,6 +87,7 @@ export const useUiStore = create<UiState>((set) => ({
   ability: null,
   stagePreview: null,
   cloudOptinAcked: false,
+  cloudOptinIntent: null,
   toolResult: null,
   windowShownAt: 0,
   sessionDrawerOpen: false,
@@ -96,6 +106,8 @@ export const useUiStore = create<UiState>((set) => ({
   setAbility: (a) => set({ ability: a }),
   setStagePreview: (p) => set({ stagePreview: p }),
   ackCloudOptin: () => set({ cloudOptinAcked: true }),
+  openCloudOptin: (intent) => set({ cloudOptinIntent: intent }),
+  clearCloudOptin: () => set({ cloudOptinIntent: null }),
   setToolResult: (r) => set({ toolResult: r }),
   bumpWindowShown: () => set((st) => ({ windowShownAt: st.windowShownAt + 1 })),
   setSessionDrawerOpen: (open) => set({ sessionDrawerOpen: open }),

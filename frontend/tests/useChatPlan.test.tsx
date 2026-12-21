@@ -62,7 +62,7 @@ beforeEach(() => {
   cancelMock.mockReset();
   planListMock.mockResolvedValue([]);
   cancelMock.mockResolvedValue(undefined);
-  useChatStore.setState({ messages: [] });
+  useChatStore.setState({ messages: [], chatting: false, activeTaskId: null });
   usePlanStore.setState({ current: null, history: [] });
   chatMock.mockImplementation(async (_text: string, _sid: string, ch: { onmessage: ((m: unknown) => void) | null }) => {
     ch.onmessage?.({ task_step: { event: "task_start", id: "t1", goal: "查日程再写摘要", planned: true } });
@@ -182,5 +182,32 @@ describe("useChat × 计划事件", () => {
     await act(async () => {
       release();
     });
+  });
+
+  it("卸载后再挂载仍锁着未完成回合", async () => {
+    let release!: () => void;
+    chatMock.mockImplementation(async (_t: string, _s: string, ch: { onmessage: ((m: unknown) => void) | null }) => {
+      ch.onmessage?.({ task_step: { event: "task_start", id: "t-lock", goal: "g", planned: true } });
+      await new Promise<void>((r) => {
+        release = r;
+      });
+      ch.onmessage?.({ turn_done: { reply: "好了", turn_id: 1 } });
+    });
+    const first = render(<Harness />);
+    fireEvent.click(screen.getByText("发"));
+    await waitFor(() => expect(useChatStore.getState().chatting).toBe(true));
+    first.unmount();
+    expect(useChatStore.getState().chatting).toBe(true);
+    expect(useChatStore.getState().activeTaskId).toBe("t-lock");
+
+    render(<Harness />);
+    fireEvent.click(screen.getByText("发"));
+    expect(chatMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("停"));
+    await waitFor(() => expect(cancelMock).toHaveBeenCalledWith("t-lock"));
+    await act(async () => {
+      release();
+    });
+    await waitFor(() => expect(useChatStore.getState().chatting).toBe(false));
   });
 });

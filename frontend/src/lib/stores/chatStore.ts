@@ -62,6 +62,14 @@ export interface ChatMessage {
 
 interface ChatState {
   messages: ChatMessage[];
+  /** 一轮在飞：离开对话页仍保持，避免丢锁后再发一轮 */
+  chatting: boolean;
+  /** 本轮 task id；点「停」用。ChatPane 卸载后仍可读 */
+  activeTaskId: string | null;
+  /** 同步占锁；已在飞则返回 false */
+  beginChat: () => boolean;
+  endChat: () => void;
+  setActiveTaskId: (id: string | null) => void;
   add: (m: Omit<ChatMessage, "id">) => number;
   remove: (id: number) => void;
   /** 流式：更新指定气泡正文（找不到静默跳过） */
@@ -83,8 +91,17 @@ interface ChatState {
 
 let seq = 0;
 
-export const useChatStore = create<ChatState>((set) => ({
+export const useChatStore = create<ChatState>((set, get) => ({
   messages: [],
+  chatting: false,
+  activeTaskId: null,
+  beginChat: () => {
+    if (get().chatting) return false;
+    set({ chatting: true });
+    return true;
+  },
+  endChat: () => set({ chatting: false, activeTaskId: null }),
+  setActiveTaskId: (id) => set({ activeTaskId: id }),
   add: (m) => {
     const id = ++seq;
     set((st) => ({ messages: [...st.messages, { ...m, id }] }));

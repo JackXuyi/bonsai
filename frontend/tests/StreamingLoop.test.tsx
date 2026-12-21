@@ -54,7 +54,7 @@ import { dialogueHistory } from "@/lib/commands";
 
 beforeEach(() => {
   h.tauri = false;
-  useChatStore.setState({ messages: [] });
+  useChatStore.setState({ messages: [], chatting: false, activeTaskId: null });
 });
 
 /** 给 .messages 元素注入可增长的滚动尺寸（近似真实布局）。 */

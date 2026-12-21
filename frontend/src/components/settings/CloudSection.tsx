@@ -7,12 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatePanel } from "@/components/ui/StatePanel";
+import { requestCloudActivate } from "@/lib/cloudOptin";
 import { useLlmStore } from "@/lib/stores/llmStore";
-import { useUiStore } from "@/lib/stores/uiStore";
 import type { CloudEntryView } from "@/lib/types";
 import { CloudEntryCard } from "./CloudEntryCard";
 import { CloudFormModal } from "./CloudFormModal";
-import { CloudOptinModal } from "./CloudOptinModal";
 import { cn } from "@/lib/cn";
 import { hintLine } from "@/lib/uiText";
 import {
@@ -27,26 +26,18 @@ export function CloudSection() {
   const activeId = useLlmStore((s) => s.activeId);
   const testingId = useLlmStore((s) => s.testingId);
   const lastError = useLlmStore((s) => s.lastError);
-  const activateCloud = useLlmStore((s) => s.activateCloud);
   const saveCloudEntry = useLlmStore((s) => s.saveCloudEntry);
   const removeCloudEntry = useLlmStore((s) => s.removeCloudEntry);
   const testCloudEntry = useLlmStore((s) => s.testCloudEntry);
-  const acked = useUiStore((s) => s.cloudOptinAcked);
-  const ack = useUiStore((s) => s.ackCloudOptin);
 
   /** null = 关闭；`{}` = 添加；含 entry = 编辑 */
   const [form, setForm] = useState<CloudEntryView | Record<string, never> | null>(
     null
   );
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   function pick(id: string) {
-    if (!acked) {
-      setPendingId(id);
-      return;
-    }
-    void activateCloud(id);
+    requestCloudActivate(id);
   }
 
   const confirmTarget = cloudEntries.find((e) => e.id === confirmId) ?? null;
@@ -95,18 +86,6 @@ export function CloudSection() {
         支持 OpenAI 兼容端点（DeepSeek / Moonshot / GLM / Qwen 兼容模式 /
         OpenRouter）、OpenAI 官方与 Claude 官方。首次选中任一云端条目会弹出授权警示。
       </p>
-
-      {pendingId && (
-        <CloudOptinModal
-          onCancel={() => setPendingId(null)}
-          onConfirm={() => {
-            const id = pendingId;
-            ack();
-            setPendingId(null);
-            void activateCloud(id);
-          }}
-        />
-      )}
 
       {form && (
         <CloudFormModal

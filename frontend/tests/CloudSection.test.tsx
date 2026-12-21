@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { CloudOptinHost } from "@/components/CloudOptinHost";
 import { CloudSection } from "@/components/settings/CloudSection";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useUiStore } from "@/lib/stores/uiStore";
@@ -25,8 +26,17 @@ beforeEach(() => {
     cloudEntries: [entry],
     activateCloud,
   } as never);
-  useUiStore.setState({ cloudOptinAcked: false });
+  useUiStore.setState({ cloudOptinAcked: false, cloudOptinIntent: null });
 });
+
+function renderCloud() {
+  return render(
+    <>
+      <CloudSection />
+      <CloudOptinHost />
+    </>
+  );
+}
 
 function clickCard() {
   fireEvent.click(screen.getByText("DeepSeek"));
@@ -34,7 +44,7 @@ function clickCard() {
 
 describe("CloudSection opt-in", () => {
   it("首次选中弹警示，且不立刻切换", () => {
-    render(<CloudSection />);
+    renderCloud();
     clickCard();
     expect(screen.getByRole("dialog", { name: /切换到云端模型/ })).toBeTruthy();
     expect(activateCloud).not.toHaveBeenCalled();
@@ -42,14 +52,14 @@ describe("CloudSection opt-in", () => {
 
   it("本会话已确认过则直接切换，不再弹窗", async () => {
     useUiStore.setState({ cloudOptinAcked: true });
-    render(<CloudSection />);
+    renderCloud();
     clickCard();
     expect(screen.queryByRole("dialog", { name: /切换到云端模型/ })).toBeNull();
     await waitFor(() => expect(activateCloud).toHaveBeenCalledWith("c1"));
   });
 
   it("点「还是本地」关窗且不切换；确认后才切", async () => {
-    render(<CloudSection />);
+    renderCloud();
     clickCard();
     fireEvent.click(screen.getByRole("button", { name: "还是本地" }));
     expect(screen.queryByRole("dialog", { name: /切换到云端模型/ })).toBeNull();

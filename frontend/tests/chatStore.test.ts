@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useChatStore, type ChatMessage } from "@/lib/stores/chatStore";
 
 function reset() {
-  useChatStore.setState({ messages: [] });
+  useChatStore.setState({ messages: [], chatting: false, activeTaskId: null });
 }
 
 beforeEach(reset);
@@ -70,5 +70,16 @@ describe("chatStore", () => {
     // 未知 id 静默不动
     useChatStore.getState().trimAfter(999);
     expect(useChatStore.getState().messages).toHaveLength(1);
+  });
+
+  it("beginChat 占锁后离开页面仍保持；endChat 才释放", () => {
+    expect(useChatStore.getState().beginChat()).toBe(true);
+    expect(useChatStore.getState().chatting).toBe(true);
+    expect(useChatStore.getState().beginChat()).toBe(false);
+    useChatStore.getState().setActiveTaskId("t1");
+    expect(useChatStore.getState().activeTaskId).toBe("t1");
+    useChatStore.getState().endChat();
+    expect(useChatStore.getState().chatting).toBe(false);
+    expect(useChatStore.getState().activeTaskId).toBeNull();
   });
 });

@@ -2,18 +2,20 @@
 
 import { sessionSetRunMode } from "@/lib/commands";
 import { settingsHref } from "@/lib/settingsSections";
+import { requestCloudOptin } from "@/lib/cloudOptin";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useSessionStore } from "@/lib/stores/sessionStore";
-import { toast } from "@/lib/stores/uiStore";
+import { toast, useUiStore } from "@/lib/stores/uiStore";
 import { inTauri } from "@/lib/tauriInvoke";
 
 export type SwitchCloudDoResult =
   | { ok: true }
-  | { ok: false; reason: "no_cloud" | "no_session" | "error" };
+  | { ok: false; reason: "no_cloud" | "no_session" | "need_optin" | "error" };
 
 /**
  * 有云端条目则激活第一条（或已激活的云端）并设 run_mode=do；
  * 无云端配置则返回 no_cloud（调用方跳转设置）。
+ * 未确认 opt-in 则挂起弹窗，返回 need_optin。
  */
 export async function switchCloudAndDo(
   sessionId: string | null | undefined
@@ -24,6 +26,10 @@ export async function switchCloudAndDo(
   if (entries.length === 0) {
     return { ok: false, reason: "no_cloud" };
   }
+  if (!useUiStore.getState().cloudOptinAcked) {
+    requestCloudOptin({ type: "switch_do", sessionId });
+    return { ok: false, reason: "need_optin" };
+  }
   try {
     const activeCloud =
       llm.provider === "cloud" && llm.activeId?.startsWith("cloud:")
@@ -33,11 +39,13 @@ export async function switchCloudAndDo(
       ? activeCloud
       : entries[0].id;
     if (inTauri) {
-      await llm.activateCloud(entryId);
+      const switched = await llm.activateCloud(entryId);
+      if (!switched) return { ok: false, reason: "error" };
       await sessionSetRunMode(sessionId, "do");
       await useSessionStore.getState().load();
     } else {
-      await llm.activateId(`cloud:${entryId}`);
+      const switched = await llm.activateId(`cloud:${entryId}`);
+      if (!switched) return { ok: false, reason: "error" };
     }
     toast("已切到云端并设为「做」");
     return { ok: true };
