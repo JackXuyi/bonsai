@@ -7,6 +7,7 @@ import {
   settingsL3Ink,
   settingsL3Tab,
   settingsL3Tabs,
+  settingsSkillTabs,
 } from "@/components/layout/chromeClasses";
 import { cn } from "@/lib/cn";
 import {
@@ -18,11 +19,17 @@ import {
 export interface SettingsL3TabsProps {
   section: SettingsSectionDef;
   tabId: string;
+  /** header：Skill 页头一级 tab */
+  variant?: "l3" | "header";
 }
 
 const INK_PAD = 12;
 
-export function SettingsL3Tabs({ section, tabId }: SettingsL3TabsProps) {
+export function SettingsL3Tabs({
+  section,
+  tabId,
+  variant = "l3",
+}: SettingsL3TabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const inkRef = useRef<HTMLDivElement>(null);
   const sectionKey = useRef<SettingsSectionId | null>(null);
@@ -55,9 +62,9 @@ export function SettingsL3Tabs({ section, tabId }: SettingsL3TabsProps) {
   return (
     <div
       ref={listRef}
-      className={settingsL3Tabs}
+      className={variant === "header" ? settingsSkillTabs : settingsL3Tabs}
       role="tablist"
-      aria-label="三级"
+      aria-label={variant === "header" ? section.label : "三级"}
     >
       <div ref={inkRef} className={settingsL3Ink} aria-hidden="true" />
       {section.tabs.map((t) => {

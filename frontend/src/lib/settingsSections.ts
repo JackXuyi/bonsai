@@ -26,6 +26,8 @@ export type CapabilityKind = "mcp" | "skill";
 export interface SettingsTabDef {
   id: string;
   label: string;
+  /** 页头「了解这个分区」展开后的说明；缺省用 section.blurb */
+  blurb?: string;
 }
 
 export interface SettingsSectionDef {
@@ -84,11 +86,13 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "skill",
     label: "Skill",
     group: "智能",
-    blurb: "已入库、目录与待处理。",
+    blurb: "本机技能、市场与待处理。",
     tabs: [
-      { id: "installed", label: "已入库" },
-      { id: "catalog", label: "目录" },
-      { id: "inbox", label: "待处理" },
+      { id: "all", label: "全部", blurb: "本机已装技能，含启用与停用。" },
+      { id: "enabled", label: "已启用", blurb: "已打开的技能。云端对话会注入名称与简介。" },
+      { id: "installed", label: "已安装", blurb: "已装但未启用的技能，含拒载。" },
+      { id: "market", label: "skills 市场", blurb: "策展目录里还没装的 Skill。安装后默认停用。" },
+      { id: "inbox", label: "待处理", blurb: "自动提取与待审阅草稿。预览后再启用。" },
     ],
   },
   {
@@ -212,6 +216,23 @@ export function defaultTabFor(section: SettingsSectionDef): string {
   return section.tabs[0]?.id ?? "look";
 }
 
+export function settingsTabBlurb(
+  section: SettingsSectionDef,
+  tabId: string
+): string {
+  return section.tabs.find((t) => t.id === tabId)?.blurb ?? section.blurb;
+}
+
+/** highlight 落到能看见该技能的 Skill tab。 */
+export function skillTabForHighlight(skill: {
+  enabled: boolean;
+  autoExtracted?: boolean | null;
+}): "inbox" | "enabled" | "installed" {
+  if (skill.autoExtracted && !skill.enabled) return "inbox";
+  if (skill.enabled) return "enabled";
+  return "installed";
+}
+
 export function resolveSettingsTab(
   section: SettingsSectionDef,
   tab: string | null | undefined
@@ -233,15 +254,16 @@ export function settingsHref(
   return `/settings?${q.toString()}`;
 }
 
-/** MCP / Skill 深链；catalog → tab=catalog。 */
+/** MCP / Skill 深链；Skill 的 catalog → tab=market，MCP 仍为 tab=catalog。 */
 export function settingsCapabilityHref(
   kind: CapabilityKind,
   opts?: { highlight?: string; catalog?: boolean; tab?: string }
 ): string {
   const q = new URLSearchParams();
   q.set("section", kind);
+  const catalogTab = kind === "skill" ? "market" : "catalog";
   const tab =
-    opts?.tab ?? (opts?.catalog ? "catalog" : defaultTabFor(BY_ID.get(kind)!));
+    opts?.tab ?? (opts?.catalog ? catalogTab : defaultTabFor(BY_ID.get(kind)!));
   q.set("tab", tab);
   if (opts?.highlight) q.set("highlight", opts.highlight);
   return `/settings?${q.toString()}`;
@@ -311,7 +333,10 @@ export function resolveSettingsLocation(input: {
   }
 
   let tabId = resolveSettingsTab(def, input.tab);
-  if (input.catalog && (def.id === "mcp" || def.id === "skill")) {
+  if (def.id === "skill" && (input.catalog || input.tab === "catalog")) {
+    tabId = "market";
+    replaced = true;
+  } else if (input.catalog && def.id === "mcp") {
     tabId = "catalog";
     replaced = true;
   }

@@ -39,6 +39,26 @@ describe("SettingsWorkspace", () => {
     expect(screen.getByText(section.blurb)).toBeTruthy();
   });
 
+  it("Skill 页头是五枚 tab 和搜索，左栏仍是一项 Skill", () => {
+    const section = sectionById("skill")!;
+    render(
+      <SettingsWorkspace section={section} tabId="all">
+        <div>skill-body</div>
+      </SettingsWorkspace>
+    );
+    expect(screen.getByTestId("settings-nav-skill")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: "Skill" })).toBeNull();
+    expect(screen.getByRole("tablist", { name: "Skill" })).toBeTruthy();
+    expect(screen.getByTestId("settings-tab-skill-all").textContent).toBe("全部");
+    expect(screen.getByTestId("settings-tab-skill-enabled").textContent).toBe("已启用");
+    expect(screen.getByTestId("settings-tab-skill-installed").textContent).toBe("已安装");
+    expect(screen.getByTestId("settings-tab-skill-market").textContent).toBe("skills 市场");
+    expect(screen.getByTestId("settings-tab-skill-inbox").textContent).toBe("待处理");
+    expect(screen.queryByText("目录")).toBeNull();
+    expect(screen.getByTestId("skill-pane-search")).toBeTruthy();
+    expect(screen.getByText("skill-body")).toBeTruthy();
+  });
+
   it("单 Tab 分区不渲染 L3 条", () => {
     const section = sectionById("appearance")!;
     render(

@@ -1,7 +1,7 @@
 "use client";
 
 // 设置右栏内容：按 section + tab 单挂（plan-settings-split v1）。
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   SettingsPanel,
   SettingsSection,
@@ -52,8 +52,10 @@ import { Toggle } from "@/components/ui/Toggle";
 import { useModels } from "@/hooks/useModels";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useRouter } from "next/navigation";
+import { skillList } from "@/lib/commands";
 import {
   settingsCapabilityHref,
+  skillTabForHighlight,
   type SettingsSectionId,
 } from "@/lib/settingsSections";
 
@@ -295,13 +297,35 @@ function SkillTab({
   highlightId: string | null;
 }) {
   const router = useRouter();
-  if (tabId === "catalog") {
+
+  useEffect(() => {
+    if (!highlightId) return;
+    let cancelled = false;
+    void skillList()
+      .then((list) => {
+        if (cancelled) return;
+        const row = list.find((s) => s.id === highlightId);
+        if (!row) return;
+        const next = skillTabForHighlight(row);
+        if (tabId === next) return;
+        router.replace(
+          settingsCapabilityHref("skill", { tab: next, highlight: highlightId })
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [highlightId, tabId, router]);
+
+  if (tabId === "market") {
     return (
       <SettingsSection>
         <SettingsPanel>
           <MarketSection
             kindFilter="skill"
             embedInPane
+            skillMarket
             onManage={(_k, localId) => {
               router.push(
                 settingsCapabilityHref("skill", { highlight: localId })
@@ -312,14 +336,18 @@ function SkillTab({
       </SettingsSection>
     );
   }
+  const pane =
+    tabId === "inbox"
+      ? "inbox"
+      : tabId === "enabled"
+        ? "enabled"
+        : tabId === "installed"
+          ? "installed"
+          : "library";
   return (
     <SettingsSection>
       <SettingsPanel>
-        <SkillSection
-          highlightId={highlightId}
-          embedded
-          pane={tabId === "inbox" ? "inbox" : "installed"}
-        />
+        <SkillSection highlightId={highlightId} embedded pane={pane} />
       </SettingsPanel>
     </SettingsSection>
   );

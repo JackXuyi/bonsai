@@ -94,6 +94,16 @@ describe("MarketSection", () => {
     expect(details?.open).toBe(false);
   });
 
+  it("skills 市场只列未安装项，并隐藏目录标题与状态筛选", async () => {
+    render(
+      <MarketSection onManage={vi.fn()} kindFilter="skill" embedInPane skillMarket />
+    );
+    expect(await screen.findByText("笔记口径")).toBeTruthy();
+    expect(screen.queryByText("Skill 目录")).toBeNull();
+    expect(screen.queryByRole("button", { name: "未安装" })).toBeNull();
+    expect(screen.queryByPlaceholderText("搜索 Skill…")).toBeNull();
+  });
+
   it("kindFilter 只展示对应 kind 且隐藏 kind 切换", async () => {
     render(<MarketSection onManage={vi.fn()} kindFilter="mcp" />);
     expect(await screen.findByText("MCP 目录")).toBeTruthy();

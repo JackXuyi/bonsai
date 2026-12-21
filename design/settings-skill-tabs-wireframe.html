@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bonsai · Skill 五枚 tab 线框</title>
+<style>
+  :root {
+    --bg: #f4f1e9; --card: #fffdf8; --ink: #322f20; --muted: #8a8468; --faint: #a9a28a;
+    --accent: #4c8c2b; --accent-ink: #3f7024; --wash: rgba(76,140,43,.1);
+    --line: #e3ddcb; --line-soft: rgba(60,50,30,.07); --bg-sunk: #e7e1d1;
+    --shadow: 0 12px 36px rgba(40,34,18,.14); --nav-w: 184px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; font: 14px/1.5 -apple-system, "PingFang SC", sans-serif; color: var(--ink); background: var(--bg-sunk); padding: 24px 20px 48px; }
+  .page { max-width: 1180px; margin: 0 auto; }
+  .intro { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .intro h1 { font-size: 18px; font-weight: 650; }
+  .intro p { margin-top: 6px; font-size: 12.5px; color: var(--muted); max-width: 64ch; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 12px; color: var(--muted); padding: 7px 12px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--wash); color: var(--accent-ink); font-weight: 650; }
+  .device { width: var(--w, 960px); height: 680px; margin: 0 auto; background: var(--bg); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  body[data-width="narrow"] { --w: 400px; }
+  .chrome { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line-soft); }
+  .back { color: var(--muted); font-size: 12.5px; }
+  .shell { flex: 1; min-height: 0; display: flex; }
+  .nav { width: var(--nav-w); flex: none; border-right: 1px solid var(--line-soft); padding: 12px 10px; overflow: auto; }
+  body[data-width="narrow"] .nav { display: none; }
+  .g { margin: 12px 8px 6px; font-size: 11px; font-weight: 650; color: var(--faint); }
+  .nav button { display: block; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 10px; color: var(--ink); }
+  .nav button[aria-current="page"] { background: var(--wash); color: var(--accent-ink); font-weight: 650; box-shadow: inset 2px 0 0 var(--accent); }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .chips { display: none; gap: 6px; padding: 10px 12px; overflow-x: auto; border-bottom: 1px solid var(--line-soft); }
+  body[data-width="narrow"] .chips { display: flex; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 10px; font-size: 12px; color: var(--muted); }
+  .chip.on { background: var(--wash); color: var(--accent-ink); font-weight: 650; }
+  .head { flex: none; padding: 16px 22px 8px; }
+  .head-row { display: flex; align-items: center; gap: 12px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; flex: 1; min-width: 0; border-bottom: 1px solid var(--line-soft); }
+  .tabs button { border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--muted); padding: 8px 10px 10px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--ink); font-weight: 650; box-shadow: inset 0 -2px 0 var(--accent); }
+  .search { width: 180px; flex: none; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 0 10px; font: inherit; font-size: 13px; color: var(--ink); }
+  body[data-width="narrow"] .head-row { flex-direction: column; align-items: stretch; }
+  body[data-width="narrow"] .search { width: 100%; order: -1; }
+  .blurb { margin-top: 8px; border: 0; background: transparent; color: var(--faint); font: inherit; font-size: 11.5px; padding: 0; }
+  .body { flex: 1; overflow: auto; padding: 8px 22px 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .tools { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .item { display: flex; justify-content: space-between; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; min-height: 32px; padding: 0 10px; font: inherit; font-size: 12px; }
+  .btn.primary { background: #c4a574; border-color: #c4a574; color: #fffdf8; }
+  .note { margin-top: 14px; font-size: 12px; color: var(--muted); }
+  .empty { padding: 18px 4px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body data-width="wide" data-tab="all">
+  <div class="page">
+    <div class="intro">
+      <div>
+        <h1>Skill 右栏五枚 tab</h1>
+        <p>左栏保持「Skill」。右栏 tab 为全部、已启用、已安装、skills 市场、待处理。宽屏搜索在 tab 右侧，窄屏搜索在 tab 上方。</p>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="窗口宽度">
+          <button type="button" data-width="wide" aria-pressed="true">宽屏</button>
+          <button type="button" data-width="narrow">窄屏</button>
+        </div>
+      </div>
+    </div>
+    <div class="device" aria-label="设置窗口线框">
+      <div class="chrome"><div class="back">← 返回对话</div><strong>设置</strong><div></div></div>
+      <div class="shell">
+        <nav class="nav" aria-label="设置导航">
+          <p class="g">智能</p>
+          <button type="button">模型</button>
+          <button type="button" aria-current="page">Skill</button>
+          <button type="button">MCP</button>
+        </nav>
+        <div class="col">
+          <div class="chips"><span class="chip">模型</span><span class="chip on">Skill</span><span class="chip">MCP</span></div>
+          <div class="head">
+            <div class="head-row">
+              <div class="tabs" role="tablist" aria-label="Skill" id="tabs"></div>
+              <input class="search" id="q" type="search" placeholder="搜索 Skill…" aria-label="搜索 Skill" />
+            </div>
+            <button type="button" class="blurb">了解这个分区</button>
+          </div>
+          <div class="body" id="pane"></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">「skills 市场」只列未安装项。已装技能在「全部 / 已启用 / 已安装」。草稿在「待处理」。</p>
+  </div>
+  <script>
+    const TABS = [
+      ["all", "全部"],
+      ["enabled", "已启用"],
+      ["installed", "已安装"],
+      ["market", "skills 市场"],
+      ["inbox", "待处理"],
+    ];
+    const LOCAL = [
+      { name: "Weekly Report", desc: "把一周进展收成可转发的短报", enabled: true },
+      { name: "Meeting Notes", desc: "把讨论收成决议与待办", enabled: false },
+      { name: "Doc Co-authoring", desc: "与用户一起把文档写清楚", enabled: true },
+    ];
+    const MARKET = [
+      { name: "Frontend Design", desc: "独特、可落地的界面方向" },
+      { name: "Brand Guidelines", desc: "品牌颜色、语气与组件规范" },
+      { name: "Internal Comms", desc: "内部沟通的状态更新与公告" },
+      { name: "Webapp Testing", desc: "用 Playwright 跑本地 Web 应用" },
+    ];
+    const state = { width: "wide", tab: "all", q: "" };
+
+    function match(text) {
+      const q = state.q.trim().toLowerCase();
+      return !q || text.toLowerCase().includes(q);
+    }
+
+    function renderTabs() {
+      document.getElementById("tabs").innerHTML = TABS.map(([id, label]) =>
+        `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`
+      ).join("");
+    }
+
+    function localRows(filter) {
+      const rows = LOCAL.filter((r) => {
+        if (filter === "enabled" && !r.enabled) return false;
+        if (filter === "installed" && r.enabled) return false;
+        return match(r.name + " " + r.desc);
+      });
+      if (!rows.length) return `<p class="empty">没有匹配的技能。</p>`;
+      return rows.map((r) => `<div class="item"><div><strong>${r.name}</strong><p class="hint">${r.desc}</p></div><div><button class="btn" type="button">预览</button> <button class="btn" type="button">${r.enabled ? "停用" : "启用"}</button></div></div>`).join("");
+    }
+
+    function renderPane() {
+      const pane = document.getElementById("pane");
+      if (state.tab === "inbox") {
+        pane.innerHTML = match("自动提取 待处理")
+          ? `<div class="card"><div class="item"><div><strong>自动提取</strong><p class="hint">默认关。抽出草稿后先预览再启用。</p></div><button class="btn" type="button">开启自动</button></div><p class="hint">暂无待处理项。可开启自动提取，或从历史扫描。</p></div>`
+          : `<p class="empty">没有匹配的技能。</p>`;
+        return;
+      }
+      if (state.tab === "market") {
+        const rows = MARKET.filter((r) => match(r.name + " " + r.desc));
+        pane.innerHTML = `<div class="card"><div class="tools"><p class="hint">数据源：种子 · 发版内置</p><button class="btn" type="button">刷新目录</button></div>${
+          rows.length ? rows.map((r) => `<div class="item"><div><strong>${r.name}</strong><p class="hint">${r.desc}</p></div><button class="btn primary" type="button">安装</button></div>`).join("") : `<p class="empty">没有匹配的技能。</p>`
+        }</div>`;
+        return;
+      }
+      const add = state.tab === "enabled" ? "" : `<button class="btn primary" type="button">＋ 添加技能</button>`;
+      pane.innerHTML = `<div class="card"><div class="tools"><span></span>${add}</div>${localRows(state.tab)}</div>`;
+    }
+
+    function sync() {
+      document.body.dataset.width = state.width;
+      document.body.dataset.tab = state.tab;
+      document.querySelectorAll("[data-width]").forEach((btn) => {
+        if (btn.closest(".seg")) btn.setAttribute("aria-pressed", btn.dataset.width === state.width ? "true" : "false");
+      });
+      renderTabs();
+      renderPane();
+    }
+
+    document.body.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.width) state.width = t.dataset.width;
+      if (t.dataset.tab) state.tab = t.dataset.tab;
+      sync();
+    });
+    document.getElementById("q").addEventListener("input", (e) => {
+      state.q = e.target.value;
+      renderPane();
+    });
+    sync();
+  </script>
+</body>
+</html>

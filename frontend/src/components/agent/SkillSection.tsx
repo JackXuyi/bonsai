@@ -31,6 +31,10 @@ import { SkillAddDialog } from "./SkillAddDialog";
 import { SkillPreviewDialog } from "./SkillPreviewDialog";
 import { cn } from "@/lib/cn";
 import { uiCard, hintLine } from "@/lib/uiText";
+import {
+  skillTextMatches,
+  useSkillPaneSearch,
+} from "@/components/settings/skillPaneSearch";
 
 export function SkillSection({
   highlightId = null,
@@ -39,11 +43,14 @@ export function SkillSection({
 }: {
   highlightId?: string | null;
   embedded?: boolean;
-  /** all=原样；installed/inbox 供设置 L3 单挂 */
-  pane?: "all" | "installed" | "inbox";
+  /** all=原样；library/enabled/installed/inbox 供设置页头 tab 单挂 */
+  pane?: "all" | "library" | "enabled" | "installed" | "inbox";
 }) {
+  const { query, setQuery } = useSkillPaneSearch();
   const showInbox = pane === "all" || pane === "inbox";
-  const showInstalled = pane === "all" || pane === "installed";
+  const showLibrary =
+    pane === "all" || pane === "library" || pane === "enabled" || pane === "installed";
+  const showAdd = pane === "all" || pane === "library" || pane === "installed";
   const [rows, setRows] = useState<SkillView[]>([]);
   const [cands, setCands] = useState<SkillAutoCandidate[]>([]);
   const [autoOn, setAutoOn] = useState(false);
@@ -154,11 +161,37 @@ export function SkillSection({
   const enabledCount = rows.filter((r) => r.enabled).length;
   const drafts = rows.filter((r) => r.autoExtracted && !r.enabled);
   const listed = rows.filter((r) => !(r.autoExtracted && !r.enabled));
+  const scoped = listed.filter((r) => {
+    if (pane === "enabled") return r.enabled;
+    if (pane === "installed") return !r.enabled;
+    return true;
+  });
+  const visible = scoped.filter((r) =>
+    skillTextMatches(query, [r.name, r.description, r.id])
+  );
+  const visibleDrafts = drafts.filter((r) =>
+    skillTextMatches(query, [r.name, r.description, r.id])
+  );
+  const visibleCands = cands.filter((c) =>
+    skillTextMatches(query, [c.goal, c.reason, c.chainKey, c.taskId])
+  );
+  const visibleHistory = history?.filter((c) =>
+    skillTextMatches(query, [c.goal, c.reason, c.chainKey, c.taskId])
+  );
+  const searchMiss =
+    query.trim().length > 0 &&
+    ((showLibrary && visible.length === 0 && scoped.length > 0) ||
+      (showInbox &&
+        pane === "inbox" &&
+        visibleDrafts.length === 0 &&
+        visibleCands.length === 0 &&
+        (visibleHistory?.length ?? 0) === 0 &&
+        (drafts.length > 0 || cands.length > 0 || (history?.length ?? 0) > 0)));
   const staleDrafts = drafts.length;
 
   return (
     <div className={uiCard} data-testid="skill-section">
-      {showInstalled ? (
+      {showAdd ? (
         <AgentSectionHead
           title={embedded ? undefined : "Skill"}
           actions={
@@ -226,11 +259,11 @@ export function SkillSection({
           <p className={hintLine} data-testid="skill-history-empty">
             近期完成的任务里没有还能提炼的流程。
           </p>
-        ) : (
+        ) : (visibleHistory?.length ?? 0) === 0 ? null : (
           <ExtractCandidateList
             testId="skill-history-list"
             label="近期可提炼的任务"
-            items={history}
+            items={visibleHistory ?? []}
             extracting={extracting}
             extractTestId={(id) => `skill-history-extract-${id}`}
             onExtract={(id) => void extract(id)}
@@ -238,11 +271,11 @@ export function SkillSection({
         )
       ) : null}
 
-      {showInbox && cands.length > 0 ? (
+      {showInbox && visibleCands.length > 0 ? (
         <ExtractCandidateList
           testId="skill-auto-candidates"
           label="待提取候选 · 成包后先预览流程，再决定启用"
-          items={cands}
+          items={visibleCands}
           extracting={extracting}
           extractTestId={(id) => `skill-extract-${id}`}
           onExtract={(id) => void extract(id)}
@@ -257,11 +290,11 @@ export function SkillSection({
         />
       ) : null}
 
-      {showInbox && drafts.length > 0 ? (
+      {showInbox && visibleDrafts.length > 0 ? (
         <SkillPackList
           testId="skill-auto-drafts"
           label="待审阅草稿 · 先预览流程，再启用"
-          rows={drafts}
+          rows={visibleDrafts}
           highlightId={highlightId}
           busyId={busyId}
           onPreview={setPreviewId}
@@ -277,17 +310,29 @@ export function SkillSection({
         />
       ) : null}
 
-      {showInstalled ? (
-        listed.length === 0 && (pane === "installed" || drafts.length === 0) ? (
+      {searchMiss ? (
+        <div className="flex flex-wrap items-center gap-2 py-2">
+          <p className={cn(hintLine, "m-0")}>没有匹配的技能。</p>
+          <Button variant="ghost" size="xs" onClick={() => setQuery("")}>
+            清除搜索
+          </Button>
+        </div>
+      ) : null}
+
+      {showLibrary ? (
+        scoped.length === 0 && (pane !== "all" || drafts.length === 0) ? (
           <p className={hintLine}>
-            点「添加技能」导入文件夹或 zip / 手写 Markdown / 从远端加载，或把包放进应用数据
-            skills/&lt;id&gt;/。列表实时扫描，无需手动刷新。
+            {pane === "enabled"
+              ? "还没有已启用的技能。"
+              : pane === "installed"
+                ? "没有已安装但未启用的技能。"
+                : "点「添加技能」导入文件夹或 zip / 手写 Markdown / 从远端加载，或把包放进应用数据 skills/<id>/。列表实时扫描，无需手动刷新。"}
           </p>
-        ) : listed.length > 0 ? (
+        ) : visible.length > 0 ? (
           <SkillPackList
             testId="skill-pack-list"
-            label={drafts.length > 0 ? "已入库技能" : undefined}
-            rows={listed}
+            label={pane === "all" && drafts.length > 0 ? "已入库技能" : undefined}
+            rows={visible}
             highlightId={highlightId}
             busyId={busyId}
             onPreview={setPreviewId}
@@ -312,7 +357,7 @@ export function SkillSection({
         <p className={hintLine}>暂无待处理项。可开启自动提取，或从历史扫描。</p>
       ) : null}
 
-      {showInstalled ? (
+      {showLibrary ? (
         <p className={cn(hintLine, "mt-2.5")}>
           已启用 {enabledCount} 个 · 云端对话只注入名称与简介，正文按需
           skill_load；本地模式不加载技能。

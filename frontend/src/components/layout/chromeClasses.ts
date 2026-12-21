@@ -159,6 +159,16 @@ export const settingsMainBlurbToggle =
 export const settingsL3Tabs =
   "settings-l3-tabs relative mt-2.5 flex w-full max-w-full flex-wrap items-stretch gap-0 border-0 border-b border-solid border-line-soft bg-transparent p-0";
 
+/** Skill 页头 tab：顶到标题槽，右侧留给搜索 */
+export const settingsSkillTabs =
+  "settings-l3-tabs relative mt-0 flex min-w-0 flex-1 flex-wrap items-stretch gap-0 border-0 border-b border-solid border-line-soft bg-transparent p-0";
+
+export const settingsSkillHeadRow =
+  "flex flex-col-reverse gap-2 min-[720px]:flex-row min-[720px]:items-end min-[720px]:gap-3";
+
+export const settingsSkillSearch =
+  "w-full min-[720px]:mb-1 min-[720px]:w-[200px] min-[720px]:flex-none";
+
 export const settingsL3Tab =
   "settings-l3-tab relative z-0 cursor-pointer rounded-none border-0 bg-transparent px-3 pb-2.5 pt-2 text-[13px] tracking-[-0.01em] text-muted transition-colors duration-160 hover:text-ink aria-[selected=true]:font-[650] aria-[selected=true]:text-ink focus-visible:outline-none focus-visible:shadow-focus";
 

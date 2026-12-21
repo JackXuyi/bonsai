@@ -10,6 +10,7 @@ import {
   settingsCapabilityHref,
   settingsGroups,
   settingsHref,
+  skillTabForHighlight,
 } from "@/lib/settingsSections";
 
 describe("settingsSections", () => {
@@ -48,6 +49,18 @@ describe("settingsSections", () => {
       "look",
       "skin",
     ]);
+    expect(sectionById("skill")?.tabs.map((t) => t.label)).toEqual([
+      "全部",
+      "已启用",
+      "已安装",
+      "skills 市场",
+      "待处理",
+    ]);
+    expect(skillTabForHighlight({ enabled: true })).toBe("enabled");
+    expect(skillTabForHighlight({ enabled: false })).toBe("installed");
+    expect(
+      skillTabForHighlight({ enabled: false, autoExtracted: true })
+    ).toBe("inbox");
   });
 
   it("旧路由映射与 href / sectionById", () => {
@@ -58,6 +71,7 @@ describe("settingsSections", () => {
     expect(LEGACY_SECTION_MAP.ops).toBe("about");
     expect(settingsHref()).toBe("/settings");
     expect(settingsHref("model")).toBe("/settings?section=model&tab=local");
+    expect(settingsHref("skill")).toBe("/settings?section=skill&tab=all");
     expect(settingsHref("mcp", "catalog")).toBe(
       "/settings?section=mcp&tab=catalog"
     );
@@ -83,7 +97,10 @@ describe("settingsSections", () => {
       "/settings?section=mcp&tab=installed"
     );
     expect(settingsCapabilityHref("skill", { highlight: "s1" })).toBe(
-      "/settings?section=skill&tab=installed&highlight=s1"
+      "/settings?section=skill&tab=all&highlight=s1"
+    );
+    expect(settingsCapabilityHref("skill", { catalog: true })).toBe(
+      "/settings?section=skill&tab=market"
     );
     expect(settingsCapabilityHref("mcp", { catalog: true })).toBe(
       "/settings?section=mcp&tab=catalog"
@@ -95,7 +112,7 @@ describe("settingsSections", () => {
       "/settings?section=mcp&tab=installed&highlight=x"
     );
     expect(resolveAgentLegacyHref("agent", "skill", null)).toBe(
-      "/settings?section=skill&tab=installed"
+      "/settings?section=skill&tab=all"
     );
     expect(resolveAgentLegacyHref("agent", "catalog", "y")).toBe(
       "/settings?section=mcp&tab=catalog&highlight=y"
@@ -133,6 +150,29 @@ describe("settingsSections", () => {
       sectionId: "persona",
       tabId: "bond",
       replaced: false,
+    });
+    expect(resolveSettingsLocation({ section: "skill", tab: null })).toEqual({
+      sectionId: "skill",
+      tabId: "all",
+      replaced: true,
+    });
+    expect(
+      resolveSettingsLocation({ section: "skill", tab: "catalog" })
+    ).toEqual({
+      sectionId: "skill",
+      tabId: "market",
+      replaced: true,
+    });
+    expect(
+      resolveSettingsLocation({
+        section: "skill",
+        tab: "installed",
+        catalog: true,
+      })
+    ).toMatchObject({
+      sectionId: "skill",
+      tabId: "market",
+      replaced: true,
     });
   });
 });

@@ -35,6 +35,10 @@ import type {
   MarketMergedItem,
 } from "@/lib/types";
 import { uiCard, cardTitle, hintLine } from "@/lib/uiText";
+import {
+  skillTextMatches,
+  useSkillPaneSearch,
+} from "@/components/settings/skillPaneSearch";
 
 export type CapabilityMarketKind = "mcp" | "skill";
 
@@ -145,12 +149,16 @@ export function MarketSection({
   kindFilter,
   /** 设置右栏内嵌：列表随外层滚，禁止 VirtualList 内层滚动 */
   embedInPane = false,
+  /** Skill 页头「skills 市场」：只列未安装，搜索走页头 */
+  skillMarket = false,
 }: {
   onManage: (tab: CapabilityMarketKind, localId?: string) => void;
   /** 嵌在 MCP/Skill 页时锁定 kind，并隐藏「全部/MCP/Skill」切换 */
   kindFilter?: CapabilityMarketKind;
   embedInPane?: boolean;
+  skillMarket?: boolean;
 }) {
+  const paneSearch = useSkillPaneSearch();
   const [view, setView] = useState<MarketCatalogView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -184,34 +192,39 @@ export function MarketSection({
   }, [reload]);
 
   const effectiveKind = kindFilter ?? kind;
+  const effectiveQuery = skillMarket ? paneSearch.query : query;
 
   const items = useMemo(() => {
     if (!view) return [];
-    const q = query.trim().toLowerCase();
     return view.catalogItems.filter((it) => {
       if (effectiveKind !== "all" && it.kind !== effectiveKind) return false;
-      if (stateFilter === "not_installed" && it.state !== "not_installed") return false;
+      if (skillMarket && it.state !== "not_installed") return false;
+      if (!skillMarket && stateFilter === "not_installed" && it.state !== "not_installed")
+        return false;
       if (
+        !skillMarket &&
         stateFilter === "installed" &&
         it.state !== "installed_disabled" &&
         it.state !== "local_present" &&
         it.state !== "update_available"
       )
         return false;
-      if (stateFilter === "enabled" && it.state !== "installed_enabled") return false;
-      if (!q) return true;
-      return (
-        it.name.toLowerCase().includes(q) ||
-        it.summary.toLowerCase().includes(q) ||
-        it.id.toLowerCase().includes(q) ||
-        it.tags.some((t) => t.toLowerCase().includes(q))
-      );
+      if (!skillMarket && stateFilter === "enabled" && it.state !== "installed_enabled")
+        return false;
+      return skillTextMatches(effectiveQuery, [
+        it.name,
+        it.summary,
+        it.id,
+        ...it.tags,
+      ]);
     });
-  }, [view, query, effectiveKind, stateFilter]);
+  }, [view, effectiveQuery, effectiveKind, stateFilter, skillMarket]);
 
-  const localOnly = (view?.localOnly ?? []).filter((row) =>
-    effectiveKind === "all" ? true : row.kind === effectiveKind
-  );
+  const localOnly = skillMarket
+    ? []
+    : (view?.localOnly ?? []).filter((row) =>
+        effectiveKind === "all" ? true : row.kind === effectiveKind
+      );
 
   async function doInstall(item: MarketMergedItem, fields?: Record<string, string>) {
     setBusyId(item.id);
@@ -287,43 +300,51 @@ export function MarketSection({
 
   return (
     <div className={uiCard} data-testid="market-section">
-      <p className={cardTitle}>{title}</p>
-      <p className={hintLine}>{blurb}</p>
+      {skillMarket ? null : (
+        <>
+          <p className={cardTitle}>{title}</p>
+          <p className={hintLine}>{blurb}</p>
+        </>
+      )}
       <InlineAlert>{error}</InlineAlert>
       <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Input
-          size="md"
-          className="min-w-[180px] flex-1"
-          placeholder={searchLabel}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
-        />
+        {skillMarket ? null : (
+          <Input
+            size="md"
+            className="min-w-[180px] flex-1"
+            placeholder={searchLabel}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
+          />
+        )}
         <Button variant="secondary" size="sm" onClick={() => void reload(true)}>
           刷新目录
         </Button>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {!kindFilter ? (
+      {skillMarket ? null : (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {!kindFilter ? (
+            <Segmented
+              size="sm"
+              aria-label="能力类型"
+              value={kind}
+              onChange={setKind}
+              options={KIND_OPTIONS}
+            />
+          ) : null}
           <Segmented
             size="sm"
-            aria-label="能力类型"
-            value={kind}
-            onChange={setKind}
-            options={KIND_OPTIONS}
+            aria-label="安装状态"
+            value={stateFilter}
+            onChange={setStateFilter}
+            options={STATE_OPTIONS}
           />
-        ) : null}
-        <Segmented
-          size="sm"
-          aria-label="安装状态"
-          value={stateFilter}
-          onChange={setStateFilter}
-          options={STATE_OPTIONS}
-        />
-      </div>
+        </div>
+      )}
 
       <p className={`${hintLine} mb-2`}>
         数据源：
@@ -337,17 +358,20 @@ export function MarketSection({
         </p>
       ) : items.length === 0 ? (
         <div className="flex flex-wrap items-center gap-2 py-2">
-          <p className={`${hintLine} m-0`}>没有匹配的能力。</p>
+          <p className={`${hintLine} m-0`}>
+            {skillMarket ? "没有匹配的技能。" : "没有匹配的能力。"}
+          </p>
           <Button
             variant="ghost"
             size="xs"
             onClick={() => {
-              setQuery("");
+              if (skillMarket) paneSearch.setQuery("");
+              else setQuery("");
               if (!kindFilter) setKind("all");
               setStateFilter("all");
             }}
           >
-            清除筛选
+            {skillMarket ? "清除搜索" : "清除筛选"}
           </Button>
         </div>
       ) : (
