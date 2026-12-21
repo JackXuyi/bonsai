@@ -108,9 +108,9 @@ W0 ✅ 稳态闸门 ──► W1 ✅L2 脾气可见 ──► W2 ✅L2 在场与
 | **W1-T2** | ✅ | filter 随 turn_done 到气泡 | `useChat.ts`、`dialogue.ts` |
 | **W1-T3** | ✅ | StanceMark 可展开 | `StanceMark.tsx`、`MessageBubble.tsx` |
 | **W1-T4** | ✅ | 反对预算计数 + PersonaCard | `generation.rs`、`persona/snapshot.rs` |
-| **W1-T5** | ⏳ L3 | 关系线真机剧本 | 待跑报告 |
+| **W1-T5** | ⏳ L3 | 关系线真机剧本 | [`tails-playbook`](../../runbook-l3-acceptance/v1/tails-playbook.md) §2 |
 | **W1-T6** | ✅ | 第一次拒绝你彩蛋对齐 D3 | `relationship::maybe_first_refusal` |
-| **W1-T7** | ⏳ L3 | Skill 后语气真机 | 待跑 |
+| **W1-T7** | ⏳ L3 | Skill 后语气真机 | [`tails-playbook`](../../runbook-l3-acceptance/v1/tails-playbook.md) §2 |
 | **W1-T8** | ✅ | 离线评测入口 | `pnpm test:persona-eval` |
 | **W1-T9** | ✅ | 换个说法（每轮一次） | `useChat.regenerate` |
 
@@ -145,7 +145,7 @@ W0 ✅ 稳态闸门 ──► W1 ✅L2 脾气可见 ──► W2 ✅L2 在场与
 | **W2-T4** | ✅ | 自述 ± 今日 app 粗标签 | `morph::stage_caption` → `GrowthStatus.stage_caption` |
 | **W2-T5** | ✅ | LocalLmPredictor + 回落 | `predict/lm.rs`；settings `predict_lm_enabled` |
 | **W2-T6** | ✅ | 预测卡人称 | `chat/PredictionCard.tsx` |
-| **W2-T7** | ⏳ L3 | 真机烟测（空态→10 轮 / 换肤 / 预测卡） | 附页 §7 L |
+| **W2-T7** | ⏳ L3 | 真机烟测（空态→10 轮 / 换肤 / 预测卡） | [`tails-playbook`](../../runbook-l3-acceptance/v1/tails-playbook.md) §3 |
 
 **W2 Done when**：T1–T3、T5–T6 L2；T7 勾选；T4 有感知/无感知两条路径证明。 → **L2 已满足**（T4 单测覆盖有/无 app）；T7 不阻断 W3。
 
@@ -173,7 +173,7 @@ W0 ✅ 稳态闸门 ──► W1 ✅L2 脾气可见 ──► W2 ✅L2 在场与
 |---|---|---|---|
 | **W3-T1** | ✅ | `plan-data-portability/v1` | `docs/zh/plan-data-portability/v1` |
 | **W3-T2** | ✅ | 导出脱敏 zip | `portability/export.rs` |
-| **W3-T3** | ✅ L2 / ⏳ L3 | 导入 replace（暂存+重启）/ merge；换机真机待 | `portability/import.rs`、`PortabilityCard` |
+| **W3-T3** | ✅ L2 / ⏳ L3 | 导入 replace（暂存+重启）/ merge；换机真机待 | [`tails-playbook`](../../runbook-l3-acceptance/v1/tails-playbook.md) §1；`portability/import.rs` |
 | **W3-T4** | ✅ | 关系逐日分二次勾选 | `PortabilityCard` scores 开关 |
 | **W3-T5** | ✅ | 主动频率 ↔ 日配额 | `decision.rs`、`ProactiveFrequencyCard` |
 | **W3-T6** | ✅ | 「别烦我」降频接线 | `proactive_shut_up`、`predict` shut_up、`ProactiveShutUp` |
@@ -245,9 +245,10 @@ W2 Done ► W3-T1 ► W3-T2 ► W3-T3
 
 ## 7. 验收清单（温暖感 L3 附页）
 
-发版若宣称「陪伴 / 人格 / 关系」改进，除 R2 L3 外建议勾选：
+发版若宣称「陪伴 / 人格 / 关系」改进，除 R2 L3 外建议勾选。
+压缩操作序与证据模板见 [`tails-playbook`](../../runbook-l3-acceptance/v1/tails-playbook.md)（W1-T5/T7 · W2-T7 · §K/M1）。
 
-### K. 立场与关系
+### K. 立场与关系（= playbook §2 / W1-T5·T7）
 
 - [ ] **K1** 诱导谄媚后气泡出现立场标记（或重生后标记更新）
 - [ ] **K2** 设置/运维可见 disagreement 预算或计数（只读即可）
@@ -255,14 +256,14 @@ W2 Done ► W3-T1 ► W3-T2 ► W3-T3
 - [ ] **K4** 「第一次拒绝你」公告至多一次
 - [ ] **K5** 启用 Skill 后 10 轮语气未变成通用客服腔（主观 1–5 分 ≥4）
 
-### L. 在场与养成
+### L. 在场与养成（= playbook §3 / W2-T7）
 
 - [ ] **L1** 有消息时助手行可见头像与名字
 - [ ] **L2** 流式 thinking → 结束表情结算
 - [ ] **L3** 形态阶段变化有文案/微表情，与当前默认皮一致
 - [ ] **L4** 预测卡可反馈；Rule 或 LLM 猜均不崩
 
-### M. 托付与调温
+### M. 托付与调温（§K 换机见 playbook §1）
 
 - [ ] **M1** 导出 zip 无密钥；导入后人格名与边界仍在
 - [ ] **M2** 主动频率调档后行为可观察变化
@@ -287,6 +288,7 @@ W2 Done ► W3-T1 ► W3-T2 ► W3-T3
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v2 | 2026-12-21 | **真机尾巴剧本**：§7 / W1-T5·T7 / W2-T7 / W3-T3 链到 [`tails-playbook`](../../runbook-l3-acceptance/v1/tails-playbook.md)；勾选仍须证据 |
 | v2 | 2026-12-21 | **指针纠偏**：文首与 §6.3 与 checklist 对齐为 W0 已闭合；v1 保留为历史 |
 | v1 | 2026-12-15 | **W0 闭合**：操作者声明 §2 F–J 人工验收通过；T2–T5 勾完 |
 | v1 | 2026-12-13 | **W0-T1 / T6 回填**：checklist §1 全过；下一优先 W0-T2 §2 F；W0 仍未宣称关闭 |

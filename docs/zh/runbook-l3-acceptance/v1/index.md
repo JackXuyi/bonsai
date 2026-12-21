@@ -8,6 +8,7 @@
 | 上游 | [`AGENTS.md`](../../../../AGENTS.md) §5 / §10；[`roadmap-architecture-r2/v1`](../../roadmap-architecture-r2/v1/index.md) §1（L1≠L2≠L3） |
 | 一句话 | **测试绿只证明 L2；发版前用本清单证明桌面真机路径仍活着** |
 | 执行勾选 | [`checklist.md`](./checklist.md) — 可勾选执行序（含扩展真机债） |
+| 真机尾巴 | [`tails-playbook.md`](./tails-playbook.md) — §K · W1-T5/T7 · W2-T7 压缩操作序 |
 
 ---
 

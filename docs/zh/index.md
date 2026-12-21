@@ -7,7 +7,7 @@
 ## 工程约束
 
 - [`AGENTS.md`](../../AGENTS.md) — 全项目 MUST/SHOULD（含 §12 单文件 ≤700；本地可跑 `pnpm check:lines` / `pnpm clippy`）
-- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 + §2 2026-12-15 已全部通过**；**§K 换机仍待勾**）
+- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 + §2 2026-12-15 已全部通过**；**§K 换机仍待勾**；[真机尾巴剧本](runbook-l3-acceptance/v1/tails-playbook.md)）
 
 ## 架构路线
 

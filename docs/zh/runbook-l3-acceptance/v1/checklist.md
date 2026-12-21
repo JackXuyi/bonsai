@@ -171,6 +171,8 @@
 
 ### K. 换机可携带（Personal Agent S4 / W3-T3 L3）
 
+操作序见 [`tails-playbook.md`](./tails-playbook.md) §1（含 W1/W2 尾巴可同场连跑）。
+
 - [ ] **K1** 机 A：设置人格称呼 + 至少一条边界 → 导出 zip（默认不含关系逐日分）
 - [ ] **K2** 打开 zip：无 `llm_cloud_entries` / 无明文 API key；`manifest` 含 persona_name
 - [ ] **K3** 机 B（或同机干净库）：replace 导入 → 完全退出再开 → 人格名与边界仍在
@@ -200,12 +202,27 @@ SHA：b2dea40（docs(l3): 按人工验收闭合 §1 短清单；§2 回填于本
   - §2 F–J：2026-12-15 人工点验通过（Forget 级联、任务恢复、强制召回、感知边、授权/注入/MCP）。
 ```
 
+```text
+日期：2026-12-21
+SHA：58dcbab（文档尾巴合入前；playbook 本轮新增）
+机型 / OS：macOS 26.5.1 (25F80)
+操作者：Auto（agent · 文档 + L2 + CU 探测，未虚勾）
+§K / W1-T5·T7 / W2-T7：未勾选（仍待证据）
+预备：
+  - 新增 [`tails-playbook.md`](./tails-playbook.md)；checklist §K / warm §7 已链过去
+  - L2：`cargo test --lib portability::` 4/4 通过（脱敏 / allowlist；≠ K2 真机 zip）
+  - CU 探测（未导出、未 replace）：对话行可见「大肥鱼」presence；人格页「规矩 13 条」+「近 110/5 轮无实质反对」可见；称呼字段「大肥鱼」
+  - 未勾原因：K1 导出对话框未完成；K3 replace 需干净库/备份；W1 诱导谄媚与 Skill 10 轮、W2 换肤/预测卡未跑
+禁止：宣称换机 L3 / 温暖感 L3 闭合
+```
+
 ---
 
 ## 变更记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1 尾巴剧本 | 2026-12-21 | 新增 tails-playbook；§K 链过去；§3 记预备证据；**不虚勾** K / W1/W2 尾巴 |
 | v1 附页 | 2026-11-30 | 由 runbook A–E 拆执行勾选；并入 Reliability/Autonomy/召回/感知等扩展债 |
 | v1 复验 | 2026-12-08 | Computer Use 真机复验；作废 11-30 虚签；§1 改为部分通过；与 §3 对齐 |
 | v1 环境 | 2026-12-08 | §0.1：导入 `qwen3.5:2b`、标注 `L3-验收-可杀`、安装自定义「L3验收皮」；不虚勾 A3/B |
