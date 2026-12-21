@@ -102,6 +102,8 @@ describe("MarketSection", () => {
     expect(screen.queryByText("Skill 目录")).toBeNull();
     expect(screen.queryByRole("button", { name: "未安装" })).toBeNull();
     expect(screen.queryByPlaceholderText("搜索 Skill…")).toBeNull();
+    expect(screen.queryByRole("button", { name: "刷新目录" })).toBeNull();
+    expect(screen.queryByText(/数据源/)).toBeNull();
   });
 
   it("kindFilter 只展示对应 kind 且隐藏 kind 切换", async () => {
@@ -111,5 +113,7 @@ describe("MarketSection", () => {
     expect(screen.queryByText("笔记口径")).toBeNull();
     expect(screen.queryByRole("button", { name: "全部" })).toBeNull();
     expect(screen.queryByText(/本机另有/)).toBeNull();
+    expect(screen.getByRole("button", { name: "刷新目录" })).toBeTruthy();
+    expect(screen.getByText(/数据源/)).toBeTruthy();
   });
 });

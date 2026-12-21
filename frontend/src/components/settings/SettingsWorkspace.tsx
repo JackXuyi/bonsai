@@ -29,7 +29,6 @@ import { cn } from "@/lib/cn";
 import {
   SETTINGS_SECTIONS,
   settingsHref,
-  settingsTabBlurb,
   type SettingsSectionDef,
   type SettingsSectionId,
 } from "@/lib/settingsSections";
@@ -51,7 +50,6 @@ export function SettingsWorkspace({
   const [blurbOpen, setBlurbOpen] = useState(false);
   const [skillQuery, setSkillQuery] = useState("");
   const skillHeader = section.id === "skill";
-  const blurb = skillHeader ? settingsTabBlurb(section, tabId) : section.blurb;
 
   // 换分区收回说明，保持静默页头默认态。
   useEffect(() => {
@@ -119,8 +117,8 @@ export function SettingsWorkspace({
               ) : (
                 <h2 className={settingsMainTitle}>{section.label}</h2>
               )}
-              {blurbOpen ? (
-                <p className={settingsMainBlurb}>{blurb}</p>
+              {skillHeader ? null : blurbOpen ? (
+                <p className={settingsMainBlurb}>{section.blurb}</p>
               ) : (
                 <button
                   type="button"

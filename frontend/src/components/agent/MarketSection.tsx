@@ -309,8 +309,8 @@ export function MarketSection({
       <InlineAlert>{error}</InlineAlert>
       <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {skillMarket ? null : (
+      {skillMarket ? null : (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <Input
             size="md"
             className="min-w-[180px] flex-1"
@@ -319,11 +319,11 @@ export function MarketSection({
             onChange={(e) => setQuery(e.target.value)}
             aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
           />
-        )}
-        <Button variant="secondary" size="sm" onClick={() => void reload(true)}>
-          刷新目录
-        </Button>
-      </div>
+          <Button variant="secondary" size="sm" onClick={() => void reload(true)}>
+            刷新目录
+          </Button>
+        </div>
+      )}
 
       {skillMarket ? null : (
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -346,11 +346,13 @@ export function MarketSection({
         </div>
       )}
 
-      <p className={`${hintLine} mb-2`}>
-        数据源：
-        {view?.source === "seed" ? "种子" : view?.source === "cache" ? "缓存" : "网络"}
-        {view?.fetchedAt ? ` · ${view.fetchedAt}` : " · 发版内置"}
-      </p>
+      {skillMarket ? null : (
+        <p className={`${hintLine} mb-2`}>
+          数据源：
+          {view?.source === "seed" ? "种子" : view?.source === "cache" ? "缓存" : "网络"}
+          {view?.fetchedAt ? ` · ${view.fetchedAt}` : " · 发版内置"}
+        </p>
+      )}
 
       {!view ? (
         <p className={hintLine} aria-busy="true">

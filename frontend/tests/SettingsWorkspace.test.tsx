@@ -55,6 +55,7 @@ describe("SettingsWorkspace", () => {
     expect(screen.getByTestId("settings-tab-skill-market").textContent).toBe("skills 市场");
     expect(screen.getByTestId("settings-tab-skill-inbox").textContent).toBe("待处理");
     expect(screen.queryByText("目录")).toBeNull();
+    expect(screen.queryByRole("button", { name: "了解这个分区" })).toBeNull();
     expect(screen.getByTestId("skill-pane-search")).toBeTruthy();
     expect(screen.getByText("skill-body")).toBeTruthy();
   });
