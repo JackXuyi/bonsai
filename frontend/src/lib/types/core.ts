@@ -2,6 +2,12 @@
 // 以 ui/main.js 实际消费的字段为准，不确定的标 optional。
 // 命令签名以 src-tauri/src/lib.rs generate_handler 为准，不凭记忆写。
 
+/** 托盘菜单待办（tray::menu::TrayIntent）。 */
+export type TrayIntent =
+  | { kind: "session"; id: string }
+  | { kind: "settings" }
+  | { kind: "about" };
+
 // ── background loops（plan-loop-supervisor / failure::loops_status）──
 export interface LoopStatus {
   name: string;

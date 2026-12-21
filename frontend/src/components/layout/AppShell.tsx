@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { useAppEvents } from "@/hooks/useAppEvents";
 import { useAppShortcuts } from "@/hooks/useAppShortcuts";
 import { useTrayFaceIcon } from "@/hooks/useTrayFaceIcon";
+import { useTrayMenu } from "@/hooks/useTrayMenu";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { applyTheme, readStoredThemeId } from "@/lib/theme";
 import { usePersonaStore } from "@/lib/stores/personaStore";
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useAppEvents();
   useAppShortcuts();
   useTrayFaceIcon();
+  useTrayMenu();
   const pathname = usePathname();
   const onChat = pathname === "/";
 

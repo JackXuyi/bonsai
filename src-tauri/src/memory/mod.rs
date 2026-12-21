@@ -366,11 +366,16 @@ pub fn forget_session(
 
 /// Compliance Art. 16: forget everything.
 #[tauri::command]
-pub fn forget_all(state: tauri::State<'_, MemoryStore>) -> Result<(), String> {
+pub fn forget_all(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, MemoryStore>,
+) -> Result<(), String> {
     state
         .inner()
         .with_write(|conn| db::forget_all(conn))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    let _ = crate::tray::menu::refresh(&app);
+    Ok(())
 }
 
 /// 记忆页总览（spec-m3）：只读快照，`limit` 缺省 20、上限 100。

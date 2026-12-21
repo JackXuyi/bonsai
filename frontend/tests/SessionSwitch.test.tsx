@@ -60,6 +60,7 @@ vi.mock("@/lib/commands", () => ({
   sessionRename: (id: string, title: string) => renameMock(id, title),
   sessionArchive: (id: string, archived: boolean) => archiveMock(id, archived),
   sessionDelete: (id: string) => deleteMock(id),
+  trayRefreshMenu: vi.fn().mockResolvedValue(undefined),
   sessionStatsGet: vi.fn().mockResolvedValue({
     turns: 0,
     steps: 0,

@@ -18,6 +18,7 @@ import {
   sessionDelete,
   sessionList,
   sessionRename,
+  trayRefreshMenu,
 } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { toast } from "./uiStore";
@@ -112,6 +113,7 @@ export const useSessionStore = create<SessionState>()(
           const rows = await sessionList(true);
           const currentId = resolveRememberedSession(rows, get().currentId);
           set({ list: rows, loaded: true, currentId });
+          void trayRefreshMenu().catch(() => {});
         } catch {
           // 列表是增益：读不到就当只有当前会话，不弹错、不挡对话。
           set({ loaded: true });

@@ -10,6 +10,8 @@
 //! tile or Cmd-Tab entry.
 
 pub mod face_icon;
+pub(crate) mod menu;
+mod menu_model;
 mod placement;
 
 use std::sync::{
@@ -24,7 +26,6 @@ use placement::{
     SIZE_SETTING,
 };
 use tauri::{
-    menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     App, AppHandle, Manager, PhysicalPosition, PhysicalSize, Position, Size, WebviewUrl,
     WebviewWindowBuilder, Window, WindowEvent,
@@ -45,11 +46,9 @@ pub struct WindowPlacementState {
 
 pub fn setup(app: &mut App) -> tauri::Result<()> {
     app.manage(WindowPlacementState::default());
+    menu::install_state(app.handle());
 
-    let show = MenuItem::with_id(app, "show", "Show bonsai", true, None::<&str>)?;
-    let hide = MenuItem::with_id(app, "hide", "Hide to tray", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &hide, &quit])?;
+    let menu = menu::build(app.handle())?;
 
     TrayIconBuilder::with_id(face_icon::TRAY_ID)
         .icon(tauri::image::Image::from_bytes(include_bytes!(
@@ -58,28 +57,24 @@ pub fn setup(app: &mut App) -> tauri::Result<()> {
         // White glyph on transparent; macOS tints via template (menu bar light/dark).
         // L7 角色彩色帧经 tray_set_face_icon 时改为非 template。
         .icon_as_template(true)
-        .tooltip("bonsai — growing quietly")
+        .tooltip("bonsai — 安静地生长")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "show" => show_main_window(app),
-            "hide" => hide_main_window(app),
-            "quit" => {
-                // Last chance to remember the size: the window may still be
-                // open when the user quits from the tray.
-                persist_window_geometry(app);
-                app.exit(0);
-            }
-            _ => {}
-        })
+        .on_menu_event(|app, event| menu::on_event(app, event.id.as_ref()))
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                show_main_window(tray.app_handle());
+            match event {
+                // 左键开窗。右键不要在这里重建菜单：macOS 会先弹出菜单，
+                // 点击事件排到嵌套循环里才处理，这时 set_menu 会让菜单闪一下。
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => show_main_window(tray.app_handle()),
+                // 指针进入图标时菜单还没打开，这时刷新最近对话是安全的。
+                TrayIconEvent::Enter { .. } => {
+                    let _ = menu::refresh(tray.app_handle());
+                }
+                _ => {}
             }
         })
         .build(app)?;
@@ -147,6 +142,8 @@ pub fn hide_main_window(app: &AppHandle) {
         let _ = win.hide();
     }
     set_dock_visible(app, false);
+    // 关窗后用户下一步常是右键托盘；此时菜单未打开，可以安全重建。
+    let _ = menu::refresh(app);
 }
 
 /// Save the current window position and size (physical px) so the next

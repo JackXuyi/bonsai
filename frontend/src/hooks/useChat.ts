@@ -146,6 +146,8 @@ export function useChat() {
       store.endChat();
       if (idle) clearTimeout(idle);
       idle = undefined;
+      // 一轮写完后会话标题/排序会变，顺手刷新托盘菜单（此时菜单未打开）。
+      void useSessionStore.getState().load();
     };
 
     // 失败/断流：已流出的字一个都不撤（后端可能仍在跑，撤了就前后端各说一套）。

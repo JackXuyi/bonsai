@@ -48,6 +48,7 @@ import type {
   ProfileEntry,
   RelationshipStatus,
   SessionRow,
+  TrayIntent,
   SkillCreateInput,
   SkillDetail,
   SkillAutoCandidate,
@@ -79,6 +80,13 @@ export const facePreview = (state: string) =>
 /** L7：托盘图标；传 PNG 字节；null/[] 回落默认 tray.png */
 export const traySetFaceIcon = (png: number[] | null) =>
   call<void>("tray_set_face_icon", { png });
+/** 取走托盘菜单记下的待办（切会话 / 设置 / 关于）；没有则 null。 */
+export const trayTakeIntent = () => call<TrayIntent | null>("tray_take_intent");
+/** 当前会话指针同步到托盘菜单勾选。 */
+export const traySyncCurrentSession = (id: string) =>
+  call<void>("tray_sync_current_session", { id });
+/** 会话列表变化后重建托盘菜单。 */
+export const trayRefreshMenu = () => call<void>("tray_refresh_menu");
 
 // ---------- growth / relationship ----------
 export const growthStatus = () => call<GrowthStatus>("growth_status");

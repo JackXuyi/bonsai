@@ -11,9 +11,13 @@
 //!   只把行标成已删（合规 Art. 16 的解释必须彻底）。
 //! - 标题空串交给前端显示「新对话」；后端不发明中文占位串。
 
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::memory::{db, MemoryStore};
+
+fn refresh_tray(app: &AppHandle) {
+    let _ = crate::tray::menu::refresh(app);
+}
 
 /// 会话列表。`include_archived` 缺省 false（抽屉默认只看活的）。
 #[tauri::command]
@@ -30,18 +34,22 @@ pub fn session_list(
 /// 新建空会话。返回行本身（前端拿 id 立刻切换，不用再查一次）。
 #[tauri::command]
 pub fn session_create(
+    app: AppHandle,
     state: State<'_, MemoryStore>,
     title: Option<String>,
 ) -> Result<db::SessionRow, String> {
     let id = crate::mcp_admin::uuid_v4();
-    state
+    let row = state
         .inner()
         .with_write(|conn| db::session_create(conn, &id, title.as_deref().unwrap_or("")))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    refresh_tray(&app);
+    Ok(row)
 }
 
 #[tauri::command]
 pub fn session_rename(
+    app: AppHandle,
     state: State<'_, MemoryStore>,
     id: String,
     title: String,
@@ -49,11 +57,14 @@ pub fn session_rename(
     state
         .inner()
         .with_write(|conn| db::session_rename(conn, &id, &title).map(|_| ()))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    refresh_tray(&app);
+    Ok(())
 }
 
 #[tauri::command]
 pub fn session_archive(
+    app: AppHandle,
     state: State<'_, MemoryStore>,
     id: String,
     archived: bool,
@@ -61,17 +72,25 @@ pub fn session_archive(
     state
         .inner()
         .with_write(|conn| db::session_set_archived(conn, &id, archived).map(|_| ()))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    refresh_tray(&app);
+    Ok(())
 }
 
 /// 删除会话 = 合规意义上的「忘掉这段」：events / facts / trace / 任务 /
 /// 会话行一起删。返回删掉的事件条数（前端用来确认「清掉了几条」）。
 #[tauri::command]
-pub fn session_delete(state: State<'_, MemoryStore>, id: String) -> Result<usize, String> {
-    state
+pub fn session_delete(
+    app: AppHandle,
+    state: State<'_, MemoryStore>,
+    id: String,
+) -> Result<usize, String> {
+    let n = state
         .inner()
         .with_write(|conn| db::forget_session(conn, &id))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    refresh_tray(&app);
+    Ok(n)
 }
 
 #[cfg(test)]

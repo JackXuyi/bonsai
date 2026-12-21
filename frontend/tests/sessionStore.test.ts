@@ -32,6 +32,7 @@ vi.mock("@/lib/commands", () => ({
   sessionDelete: vi.fn(),
   sessionRename: vi.fn(),
   sessionArchive: vi.fn(),
+  trayRefreshMenu: vi.fn().mockResolvedValue(undefined),
 }));
 
 const row = (id: string, archived = false): SessionRow => ({
