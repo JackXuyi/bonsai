@@ -12,6 +12,8 @@
     "llm:sidecar": "bash scripts/fetch_sidecar.sh",
     "llm:pull": "bash scripts/pull_model.sh",
     "check": "bash scripts/with-cargo.sh cargo check --manifest-path src-tauri/Cargo.toml",
+    "check:lines": "bash scripts/check_line_budget.sh",
+    "clippy": "bash scripts/with-cargo.sh cargo clippy --manifest-path src-tauri/Cargo.toml -- -D clippy::correctness -D clippy::suspicious",
     "test": "bash scripts/with-cargo.sh cargo test --manifest-path src-tauri/Cargo.toml",
     "test:persona-eval": "bash scripts/with-cargo.sh cargo test --manifest-path src-tauri/Cargo.toml --lib persona::eval::tests"
   },

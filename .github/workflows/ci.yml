@@ -27,6 +27,8 @@ jobs:
           cache: pnpm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -36,8 +38,16 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Line budget (AGENTS §12)
+        run: pnpm check:lines
+
       - name: Rust check
         run: pnpm check
+
+      # 存量还有 unused_imports 等 style 告警；先硬拦 correctness/suspicious，
+      # 全量 -D warnings 待告警清零后再开。
+      - name: Rust clippy
+        run: pnpm clippy
 
       - name: Rust test
         run: pnpm test

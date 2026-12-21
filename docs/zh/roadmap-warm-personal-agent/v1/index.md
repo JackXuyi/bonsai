@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v1 |
 | 日期 | 2026-11-30 |
-| 状态 | **生效** — **W0 L3 闸门重新打开**（2026-12-08 复验：§1 部分通过，未闭合）；W1–W3 **L2 代码交付仍成立**；换机 L3 与 W1/W2 真机尾巴待；W4 触发驱动；**不替代** [`roadmap-architecture-r2/v3`](../../roadmap-architecture-r2/v3/index.md) 的工程下一优先 |
+| 状态 | **历史** — 请改读 [`../v2`](../v2/index.md)。本文文首曾写「W0 重新打开」，与 2026-12-15 闭合事实冲突；细节仍可作考古 |
 | 上游 | 产品 review（2026-11-30）；[`research-report.md`](../../research-report.md)；[`plan-relationship.md`](../../plan-relationship.md)；[`plan-persona.md`](../../plan-persona.md)；[`plan-presence-im/v1`](../../plan-presence-im/v1/index.md)；[`runbook-l3-acceptance/v1`](../../runbook-l3-acceptance/v1/index.md) |
 | 一句话 | **先让「有脾气、记得你、对面有人」在真机主路径可感知；再谈语音与可携带；不堆恋爱向垂直功能** |
 

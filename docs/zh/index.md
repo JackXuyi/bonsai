@@ -2,19 +2,20 @@
 
 > AI / 人工默认从这里找入口。新方案 **MUST** 落在 `docs/<domain>/<version>/index.md`（见 `AGENTS.md` §7）；本页不重复正文。
 >
-> **指针核对**：2026-12-08 — 各领域以磁盘最新 `vN` 为准；能力矩阵文首 / §四为准（§三为历史快照）。
+> **指针核对**：2026-12-21 — 各领域以磁盘最新 `vN` 为准；能力矩阵文首 / §四为准（§三为历史快照）。主路径 opt-in / store 放锁 / IPC 收紧已合入；CI 含行数门禁与 clippy correctness/suspicious。
 
 ## 工程约束
 
-- [`AGENTS.md`](../../AGENTS.md) — 全项目 MUST/SHOULD
-- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 + §2 2026-12-15 已全部通过**）
+- [`AGENTS.md`](../../AGENTS.md) — 全项目 MUST/SHOULD（含 §12 单文件 ≤700；本地可跑 `pnpm check:lines` / `pnpm clippy`）
+- [`runbook-l3-acceptance/v1`](runbook-l3-acceptance/v1/index.md) — 发版前真机短清单（[执行勾选](runbook-l3-acceptance/v1/checklist.md)；**§1 + §2 2026-12-15 已全部通过**；**§K 换机仍待勾**）
 
 ## 架构路线
 
 | 文档 | 说明 |
 |---|---|
 | [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md) | **当前** R2 状态回填与下一优先（工程稳态轨；L3 §1+§2 已过；下一轮停新垂直） |
-| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | **有温度 personal agent** 体验轨（W1–W3 L2 已完成；**W0 已闭合**；W4 触发驱动） |
+| [`roadmap-warm-personal-agent/v2`](roadmap-warm-personal-agent/v2/index.md) | **当前** 有温度 personal agent 体验轨（**W0 已闭合**；W1–W3 L2 已完成；换机 §K / W1-T5·T7 / W2-T7 真机尾巴；W4 触发驱动） |
+| [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md) | 历史（文首曾短暂写「W0 重新打开」，以 v2 / checklist 为准） |
 | [`roadmap-architecture-r2/v2`](roadmap-architecture-r2/v2/index.md) | 历史（2026-11-25 回填） |
 | [`roadmap-architecture-r2/v1`](roadmap-architecture-r2/v1/index.md) | 历史裁决 |
 | [`roadmap-agent-capabilities.md`](roadmap-agent-capabilities.md) | 能力扩展主线（P2–P5；状态以文首 / 变更记录为准） |
@@ -36,6 +37,8 @@
 | 数据可携带 | [`plan-data-portability/v1`](plan-data-portability/v1/index.md)（W3；密钥零导出；replace=暂存+重启） |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |
 | 外部 Skill 安装 | [`plan-skill-external/v1`](plan-skill-external/v1/index.md)（目录 / zip / GitHub，兼容 Agent Skills 包） |
+| 应用升级 | [`plan-app-updater/v1`](plan-app-updater/v1/index.md)（**已实施** T0–T3；发版需 updater 签名 secret） |
+| Web Search DeepSeek | [`plan-web-deepseek-search/v1`](plan-web-deepseek-search/v1/index.md)（**已实施 CI**；真机双路径待验；独立 Key，不复用 `llm_cloud_entries`） |
 | Cloud forced recall | [`plan-cloud-forced-recall/v3`](plan-cloud-forced-recall/v3/index.md)（**已落地**：资料注入，不伪造 tool_call；[v2](plan-cloud-forced-recall/v2/index.md) M1、[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | Capability domain forced edges | [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0+P1 Router 已实施，默认关；[v2](plan-perception-forced-edge/v2/index.md) / [v1](plan-perception-forced-edge/v1/index.md) 历史） |
 | 行数预算合规拆分 | [`plan-line-budget-split/v1`](plan-line-budget-split/v1/index.md)（已实施；AGENTS §12） |
@@ -64,8 +67,8 @@
 
 ## 下一产品优先（非新垂直能力）
 
-Chat-first 主路径稳态（对话 / 云端授权 / 任务恢复）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md) → 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)：**富渲染与样式已并行，下一轮停新垂直**。
+Chat-first 主路径稳态（opt-in / busy 锁 / `llm:ready` / store 放锁 / IPC）→ [L3 清单](runbook-l3-acceptance/v1/index.md) / [执行勾选](runbook-l3-acceptance/v1/checklist.md)（**§K 换机**）→ 触及巨模块再拆。工程权威排期见 [`roadmap-architecture-r2/v3`](roadmap-architecture-r2/v3/index.md)：**富渲染与样式已并行；S1–S4 写闭环 L2 已落地，下一轮仍停新垂直**。
 
-温暖感体验排期见 [`roadmap-warm-personal-agent/v1`](roadmap-warm-personal-agent/v1/index.md)（W1–W3 **L2** 已完成；**W0 已闭合**；W4 触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。
+温暖感体验排期见 [`roadmap-warm-personal-agent/v2`](roadmap-warm-personal-agent/v2/index.md)（W1–W3 **L2** 已完成；**W0 已闭合**；W4 触发驱动；换机 L3 与 W1/W2 真机尾巴另排）。
 
-Personal Agent 写闭环见 [`plan-personal-agent-s1/v1`](plan-personal-agent-s1/v1/index.md)（办事入口 + 日历 create Ask；**L2 已实施**，真机 M2 待勾）。
+Personal Agent 写闭环：[`s1`](plan-personal-agent-s1/v1/index.md) · [`s2`](plan-personal-agent-s2/v1/index.md) · [`s3`](plan-personal-agent-s3/v1/index.md) · [`s4`](plan-personal-agent-s4/v1/index.md)（均 **L2 已实施**；真机 / §K 待勾）。
