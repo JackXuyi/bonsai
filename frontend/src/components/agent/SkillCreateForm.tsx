@@ -57,7 +57,7 @@ export function SkillCreateForm({ onDone }: { onDone: () => void }) {
           placeholder="一句话说清这个技能做什么"
         />
       </Field>
-      <Field label="正文（SKILL.md body，≤16KB）">
+      <Field label="正文（SKILL.md body，≤64KB）">
         <Textarea
           data-testid="skill-create-body"
           value={body}

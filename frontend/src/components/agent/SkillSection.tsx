@@ -280,7 +280,7 @@ export function SkillSection({
       {showInstalled ? (
         listed.length === 0 && (pane === "installed" || drafts.length === 0) ? (
           <p className={hintLine}>
-            点「添加技能」目录导入 / 手写 Markdown / 从远端加载，或把包放进应用数据
+            点「添加技能」导入文件夹或 zip / 手写 Markdown / 从远端加载，或把包放进应用数据
             skills/&lt;id&gt;/。列表实时扫描，无需手动刷新。
           </p>
         ) : listed.length > 0 ? (

@@ -346,10 +346,9 @@
             Err(SkillError::Invalid("source is not a directory"))
         ));
         let bad_id = write_pack(&src_root, "Upper_Kase", GOOD);
-        assert!(matches!(
-            import_skill_dir(&root, &bad_id),
-            Err(SkillError::Invalid("bad skill id"))
-        ));
+        let imported = import_skill_dir(&root, &bad_id).unwrap();
+        assert_eq!(imported, "upper-kase");
+        assert!(root.join("upper-kase/SKILL.md").is_file());
     }
 
     #[test]
@@ -411,7 +410,7 @@
             ],
             vec![
                 ("SKILL.md".to_string(), GOOD.to_string()),
-                ("references/a/b.md".to_string(), "x".into()),
+                ("scripts/run.md".to_string(), "x".into()),
             ],
             vec![
                 ("SKILL.md".to_string(), GOOD.to_string()),

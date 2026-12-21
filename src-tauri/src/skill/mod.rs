@@ -13,21 +13,29 @@ use std::path::{Path, PathBuf};
 
 use crate::agent_tools::{ToolCall, ToolDescriptor, ToolOutput, ToolProvider};
 
+mod files;
+mod frontmatter;
 mod load;
+mod refs;
 mod seed;
 
+pub use files::{import_skill_dir, import_skill_source, install_pack_files, sanitize_skill_id};
+pub(crate) use frontmatter::parse_frontmatter;
+pub(crate) use refs::mentioned_paths as mentioned_pack_paths;
 pub use load::{preload_args, prepare_turn, CATALOG_MAX, PreparedSkills, TOOL_NAME as SKILL_LOAD};
 pub use seed::{
     builtin_body, is_engine_pack, seed_builtin_packs, seed_delivery_packs, seed_on_startup,
     DELIVERY_PACK_IDS, ENGINE_PACK_IDS,
 };
 
-// 16KB (2026-11-23 放宽，原 8KB)：真实生态的技能包普遍 10–15KB（obra/superpowers
-// 实测），8KB 会把大多数远端技能直接拒掉。代价是注入预算翻倍——2 个同时注入的
-// skill 最多占 32KB 正文 + 40KB 引用，对本地 2B 模型仍是可承受的上界，先放行再观察。
-pub const SKILL_MD_MAX: usize = 16 * 1024;
-pub const REFERENCE_MAX: usize = 4 * 1024;
-pub const REFERENCES_MAX_COUNT: usize = 5;
+// 64KB（2026-12-21）：Cursor / Agent Skills 常见 SKILL.md 在 18–26KB。正文经
+// skill_load 分段续读，安装上限按生态实测放宽。引用按点名加载，缺文件跳过。
+pub const SKILL_MD_MAX: usize = 64 * 1024;
+pub const REFERENCE_MAX: usize = 24 * 1024;
+pub const REFERENCES_MAX_COUNT: usize = 8;
+/// 导入时落盘的 markdown 上限（含 SKILL.md）；提示注入仍只加载点名引用。
+pub const PACK_COPY_MAX_FILES: usize = 80;
+pub const PACK_COPY_FILE_MAX: usize = 64 * 1024;
 /// Whole-body budget across simultaneously injected skills (spec-s5 §3).
 pub const SIMULTANEOUS_SKILLS: usize = 2;
 
@@ -70,6 +78,8 @@ pub enum SkillError {
     Exists(&'static str),
     /// Id belongs to an engine pack (plan-summary-skill) — reserved.
     Reserved(&'static str),
+    /// Parent folder / repo / zip contains more than one skill pack.
+    Multi(String),
 }
 
 impl SkillError {
@@ -82,6 +92,7 @@ impl SkillError {
             SkillError::Injection(_) => "skill_injection",
             SkillError::Exists(_) => "skill_exists",
             SkillError::Reserved(_) => "skill_reserved",
+            SkillError::Multi(_) => "skill_multi",
         }
     }
 
@@ -91,6 +102,7 @@ impl SkillError {
     pub fn map_key(&self) -> String {
         match self {
             SkillError::Invalid(m) => (*m).to_string(),
+            SkillError::Multi(ids) => format!("skill_multi:{ids}"),
             other => other.code().to_string(),
         }
     }
@@ -105,46 +117,9 @@ impl std::fmt::Display for SkillError {
             SkillError::Injection(m) => write!(f, "skill_injection: {m}"),
             SkillError::Exists(m) => write!(f, "skill_exists: {m}"),
             SkillError::Reserved(m) => write!(f, "skill_reserved: {m}"),
+            SkillError::Multi(ids) => write!(f, "skill_multi: {ids}"),
         }
     }
-}
-
-/// Parse `name:` / `description:` / optional `version:` from a light
-/// YAML-ish frontmatter delimited by `---` lines. Deliberately not a YAML
-/// parser — the pack format only ever needs these flat keys.
-pub(crate) fn parse_frontmatter(
-    text: &str,
-) -> Result<(String, String, Option<String>, &str), SkillError> {
-    let rest = text
-        .strip_prefix("---\n")
-        .ok_or(SkillError::Invalid("missing frontmatter"))?;
-    let end = rest
-        .find("\n---")
-        .ok_or(SkillError::Invalid("unterminated frontmatter"))?;
-    let fm = &rest[..end];
-    let body = rest[end + 4..]
-        .strip_prefix('\n')
-        .unwrap_or(&rest[end + 4..]);
-    let mut name = None;
-    let mut description = None;
-    let mut version = None;
-    for line in fm.lines() {
-        if let Some(v) = line.strip_prefix("name:") {
-            name = Some(v.trim().trim_matches(['"', '\'']).to_string());
-        } else if let Some(v) = line.strip_prefix("description:") {
-            description = Some(v.trim().trim_matches(['"', '\'']).to_string());
-        } else if let Some(v) = line.strip_prefix("version:") {
-            version = Some(v.trim().trim_matches(['"', '\'']).to_string());
-        }
-    }
-    let name = name
-        .filter(|s| !s.is_empty())
-        .ok_or(SkillError::Invalid("missing name"))?;
-    let description = description
-        .filter(|s| !s.is_empty())
-        .ok_or(SkillError::Invalid("missing description"))?;
-    let version = version.filter(|s| !s.is_empty());
-    Ok((name, description, version, body))
 }
 
 pub(crate) fn check_injection(body: &str) -> Result<(), SkillError> {
@@ -153,38 +128,6 @@ pub(crate) fn check_injection(body: &str) -> Result<(), SkillError> {
         return Err(SkillError::Injection("blacklisted pattern"));
     }
     Ok(())
-}
-
-/// Resolve `[[ref:file.md]]` mentions to loaded reference content. Unknown
-/// refs are ignored (the body degrades gracefully, never errors at runtime).
-fn collect_refs(dir: &Path, body: &str) -> Result<Vec<(String, String)>, SkillError> {
-    let refs_dir = dir.join("references");
-    let mut out = Vec::new();
-    if !refs_dir.is_dir() {
-        return Ok(out);
-    }
-    let mut mentioned: Vec<String> = Vec::new();
-    for part in body.split("[[ref:").skip(1) {
-        if let Some(end) = part.find("]]") {
-            mentioned.push(part[..end].trim().to_string());
-        }
-    }
-    for fname in mentioned {
-        if out.len() >= REFERENCES_MAX_COUNT {
-            return Err(SkillError::TooLarge("too many references"));
-        }
-        if fname.contains("..") || fname.contains('/') {
-            return Err(SkillError::Invalid("bad reference path"));
-        }
-        let p = refs_dir.join(&fname);
-        let content = std::fs::read_to_string(&p).map_err(SkillError::Io)?;
-        if content.len() > REFERENCE_MAX {
-            return Err(SkillError::TooLarge("reference too large"));
-        }
-        check_injection(&content)?;
-        out.push((fname, content));
-    }
-    Ok(out)
 }
 
 /// Load and validate one pack from `<dir>/SKILL.md`.
@@ -207,14 +150,14 @@ pub fn load_skill(dir: &Path) -> Result<SkillPack, SkillError> {
         return Err(SkillError::TooLarge("SKILL.md too large"));
     }
     let (name, description, version, body) = parse_frontmatter(&text)?;
-    check_injection(body)?;
-    let refs = collect_refs(dir, body)?;
+    check_injection(&body)?;
+    let refs = refs::collect_refs(dir, &body)?;
     Ok(SkillPack {
         id,
         name,
         description,
         version,
-        body: body.to_string(),
+        body,
         refs,
         dir: dir.to_path_buf(),
     })
@@ -278,65 +221,6 @@ pub fn check_skill_id(id: &str) -> Result<(), SkillError> {
     Ok(())
 }
 
-/// Pack layout guard for fetched files: only the root `SKILL.md` and one flat
-/// level of `references/<name>.md`. Anything else (subdirs, traversal, other
-/// extensions) is refused — a remote pack can never choose its own paths.
-fn check_pack_path(rel: &str) -> Result<(), SkillError> {
-    if rel == "SKILL.md" {
-        return Ok(());
-    }
-    let Some(name) = rel.strip_prefix("references/") else {
-        return Err(SkillError::Invalid("bad pack path"));
-    };
-    if name.is_empty()
-        || name.contains('/')
-        || name.contains('\\')
-        || name.contains("..")
-        || !name.ends_with(".md")
-    {
-        return Err(SkillError::Invalid("bad pack path"));
-    }
-    Ok(())
-}
-
-/// Write a freshly fetched pack (relative path → content) into `root/<id>`,
-/// then run the runtime loader; any failure removes the whole destination.
-/// Used by the remote loader (skill_remote.rs) — network I/O stays out of
-/// this module, so the disk/validation rules remain unit-testable.
-pub fn install_pack_files(
-    root: &Path,
-    id: &str,
-    files: &[(String, String)],
-) -> Result<(), SkillError> {
-    validate_id(id)?;
-    if is_engine_pack(id) {
-        return Err(SkillError::Reserved("engine pack id"));
-    }
-    if root.join(id).exists() {
-        return Err(SkillError::Exists("skill id already exists"));
-    }
-    if !files.iter().any(|(p, _)| p == "SKILL.md") {
-        return Err(SkillError::Invalid("missing SKILL.md"));
-    }
-    let dest = root.join(id);
-    let rollback = |e: SkillError| {
-        let _ = std::fs::remove_dir_all(&dest);
-        e
-    };
-    for (rel, content) in files {
-        check_pack_path(rel).map_err(rollback)?;
-        let target = dest.join(rel);
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| rollback(SkillError::Io(e)))?;
-        }
-        std::fs::write(&target, content).map_err(|e| rollback(SkillError::Io(e)))?;
-    }
-    if let Err(e) = load_skill(&dest) {
-        return Err(rollback(e));
-    }
-    Ok(())
-}
-
 /// Charset rule shared by import/create: an id is a flat directory name of
 /// lowercase ascii letters, digits and hyphens (same shape `load_skill`
 /// enforces, checked up front so failures happen before any disk write).
@@ -380,64 +264,6 @@ pub fn update_skill_pack(
     if let Err(e) = load_skill(&dest) {
         let _ = std::fs::write(&md_path, backup);
         return Err(e);
-    }
-    Ok(())
-}
-
-/// Import an external pack directory (spec-s5 §4 extension: add-external-skill).
-/// `source` must be a directory whose own name is the id and which contains
-/// `SKILL.md` (plus optional `references/*.md`). The copy is validated with
-/// the same loader the runtime uses, and any failure rolls the destination
-/// back to nothing — a broken import never lingers half-written. Returns the
-/// imported id.
-pub fn import_skill_dir(root: &Path, source: &Path) -> Result<String, SkillError> {
-    if !source.is_dir() {
-        return Err(SkillError::Invalid("source is not a directory"));
-    }
-    let id = source
-        .file_name()
-        .and_then(|n| n.to_str())
-        .ok_or(SkillError::Invalid("bad skill id"))?;
-    validate_id(id)?;
-    if is_engine_pack(id) {
-        return Err(SkillError::Reserved("engine pack id"));
-    }
-    if root.join(id).exists() {
-        return Err(SkillError::Exists("skill id already exists"));
-    }
-    let dest = root.join(id);
-    copy_pack(source, &dest)?;
-    if let Err(e) = load_skill(&dest) {
-        let _ = std::fs::remove_dir_all(&dest);
-        return Err(e);
-    }
-    Ok(id.to_string())
-}
-
-/// Copy `SKILL.md` + `references/*.md` from `source` into `dest`. Only `.md`
-/// files travel (non-markdown refs would fail validation anyway); every
-/// failure rolls the whole destination back.
-fn copy_pack(source: &Path, dest: &Path) -> Result<(), SkillError> {
-    let rollback = |e: SkillError| {
-        let _ = std::fs::remove_dir_all(dest);
-        e
-    };
-    std::fs::create_dir_all(dest).map_err(|e| rollback(SkillError::Io(e)))?;
-    std::fs::copy(source.join("SKILL.md"), dest.join("SKILL.md"))
-        .map_err(|e| rollback(SkillError::Io(e)))?;
-    let refs_dir = source.join("references");
-    if refs_dir.is_dir() {
-        let target = dest.join("references");
-        std::fs::create_dir_all(&target).map_err(|e| rollback(SkillError::Io(e)))?;
-        let entries = std::fs::read_dir(&refs_dir)
-            .map_err(|e| rollback(SkillError::Io(e)))?
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_file() && e.path().extension().is_some_and(|x| x == "md"));
-        for entry in entries {
-            let fname = entry.file_name();
-            std::fs::copy(entry.path(), target.join(&fname))
-                .map_err(|e| rollback(SkillError::Io(e)))?;
-        }
     }
     Ok(())
 }
@@ -510,3 +336,5 @@ impl ToolProvider for SkillProvider {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_compat;

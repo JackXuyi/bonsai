@@ -236,6 +236,7 @@ pub fn run() {
             mcp_admin::skill_cmds::skill_remove,
             mcp_admin::skill_cmds::skill_read,
             mcp_admin::skill_cmds::skill_import,
+            mcp_admin::skill_cmds::skill_pick_zip,
             mcp_admin::skill_cmds::skill_create,
             mcp_admin::skill_cmds::skill_update,
             mcp_admin::skill_cmds::skill_load_remote,

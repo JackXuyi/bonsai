@@ -35,6 +35,7 @@
 | Jobs / skill auto | `plan-jobs/v1` · [`plan-skill-auto-extract/v4`](plan-skill-auto-extract/v4/index.md)（**部分实施**：M4 T2/T4/T5 + M5 + M6；T1/T3 未做；[v3](plan-skill-auto-extract/v3/index.md) 的 M3 已实施） |
 | 数据可携带 | [`plan-data-portability/v1`](plan-data-portability/v1/index.md)（W3；密钥零导出；replace=暂存+重启） |
 | Composer `/` 引 skill | [`plan-skill-slash/v1`](plan-skill-slash/v1/index.md)（已实施） |
+| 外部 Skill 安装 | [`plan-skill-external/v1`](plan-skill-external/v1/index.md)（目录 / zip / GitHub，兼容 Agent Skills 包） |
 | Cloud forced recall | [`plan-cloud-forced-recall/v3`](plan-cloud-forced-recall/v3/index.md)（**已落地**：资料注入，不伪造 tool_call；[v2](plan-cloud-forced-recall/v2/index.md) M1、[v1](plan-cloud-forced-recall/v1/index.md) 历史） |
 | Capability domain forced edges | [`plan-perception-forced-edge/v3`](plan-perception-forced-edge/v3/index.md)（P0+P1 Router 已实施，默认关；[v2](plan-perception-forced-edge/v2/index.md) / [v1](plan-perception-forced-edge/v1/index.md) 历史） |
 | 行数预算合规拆分 | [`plan-line-budget-split/v1`](plan-line-budget-split/v1/index.md)（已实施；AGENTS §12） |

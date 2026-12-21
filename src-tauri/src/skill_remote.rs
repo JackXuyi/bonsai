@@ -12,28 +12,25 @@
 //! Supported URL forms:
 //! - `https://github.com/<o>/<r>`                       → repo root, default branch
 //! - `https://github.com/<o>/<r>/tree/<ref>/<path>`     → subdirectory of a branch
+//! - `https://github.com/<o>/<r>/blob/<ref>/<path>/SKILL.md` → same as tree of parent
 //! - `https://raw.githubusercontent.com/<o>/<r>/<ref>/<path>/SKILL.md`
-//!   → converted into a tree fetch so `references/*.md` still come along
+//!   → converted into a tree fetch so referenced markdown still comes along
 //! - `https://gitlab.com/<o>/<r>/-/blob/<ref>/<path>/SKILL.md` → its `/-/raw/` form
 //! - any other https URL ending in `.md` → that single file, no references
 
 use std::io::Read;
 use std::time::Duration;
 
-use serde::Deserialize;
-
 // Size caps are the skill module's own constants, re-exported under the
 // short names this file uses — one source of truth, no drift between the
 // remote pre-check and the validator that actually enforces them.
-pub use crate::skill::{
-    REFERENCES_MAX_COUNT as MAX_REFS, REFERENCE_MAX as MAX_REF, SKILL_MD_MAX as MAX_MD,
-};
+pub use crate::skill::SKILL_MD_MAX as MAX_MD;
 const TIMEOUT_SECS: u64 = 15;
 const UA: &str = "bonsai-skill-loader";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Plan {
-    /// Resolve through the GitHub contents API (gets refs for free).
+    /// Resolve through the GitHub git trees API (gets nested markdown).
     Github {
         owner: String,
         repo: String,
@@ -52,6 +49,7 @@ pub fn parse(url: &str) -> Result<Plan, String> {
         return Err("bad_skill_url".into());
     };
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let host = host.strip_prefix("www.").unwrap_or(host);
     let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
     match host {
         "github.com" => {
@@ -80,6 +78,28 @@ pub fn parse(url: &str) -> Result<Plan, String> {
                     git_ref: Some(segs[3].to_string()),
                     path: segs[4..].join("/"),
                 }),
+                (Some(&"blob"), n) if n >= 5 && segs.last().is_some_and(|s| s.ends_with(".md")) => {
+                    let file_path = segs[4..].join("/");
+                    let dir = file_path
+                        .strip_suffix("/SKILL.md")
+                        .or_else(|| file_path.strip_suffix("SKILL.md"))
+                        .unwrap_or(&file_path)
+                        .trim_end_matches('/')
+                        .to_string();
+                    if segs.last() == Some(&"SKILL.md") {
+                        Ok(Plan::Github {
+                            owner,
+                            repo,
+                            git_ref: Some(segs[3].to_string()),
+                            path: dir,
+                        })
+                    } else {
+                        Ok(Plan::File(format!(
+                            "https://raw.githubusercontent.com/{owner}/{repo}/{}/{file_path}",
+                            segs[3]
+                        )))
+                    }
+                }
                 _ => Err("bad_skill_url".into()),
             }
         }
@@ -132,37 +152,7 @@ pub fn derive_id(plan: &Plan) -> String {
             segs.last().map(|s| s.to_string()).unwrap_or_default()
         }
     };
-    sanitize_id(&raw).unwrap_or_else(|| "remote-skill".into())
-}
-
-/// lowercase a-z/0-9 with `-` separators; Anything else collapses to `-`.
-fn sanitize_id(raw: &str) -> Option<String> {
-    let mut out = String::new();
-    for c in raw.chars() {
-        let c = c.to_ascii_lowercase();
-        if c.is_ascii_alphanumeric() {
-            out.push(c);
-        } else if !out.ends_with('-') {
-            out.push('-');
-        }
-    }
-    let trimmed = out.trim_matches('-').to_string();
-    if trimmed.is_empty() {
-        None
-    } else {
-        Some(trimmed.chars().take(40).collect())
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct Entry {
-    name: String,
-    #[serde(rename = "type")]
-    kind: String,
-    #[serde(default)]
-    download_url: Option<String>,
-    #[serde(default)]
-    size: u64,
+    crate::skill::sanitize_skill_id(&raw).unwrap_or_else(|| "remote-skill".into())
 }
 
 fn agent() -> ureq::Agent {
@@ -182,6 +172,18 @@ fn map_err(e: ureq::Error) -> String {
 
 /// Percent-encode the few characters that can legally appear in a branch or
 /// path but would break a query string. No extra dependency for this.
+fn pct_segment(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 fn pct(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
@@ -216,25 +218,138 @@ fn get_json(agent: &ureq::Agent, url: &str) -> Result<serde_json::Value, String>
     resp.into_json().map_err(|_| "skill_network".to_string())
 }
 
-fn entries(v: &serde_json::Value) -> Result<Vec<Entry>, String> {
-    let arr = v.as_array().ok_or("skill_not_found")?;
-    arr.iter()
-        .map(|e| serde_json::from_value(e.clone()).map_err(|_| "skill_network".to_string()))
-        .collect()
-}
-
 fn api_url(owner: &str, repo: &str, suffix: &str) -> String {
     format!("https://api.github.com/repos/{owner}/{repo}/{suffix}")
 }
 
-/// `contents` listing for `path` (empty = repo root) at `git_ref`.
-fn contents_url(owner: &str, repo: &str, path: &str, git_ref: &str) -> String {
-    let suffix = if path.is_empty() {
-        format!("contents?ref={}", pct(git_ref))
+fn raw_url(owner: &str, repo: &str, git_ref: &str, path: &str) -> String {
+    format!(
+        "https://raw.githubusercontent.com/{owner}/{repo}/{}/{}",
+        pct(git_ref),
+        pct(path)
+    )
+}
+
+fn fetch_github_pack(
+    agent: &ureq::Agent,
+    owner: &str,
+    repo: &str,
+    git_ref: &str,
+    dir_path: &str,
+    fallback_id: String,
+) -> Result<(String, Vec<(String, String)>), String> {
+    let tree = get_json(
+        agent,
+        &api_url(
+            owner,
+            repo,
+            &format!("git/trees/{}?recursive=1", pct_segment(git_ref)),
+        ),
+    )?;
+    let blobs = tree_blobs(&tree)?;
+    let skill_rel = pick_skill_md(&blobs, dir_path)?;
+    let pack_dir = skill_rel
+        .strip_suffix("/SKILL.md")
+        .or_else(|| skill_rel.strip_suffix("SKILL.md"))
+        .unwrap_or("")
+        .trim_end_matches('/')
+        .to_string();
+    let id = if pack_dir.is_empty() {
+        fallback_id
     } else {
-        format!("contents/{}?ref={}", pct(path), pct(git_ref))
+        crate::skill::sanitize_skill_id(pack_dir.rsplit('/').next().unwrap_or(&pack_dir))
+            .unwrap_or(fallback_id)
     };
-    api_url(owner, repo, &suffix)
+    let skill_meta = blobs
+        .iter()
+        .find(|(p, _)| p == &skill_rel)
+        .ok_or("skill_not_found")?;
+    if skill_meta.1 > MAX_MD {
+        return Err("skill_too_large".into());
+    }
+    let skill_body = get_text(agent, &raw_url(owner, repo, git_ref, &skill_rel), MAX_MD)?;
+    let mut files = vec![("SKILL.md".to_string(), skill_body.clone())];
+    let mentions = crate::skill::mentioned_pack_paths(&skill_body).unwrap_or_default();
+    let cap = crate::skill::PACK_COPY_MAX_FILES.saturating_sub(1);
+    for rel in mentions.into_iter().take(cap) {
+        let remote = if pack_dir.is_empty() {
+            rel.clone()
+        } else {
+            format!("{pack_dir}/{rel}")
+        };
+        let Some((_, size)) = blobs.iter().find(|(p, _)| p == &remote) else {
+            continue;
+        };
+        if *size > crate::skill::PACK_COPY_FILE_MAX {
+            continue;
+        }
+        if let Ok(text) = get_text(
+            agent,
+            &raw_url(owner, repo, git_ref, &remote),
+            crate::skill::PACK_COPY_FILE_MAX,
+        ) {
+            files.push((rel, text));
+        }
+    }
+    Ok((id, files))
+}
+
+fn tree_blobs(tree: &serde_json::Value) -> Result<Vec<(String, usize)>, String> {
+    let arr = tree
+        .get("tree")
+        .and_then(|v| v.as_array())
+        .ok_or("skill_not_found")?;
+    Ok(arr
+        .iter()
+        .filter(|e| e.get("type").and_then(|t| t.as_str()) == Some("blob"))
+        .filter_map(|e| {
+            let path = e.get("path")?.as_str()?.to_string();
+            let size = e.get("size").and_then(|s| s.as_u64()).unwrap_or(0) as usize;
+            Some((path, size))
+        })
+        .collect())
+}
+
+fn pick_skill_md(blobs: &[(String, usize)], dir_path: &str) -> Result<String, String> {
+    let direct = if dir_path.is_empty() {
+        "SKILL.md".to_string()
+    } else {
+        format!("{dir_path}/SKILL.md")
+    };
+    if blobs.iter().any(|(p, _)| p == &direct) {
+        return Ok(direct);
+    }
+    let prefix = if dir_path.is_empty() {
+        String::new()
+    } else {
+        format!("{dir_path}/")
+    };
+    let mut found: Vec<String> = blobs
+        .iter()
+        .map(|(p, _)| p.clone())
+        .filter(|p| p.ends_with("/SKILL.md") || p == "SKILL.md")
+        .filter(|p| prefix.is_empty() || p.starts_with(&prefix))
+        .collect();
+    found.sort();
+    found.dedup();
+    match found.len() {
+        0 => Err("skill_not_found".into()),
+        1 => Ok(found.remove(0)),
+        _ => {
+            let ids: Vec<String> = found
+                .iter()
+                .filter_map(|p| {
+                    p.strip_suffix("/SKILL.md")
+                        .or_else(|| p.strip_suffix("SKILL.md"))
+                        .map(|d| d.trim_end_matches('/'))
+                        .and_then(|d| d.rsplit('/').next())
+                        .and_then(crate::skill::sanitize_skill_id)
+                })
+                .take(12)
+                .collect();
+            Err(format!("skill_multi:{}", ids.join(",")))
+        }
+    }
 }
 
 /// Fetch a pack. Returns the derived id plus `(relative path, content)` pairs
@@ -260,60 +375,8 @@ pub fn fetch(url: &str) -> Result<(String, Vec<(String, String)>), String> {
                         .to_string()
                 }
             };
-            // A URL pointing straight at the file lands on `contents/SKILL.md`
-            // — the API answers with a single object, which `entries` rejects.
-            // Normalise that case to its parent directory first.
             let dir_path = path.strip_suffix("/SKILL.md").unwrap_or(&path).to_string();
-            let dir = entries(&get_json(
-                &agent,
-                &contents_url(&owner, &repo, &dir_path, &git_ref),
-            )?)?;
-            let skill_entry = dir
-                .iter()
-                .find(|e| e.name == "SKILL.md" && e.kind == "file")
-                .ok_or("skill_not_found")?;
-            if skill_entry.size as usize > MAX_MD {
-                return Err("skill_too_large".into());
-            }
-            let skill_url = skill_entry.download_url.clone().ok_or("skill_not_found")?;
-
-            let mut files = vec![(
-                "SKILL.md".to_string(),
-                get_text(&agent, &skill_url, MAX_MD)?,
-            )];
-
-            if dir
-                .iter()
-                .any(|e| e.name == "references" && e.kind == "dir")
-            {
-                let refs_path = if dir_path.is_empty() {
-                    "references".to_string()
-                } else {
-                    format!("{dir_path}/references")
-                };
-                let refs = entries(&get_json(
-                    &agent,
-                    &contents_url(&owner, &repo, &refs_path, &git_ref),
-                )?)?;
-                let md: Vec<&Entry> = refs
-                    .iter()
-                    .filter(|e| e.kind == "file" && e.name.ends_with(".md"))
-                    .collect();
-                if md.len() > MAX_REFS {
-                    return Err("skill_too_large".into());
-                }
-                for e in md {
-                    if e.size as usize > MAX_REF {
-                        return Err("skill_too_large".into());
-                    }
-                    let u = e.download_url.clone().ok_or("skill_not_found")?;
-                    files.push((
-                        format!("references/{}", e.name),
-                        get_text(&agent, &u, MAX_REF)?,
-                    ));
-                }
-            }
-            Ok((id, files))
+            fetch_github_pack(&agent, &owner, &repo, &git_ref, &dir_path, id)
         }
         Plan::File(u) => Ok((
             id,
@@ -358,6 +421,24 @@ mod tests {
                 path: "gmp".into(),
             }
         );
+        assert_eq!(
+            parse("https://github.com/acme/skills/blob/main/gmp/SKILL.md").unwrap(),
+            Plan::Github {
+                owner: "acme".into(),
+                repo: "skills".into(),
+                git_ref: Some("main".into()),
+                path: "gmp".into(),
+            }
+        );
+        assert_eq!(
+            parse("https://www.github.com/acme/skills/tree/main/gmp").unwrap(),
+            Plan::Github {
+                owner: "acme".into(),
+                repo: "skills".into(),
+                git_ref: Some("main".into()),
+                path: "gmp".into(),
+            }
+        );
     }
 
     #[test]
@@ -382,7 +463,6 @@ mod tests {
             "http://github.com/acme/skills",
             "github.com/acme/skills",
             "https://github.com/acme",
-            "https://github.com/acme/skills/blob/main/x/SKILL.md",
             "https://example.com/packs/gmp.zip",
             "",
         ] {
@@ -412,15 +492,35 @@ mod tests {
 
     #[test]
     fn sanitize_keeps_charset_valid() {
-        assert_eq!(sanitize_id("GMP__助手  v2").unwrap(), "gmp-v2");
-        assert_eq!(sanitize_id("--x--").unwrap(), "x");
-        assert!(sanitize_id("***").is_none());
-        assert!(sanitize_id("ab").unwrap().len() <= 40);
+        assert_eq!(
+            crate::skill::sanitize_skill_id("GMP__助手  v2").unwrap(),
+            "gmp-v2"
+        );
+        assert_eq!(crate::skill::sanitize_skill_id("--x--").unwrap(), "x");
+        assert!(crate::skill::sanitize_skill_id("***").is_none());
+        assert!(crate::skill::sanitize_skill_id("ab").unwrap().len() <= 40);
     }
 
     #[test]
     fn pct_keeps_slashes_and_encodes_spaces() {
         assert_eq!(pct("skills/gmp v2"), "skills/gmp%20v2");
         assert_eq!(pct("a/b-c_d.e~f"), "a/b-c_d.e~f");
+        assert_eq!(pct_segment("feature/foo"), "feature%2Ffoo");
+    }
+
+    #[test]
+    fn pick_skill_discovers_nested_or_lists_many() {
+        let one = vec![
+            ("skills/gmp/SKILL.md".into(), 10usize),
+            ("README.md".into(), 4),
+        ];
+        assert_eq!(pick_skill_md(&one, "").unwrap(), "skills/gmp/SKILL.md");
+        let many = vec![
+            ("skills/a/SKILL.md".into(), 10usize),
+            ("skills/b/SKILL.md".into(), 10usize),
+        ];
+        let err = pick_skill_md(&many, "").unwrap_err();
+        assert!(err.starts_with("skill_multi:"), "{err}");
+        assert!(err.contains('a') && err.contains('b'), "{err}");
     }
 }

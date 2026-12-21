@@ -1,12 +1,17 @@
 "use client";
 
-// 目录导入表单：系统文件夹选择器（目录名即 id，含 SKILL.md）。
+// 目录 / zip 导入：系统选择器。目录名或 zip 内文件夹名推导 id。
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
-import { fsPickDirectory, humanizeAgentError, skillImport } from "@/lib/commands";
+import {
+  fsPickDirectory,
+  humanizeAgentError,
+  skillImport,
+  skillPickZip,
+} from "@/lib/commands";
 import { skillDialogFoot, skillInputRow, skillNote } from "./skillClasses";
 
 export function SkillImportForm({ onDone }: { onDone: () => void }) {
@@ -22,9 +27,17 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
     }
   }
 
+  async function pickZip() {
+    const picked = await skillPickZip();
+    if (picked) {
+      setSource(picked);
+      setError(null);
+    }
+  }
+
   async function submit() {
     if (!source.trim()) {
-      setError("先用「选择目录」挑一个含 SKILL.md 的技能包文件夹");
+      setError("先选一个含 SKILL.md 的技能包文件夹，或一个 .zip");
       return;
     }
     setBusy(true);
@@ -42,11 +55,13 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
   return (
     <>
       <p className={skillNote}>
-        选一个含 <code>SKILL.md</code>（≤16KB，可选 <code>references/*.md</code>）的文件夹，
-        目录名即技能 id（小写字母/数字/连字符）。导入先过运行时同一套校验，不通过就整体不落盘。
+        支持通用 Agent Skills 包：文件夹或 zip，内含 <code>SKILL.md</code>
+        （≤64KB）。正文里的相对路径 <code>.md</code> 会一并载入；
+        <code>scripts/</code> 不拷贝、不执行。目录名会收成合法 id。
+        若选中的是装着多个技能的父目录，会列出 id 让你改选其中一个。
       </p>
       <InlineAlert>{error}</InlineAlert>
-      <Field label="技能包目录">
+      <Field label="技能包目录或 zip">
         <div className={skillInputRow}>
           <Input
             size="sm"
@@ -57,6 +72,15 @@ export function SkillImportForm({ onDone }: { onDone: () => void }) {
           />
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => void pickDir()}>
             选择目录
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            data-testid="skill-import-zip"
+            onClick={() => void pickZip()}
+          >
+            选择 zip
           </Button>
         </div>
       </Field>

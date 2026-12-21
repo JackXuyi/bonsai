@@ -490,6 +490,7 @@ export const skillRead = (id: string) => call<SkillDetail>("skill_read", { id })
 /** 从本地目录导入技能包（目录名即 id，含 SKILL.md），返回导入的 id。 */
 export const skillImport = (source: string) =>
   call<string>("skill_import", { source });
+export const skillPickZip = () => call<string | null>("skill_pick_zip");
 /** 手写创建技能包（四项必填，后端走同一套校验）。 */
 export const skillCreate = (input: SkillCreateInput) =>
   call<void>("skill_create", input as unknown as Record<string, unknown>);
@@ -614,7 +615,9 @@ export function humanizeAgentError(err: unknown): string {
   if (s.includes("server_not_found")) return "这条配置已经不在了，刷新一下";
   if (s.includes("skill_invalid")) {
     if (s.includes("source is not a directory"))
-      return "目录不对：所选文件夹里要有 SKILL.md";
+      return "路径不对：请选含 SKILL.md 的文件夹或 .zip 技能包";
+    if (s.includes("missing SKILL.md")) return "这个文件夹里没有 SKILL.md";
+    if (s.includes("bad skill zip")) return "zip 打不开：请选有效的技能包压缩文件";
     if (s.includes("missing fields")) return "名称 / 描述 / 正文都不能为空";
     if (s.includes("newline in frontmatter field"))
       return "名称和描述里不能有换行";
@@ -623,7 +626,13 @@ export function humanizeAgentError(err: unknown): string {
     if (s.includes("bad_skill_id")) return "技能 ID 不合法";
     return "技能包格式不对（缺 name/description）";
   }
-  if (s.includes("skill_too_large")) return "技能包太大：SKILL.md ≤16KB，引用 ≤4KB×5";
+  if (s.includes("skill_too_large")) return "技能包太大：SKILL.md ≤64KB，单份引用 ≤24KB";
+  if (s.includes("skill_multi")) {
+    const ids = s.split("skill_multi:")[1]?.trim();
+    return ids
+      ? `这里有多个技能包（${ids}），请选其中一个文件夹或贴子目录链接`
+      : "这里有多个技能包，请选其中一个文件夹或贴子目录链接";
+  }
   if (s.includes("skill_injection")) return "技能包试图改写人格边界，已拒绝载入";
   if (s.includes("entity_leak"))
     return "技能里还留着这次的专名，没有换成可替换的对象";
@@ -641,8 +650,7 @@ export function humanizeAgentError(err: unknown): string {
   if (s.includes("skill_rate_limited")) return "GitHub 限流了（未登录每小时 60 次），过一会儿再试";
   if (s.includes("skill_network")) return "网络不通：检查网络后重试（本地技能不受影响）";
   if (s.includes("bad_skill_url"))
-    return "链接形式不支持：贴 GitHub 仓库/目录/raw 链接，或任意以 .md 结尾的 https 链接";
-  if (s.includes("missing SKILL.md")) return "这个文件夹里没有 SKILL.md";
+    return "链接形式不支持：贴 GitHub 仓库/目录/blob/raw 链接，或任意以 .md 结尾的 https 链接";
   if (s.includes("bad_skill_id")) return "技能 ID 不合法";
   if (s.includes("no_tool_cache")) return "还没拿到工具清单：先启用或测试连接";
   if (s.includes("no_home")) return "读不到用户主目录，无法扫描本机";

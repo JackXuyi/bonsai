@@ -37,11 +37,13 @@ export function SkillRemoteForm({ onDone }: { onDone: () => void }) {
     <>
       <p className={skillNote}>
         支持 GitHub 仓库（<code>github.com/owner/repo</code>）、子目录
-        （<code>…/tree/main/skills/gmp</code>）、<code>raw.githubusercontent.com</code> 的
-        SKILL.md 链接，以及任意以 <code>.md</code> 结尾的 https 链接（单文件，不带引用）。
+        （<code>…/tree/main/skills/gmp</code>）、浏览器里的
+        <code>…/blob/main/…/SKILL.md</code>、<code>raw.githubusercontent.com</code> 链接，
+        以及任意以 <code>.md</code> 结尾的 https 链接（单文件，不带引用）。
+        仓库根若有多个技能包，会列出 id，请改贴其中一个子目录。
         <br />
         只在你点「加载」时联网；内容按外部来源处理（注入黑名单 + untrusted 标注 + 大小上限：
-        SKILL.md ≤16KB、references ≤4KB×5，超出会明确报错不落盘）。
+        SKILL.md ≤64KB、点名引用 ≤24KB×8）。脚本不会下载或执行。
       </p>
       <InlineAlert>{error}</InlineAlert>
       <Field label="链接">

@@ -195,8 +195,18 @@ pub fn skill_read(
 /// Returns the imported id; failures carry a mapping key for humanizeAgentError.
 #[tauri::command]
 pub fn skill_import(agent: tauri::State<'_, AgentState>, source: String) -> Result<String, String> {
-    crate::skill::import_skill_dir(&agent.skills_dir, std::path::Path::new(&source))
+    crate::skill::import_skill_source(&agent.skills_dir, std::path::Path::new(&source))
         .map_err(|e| e.map_key())
+}
+
+/// 系统文件选择器：只选 `.zip` 技能包。取消返回 `None`。
+#[tauri::command]
+pub async fn skill_pick_zip() -> Result<Option<String>, String> {
+    let picked = rfd::AsyncFileDialog::new()
+        .add_filter("zip", &["zip"])
+        .pick_file()
+        .await;
+    Ok(picked.map(|h| h.path().display().to_string()))
 }
 
 /// Create a pack from fields typed in the settings UI.

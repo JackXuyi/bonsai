@@ -20,6 +20,7 @@ const importMock = vi.fn().mockResolvedValue("gmp-qa");
 const createMock = vi.fn().mockResolvedValue(undefined);
 const remoteMock = vi.fn().mockResolvedValue("gmp-qa");
 const pickMock = vi.fn().mockResolvedValue("/tmp/gmp-qa");
+const pickZipMock = vi.fn().mockResolvedValue("/tmp/gmp-qa.zip");
 const onChanged = vi.fn();
 const onClose = vi.fn();
 
@@ -32,6 +33,7 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     skillCreate: (...args: unknown[]) => createMock(...args),
     skillLoadRemote: (...args: unknown[]) => remoteMock(...args),
     fsPickDirectory: (...args: unknown[]) => pickMock(...args),
+    skillPickZip: (...args: unknown[]) => pickZipMock(...args),
   };
 });
 
@@ -41,6 +43,7 @@ beforeEach(() => {
   createMock.mockClear().mockResolvedValue(undefined);
   remoteMock.mockClear().mockResolvedValue("gmp-qa");
   pickMock.mockClear().mockResolvedValue("/tmp/gmp-qa");
+  pickZipMock.mockClear().mockResolvedValue("/tmp/gmp-qa.zip");
   onChanged.mockClear();
   onClose.mockClear();
 });
@@ -107,11 +110,21 @@ describe("SkillAddDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("import flow: pick zip then import with the picked path", async () => {
+    render(<SkillAddDialog open onClose={onClose} onChanged={onChanged} />);
+    fireEvent.click(screen.getByTestId("skill-import-zip"));
+    await waitFor(() => expect(pickZipMock).toHaveBeenCalled());
+    const input = screen.getByTestId("skill-import-source") as HTMLInputElement;
+    await waitFor(() => expect(input.value).toBe("/tmp/gmp-qa.zip"));
+    fireEvent.click(screen.getByText("导入"));
+    await waitFor(() => expect(importMock).toHaveBeenCalledWith("/tmp/gmp-qa.zip"));
+  });
+
   it("import flow: empty source is refused client-side", async () => {
     render(<SkillAddDialog open onClose={onClose} onChanged={onChanged} />);
     fireEvent.click(screen.getByText("导入"));
     await waitFor(() =>
-      expect(screen.getByText(/先用「选择目录」/)).toBeTruthy()
+      expect(screen.getByText(/先选一个含 SKILL.md/)).toBeTruthy()
     );
     expect(importMock).not.toHaveBeenCalled();
   });
