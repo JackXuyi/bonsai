@@ -322,18 +322,16 @@ function SkillTab({
   if (tabId === "market") {
     return (
       <SettingsSection>
-        <SettingsPanel>
-          <MarketSection
-            kindFilter="skill"
-            embedInPane
-            headerMarket
-            onManage={(_k, localId) => {
-              router.push(
-                settingsCapabilityHref("skill", { highlight: localId })
-              );
-            }}
-          />
-        </SettingsPanel>
+        <MarketSection
+          kindFilter="skill"
+          embedInPane
+          headerMarket
+          onManage={(_k, localId) => {
+            router.push(
+              settingsCapabilityHref("skill", { highlight: localId })
+            );
+          }}
+        />
       </SettingsSection>
     );
   }
@@ -386,18 +384,16 @@ function McpTab({
   if (tabId === "market") {
     return (
       <SettingsSection>
-        <SettingsPanel>
-          <MarketSection
-            kindFilter="mcp"
-            embedInPane
-            headerMarket
-            onManage={(_k, localId) => {
-              router.push(
-                settingsCapabilityHref("mcp", { highlight: localId })
-              );
-            }}
-          />
-        </SettingsPanel>
+        <MarketSection
+          kindFilter="mcp"
+          embedInPane
+          headerMarket
+          onManage={(_k, localId) => {
+            router.push(
+              settingsCapabilityHref("mcp", { highlight: localId })
+            );
+          }}
+        />
       </SettingsSection>
     );
   }

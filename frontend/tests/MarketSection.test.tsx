@@ -99,11 +99,27 @@ describe("MarketSection", () => {
       <MarketSection onManage={vi.fn()} kindFilter="skill" embedInPane headerMarket />
     );
     expect(await screen.findByText("笔记口径")).toBeTruthy();
+    expect(screen.getByTestId("market-grid")).toBeTruthy();
+    expect(screen.getByTestId("market-card")).toBeTruthy();
+    expect(screen.queryByTestId("market-row")).toBeNull();
+    expect(screen.getByText("writing")).toBeTruthy();
+    expect(screen.getByText("bonsai-curated · 2026.12.02")).toBeTruthy();
+    expect(screen.queryByText("未安装")).toBeNull();
     expect(screen.queryByText("Skill 目录")).toBeNull();
     expect(screen.queryByRole("button", { name: "未安装" })).toBeNull();
     expect(screen.queryByPlaceholderText("搜索 Skill…")).toBeNull();
     expect(screen.queryByRole("button", { name: "刷新目录" })).toBeNull();
     expect(screen.queryByText(/数据源/)).toBeNull();
+  });
+
+  it("skills 市场卡片可安装", async () => {
+    render(
+      <MarketSection onManage={vi.fn()} kindFilter="skill" embedInPane headerMarket />
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "安装" }));
+    await waitFor(() =>
+      expect(marketInstall).toHaveBeenCalledWith("skill.note-style", undefined),
+    );
   });
 
   it("mcp 市场只列未安装项，并隐藏目录标题与状态筛选", async () => {
@@ -115,7 +131,7 @@ describe("MarketSection", () => {
           name: "Playwright",
           summary: "浏览器",
           tags: [],
-          risk: "prompt_only",
+          risk: "remote",
           version: "1",
           publisher: "bonsai-curated",
           homepage: "",
@@ -147,6 +163,8 @@ describe("MarketSection", () => {
       <MarketSection onManage={vi.fn()} kindFilter="mcp" embedInPane headerMarket />
     );
     expect(await screen.findByText("Playwright")).toBeTruthy();
+    expect(screen.getByTestId("market-grid")).toBeTruthy();
+    expect(screen.getByText("外部服务")).toBeTruthy();
     expect(screen.queryByText("Time")).toBeNull();
     expect(screen.queryByText("MCP 目录")).toBeNull();
     expect(screen.queryByRole("button", { name: "未安装" })).toBeNull();

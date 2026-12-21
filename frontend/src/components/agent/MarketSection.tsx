@@ -12,7 +12,12 @@ import {
   AgentRowTitle,
 } from "@/components/agent/AgentRow";
 import { transportBadge } from "@/components/agent/agentChrome";
+import {
+  MarketCardGrid,
+  MarketCardSkeletonGrid,
+} from "@/components/agent/MarketCard";
 import { Badge } from "@/components/ui/Badge";
+import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
@@ -298,9 +303,19 @@ export function MarketSection({
   const searchLabel = kindFilter
     ? `搜索${kindFilter === "mcp" ? " MCP" : " Skill"}…`
     : "搜索能力…";
+  const queryActive = effectiveQuery.trim().length > 0;
+  const emptyCatalog =
+    headerMarket && !queryActive
+      ? kindFilter === "mcp"
+        ? "目录里没有可安装的 MCP。"
+        : "目录里没有可安装的技能。"
+      : null;
 
   return (
-    <div className={uiCard} data-testid="market-section">
+    <div
+      className={cn(headerMarket ? "flex flex-col gap-3" : uiCard)}
+      data-testid="market-section"
+    >
       {headerMarket ? null : (
         <>
           <p className={cardTitle}>{title}</p>
@@ -356,31 +371,45 @@ export function MarketSection({
       )}
 
       {!view ? (
-        <p className={hintLine} aria-busy="true">
-          加载中…
-        </p>
+        headerMarket ? (
+          <MarketCardSkeletonGrid />
+        ) : (
+          <p className={hintLine} aria-busy="true">
+            加载中…
+          </p>
+        )
       ) : items.length === 0 ? (
         <div className="flex flex-wrap items-center gap-2 py-2">
           <p className={`${hintLine} m-0`}>
-            {headerMarket
-              ? kindFilter === "mcp"
-                ? "没有匹配的 MCP。"
-                : "没有匹配的技能。"
-              : "没有匹配的能力。"}
+            {emptyCatalog
+              ? emptyCatalog
+              : headerMarket
+                ? kindFilter === "mcp"
+                  ? "没有匹配的 MCP。"
+                  : "没有匹配的技能。"
+                : "没有匹配的能力。"}
           </p>
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              if (headerMarket) paneSearch.setQuery("");
-              else setQuery("");
-              if (!kindFilter) setKind("all");
-              setStateFilter("all");
-            }}
-          >
-            {headerMarket ? "清除搜索" : "清除筛选"}
-          </Button>
+          {emptyCatalog ? null : (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                if (headerMarket) paneSearch.setQuery("");
+                else setQuery("");
+                if (!kindFilter) setKind("all");
+                setStateFilter("all");
+              }}
+            >
+              {headerMarket ? "清除搜索" : "清除筛选"}
+            </Button>
+          )}
         </div>
+      ) : headerMarket ? (
+        <MarketCardGrid
+          items={items}
+          busyId={busyId}
+          onInstall={onPrimary}
+        />
       ) : (
         <VirtualList
           items={items}
