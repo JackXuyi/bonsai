@@ -118,6 +118,36 @@ fn parse_version(name: &str) -> Vec<u64> {
         .collect()
 }
 
+/// stdio command 入参门：单可执行文件、禁 shell 与路径穿越。自定义绝对路径仍允许。
+pub(crate) fn validate_stdio_command(command: &str) -> Result<(), String> {
+    let cmd = command.trim();
+    if cmd.is_empty()
+        || cmd.chars().any(|c| {
+            c.is_whitespace()
+                || c == '\0'
+                || matches!(c, ';' | '|' | '&' | '$' | '`' | '<' | '>' | '\n' | '\r')
+        })
+    {
+        return Err("bad_command".into());
+    }
+    if Path::new(cmd)
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err("bad_command".into());
+    }
+    let base = Path::new(cmd)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(cmd)
+        .to_ascii_lowercase();
+    const SHELLS: &[&str] = &["sh", "bash", "zsh", "dash", "fish", "csh", "tcsh", "ksh"];
+    if SHELLS.contains(&base.as_str()) {
+        return Err("bad_command".into());
+    }
+    Ok(())
+}
+
 /// 相对命令名（如 `npx`）按增强 PATH 解析成绝对路径；解析失败仍返回原名。
 pub(crate) fn resolve_stdio_command(command: &str) -> PathBuf {
     let raw = command.trim();
@@ -211,6 +241,15 @@ pub(crate) fn prepare_stdio_spawn(command: &str, args: &[String]) -> StdioSpawn 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn validate_stdio_command_rejects_shell_and_metachar() {
+        assert!(validate_stdio_command("npx").is_ok());
+        assert!(validate_stdio_command("/usr/local/bin/mcp-server-fs").is_ok());
+        assert_eq!(validate_stdio_command("/bin/bash").unwrap_err(), "bad_command");
+        assert_eq!(validate_stdio_command("npx && id").unwrap_err(), "bad_command");
+        assert_eq!(validate_stdio_command("../bin/npx").unwrap_err(), "bad_command");
+    }
 
     #[test]
     fn resolve_stdio_command_finds_echo() {

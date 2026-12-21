@@ -42,6 +42,25 @@ fn save_validation_rejects_bad_transport_fields() {
         insert_server(&conn, "x", "http", None, &[], None, &[], &[]).unwrap_err(),
         "bad_url"
     );
+    assert_eq!(
+        insert_server(&conn, "x", "stdio", Some("/bin/sh"), &[], None, &[], &[]).unwrap_err(),
+        "bad_command"
+    );
+    assert_eq!(
+        insert_server(&conn, "x", "stdio", Some("npx;id"), &[], None, &[], &[]).unwrap_err(),
+        "bad_command"
+    );
+    insert_server(
+        &conn,
+        "ok",
+        "stdio",
+        Some("/usr/local/bin/mcp-server-fs"),
+        &[],
+        None,
+        &[],
+        &[],
+    )
+    .unwrap();
 }
 
 #[test]

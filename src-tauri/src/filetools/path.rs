@@ -38,6 +38,65 @@ fn filename_ok(name: &str) -> bool {
         && !name.chars().any(char::is_control)
 }
 
+/// 授权根本身也要过门：IPC 可传入任意绝对路径，不能把 `/`、家目录或系统树收成 root。
+pub(crate) fn assert_root_allowed(canon: &Path) -> Result<(), String> {
+    if root_forbidden(canon) {
+        return Err("fs_root_forbidden:不能授权系统目录、家目录或整个磁盘".into());
+    }
+    Ok(())
+}
+
+fn root_forbidden(canon: &Path) -> bool {
+    if canon == Path::new("/") {
+        return true;
+    }
+    const EXACT: &[&str] = &[
+        "/System",
+        "/usr",
+        "/bin",
+        "/sbin",
+        "/etc",
+        "/private",
+        "/private/etc",
+        "/private/var",
+        "/var",
+        "/Library",
+        "/dev",
+        "/opt",
+        "/Applications",
+        "/Volumes",
+        "/Users",
+        "/tmp",
+        "/private/tmp",
+        "/cores",
+        "/home",
+    ];
+    if EXACT.iter().any(|p| canon == Path::new(p)) {
+        return true;
+    }
+    const TREES: &[&str] = &[
+        "/System",
+        "/usr",
+        "/bin",
+        "/sbin",
+        "/etc",
+        "/private/etc",
+        "/dev",
+        "/Library",
+    ];
+    if TREES.iter().any(|p| canon.starts_with(p)) {
+        return true;
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        if let Ok(home) = PathBuf::from(home).canonicalize() {
+            if canon == home || home.starts_with(canon) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// The one gate every file tool call passes. Returns the matched root index
 /// and the fully resolved (canonical) path. Non-existent targets are
 /// allowed through — callers decide whether that is an error for their

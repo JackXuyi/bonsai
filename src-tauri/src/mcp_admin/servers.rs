@@ -251,9 +251,7 @@ fn validate_transport(
             }
         }
         _ => {
-            if command.unwrap_or_default().trim().is_empty() {
-                return Err("bad_command".into());
-            }
+            crate::mcp_stdio::validate_stdio_command(command.unwrap_or_default())?;
         }
     }
     Ok(())

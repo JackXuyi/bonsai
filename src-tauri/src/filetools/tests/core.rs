@@ -650,3 +650,17 @@ fn roots_roundtrip_caps_and_nesting() {
         .starts_with("fs_root_unknown"));
     assert_eq!(load_roots(&conn).len(), 1);
 }
+
+#[test]
+fn fs_root_add_rejects_disk_and_home() {
+    let conn = Connection::open_in_memory().unwrap();
+    crate::memory::db::init_schema_for_test(&conn).unwrap();
+    let err = crate::filetools::fs_root_add_inner(&conn, "/").unwrap_err();
+    assert!(err.starts_with("fs_root_forbidden"), "{err}");
+    if let Ok(home) = std::env::var("HOME") {
+        let err = crate::filetools::fs_root_add_inner(&conn, &home).unwrap_err();
+        assert!(err.starts_with("fs_root_forbidden"), "{err}");
+    }
+    let ok = temp_root("safe-root");
+    crate::filetools::fs_root_add_inner(&conn, &ok.display().to_string()).unwrap();
+}

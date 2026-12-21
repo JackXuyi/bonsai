@@ -164,22 +164,50 @@ fn host_allowed(url: &str, extra: Option<&str>) -> bool {
 }
 
 pub fn fetch_remote(url: &str) -> Result<String, String> {
+    let mut current = crate::webtools::validate_url(url).map_err(|_| ERR_UNREACHABLE.to_string())?;
+    if current.scheme() != "https" {
+        return Err(ERR_UNREACHABLE.into());
+    }
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(FETCH_TIMEOUT)
         .timeout_read(FETCH_TIMEOUT)
+        .redirects(0)
         .user_agent(UA)
         .build();
-    let resp = agent
-        .get(url)
-        .call()
-        .map_err(|_| ERR_UNREACHABLE.to_string())?;
-    let body = resp
-        .into_string()
-        .map_err(|_| ERR_UNREACHABLE.to_string())?;
-    if body.len() > 512 * 1024 {
-        return Err(ERR_BAD_SCHEMA.into());
+    for _ in 0..5 {
+        let resp = match agent.get(current.as_str()).call() {
+            Ok(r) => r,
+            Err(ureq::Error::Status(code, resp)) if (300..400).contains(&code) => {
+                current = redirect_catalog(&current, resp.header("location"))?;
+                continue;
+            }
+            Err(_) => return Err(ERR_UNREACHABLE.into()),
+        };
+        if (300..400).contains(&resp.status()) {
+            current = redirect_catalog(&current, resp.header("location"))?;
+            continue;
+        }
+        let body = resp
+            .into_string()
+            .map_err(|_| ERR_UNREACHABLE.to_string())?;
+        if body.len() > 512 * 1024 {
+            return Err(ERR_BAD_SCHEMA.into());
+        }
+        return Ok(body);
     }
-    Ok(body)
+    Err(ERR_UNREACHABLE.into())
+}
+
+fn redirect_catalog(base: &url::Url, location: Option<&str>) -> Result<url::Url, String> {
+    let loc = location.ok_or_else(|| ERR_UNREACHABLE.to_string())?;
+    let next = base
+        .join(loc.trim())
+        .map_err(|_| ERR_UNREACHABLE.to_string())?;
+    let checked = crate::webtools::validate_url(next.as_str()).map_err(|_| ERR_UNREACHABLE.to_string())?;
+    if checked.scheme() != "https" {
+        return Err(ERR_UNREACHABLE.into());
+    }
+    Ok(checked)
 }
 
 /// `force`：忽略 TTL 尝试联网；失败回退 cache 再 seed。
@@ -239,5 +267,22 @@ pub fn load_catalog(
         source: CatalogSource::Seed,
         fetched_at: None,
         refresh_error,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fetch_remote_rejects_loopback_and_http() {
+        assert_eq!(
+            fetch_remote("https://127.0.0.1/index.json").unwrap_err(),
+            ERR_UNREACHABLE
+        );
+        assert_eq!(
+            fetch_remote("http://raw.githubusercontent.com/x/index.json").unwrap_err(),
+            ERR_UNREACHABLE
+        );
     }
 }

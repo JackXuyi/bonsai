@@ -158,8 +158,51 @@ pub fn derive_id(plan: &Plan) -> String {
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(TIMEOUT_SECS))
+        .redirects(0)
         .user_agent(UA)
         .build()
+}
+
+/// 远程 skill URL 复用 Web SSRF 内核；仅 https，且每跳重验。
+fn guard_url(raw: &str) -> Result<url::Url, String> {
+    let parsed = crate::webtools::validate_url(raw).map_err(|_| "bad_skill_url".to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("bad_skill_url".into());
+    }
+    Ok(parsed)
+}
+
+fn follow_skill_redirect(url: &mut url::Url, location: Option<&str>) -> Result<(), String> {
+    let loc = location.ok_or_else(|| "skill_network".to_string())?;
+    let next = url
+        .join(loc.trim())
+        .map_err(|_| "bad_skill_url".to_string())?;
+    *url = guard_url(next.as_str())?;
+    Ok(())
+}
+
+fn get_checked(
+    agent: &ureq::Agent,
+    raw: &str,
+    accept: Option<&str>,
+) -> Result<ureq::Response, String> {
+    let mut url = guard_url(raw)?;
+    for _ in 0..5 {
+        let resp = match agent.get(url.as_str()).set("Accept", accept.unwrap_or("*/*")).call() {
+            Ok(r) => r,
+            Err(ureq::Error::Status(code, resp)) if (300..400).contains(&code) => {
+                follow_skill_redirect(&mut url, resp.header("location"))?;
+                continue;
+            }
+            Err(e) => return Err(map_err(e)),
+        };
+        if (300..400).contains(&resp.status()) {
+            follow_skill_redirect(&mut url, resp.header("location"))?;
+            continue;
+        }
+        return Ok(resp);
+    }
+    Err("skill_network".into())
 }
 
 fn map_err(e: ureq::Error) -> String {
@@ -197,7 +240,7 @@ fn pct(s: &str) -> String {
 }
 
 fn get_text(agent: &ureq::Agent, url: &str, limit: usize) -> Result<String, String> {
-    let resp = agent.get(url).call().map_err(map_err)?;
+    let resp = get_checked(agent, url, None)?;
     let mut buf = Vec::new();
     resp.into_reader()
         .take(limit as u64 + 1)
@@ -210,11 +253,7 @@ fn get_text(agent: &ureq::Agent, url: &str, limit: usize) -> Result<String, Stri
 }
 
 fn get_json(agent: &ureq::Agent, url: &str) -> Result<serde_json::Value, String> {
-    let resp = agent
-        .get(url)
-        .set("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(map_err)?;
+    let resp = get_checked(agent, url, Some("application/vnd.github+json"))?;
     resp.into_json().map_err(|_| "skill_network".to_string())
 }
 
@@ -390,6 +429,12 @@ pub fn fetch(url: &str) -> Result<(String, Vec<(String, String)>), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fetch_rejects_loopback_skill_url() {
+        let err = fetch("https://127.0.0.1/pack/SKILL.md").unwrap_err();
+        assert_eq!(err, "bad_skill_url");
+    }
 
     #[test]
     fn parses_github_forms() {

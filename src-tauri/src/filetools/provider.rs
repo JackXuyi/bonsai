@@ -277,6 +277,7 @@ pub(crate) fn fs_root_add_inner(conn: &Connection, path: &str) -> Result<(), Str
         return Err("fs_bad_root:必须是已存在的目录".into());
     }
     let canon = p.canonicalize().map_err(|e| e.to_string())?;
+    super::path::assert_root_allowed(&canon)?;
     let canon_str = canon.display().to_string();
     if roots.iter().any(|r| r.display().to_string() == canon_str) {
         return Ok(()); // 幂等：重复添加不报错
