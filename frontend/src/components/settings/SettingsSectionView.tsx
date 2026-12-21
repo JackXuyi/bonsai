@@ -52,8 +52,9 @@ import { Toggle } from "@/components/ui/Toggle";
 import { useModels } from "@/hooks/useModels";
 import { useLlmStore } from "@/lib/stores/llmStore";
 import { useRouter } from "next/navigation";
-import { skillList } from "@/lib/commands";
+import { mcpServerList, skillList } from "@/lib/commands";
 import {
+  mcpTabForHighlight,
   settingsCapabilityHref,
   skillTabForHighlight,
   type SettingsSectionId,
@@ -325,7 +326,7 @@ function SkillTab({
           <MarketSection
             kindFilter="skill"
             embedInPane
-            skillMarket
+            headerMarket
             onManage={(_k, localId) => {
               router.push(
                 settingsCapabilityHref("skill", { highlight: localId })
@@ -361,13 +362,35 @@ function McpTab({
   highlightId: string | null;
 }) {
   const router = useRouter();
-  if (tabId === "catalog") {
+
+  useEffect(() => {
+    if (!highlightId) return;
+    let cancelled = false;
+    void mcpServerList()
+      .then((list) => {
+        if (cancelled) return;
+        const row = list.find((s) => s.id === highlightId);
+        if (!row) return;
+        const next = mcpTabForHighlight(row);
+        if (tabId === next) return;
+        router.replace(
+          settingsCapabilityHref("mcp", { tab: next, highlight: highlightId })
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [highlightId, tabId, router]);
+
+  if (tabId === "market") {
     return (
       <SettingsSection>
         <SettingsPanel>
           <MarketSection
             kindFilter="mcp"
             embedInPane
+            headerMarket
             onManage={(_k, localId) => {
               router.push(
                 settingsCapabilityHref("mcp", { highlight: localId })
@@ -387,10 +410,12 @@ function McpTab({
       </SettingsSection>
     );
   }
+  const pane =
+    tabId === "enabled" ? "enabled" : tabId === "installed" ? "installed" : "all";
   return (
     <SettingsSection>
       <SettingsPanel>
-        <McpSection highlightId={highlightId} embedded />
+        <McpSection highlightId={highlightId} embedded pane={pane} />
       </SettingsPanel>
     </SettingsSection>
   );

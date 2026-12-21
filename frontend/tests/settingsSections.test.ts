@@ -10,6 +10,7 @@ import {
   settingsCapabilityHref,
   settingsGroups,
   settingsHref,
+  mcpTabForHighlight,
   skillTabForHighlight,
 } from "@/lib/settingsSections";
 
@@ -61,6 +62,15 @@ describe("settingsSections", () => {
     expect(
       skillTabForHighlight({ enabled: false, autoExtracted: true })
     ).toBe("inbox");
+    expect(sectionById("mcp")?.tabs.map((t) => t.label)).toEqual([
+      "全部",
+      "已启用",
+      "已安装",
+      "mcp 市场",
+      "日志",
+    ]);
+    expect(mcpTabForHighlight({ enabled: true })).toBe("enabled");
+    expect(mcpTabForHighlight({ enabled: false })).toBe("installed");
   });
 
   it("旧路由映射与 href / sectionById", () => {
@@ -72,6 +82,7 @@ describe("settingsSections", () => {
     expect(settingsHref()).toBe("/settings");
     expect(settingsHref("model")).toBe("/settings?section=model&tab=local");
     expect(settingsHref("skill")).toBe("/settings?section=skill&tab=all");
+    expect(settingsHref("mcp")).toBe("/settings?section=mcp&tab=all");
     expect(settingsHref("mcp", "catalog")).toBe(
       "/settings?section=mcp&tab=catalog"
     );
@@ -94,7 +105,7 @@ describe("settingsSections", () => {
 
   it("capability href 与 agent legacy 映射", () => {
     expect(settingsCapabilityHref("mcp")).toBe(
-      "/settings?section=mcp&tab=installed"
+      "/settings?section=mcp&tab=all"
     );
     expect(settingsCapabilityHref("skill", { highlight: "s1" })).toBe(
       "/settings?section=skill&tab=all&highlight=s1"
@@ -103,19 +114,19 @@ describe("settingsSections", () => {
       "/settings?section=skill&tab=market"
     );
     expect(settingsCapabilityHref("mcp", { catalog: true })).toBe(
-      "/settings?section=mcp&tab=catalog"
+      "/settings?section=mcp&tab=market"
     );
     expect(resolveAgentLegacyHref("agent", null, null)).toBe(
-      "/settings?section=mcp&tab=installed"
+      "/settings?section=mcp&tab=all"
     );
     expect(resolveAgentLegacyHref("agent", "mcp", "x")).toBe(
-      "/settings?section=mcp&tab=installed&highlight=x"
+      "/settings?section=mcp&tab=all&highlight=x"
     );
     expect(resolveAgentLegacyHref("agent", "skill", null)).toBe(
       "/settings?section=skill&tab=all"
     );
     expect(resolveAgentLegacyHref("agent", "catalog", "y")).toBe(
-      "/settings?section=mcp&tab=catalog&highlight=y"
+      "/settings?section=mcp&tab=market&highlight=y"
     );
     expect(resolveAgentLegacyHref("model", "mcp", null)).toBeNull();
   });
@@ -141,7 +152,19 @@ describe("settingsSections", () => {
       })
     ).toMatchObject({
       sectionId: "mcp",
-      tabId: "catalog",
+      tabId: "market",
+      replaced: true,
+    });
+    expect(resolveSettingsLocation({ section: "mcp", tab: null })).toEqual({
+      sectionId: "mcp",
+      tabId: "all",
+      replaced: true,
+    });
+    expect(
+      resolveSettingsLocation({ section: "mcp", tab: "catalog" })
+    ).toEqual({
+      sectionId: "mcp",
+      tabId: "market",
       replaced: true,
     });
     expect(

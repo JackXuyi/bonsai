@@ -49,6 +49,10 @@ import type {
 import { cn } from "@/lib/cn";
 import { useTauriEvent } from "@/lib/tauriListen";
 import { uiCard, hintLine } from "@/lib/uiText";
+import {
+  skillTextMatches,
+  useSkillPaneSearch,
+} from "@/components/settings/skillPaneSearch";
 
 /** null = 关闭；"new" = 添加；id = 编辑 */
 type FormState = null | "new" | string;
@@ -56,10 +60,15 @@ type FormState = null | "new" | string;
 export function McpSection({
   highlightId = null,
   embedded = false,
+  pane = "all",
 }: {
   highlightId?: string | null;
   embedded?: boolean;
+  /** all=原样；enabled/installed 供设置页头 tab 单挂 */
+  pane?: "all" | "enabled" | "installed";
 }) {
+  const { query, setQuery } = useSkillPaneSearch();
+  const showManage = pane === "all" || pane === "installed";
   const [rows, setRows] = useState<McpServerRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(null);
@@ -161,6 +170,16 @@ export function McpSection({
     typeof form === "string" && form !== "new"
       ? (rows.find((r) => r.id === form) ?? null)
       : null;
+  const scoped = rows.filter((r) => {
+    if (pane === "enabled") return r.enabled;
+    if (pane === "installed") return !r.enabled;
+    return true;
+  });
+  const visible = scoped.filter((r) =>
+    skillTextMatches(query, [r.name, r.id, r.transport, r.command, r.url])
+  );
+  const searchMiss =
+    query.trim().length > 0 && visible.length === 0 && scoped.length > 0;
 
   function toggleSel(sig: string) {
     setSelected((prev) => {
@@ -209,64 +228,90 @@ export function McpSection({
   return (
     <>
       <div className={uiCard} data-testid="mcp-section">
-        <AgentSectionHead
-          title={embedded ? undefined : "MCP"}
-          actions={
-            <>
-              <Button variant="primary" size="sm" onClick={() => setForm("new")}>
-                ＋ 接入
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={scanning}
-                onClick={() => void runScan()}
-              >
-                {scanning ? "扫描中…" : "扫描本机"}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
-                导入配置
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      const json = await mcpConfigExport();
-                      await navigator.clipboard.writeText(json);
-                      setStatusMsg("已复制 mcp.json（密钥已占位 ***）");
-                      setError(null);
-                    } catch (e) {
-                      setError(humanizeAgentError(e));
-                    }
-                  })();
-                }}
-              >
-                导出
-              </Button>
-              <Button
-                id="mcp-logs"
-                variant="ghost"
-                size="sm"
-                onClick={() => setLogsOpen(true)}
-              >
-                日志
-              </Button>
-            </>
-          }
-        />
+        {showManage || !embedded ? (
+          <AgentSectionHead
+            title={embedded ? undefined : "MCP"}
+            actions={
+              showManage ? (
+                <>
+                  <Button variant="primary" size="sm" onClick={() => setForm("new")}>
+                    ＋ 接入
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={scanning}
+                    onClick={() => void runScan()}
+                  >
+                    {scanning ? "扫描中…" : "扫描本机"}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
+                    导入配置
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      void (async () => {
+                        try {
+                          const json = await mcpConfigExport();
+                          await navigator.clipboard.writeText(json);
+                          setStatusMsg("已复制 mcp.json（密钥已占位 ***）");
+                          setError(null);
+                        } catch (e) {
+                          setError(humanizeAgentError(e));
+                        }
+                      })();
+                    }}
+                  >
+                    导出
+                  </Button>
+                  {embedded ? null : (
+                    <Button
+                      id="mcp-logs"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setLogsOpen(true)}
+                    >
+                      日志
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <Button
+                  id="mcp-logs"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setLogsOpen(true)}
+                >
+                  日志
+                </Button>
+              )
+            }
+          />
+        ) : null}
 
         <InlineAlert>{error}</InlineAlert>
         <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
-        {rows.length === 0 ? (
+        {searchMiss ? (
+          <div className="flex flex-wrap items-center gap-2 py-2">
+            <p className={cn(hintLine, "m-0")}>没有匹配的 MCP。</p>
+            <Button variant="ghost" size="xs" onClick={() => setQuery("")}>
+              清除搜索
+            </Button>
+          </div>
+        ) : scoped.length === 0 ? (
           <p className={hintLine}>
-            还没有接 MCP server。点「接入」或「扫描本机」；接上后可在对话里调用它的工具。
+            {pane === "enabled"
+              ? "还没有已启用的 MCP。"
+              : pane === "installed"
+                ? "没有已接入但未启用的 MCP。"
+                : "还没有接 MCP server。点「接入」或「扫描本机」；接上后可在对话里调用它的工具。"}
           </p>
         ) : (
           <VirtualList
-            items={rows}
+            items={visible}
             estimateHeight={expanded ? 240 : 76}
             threshold={expanded ? 10_000 : MCP_VIRTUALIZE_THRESHOLD}
             maxHeight={560}

@@ -96,12 +96,61 @@ describe("MarketSection", () => {
 
   it("skills 市场只列未安装项，并隐藏目录标题与状态筛选", async () => {
     render(
-      <MarketSection onManage={vi.fn()} kindFilter="skill" embedInPane skillMarket />
+      <MarketSection onManage={vi.fn()} kindFilter="skill" embedInPane headerMarket />
     );
     expect(await screen.findByText("笔记口径")).toBeTruthy();
     expect(screen.queryByText("Skill 目录")).toBeNull();
     expect(screen.queryByRole("button", { name: "未安装" })).toBeNull();
     expect(screen.queryByPlaceholderText("搜索 Skill…")).toBeNull();
+    expect(screen.queryByRole("button", { name: "刷新目录" })).toBeNull();
+    expect(screen.queryByText(/数据源/)).toBeNull();
+  });
+
+  it("mcp 市场只列未安装项，并隐藏目录标题与状态筛选", async () => {
+    marketCatalog.mockResolvedValue({
+      catalogItems: [
+        {
+          id: "mcp.playwright",
+          kind: "mcp",
+          name: "Playwright",
+          summary: "浏览器",
+          tags: [],
+          risk: "prompt_only",
+          version: "1",
+          publisher: "bonsai-curated",
+          homepage: "",
+          install: { transport: "stdio", command: "npx", args: [] },
+          state: "not_installed",
+          local: null,
+        },
+        {
+          id: "mcp.time",
+          kind: "mcp",
+          name: "Time",
+          summary: "时区",
+          tags: [],
+          risk: "prompt_only",
+          version: "1",
+          publisher: "bonsai-curated",
+          homepage: "",
+          install: { transport: "stdio", command: "npx", args: [] },
+          state: "installed_disabled",
+          local: { id: "local-1", enabled: false, origin: "market", version: "1" },
+        },
+      ],
+      localOnly: [],
+      source: "seed",
+      fetchedAt: null,
+      refreshError: null,
+    });
+    render(
+      <MarketSection onManage={vi.fn()} kindFilter="mcp" embedInPane headerMarket />
+    );
+    expect(await screen.findByText("Playwright")).toBeTruthy();
+    expect(screen.queryByText("Time")).toBeNull();
+    expect(screen.queryByText("MCP 目录")).toBeNull();
+    expect(screen.queryByRole("button", { name: "未安装" })).toBeNull();
+    expect(screen.queryByPlaceholderText("搜索 MCP…")).toBeNull();
     expect(screen.queryByRole("button", { name: "刷新目录" })).toBeNull();
     expect(screen.queryByText(/数据源/)).toBeNull();
   });

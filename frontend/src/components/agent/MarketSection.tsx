@@ -149,14 +149,14 @@ export function MarketSection({
   kindFilter,
   /** 设置右栏内嵌：列表随外层滚，禁止 VirtualList 内层滚动 */
   embedInPane = false,
-  /** Skill 页头「skills 市场」：只列未安装，搜索走页头 */
-  skillMarket = false,
+  /** Skill / MCP 页头市场：只列未安装，搜索走页头 */
+  headerMarket = false,
 }: {
   onManage: (tab: CapabilityMarketKind, localId?: string) => void;
   /** 嵌在 MCP/Skill 页时锁定 kind，并隐藏「全部/MCP/Skill」切换 */
   kindFilter?: CapabilityMarketKind;
   embedInPane?: boolean;
-  skillMarket?: boolean;
+  headerMarket?: boolean;
 }) {
   const paneSearch = useSkillPaneSearch();
   const [view, setView] = useState<MarketCatalogView | null>(null);
@@ -192,24 +192,24 @@ export function MarketSection({
   }, [reload]);
 
   const effectiveKind = kindFilter ?? kind;
-  const effectiveQuery = skillMarket ? paneSearch.query : query;
+  const effectiveQuery = headerMarket ? paneSearch.query : query;
 
   const items = useMemo(() => {
     if (!view) return [];
     return view.catalogItems.filter((it) => {
       if (effectiveKind !== "all" && it.kind !== effectiveKind) return false;
-      if (skillMarket && it.state !== "not_installed") return false;
-      if (!skillMarket && stateFilter === "not_installed" && it.state !== "not_installed")
+      if (headerMarket && it.state !== "not_installed") return false;
+      if (!headerMarket && stateFilter === "not_installed" && it.state !== "not_installed")
         return false;
       if (
-        !skillMarket &&
+        !headerMarket &&
         stateFilter === "installed" &&
         it.state !== "installed_disabled" &&
         it.state !== "local_present" &&
         it.state !== "update_available"
       )
         return false;
-      if (!skillMarket && stateFilter === "enabled" && it.state !== "installed_enabled")
+      if (!headerMarket && stateFilter === "enabled" && it.state !== "installed_enabled")
         return false;
       return skillTextMatches(effectiveQuery, [
         it.name,
@@ -218,9 +218,9 @@ export function MarketSection({
         ...it.tags,
       ]);
     });
-  }, [view, effectiveQuery, effectiveKind, stateFilter, skillMarket]);
+  }, [view, effectiveQuery, effectiveKind, stateFilter, headerMarket]);
 
-  const localOnly = skillMarket
+  const localOnly = headerMarket
     ? []
     : (view?.localOnly ?? []).filter((row) =>
         effectiveKind === "all" ? true : row.kind === effectiveKind
@@ -300,7 +300,7 @@ export function MarketSection({
 
   return (
     <div className={uiCard} data-testid="market-section">
-      {skillMarket ? null : (
+      {headerMarket ? null : (
         <>
           <p className={cardTitle}>{title}</p>
           <p className={hintLine}>{blurb}</p>
@@ -309,7 +309,7 @@ export function MarketSection({
       <InlineAlert>{error}</InlineAlert>
       <InlineAlert tone="status">{statusMsg}</InlineAlert>
 
-      {skillMarket ? null : (
+      {headerMarket ? null : (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Input
             size="md"
@@ -325,7 +325,7 @@ export function MarketSection({
         </div>
       )}
 
-      {skillMarket ? null : (
+      {headerMarket ? null : (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {!kindFilter ? (
             <Segmented
@@ -346,7 +346,7 @@ export function MarketSection({
         </div>
       )}
 
-      {skillMarket ? null : (
+      {headerMarket ? null : (
         <p className={`${hintLine} mb-2`}>
           数据源：
           {view?.source === "seed" ? "种子" : view?.source === "cache" ? "缓存" : "网络"}
@@ -361,19 +361,23 @@ export function MarketSection({
       ) : items.length === 0 ? (
         <div className="flex flex-wrap items-center gap-2 py-2">
           <p className={`${hintLine} m-0`}>
-            {skillMarket ? "没有匹配的技能。" : "没有匹配的能力。"}
+            {headerMarket
+              ? kindFilter === "mcp"
+                ? "没有匹配的 MCP。"
+                : "没有匹配的技能。"
+              : "没有匹配的能力。"}
           </p>
           <Button
             variant="ghost"
             size="xs"
             onClick={() => {
-              if (skillMarket) paneSearch.setQuery("");
+              if (headerMarket) paneSearch.setQuery("");
               else setQuery("");
               if (!kindFilter) setKind("all");
               setStateFilter("all");
             }}
           >
-            {skillMarket ? "清除搜索" : "清除筛选"}
+            {headerMarket ? "清除搜索" : "清除筛选"}
           </Button>
         </div>
       ) : (

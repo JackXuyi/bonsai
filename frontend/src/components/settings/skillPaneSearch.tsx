@@ -1,6 +1,6 @@
 "use client";
 
-// Skill 设置页头搜索：五个 tab 共用一词，只过滤当前列表。
+// Skill / MCP 设置页头搜索：各 tab 共用一词，只过滤当前列表。
 import { createContext, useContext, type ReactNode } from "react";
 
 export interface SkillPaneSearchValue {

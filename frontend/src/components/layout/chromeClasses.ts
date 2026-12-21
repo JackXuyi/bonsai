@@ -159,7 +159,7 @@ export const settingsMainBlurbToggle =
 export const settingsL3Tabs =
   "settings-l3-tabs relative mt-2.5 flex w-full max-w-full flex-wrap items-stretch gap-0 border-0 border-b border-solid border-line-soft bg-transparent p-0";
 
-/** Skill 页头 tab：顶到标题槽，右侧留给搜索 */
+/** Skill / MCP 页头 tab：顶到标题槽，右侧留给搜索 */
 export const settingsSkillTabs =
   "settings-l3-tabs relative mt-0 flex min-w-0 flex-1 flex-wrap items-stretch gap-0 border-0 border-b border-solid border-line-soft bg-transparent p-0";
 

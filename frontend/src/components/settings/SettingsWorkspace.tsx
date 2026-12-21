@@ -48,8 +48,8 @@ export function SettingsWorkspace({
   children,
 }: SettingsWorkspaceProps) {
   const [blurbOpen, setBlurbOpen] = useState(false);
-  const [skillQuery, setSkillQuery] = useState("");
-  const skillHeader = section.id === "skill";
+  const [paneQuery, setPaneQuery] = useState("");
+  const capabilityHeader = section.id === "skill" || section.id === "mcp";
 
   // 换分区收回说明，保持静默页头默认态。
   useEffect(() => {
@@ -57,7 +57,7 @@ export function SettingsWorkspace({
   }, [section.id]);
 
   useEffect(() => {
-    if (section.id !== "skill") setSkillQuery("");
+    setPaneQuery("");
   }, [section.id]);
 
   return (
@@ -99,25 +99,27 @@ export function SettingsWorkspace({
 
           <div className={settingsMain}>
             <div className={settingsMainHead}>
-              {/* 分组名已在左栏；Skill 页头用五枚 tab，其它分区仍是标题 + L3 */}
-              {skillHeader ? (
+              {/* 分组名已在左栏；Skill / MCP 页头用 tab + 搜索，其它分区仍是标题 + L3 */}
+              {capabilityHeader ? (
                 <div className={settingsSkillHeadRow}>
                   <SettingsL3Tabs section={section} tabId={tabId} variant="header" />
                   <Input
                     size="md"
                     type="search"
                     className={settingsSkillSearch}
-                    placeholder="搜索 Skill…"
-                    aria-label="搜索 Skill"
-                    value={skillQuery}
-                    onChange={(e) => setSkillQuery(e.target.value)}
-                    data-testid="skill-pane-search"
+                    placeholder={section.id === "mcp" ? "搜索 MCP…" : "搜索 Skill…"}
+                    aria-label={section.id === "mcp" ? "搜索 MCP" : "搜索 Skill"}
+                    value={paneQuery}
+                    onChange={(e) => setPaneQuery(e.target.value)}
+                    data-testid={
+                      section.id === "mcp" ? "mcp-pane-search" : "skill-pane-search"
+                    }
                   />
                 </div>
               ) : (
                 <h2 className={settingsMainTitle}>{section.label}</h2>
               )}
-              {skillHeader ? null : blurbOpen ? (
+              {capabilityHeader ? null : blurbOpen ? (
                 <p className={settingsMainBlurb}>{section.blurb}</p>
               ) : (
                 <button
@@ -129,7 +131,7 @@ export function SettingsWorkspace({
                   了解这个分区
                 </button>
               )}
-              {skillHeader ? null : <SettingsL3Tabs section={section} tabId={tabId} />}
+              {capabilityHeader ? null : <SettingsL3Tabs section={section} tabId={tabId} />}
             </div>
             <div
               key={`${section.id}:${animatePane ? "sec" : "tab"}:${tabId}`}
@@ -140,9 +142,9 @@ export function SettingsWorkspace({
               )}
               data-testid={`settings-pane-${section.id}-${tabId}`}
             >
-              {skillHeader ? (
+              {capabilityHeader ? (
                 <SkillPaneSearchProvider
-                  value={{ query: skillQuery, setQuery: setSkillQuery }}
+                  value={{ query: paneQuery, setQuery: setPaneQuery }}
                 >
                   {children}
                 </SkillPaneSearchProvider>

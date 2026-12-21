@@ -60,6 +60,27 @@ describe("SettingsWorkspace", () => {
     expect(screen.getByText("skill-body")).toBeTruthy();
   });
 
+  it("MCP 页头是五枚 tab 和搜索，左栏仍是一项 MCP", () => {
+    const section = sectionById("mcp")!;
+    render(
+      <SettingsWorkspace section={section} tabId="all">
+        <div>mcp-body</div>
+      </SettingsWorkspace>
+    );
+    expect(screen.getByTestId("settings-nav-mcp")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: "MCP" })).toBeNull();
+    expect(screen.getByRole("tablist", { name: "MCP" })).toBeTruthy();
+    expect(screen.getByTestId("settings-tab-mcp-all").textContent).toBe("全部");
+    expect(screen.getByTestId("settings-tab-mcp-enabled").textContent).toBe("已启用");
+    expect(screen.getByTestId("settings-tab-mcp-installed").textContent).toBe("已安装");
+    expect(screen.getByTestId("settings-tab-mcp-market").textContent).toBe("mcp 市场");
+    expect(screen.getByTestId("settings-tab-mcp-logs").textContent).toBe("日志");
+    expect(screen.queryByText("目录")).toBeNull();
+    expect(screen.queryByRole("button", { name: "了解这个分区" })).toBeNull();
+    expect(screen.getByTestId("mcp-pane-search")).toBeTruthy();
+    expect(screen.getByText("mcp-body")).toBeTruthy();
+  });
+
   it("单 Tab 分区不渲染 L3 条", () => {
     const section = sectionById("appearance")!;
     render(

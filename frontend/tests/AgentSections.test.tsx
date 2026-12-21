@@ -146,6 +146,12 @@ describe("McpSection", () => {
     expect(screen.getByText("启用")).toBeTruthy();
   });
 
+  it("已启用 pane 不列出未启用的 MCP", async () => {
+    render(<McpSection pane="enabled" />);
+    await waitFor(() => expect(screen.getByText("还没有已启用的 MCP。")).toBeTruthy());
+    expect(screen.queryByText("文件检索")).toBeNull();
+  });
+
   it("toggling enable calls the command", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("启用"));

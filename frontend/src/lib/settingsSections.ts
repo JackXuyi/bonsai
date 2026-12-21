@@ -99,11 +99,13 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: "mcp",
     label: "MCP",
     group: "智能",
-    blurb: "本机接入、目录与日志。",
+    blurb: "本机 MCP、市场与日志。",
     tabs: [
-      { id: "installed", label: "本机" },
-      { id: "catalog", label: "目录" },
-      { id: "logs", label: "日志" },
+      { id: "all", label: "全部", blurb: "本机已接入的 MCP，含启用与停用。" },
+      { id: "enabled", label: "已启用", blurb: "已打开的 MCP。云端对话可调用其工具。" },
+      { id: "installed", label: "已安装", blurb: "已接入但未启用的 MCP。" },
+      { id: "market", label: "mcp 市场", blurb: "策展目录里还没装的 MCP。安装后默认停用。" },
+      { id: "logs", label: "日志", blurb: "启停、测试与调用留下的运行日志。" },
     ],
   },
   {
@@ -233,6 +235,13 @@ export function skillTabForHighlight(skill: {
   return "installed";
 }
 
+/** highlight 落到能看见该 MCP 的 tab。 */
+export function mcpTabForHighlight(server: {
+  enabled: boolean;
+}): "enabled" | "installed" {
+  return server.enabled ? "enabled" : "installed";
+}
+
 export function resolveSettingsTab(
   section: SettingsSectionDef,
   tab: string | null | undefined
@@ -254,16 +263,15 @@ export function settingsHref(
   return `/settings?${q.toString()}`;
 }
 
-/** MCP / Skill 深链；Skill 的 catalog → tab=market，MCP 仍为 tab=catalog。 */
+/** MCP / Skill 深链；catalog → tab=market。 */
 export function settingsCapabilityHref(
   kind: CapabilityKind,
   opts?: { highlight?: string; catalog?: boolean; tab?: string }
 ): string {
   const q = new URLSearchParams();
   q.set("section", kind);
-  const catalogTab = kind === "skill" ? "market" : "catalog";
   const tab =
-    opts?.tab ?? (opts?.catalog ? catalogTab : defaultTabFor(BY_ID.get(kind)!));
+    opts?.tab ?? (opts?.catalog ? "market" : defaultTabFor(BY_ID.get(kind)!));
   q.set("tab", tab);
   if (opts?.highlight) q.set("highlight", opts.highlight);
   return `/settings?${q.toString()}`;
@@ -271,7 +279,7 @@ export function settingsCapabilityHref(
 
 /**
  * 旧 `section=agent&tab=*` → 新分区 URL。
- * 无 tab 默认 mcp/installed；catalog → mcp&tab=catalog。
+ * 无 tab 默认 mcp/all；catalog → mcp&tab=market。
  */
 export function resolveAgentLegacyHref(
   section: string | null | undefined,
@@ -333,11 +341,11 @@ export function resolveSettingsLocation(input: {
   }
 
   let tabId = resolveSettingsTab(def, input.tab);
-  if (def.id === "skill" && (input.catalog || input.tab === "catalog")) {
+  if (
+    (def.id === "skill" || def.id === "mcp") &&
+    (input.catalog || input.tab === "catalog")
+  ) {
     tabId = "market";
-    replaced = true;
-  } else if (input.catalog && def.id === "mcp") {
-    tabId = "catalog";
     replaced = true;
   }
   if (!input.tab || input.tab !== tabId) {

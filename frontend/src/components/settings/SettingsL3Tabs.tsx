@@ -19,7 +19,7 @@ import {
 export interface SettingsL3TabsProps {
   section: SettingsSectionDef;
   tabId: string;
-  /** header：Skill 页头一级 tab */
+  /** header：Skill / MCP 页头一级 tab */
   variant?: "l3" | "header";
 }
 
