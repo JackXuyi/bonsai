@@ -26,3 +26,16 @@ pub const ERR_BLOCKED_COMMAND: &str = "market_blocked_command";
 pub const ERR_ALREADY: &str = "already_installed";
 pub const ERR_DISCOVER_HINT: &str = "market_discover_hint";
 pub const ERR_NEEDS_FIELDS: &str = "market_needs_fields";
+
+/// 目录 URL / TTL：只读 settings，调用方须在联网前放锁。
+pub(crate) fn catalog_settings(conn: &rusqlite::Connection) -> (Option<String>, Option<u64>) {
+    let url = crate::memory::db::get_setting(conn, "market_catalog_url")
+        .ok()
+        .flatten()
+        .filter(|s| !s.trim().is_empty());
+    let ttl = crate::memory::db::get_setting(conn, "market_cache_ttl_secs")
+        .ok()
+        .flatten()
+        .and_then(|s| s.parse().ok());
+    (url, ttl)
+}

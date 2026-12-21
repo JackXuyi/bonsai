@@ -234,6 +234,7 @@ impl MountSource for MarketSource {
         }
         vec![Box::new(crate::market::MarketToolsProvider {
             skills_dir: ctx.state.skills_dir.clone(),
+            app: ctx.state.app.clone(),
         })]
     }
 }

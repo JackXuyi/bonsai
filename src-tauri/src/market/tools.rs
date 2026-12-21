@@ -2,15 +2,15 @@
 
 use std::path::PathBuf;
 
-use rusqlite::Connection;
+use tauri::Manager;
 
 use crate::agent_tools::{
     ToolAccess, ToolCall, ToolDescriptor, ToolKind, ToolOutput, ToolProvider,
 };
-use crate::memory::db;
 
 use super::catalog::load_catalog;
-use super::install::{find_item, install_item, InstallFields};
+use super::catalog_settings;
+use super::install::{find_item, finish_install, prepare_install, InstallFields, InstallPrep};
 use super::local::{merge_catalog, scan_local, InstallState};
 
 pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
@@ -36,6 +36,8 @@ pub fn builtin_descriptors() -> Vec<ToolDescriptor> {
 
 pub struct MarketToolsProvider {
     pub skills_dir: PathBuf,
+    /// 生产路径必有；单测未挂 AppHandle 时工具报 `store_unavailable`。
+    pub app: Option<tauri::AppHandle>,
 }
 
 impl ToolProvider for MarketToolsProvider {
@@ -43,18 +45,10 @@ impl ToolProvider for MarketToolsProvider {
         builtin_descriptors()
     }
 
-    fn execute(&self, _call: &ToolCall) -> Result<ToolOutput, String> {
-        Err("unsupported".into())
-    }
-
-    fn needs_conn(&self) -> bool {
-        true
-    }
-
-    fn execute_with_conn(&self, conn: &Connection, call: &ToolCall) -> Result<ToolOutput, String> {
+    fn execute(&self, call: &ToolCall) -> Result<ToolOutput, String> {
         match call.name.as_str() {
-            "market_search" => self.search(conn, call),
-            "market_install" => self.install(conn, call),
+            "market_search" => self.search(call),
+            "market_install" => self.install(call),
             _ => Err("unknown_tool".into()),
         }
     }
@@ -68,19 +62,15 @@ impl MarketToolsProvider {
             .to_path_buf()
     }
 
-    fn catalog_opts(conn: &Connection) -> (Option<String>, Option<u64>) {
-        let url = db::get_setting(conn, "market_catalog_url")
-            .ok()
-            .flatten()
-            .filter(|s| !s.trim().is_empty());
-        let ttl = db::get_setting(conn, "market_cache_ttl_secs")
-            .ok()
-            .flatten()
-            .and_then(|s| s.parse().ok());
-        (url, ttl)
+    fn store(&self) -> Result<tauri::State<'_, crate::memory::MemoryStore>, String> {
+        let app = self
+            .app
+            .as_ref()
+            .ok_or_else(|| "store_unavailable".to_string())?;
+        Ok(app.state())
     }
 
-    fn search(&self, conn: &Connection, call: &ToolCall) -> Result<ToolOutput, String> {
+    fn search(&self, call: &ToolCall) -> Result<ToolOutput, String> {
         let query = call
             .args
             .get("query")
@@ -92,9 +82,14 @@ impl MarketToolsProvider {
             .get("kind")
             .and_then(|v| v.as_str())
             .unwrap_or("all");
-        let (url, ttl) = Self::catalog_opts(conn);
+        let store = self.store()?;
+        let (url, ttl) = {
+            let conn = store.read_guard().map_err(|e| e.to_string())?;
+            catalog_settings(&conn)
+        };
         let loaded = load_catalog(&self.app_data(), false, url.as_deref(), ttl);
-        let (mcps, skills) = scan_local(conn, &self.skills_dir)?;
+        let conn = store.read_guard().map_err(|e| e.to_string())?;
+        let (mcps, skills) = scan_local(&conn, &self.skills_dir)?;
         let (merged, _) = merge_catalog(&loaded.catalog, &mcps, &skills);
         let mut lines = Vec::new();
         for m in merged {
@@ -134,7 +129,7 @@ impl MarketToolsProvider {
         })
     }
 
-    fn install(&self, conn: &Connection, call: &ToolCall) -> Result<ToolOutput, String> {
+    fn install(&self, call: &ToolCall) -> Result<ToolOutput, String> {
         let id = call
             .args
             .get("id")
@@ -151,10 +146,24 @@ impl MarketToolsProvider {
         if let Some(s) = call.args.get("roots").and_then(|v| v.as_str()) {
             fields.insert("roots".into(), s.into());
         }
-        let (url, ttl) = Self::catalog_opts(conn);
+        let store = self.store()?;
+        let (url, ttl) = {
+            let conn = store.read_guard().map_err(|e| e.to_string())?;
+            catalog_settings(&conn)
+        };
         let loaded = load_catalog(&self.app_data(), false, url.as_deref(), ttl);
-        let item = find_item(&loaded.catalog.items, id)?;
-        let result = install_item(conn, &self.skills_dir, item, &fields)?;
+        let item = find_item(&loaded.catalog.items, id)?.clone();
+        let prep = prepare_install(&self.skills_dir, &item)?;
+        let result = match prep {
+            InstallPrep::Skill { .. } => {
+                let conn = store.read_guard().map_err(|e| e.to_string())?;
+                finish_install(&conn, &self.skills_dir, &item, &fields, prep)?
+            }
+            InstallPrep::Mcp => {
+                let conn = store.write_guard().map_err(|e| e.to_string())?;
+                finish_install(&conn, &self.skills_dir, &item, &fields, prep)?
+            }
+        };
         let msg = format!(
             "已安装 {}（{}），保持停用。请到设置 → 能力 启用。local_id={}",
             result.market_id, result.kind, result.local_id

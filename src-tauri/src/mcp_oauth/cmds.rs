@@ -4,7 +4,7 @@ use serde::Serialize;
 use tauri::{Emitter, Manager};
 
 use crate::mcp_admin::servers::row_from;
-use crate::mcp_admin::{now_conn, AgentState};
+use crate::mcp_admin::AgentState;
 
 use super::flow::{self, LoginConfig};
 use super::store;
@@ -44,8 +44,10 @@ pub fn mcp_oauth_status(
     agent: tauri::State<'_, AgentState>,
     server_id: String,
 ) -> Result<McpOAuthStatus, String> {
-    let conn = now_conn(&store_mem)?;
-    let row = row_from(&conn, &server_id)?;
+    let row = {
+        let conn = store_mem.inner().read_guard().map_err(|e| e.to_string())?;
+        row_from(&conn, &server_id)?
+    };
     let client_id = row.oauth_client_id.clone();
     Ok(McpOAuthStatus {
         status: flow::status_label(&agent.app_data, &server_id).to_string(),
@@ -62,8 +64,10 @@ pub async fn mcp_oauth_login(app: tauri::AppHandle, server_id: String) -> Result
     tauri::async_runtime::spawn_blocking(move || {
         let store_mem = app.state::<crate::memory::MemoryStore>();
         let agent = app.state::<AgentState>();
-        let conn = now_conn(&store_mem)?;
-        let row = row_from(&conn, &server_id)?;
+        let row = {
+            let conn = store_mem.inner().read_guard().map_err(|e| e.to_string())?;
+            row_from(&conn, &server_id)?
+        };
         if row.transport != "http" && row.transport != "sse" {
             return Err("oauth_http_only".into());
         }

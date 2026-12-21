@@ -34,20 +34,52 @@ pub fn find_item<'a>(
         .ok_or_else(|| ERR_UNKNOWN_ID.to_string())
 }
 
+/// 安装前半段：校验 + Skill 拉取。网络 IO 在这里完成，调用方不得持 store 锁。
+pub(crate) enum InstallPrep {
+    Mcp,
+    Skill {
+        pack_id: String,
+        files: Vec<(String, String)>,
+    },
+}
+
+pub(crate) fn prepare_install(
+    skills_dir: &Path,
+    item: &CatalogItem,
+) -> Result<InstallPrep, String> {
+    if item.install.discover_hint {
+        return Err(ERR_DISCOVER_HINT.into());
+    }
+    match item.kind.as_str() {
+        "mcp" => Ok(InstallPrep::Mcp),
+        "skill" => prepare_skill(skills_dir, item),
+        _ => Err(ERR_UNKNOWN_ID.into()),
+    }
+}
+
+/// 安装后半段：MCP 落库 / Skill 落盘。网络已在 `prepare_install` 完成。
+pub(crate) fn finish_install(
+    conn: &Connection,
+    skills_dir: &Path,
+    item: &CatalogItem,
+    fields: &InstallFields,
+    prep: InstallPrep,
+) -> Result<InstallResult, String> {
+    match prep {
+        InstallPrep::Mcp => install_mcp(conn, item, fields),
+        InstallPrep::Skill { pack_id, files } => commit_skill(skills_dir, item, &pack_id, &files),
+    }
+}
+
+#[cfg(test)]
 pub fn install_item(
     conn: &Connection,
     skills_dir: &Path,
     item: &CatalogItem,
     fields: &InstallFields,
 ) -> Result<InstallResult, String> {
-    if item.install.discover_hint {
-        return Err(ERR_DISCOVER_HINT.into());
-    }
-    match item.kind.as_str() {
-        "mcp" => install_mcp(conn, item, fields),
-        "skill" => install_skill(conn, skills_dir, item),
-        _ => Err(ERR_UNKNOWN_ID.into()),
-    }
+    let prep = prepare_install(skills_dir, item)?;
+    finish_install(conn, skills_dir, item, fields, prep)
 }
 
 fn install_mcp(
@@ -125,11 +157,7 @@ fn install_mcp(
     })
 }
 
-fn install_skill(
-    conn: &Connection,
-    skills_dir: &Path,
-    item: &CatalogItem,
-) -> Result<InstallResult, String> {
+fn prepare_skill(skills_dir: &Path, item: &CatalogItem) -> Result<InstallPrep, String> {
     let pack_id = skill_pack_id(item);
     if skills_dir.join(&pack_id).join("SKILL.md").is_file() {
         return Err(ERR_ALREADY.into());
@@ -140,39 +168,40 @@ fn install_skill(
         .as_deref()
         .ok_or_else(|| ERR_UNKNOWN_ID.to_string())?;
 
-    if let Some(seed_id) = url.strip_prefix("seed://") {
-        install_seed_skill(skills_dir, seed_id, &pack_id)?;
+    let (use_id, files) = if let Some(seed_id) = url.strip_prefix("seed://") {
+        let body = seed_skill_body(seed_id).ok_or_else(|| ERR_UNKNOWN_ID.to_string())?;
+        (pack_id, vec![("SKILL.md".into(), body)])
     } else {
         let (id, files) = crate::skill_remote::fetch(url)?;
-        let use_id = if pack_id.is_empty() { id } else { pack_id.clone() };
+        let use_id = if pack_id.is_empty() { id } else { pack_id };
         if skills_dir.join(&use_id).join("SKILL.md").is_file() {
             return Err(ERR_ALREADY.into());
         }
-        crate::skill::install_pack_files(skills_dir, &use_id, &files)
-            .map_err(|e| e.to_string())?;
-        write_skill_market_meta(skills_dir, &use_id, &item.id, &item.version)?;
-        let _ = conn;
-        return Ok(InstallResult {
-            market_id: item.id.clone(),
-            kind: "skill".into(),
-            local_id: use_id,
-            enabled: false,
-        });
-    }
-    write_skill_market_meta(skills_dir, &pack_id, &item.id, &item.version)?;
-    let _ = conn;
-    Ok(InstallResult {
-        market_id: item.id.clone(),
-        kind: "skill".into(),
-        local_id: pack_id,
-        enabled: false,
+        (use_id, files)
+    };
+    Ok(InstallPrep::Skill {
+        pack_id: use_id,
+        files,
     })
 }
 
-fn install_seed_skill(skills_dir: &Path, seed_id: &str, pack_id: &str) -> Result<(), String> {
-    let body = seed_skill_body(seed_id).ok_or_else(|| ERR_UNKNOWN_ID.to_string())?;
-    crate::skill::install_pack_files(skills_dir, pack_id, &[("SKILL.md".into(), body)])
-        .map_err(|e| e.to_string())
+fn commit_skill(
+    skills_dir: &Path,
+    item: &CatalogItem,
+    pack_id: &str,
+    files: &[(String, String)],
+) -> Result<InstallResult, String> {
+    if skills_dir.join(pack_id).join("SKILL.md").is_file() {
+        return Err(ERR_ALREADY.into());
+    }
+    crate::skill::install_pack_files(skills_dir, pack_id, files).map_err(|e| e.to_string())?;
+    write_skill_market_meta(skills_dir, pack_id, &item.id, &item.version)?;
+    Ok(InstallResult {
+        market_id: item.id.clone(),
+        kind: "skill".into(),
+        local_id: pack_id.to_string(),
+        enabled: false,
+    })
 }
 
 fn seed_skill_body(id: &str) -> Option<String> {
@@ -239,4 +268,44 @@ pub fn set_market_meta(
         return Err("server_not_found".into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::market::catalog::seed_catalog;
+
+    fn tmp_skills() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "bonsai-market-prep-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn prepare_seed_skill_needs_no_connection() {
+        let skills = tmp_skills();
+        let cat = seed_catalog();
+        let item = cat
+            .items
+            .iter()
+            .find(|i| i.id == "skill.note-style")
+            .unwrap();
+        let prep = prepare_install(&skills, item).unwrap();
+        match prep {
+            InstallPrep::Skill { pack_id, files } => {
+                assert_eq!(pack_id, "note-style");
+                assert!(files.iter().any(|(n, _)| n == "SKILL.md"));
+            }
+            InstallPrep::Mcp => panic!("seed skill must prepare as Skill"),
+        }
+        assert!(!skills.join("note-style").join("SKILL.md").is_file());
+    }
 }

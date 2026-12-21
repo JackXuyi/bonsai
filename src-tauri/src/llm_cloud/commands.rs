@@ -52,8 +52,12 @@ pub fn llm_cloud_test(
     store: tauri::State<'_, MemoryStore>,
     entry: CloudEntryInput,
 ) -> Result<TestReport, String> {
-    let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-    let built = build_entry(&entry, &load(&conn)).map_err(humanize)?;
+    // 探测最长 30s：只短读清单拼条目，网络等待期间不得持锁。
+    let existing = store
+        .inner()
+        .with_read(|conn| Ok(load(conn)))
+        .map_err(|e| e.to_string())?;
+    let built = build_entry(&entry, &existing).map_err(humanize)?;
     let started = std::time::Instant::now();
     probe_entry(&built)?;
     Ok(TestReport {

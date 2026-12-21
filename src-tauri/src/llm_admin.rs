@@ -265,6 +265,19 @@ pub fn set_active_cloud_with(
     Ok(cfg)
 }
 
+/// 探测通过后落库：条目若在探测窗口被删，拒绝切换。
+fn persist_cloud_active(store: &MemoryStore, id: &str, cfg: &LlmConfig) -> Result<(), String> {
+    let conn = store.write_guard().map_err(|e| e.to_string())?;
+    let entry_id = id
+        .strip_prefix(CLOUD_PREFIX)
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| "unknown_id".to_string())?;
+    if !llm_cloud::load(&conn).iter().any(|e| e.id == entry_id) {
+        return Err("entry_not_found".into());
+    }
+    persist(&conn, cfg).map_err(|e| e.to_string())
+}
+
 // ------------------------------------------------------------ 命令层
 
 #[derive(Debug, Serialize)]
@@ -332,13 +345,18 @@ pub fn llm_config_set_active(
     id: String,
 ) -> Result<LlmConfigView, String> {
     if id.starts_with(CLOUD_PREFIX) {
-        let conn = store.inner().write_guard().map_err(|e| e.to_string())?;
-        let entries = llm_cloud::load(&conn);
-        let local_model = effective(&conn).local_model;
-        let cfg =
-            set_active_cloud_with(&id, &entries, &local_model, llm_cloud::probe_entry, |cfg| {
-                persist(&conn, cfg).map_err(|e| e.to_string())
-            })?;
+        // 与本地切换同序：短读 → 放锁探测 → 写锁落库。探测期间条目可能被删。
+        let (entries, local_model) = store
+            .inner()
+            .with_read(|conn| Ok((llm_cloud::load(conn), effective(conn).local_model)))
+            .map_err(|e| e.to_string())?;
+        let cfg = set_active_cloud_with(
+            &id,
+            &entries,
+            &local_model,
+            llm_cloud::probe_entry,
+            |cfg| persist_cloud_active(store.inner(), &id, cfg),
+        )?;
         return Ok(view_of(cfg, true));
     }
 
@@ -626,6 +644,23 @@ mod tests {
         clear_for_test();
         let r = set_active_cloud_with("cloud:", &[], "m", |_| Ok(()), |_| Ok(()));
         assert_eq!(r.unwrap_err(), "unknown_id");
+    }
+
+    #[test]
+    fn cloud_persist_rejects_deleted_entry() {
+        let store = crate::memory::MemoryStore::from_connection(mem_conn());
+        let cfg = LlmConfig {
+            provider: Provider::Cloud,
+            local_model: "m".into(),
+            active_id: "cloud:gone".into(),
+            routing: RouteMode::FollowConfig,
+        };
+        assert_eq!(
+            persist_cloud_active(&store, "cloud:gone", &cfg).unwrap_err(),
+            "entry_not_found"
+        );
+        let conn = store.write_guard().unwrap();
+        assert!(get_setting(&conn, KEY_PROVIDER).unwrap().is_none());
     }
 
     // ---------- 视图脱敏（1）

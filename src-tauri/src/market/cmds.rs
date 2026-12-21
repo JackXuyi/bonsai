@@ -7,10 +7,10 @@ use serde::Serialize;
 use tauri::Manager;
 
 use super::catalog::{load_catalog, CatalogSource};
-use super::install::{install_item, InstallFields, InstallResult};
+use super::catalog_settings;
+use super::install::{finish_install, prepare_install, InstallFields, InstallPrep, InstallResult};
 use super::local::{merge_catalog, scan_local, LocalCapability, MergedItem};
-use crate::mcp_admin::{now_conn, AgentState};
-use crate::memory::db;
+use crate::mcp_admin::AgentState;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,18 +26,6 @@ fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     app.path().app_data_dir().map_err(|e| e.to_string())
 }
 
-fn catalog_settings(conn: &rusqlite::Connection) -> (Option<String>, Option<u64>) {
-    let url = db::get_setting(conn, "market_catalog_url")
-        .ok()
-        .flatten()
-        .filter(|s| !s.trim().is_empty());
-    let ttl = db::get_setting(conn, "market_cache_ttl_secs")
-        .ok()
-        .flatten()
-        .and_then(|s| s.parse().ok());
-    (url, ttl)
-}
-
 #[tauri::command]
 pub fn market_catalog(
     app: tauri::AppHandle,
@@ -46,9 +34,13 @@ pub fn market_catalog(
     force: Option<bool>,
 ) -> Result<MarketCatalogView, String> {
     let app_data = app_data_dir(&app)?;
-    let conn = now_conn(&store)?;
-    let (url, ttl) = catalog_settings(&conn);
+    let (url, ttl) = {
+        let conn = store.read_guard().map_err(|e| e.to_string())?;
+        catalog_settings(&conn)
+    };
+    // 目录可能联网（最长 ~15s），扫描本机前必须放锁。
     let loaded = load_catalog(&app_data, force.unwrap_or(false), url.as_deref(), ttl);
+    let conn = store.read_guard().map_err(|e| e.to_string())?;
     let (mcps, skills) = scan_local(&conn, &agent.skills_dir)?;
     let (catalog_items, local_only) = merge_catalog(&loaded.catalog, &mcps, &skills);
     Ok(MarketCatalogView {
@@ -107,12 +99,25 @@ pub fn market_install(
     fields: Option<HashMap<String, String>>,
 ) -> Result<InstallResult, String> {
     let app_data = app_data_dir(&app)?;
-    let conn = now_conn(&store)?;
-    let (url, ttl) = catalog_settings(&conn);
+    let (url, ttl) = {
+        let conn = store.read_guard().map_err(|e| e.to_string())?;
+        catalog_settings(&conn)
+    };
     let loaded = load_catalog(&app_data, false, url.as_deref(), ttl);
-    let item = super::install::find_item(&loaded.catalog.items, &id)?;
+    let item = super::install::find_item(&loaded.catalog.items, &id)?.clone();
     let fields: InstallFields = fields.unwrap_or_default();
-    install_item(&conn, &agent.skills_dir, item, &fields)
+    let prep = prepare_install(&agent.skills_dir, &item)?;
+    match prep {
+        InstallPrep::Skill { .. } => {
+            // Skill 只落盘；用只读连接即可，真正写入在文件系统。
+            let conn = store.read_guard().map_err(|e| e.to_string())?;
+            finish_install(&conn, &agent.skills_dir, &item, &fields, prep)
+        }
+        InstallPrep::Mcp => {
+            let conn = store.write_guard().map_err(|e| e.to_string())?;
+            finish_install(&conn, &agent.skills_dir, &item, &fields, prep)
+        }
+    }
 }
 
 #[tauri::command]
@@ -120,7 +125,7 @@ pub fn market_installed(
     store: tauri::State<'_, crate::memory::MemoryStore>,
     agent: tauri::State<'_, AgentState>,
 ) -> Result<Vec<LocalCapability>, String> {
-    let conn = now_conn(&store)?;
+    let conn = store.read_guard().map_err(|e| e.to_string())?;
     let (mcps, skills) = scan_local(&conn, &agent.skills_dir)?;
     let mut out = Vec::new();
     for m in mcps {
