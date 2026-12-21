@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-03T08:00:00Z",
+  "updatedAt": "2026-12-21T08:00:00Z",
   "items": [
     {
       "id": "mcp.filesystem",
@@ -288,20 +288,6 @@
         "args": ["-y", "chrome-devtools-mcp@1.15.0", "--no-usage-statistics"],
         "envKeys": [],
         "requiresUserFields": []
-      }
-    },
-    {
-      "id": "mcp.cursor-local",
-      "kind": "mcp",
-      "name": "本机已有 MCP",
-      "summary": "从 Cursor / Claude / VS Code 配置扫描导入",
-      "tags": ["discover", "local"],
-      "risk": "ask_write",
-      "version": "1.0.0",
-      "publisher": "bonsai-curated",
-      "homepage": "",
-      "install": {
-        "discoverHint": true
       }
     },
     {

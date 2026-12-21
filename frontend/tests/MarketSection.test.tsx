@@ -155,6 +155,51 @@ describe("MarketSection", () => {
     expect(screen.queryByText(/数据源/)).toBeNull();
   });
 
+  it("mcp 市场不展示本机扫描入口", async () => {
+    marketCatalog.mockResolvedValue({
+      catalogItems: [
+        {
+          id: "mcp.playwright",
+          kind: "mcp",
+          name: "Playwright",
+          summary: "浏览器",
+          tags: [],
+          risk: "prompt_only",
+          version: "1",
+          publisher: "bonsai-curated",
+          homepage: "",
+          install: { transport: "stdio", command: "npx", args: [] },
+          state: "not_installed",
+          local: null,
+        },
+        {
+          id: "mcp.cursor-local",
+          kind: "mcp",
+          name: "本机已有 MCP",
+          summary: "从 Cursor / Claude / VS Code 配置扫描导入",
+          tags: ["discover", "local"],
+          risk: "ask_write",
+          version: "1",
+          publisher: "bonsai-curated",
+          homepage: "",
+          install: { discoverHint: true },
+          state: "not_installed",
+          local: null,
+        },
+      ],
+      localOnly: [],
+      source: "seed",
+      fetchedAt: null,
+      refreshError: null,
+    });
+    render(
+      <MarketSection onManage={vi.fn()} kindFilter="mcp" embedInPane headerMarket />
+    );
+    expect(await screen.findByText("Playwright")).toBeTruthy();
+    expect(screen.queryByText("本机已有 MCP")).toBeNull();
+    expect(screen.queryByRole("button", { name: "去扫描" })).toBeNull();
+  });
+
   it("kindFilter 只展示对应 kind 且隐藏 kind 切换", async () => {
     render(<MarketSection onManage={vi.fn()} kindFilter="mcp" />);
     expect(await screen.findByText("MCP 目录")).toBeTruthy();

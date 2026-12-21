@@ -29,6 +29,7 @@ fn seed_parses_and_has_mcp_and_skill() {
     assert!(cat.items.len() >= 30);
     assert!(cat.items.iter().any(|i| i.id == "mcp.playwright"));
     assert!(cat.items.iter().any(|i| i.id == "mcp.chrome-devtools"));
+    assert!(!cat.items.iter().any(|i| i.id == "mcp.cursor-local"));
     assert!(cat.items.iter().any(|i| i.id == "skill.frontend-design"));
     assert!(cat.items.iter().any(|i| i.id == "skill.canvas-design"));
 }
@@ -128,12 +129,15 @@ fn install_discover_hint_errors() {
     db::init_schema_for_test(&conn).unwrap();
     let skills = tmp_skills();
     let cat = seed_catalog();
-    let item = cat
+    let mut item = cat
         .items
         .iter()
-        .find(|i| i.id == "mcp.cursor-local")
-        .unwrap();
-    let err = install_item(&conn, &skills, item, &HashMap::new()).unwrap_err();
+        .find(|i| i.id == "mcp.time")
+        .unwrap()
+        .clone();
+    item.id = "mcp.cursor-local".into();
+    item.install.discover_hint = true;
+    let err = install_item(&conn, &skills, &item, &HashMap::new()).unwrap_err();
     assert_eq!(err, ERR_DISCOVER_HINT);
 }
 
@@ -158,6 +162,24 @@ fn install_seed_skill_writes_meta_not_enabled() {
     assert!(!enabled.iter().any(|id| id == "note-style"));
     let err = install_item(&conn, &skills, item, &HashMap::new()).unwrap_err();
     assert_eq!(err, ERR_ALREADY);
+}
+
+#[test]
+fn merge_omits_discover_hint() {
+    let mut cat = seed_catalog();
+    let mut hint = cat
+        .items
+        .iter()
+        .find(|i| i.id == "mcp.time")
+        .unwrap()
+        .clone();
+    hint.id = "mcp.cursor-local".into();
+    hint.name = "本机已有 MCP".into();
+    hint.install.discover_hint = true;
+    cat.items.push(hint);
+    let (merged, _) = merge_catalog(&cat, &[], &[]);
+    assert!(!merged.iter().any(|m| m.item.id == "mcp.cursor-local"));
+    assert!(merged.iter().any(|m| m.item.id == "mcp.time"));
 }
 
 #[test]

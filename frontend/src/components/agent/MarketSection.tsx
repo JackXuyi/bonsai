@@ -197,6 +197,7 @@ export function MarketSection({
   const items = useMemo(() => {
     if (!view) return [];
     return view.catalogItems.filter((it) => {
+      if (it.install.discoverHint) return false;
       if (effectiveKind !== "all" && it.kind !== effectiveKind) return false;
       if (headerMarket && it.state !== "not_installed") return false;
       if (!headerMarket && stateFilter === "not_installed" && it.state !== "not_installed")

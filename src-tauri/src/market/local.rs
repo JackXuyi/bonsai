@@ -227,6 +227,10 @@ pub fn merge_catalog(
 
     let mut merged = Vec::new();
     for item in &catalog.items {
+        // 扫描导入走 MCP 页「扫描本机」，不进市场列表（旧缓存/远端目录也滤掉）。
+        if item.install.discover_hint {
+            continue;
+        }
         let (local, weak) = if item.kind == "mcp" {
             resolve_mcp(item, &by_market_mcp, &by_name_mcp, &by_sig, &mut matched_mcp)
         } else {
