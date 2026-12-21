@@ -103,6 +103,29 @@ fn sanitize_removes_cloud_and_scores_by_default() {
 }
 
 #[test]
+fn stage_persona_name_writes_default_when_override_missing() {
+    let dir = tempfile_dir();
+    let staging = dir.join("staging");
+    std::fs::create_dir_all(&staging).unwrap();
+    assert!(super::export::stage_persona_name(&dir, &staging).unwrap());
+    let got = std::fs::read_to_string(staging.join("persona_name.txt")).unwrap();
+    assert_eq!(got, "大肥鱼");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn stage_persona_name_copies_override_file() {
+    let dir = tempfile_dir();
+    let staging = dir.join("staging");
+    std::fs::create_dir_all(&staging).unwrap();
+    std::fs::write(dir.join("persona_name.txt"), "验收名").unwrap();
+    assert!(super::export::stage_persona_name(&dir, &staging).unwrap());
+    let got = std::fs::read_to_string(staging.join("persona_name.txt")).unwrap();
+    assert_eq!(got, "验收名");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn frequency_limit_mapping() {
     let conn = mem();
     assert_eq!(crate::decision::daily_proactive_limit(&conn), 1);

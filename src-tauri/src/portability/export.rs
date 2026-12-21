@@ -80,11 +80,7 @@ pub async fn portability_export(
             persona_name: false,
             perception: false,
         };
-        let name_src = data_dir.join("persona_name.txt");
-        if name_src.is_file() {
-            std::fs::copy(&name_src, staging.join("persona_name.txt")).map_err(|e| e.to_string())?;
-            includes.persona_name = true;
-        }
+        includes.persona_name = stage_persona_name(&data_dir, &staging)?;
         let perc_src = data_dir.join("perception.json");
         if perc_src.is_file() {
             std::fs::copy(&perc_src, staging.join("perception.json")).map_err(|e| e.to_string())?;
@@ -119,6 +115,22 @@ pub async fn portability_export(
 
     let _ = std::fs::remove_dir_all(&staging);
     result
+}
+
+/// 称呼覆盖文件可选：未改过默认名时仍把当前有效名写入包，换机后 K2/K3 能对上。
+pub(crate) fn stage_persona_name(data_dir: &Path, staging: &Path) -> Result<bool, String> {
+    let dest = staging.join("persona_name.txt");
+    let src = data_dir.join("persona_name.txt");
+    if src.is_file() {
+        std::fs::copy(&src, &dest).map_err(|e| e.to_string())?;
+        return Ok(true);
+    }
+    let name = crate::persona::load_runtime(data_dir).name;
+    if name.trim().is_empty() {
+        return Ok(false);
+    }
+    std::fs::write(&dest, name).map_err(|e| e.to_string())?;
+    Ok(true)
 }
 
 fn user_version(path: &Path) -> Result<i64, String> {

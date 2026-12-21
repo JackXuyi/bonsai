@@ -29,9 +29,9 @@ L2 已覆盖：可携带脱敏单测（`portability::tests`）、人格/立场/p
 
 | 步 | 操作 | 期望 | 证据 |
 |---|---|---|---|
-| K1 | 设置 → 人格：改称呼；加一条边界 → 数据可携带 → 导出 zip（默认不含关系逐日分） | 对话框成功；得到 zip | 截图设置页 + zip 路径 |
-| K2 | 解压 zip：查 `manifest.json`；搜 `llm_cloud_entries` / `sk-` 类明文 | 有 `persona_name`；无云端条目 / 无明文 key | `unzip -l` + `rg` 输出粘贴 |
-| K3 | 机 B 或同机干净库：replace 导入 → **完全退出再开** | 称呼与边界仍在 | 导入前后设置截图 |
+| K1 | 主窗须已打开（托盘点开，或 `BONSAI_SHOW_ON_START=1`）。设置 → 形象：改称呼并保存；边界清单若为空，用托盘「重新做一次引导」写入至少一条（清单页只能删不能加）→ 数据可携带 → 导出 zip（默认不含关系逐日分） | 对话框成功；得到 zip | 截图设置页 + zip 路径 |
+| K2 | 解压 zip：查 `manifest.json` 与 `persona_name.txt`；搜 `llm_cloud_entries` / `sk-` 类明文 | `includes.persona_name` 为 true（未改默认名时也应带上当前有效称呼）；无云端条目 / 无明文 key | `unzip -l` + `rg` 输出粘贴 |
+| K3 | 机 B 或同机干净库：先备份活库；replace 导入 → **完全退出再开**。禁止在未备份的日常库上直接 replace | 称呼与边界仍在 | 导入前后设置截图 |
 | K4（可选） | MailCard 开「每日未读汇总」；次日 9 点或改系统钟 | 有汇总气泡；Denied 时诚实一句 | 气泡截图或声明跳过 |
 
 ---
