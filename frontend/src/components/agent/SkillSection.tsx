@@ -3,14 +3,11 @@
 // Skill 管理卡（spec-s6 §2）+ 自动提取草稿（plan-skill-auto-extract M2）。
 // 流程：候选 → 抽成未启用草稿 → 预览检查流程 → 再决定启用。
 import { useCallback, useEffect, useState } from "react";
-import {
-  AgentList,
-  AgentName,
-  AgentRow,
-  AgentRowActions,
-  AgentRowMain,
-} from "@/components/agent/AgentRow";
 import { AgentSectionHead } from "@/components/agent/AgentSectionHead";
+import {
+  SkillCandidateGrid,
+  SkillPackGrid,
+} from "@/components/agent/SkillCard";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -190,7 +187,10 @@ export function SkillSection({
   const staleDrafts = drafts.length;
 
   return (
-    <div className={uiCard} data-testid="skill-section">
+    <div
+      className={embedded ? "flex flex-col gap-3" : uiCard}
+      data-testid="skill-section"
+    >
       {showAdd ? (
         <AgentSectionHead
           title={embedded ? undefined : "Skill"}
@@ -212,46 +212,53 @@ export function SkillSection({
       <InlineAlert>{error}</InlineAlert>
 
       {showInbox ? (
-        <AgentRow data-testid="skill-auto-toggle">
-          <AgentRowMain>
-            <AgentName>自动提取</AgentName>
-            <span className={hintLine}>
-              显式说「做成技能」走规则；其余由模型从对话抽象方法论成草稿，预览后再启用（默认关）
-            </span>
-          </AgentRowMain>
-          <AgentRowActions>
-            {staleDrafts > 0 ? (
+        <div
+          className="flex flex-col gap-2 rounded-[10px] border border-solid border-line bg-card px-3.5 py-3"
+          data-testid="skill-auto-toggle"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-[13.5px] font-[650] leading-[1.35] tracking-[-0.01em] text-ink">
+                自动提取
+              </p>
+              <p className={cn(hintLine, "m-0 mt-1")}>
+                显式说「做成技能」走规则；其余由模型从对话抽象方法论成草稿，预览后再启用（默认关）
+              </p>
+            </div>
+            <div className="flex flex-none flex-wrap items-center justify-end gap-1.5">
+              {staleDrafts > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  data-testid="skill-auto-prune"
+                  loading={pruning}
+                  title="删除超过 14 天仍未启用的自动草稿"
+                  onClick={() => void pruneDrafts()}
+                >
+                  {pruning ? "清理中…" : `清理过期草稿 (${staleDrafts})`}
+                </Button>
+              ) : null}
               <Button
                 variant="ghost"
                 size="xs"
-                data-testid="skill-auto-prune"
-                loading={pruning}
-                title="删除超过 14 天仍未启用的自动草稿"
-                onClick={() => void pruneDrafts()}
+                data-testid="skill-history-open"
+                loading={scanning}
+                title="扫描近期已完成、还没进待提取队列的任务"
+                onClick={() => void scanHistory()}
               >
-                {pruning ? "清理中…" : `清理过期草稿 (${staleDrafts})`}
+                {scanning ? "扫描中…" : "从历史提取"}
               </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="xs"
-              data-testid="skill-history-open"
-              loading={scanning}
-              title="扫描近期已完成、还没进待提取队列的任务"
-              onClick={() => void scanHistory()}
-            >
-              {scanning ? "扫描中…" : "从历史提取"}
-            </Button>
-            <Button
-              variant={autoOn ? "danger" : "secondary"}
-              size="xs"
-              data-testid="skill-auto-enabled"
-              onClick={() => void setAuto(!autoOn)}
-            >
-              {autoOn ? "关闭自动" : "开启自动"}
-            </Button>
-          </AgentRowActions>
-        </AgentRow>
+              <Button
+                variant={autoOn ? "danger" : "secondary"}
+                size="xs"
+                data-testid="skill-auto-enabled"
+                onClick={() => void setAuto(!autoOn)}
+              >
+                {autoOn ? "关闭自动" : "开启自动"}
+              </Button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {showInbox && history ? (
@@ -260,54 +267,60 @@ export function SkillSection({
             近期完成的任务里没有还能提炼的流程。
           </p>
         ) : (visibleHistory?.length ?? 0) === 0 ? null : (
-          <ExtractCandidateList
-            testId="skill-history-list"
-            label="近期可提炼的任务"
-            items={visibleHistory ?? []}
-            extracting={extracting}
-            extractTestId={(id) => `skill-history-extract-${id}`}
-            onExtract={(id) => void extract(id)}
-          />
+          <div className="flex flex-col gap-2">
+            <p className={hintLine}>近期可提炼的任务</p>
+            <SkillCandidateGrid
+              testId="skill-history-list"
+              items={visibleHistory ?? []}
+              extracting={extracting}
+              extractTestId={(id) => `skill-history-extract-${id}`}
+              onExtract={(id) => void extract(id)}
+            />
+          </div>
         )
       ) : null}
 
       {showInbox && visibleCands.length > 0 ? (
-        <ExtractCandidateList
-          testId="skill-auto-candidates"
-          label="待提取候选 · 成包后先预览流程，再决定启用"
-          items={visibleCands}
-          extracting={extracting}
-          extractTestId={(id) => `skill-extract-${id}`}
-          onExtract={(id) => void extract(id)}
-          onDismiss={async (taskId) => {
-            try {
-              await skillAutoDismiss(taskId);
-              await refresh();
-            } catch (e) {
-              setError(humanizeAgentError(e));
-            }
-          }}
-        />
+        <div className="flex flex-col gap-2">
+          <p className={hintLine}>待提取候选 · 成包后先预览流程，再决定启用</p>
+          <SkillCandidateGrid
+            testId="skill-auto-candidates"
+            items={visibleCands}
+            extracting={extracting}
+            extractTestId={(id) => `skill-extract-${id}`}
+            onExtract={(id) => void extract(id)}
+            onDismiss={async (taskId) => {
+              try {
+                await skillAutoDismiss(taskId);
+                await refresh();
+              } catch (e) {
+                setError(humanizeAgentError(e));
+              }
+            }}
+          />
+        </div>
       ) : null}
 
       {showInbox && visibleDrafts.length > 0 ? (
-        <SkillPackList
-          testId="skill-auto-drafts"
-          label="待审阅草稿 · 先预览流程，再启用"
-          rows={visibleDrafts}
-          highlightId={highlightId}
-          busyId={busyId}
-          onPreview={setPreviewId}
-          onToggle={(id, enable) => void toggle(id, enable)}
-          onRemove={async (id) => {
-            try {
-              await skillRemove(id);
-              await refresh();
-            } catch (e) {
-              setError(humanizeAgentError(e));
-            }
-          }}
-        />
+        <div className="flex flex-col gap-2">
+          <p className={hintLine}>待审阅草稿 · 先预览流程，再启用</p>
+          <SkillPackGrid
+            testId="skill-auto-drafts"
+            rows={visibleDrafts}
+            highlightId={highlightId}
+            busyId={busyId}
+            onPreview={setPreviewId}
+            onToggle={(id, enable) => void toggle(id, enable)}
+            onRemove={async (id) => {
+              try {
+                await skillRemove(id);
+                await refresh();
+              } catch (e) {
+                setError(humanizeAgentError(e));
+              }
+            }}
+          />
+        </div>
       ) : null}
 
       {searchMiss ? (
@@ -329,23 +342,27 @@ export function SkillSection({
                 : "点「添加技能」导入文件夹或 zip / 手写 Markdown / 从远端加载，或把包放进应用数据 skills/<id>/。列表实时扫描，无需手动刷新。"}
           </p>
         ) : visible.length > 0 ? (
-          <SkillPackList
-            testId="skill-pack-list"
-            label={pane === "all" && drafts.length > 0 ? "已入库技能" : undefined}
-            rows={visible}
-            highlightId={highlightId}
-            busyId={busyId}
-            onPreview={setPreviewId}
-            onToggle={(id, enable) => void toggle(id, enable)}
-            onRemove={async (id) => {
-              try {
-                await skillRemove(id);
-                await refresh();
-              } catch (e) {
-                setError(humanizeAgentError(e));
-              }
-            }}
-          />
+          <div className="flex flex-col gap-2">
+            {pane === "all" && drafts.length > 0 ? (
+              <p className={hintLine}>已入库技能</p>
+            ) : null}
+            <SkillPackGrid
+              testId="skill-pack-list"
+              rows={visible}
+              highlightId={highlightId}
+              busyId={busyId}
+              onPreview={setPreviewId}
+              onToggle={(id, enable) => void toggle(id, enable)}
+              onRemove={async (id) => {
+                try {
+                  await skillRemove(id);
+                  await refresh();
+                } catch (e) {
+                  setError(humanizeAgentError(e));
+                }
+              }}
+            />
+          </div>
         ) : null
       ) : null}
 
@@ -377,145 +394,5 @@ export function SkillSection({
         onChanged={() => void refresh()}
       />
     </div>
-  );
-}
-
-function SkillPackList({
-  testId,
-  label,
-  rows,
-  highlightId,
-  busyId,
-  onPreview,
-  onToggle,
-  onRemove,
-}: {
-  testId: string;
-  label?: string;
-  rows: SkillView[];
-  highlightId?: string | null;
-  busyId: string | null;
-  onPreview: (id: string) => void;
-  onToggle: (id: string, enable: boolean) => void;
-  onRemove: (id: string) => void;
-}) {
-  return (
-    <AgentList data-testid={testId}>
-      {label ? <p className={hintLine}>{label}</p> : null}
-      {rows.map((s) => (
-        <AgentRow
-          key={s.id}
-          capabilityId={s.id}
-          highlight={highlightId === s.id}
-          valid={s.valid}
-        >
-          <AgentRowMain>
-            <AgentName>{s.name}</AgentName>
-            <span className={hintLine} title={s.autoSource ?? undefined}>
-              {s.valid
-                ? s.autoExtracted && !s.enabled
-                  ? ["待审阅", s.description, ...(s.autoConstraints ?? []).slice(0, 3)]
-                      .filter((x) => x && x.trim())
-                      .join(" · ")
-                  : s.autoExtracted && s.enabled
-                    ? `${s.description || "自动提取"} · 已用 ${s.autoUseCount ?? 0} 次`
-                    : s.description
-                : "拒载"}
-            </span>
-          </AgentRowMain>
-          <AgentRowActions>
-            {s.valid ? (
-              <>
-                <Button
-                  variant={s.autoExtracted && !s.enabled ? "secondary" : "ghost"}
-                  size="xs"
-                  disabled={busyId === s.id}
-                  data-testid={`skill-preview-${s.id}`}
-                  onClick={() => onPreview(s.id)}
-                >
-                  预览
-                </Button>
-                {s.autoExtracted && !s.enabled ? null : (
-                  <Button
-                    variant={s.enabled ? "danger" : "secondary"}
-                    size="xs"
-                    disabled={busyId === s.id}
-                    onClick={() => onToggle(s.id, !s.enabled)}
-                  >
-                    {s.enabled ? "停用" : "启用"}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={busyId === s.id}
-                  onClick={() => onRemove(s.id)}
-                >
-                  {s.autoExtracted && !s.enabled ? "丢弃" : "删除"}
-                </Button>
-              </>
-            ) : (
-              <span className="text-sm text-danger">
-                {s.errorCode === "skill_injection"
-                  ? "试图改写人格边界，已拦截"
-                  : s.errorCode === "skill_too_large"
-                    ? "超出大小上限"
-                    : "格式错误"}
-              </span>
-            )}
-          </AgentRowActions>
-        </AgentRow>
-      ))}
-    </AgentList>
-  );
-}
-
-function ExtractCandidateList({
-  testId,
-  label,
-  items,
-  extracting,
-  extractTestId,
-  onExtract,
-  onDismiss,
-}: {
-  testId: string;
-  label: string;
-  items: SkillAutoCandidate[];
-  extracting: string | null;
-  extractTestId: (taskId: string) => string;
-  onExtract: (taskId: string) => void;
-  onDismiss?: (taskId: string) => void;
-}) {
-  return (
-    <AgentList data-testid={testId}>
-      <p className={hintLine}>{label}</p>
-      {items.map((c) => (
-        <AgentRow key={c.taskId}>
-          <AgentRowMain>
-            <AgentName>{c.goal || c.taskId}</AgentName>
-            <span className={hintLine}>
-              {[c.reason, c.chainKey].filter(Boolean).join(" · ") || "—"}
-            </span>
-          </AgentRowMain>
-          <AgentRowActions>
-            <Button
-              variant="secondary"
-              size="xs"
-              loading={extracting === c.taskId}
-              data-testid={extractTestId(c.taskId)}
-              onClick={() => onExtract(c.taskId)}
-            >
-              {extracting === c.taskId ? "生成中…" : "抽成草稿"}
-            </Button>
-            {onDismiss ? (
-              <Button variant="ghost" size="xs" onClick={() => onDismiss(c.taskId)}>
-                丢弃
-              </Button>
-            ) : null}
-          </AgentRowActions>
-        </AgentRow>
-      ))}
-    </AgentList>
   );
 }

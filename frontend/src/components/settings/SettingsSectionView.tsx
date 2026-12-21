@@ -345,9 +345,7 @@ function SkillTab({
           : "library";
   return (
     <SettingsSection>
-      <SettingsPanel>
-        <SkillSection highlightId={highlightId} embedded pane={pane} />
-      </SettingsPanel>
+      <SkillSection highlightId={highlightId} embedded pane={pane} />
     </SettingsSection>
   );
 }

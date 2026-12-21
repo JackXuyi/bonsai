@@ -91,6 +91,7 @@ describe("SkillAuto management surface", () => {
     expect(hint.textContent).toMatch(/缺信息就列缺口/);
     expect(hint.getAttribute("title")).toMatch(/来源任务 t1/);
     expect(screen.getByTestId("skill-auto-drafts")).toBeTruthy();
+    expect(screen.getByTestId("skill-card")).toBeTruthy();
     expect(screen.getByRole("button", { name: "丢弃" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "启用" })).toBeNull();
     expect(screen.getByTestId("skill-preview-auto-flow-abc")).toBeTruthy();

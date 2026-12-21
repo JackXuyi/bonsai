@@ -263,6 +263,7 @@ describe("SkillSection + ToolCallRecords (light checks)", () => {
     skillListMock.mockResolvedValue([invalid]);
     render(<SkillSection />);
     await waitFor(() => expect(screen.getByText("试图改写人格边界，已拦截")).toBeTruthy());
+    expect(screen.getByTestId("skill-card")).toBeTruthy();
   });
 
   it("records card renders outcome dots and details", async () => {
