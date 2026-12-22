@@ -148,13 +148,6 @@ export const settingsMainKicker =
 export const settingsMainTitle =
   "settings-main-title m-0 text-[20px] font-[650] leading-[1.25] tracking-[-0.028em] text-ink";
 
-export const settingsMainBlurb =
-  "settings-main-blurb mt-1.5 mb-0 max-w-[42ch] text-[12.5px] leading-[1.55] text-muted";
-
-/** 静默页头：分区说明按需展开 */
-export const settingsMainBlurbToggle =
-  "settings-main-blurb-toggle mt-1.5 inline-flex cursor-pointer border-0 bg-transparent p-0 text-[11.5px] text-faint transition-colors duration-160 hover:text-muted focus-visible:outline-none focus-visible:shadow-focus";
-
 /** L3 轻文字 Tab + 底边指示（非分段胶囊） */
 export const settingsL3Tabs =
   "settings-l3-tabs relative mt-2.5 flex w-full max-w-full flex-wrap items-stretch gap-0 border-0 border-b border-solid border-line-soft bg-transparent p-0";

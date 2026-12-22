@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { SettingsWorkspace } from "@/components/settings/SettingsWorkspace";
 import { sectionById } from "@/lib/settingsSections";
 
@@ -27,16 +27,16 @@ describe("SettingsWorkspace", () => {
     expect(screen.getByLabelText("返回对话")).toBeTruthy();
   });
 
-  it("静默页头：默认藏 blurb，可按需展开", () => {
+  it("页头只留分区标题，不渲染说明图标和说明文字", () => {
     const section = sectionById("presence")!;
     render(
       <SettingsWorkspace section={section} tabId="look">
         <div>pane-body</div>
       </SettingsWorkspace>
     );
+    expect(screen.getByRole("heading", { level: 2, name: "形象" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "了解这个分区" })).toBeNull();
     expect(screen.queryByText(section.blurb)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "了解这个分区" }));
-    expect(screen.getByText(section.blurb)).toBeTruthy();
   });
 
   it("Skill 页头是五枚 tab 和搜索，左栏仍是一项 Skill", () => {

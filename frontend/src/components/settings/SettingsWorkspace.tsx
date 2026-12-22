@@ -1,9 +1,8 @@
 "use client";
 
-// 设置双栏壳：顶栏返回对话 + 左 L2 / 窄屏 chips + 静默页头 + 轻文字 L3。
+// 设置双栏壳：顶栏返回对话 + 左 L2 / 窄屏 chips + 页头标题 + 轻文字 L3。
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { OpIcon } from "@/components/ui/OpIcons";
 import {
   chromeBack,
   secondaryChrome,
@@ -13,8 +12,6 @@ import {
   settingsChips,
   settingsChip,
   settingsMain,
-  settingsMainBlurb,
-  settingsMainBlurbToggle,
   settingsMainBody,
   settingsMainHead,
   settingsMainTitle,
@@ -48,14 +45,8 @@ export function SettingsWorkspace({
   animatePane = false,
   children,
 }: SettingsWorkspaceProps) {
-  const [blurbOpen, setBlurbOpen] = useState(false);
   const [paneQuery, setPaneQuery] = useState("");
   const capabilityHeader = section.id === "skill" || section.id === "mcp";
-
-  // 换分区收回说明，保持静默页头默认态。
-  useEffect(() => {
-    setBlurbOpen(false);
-  }, [section.id]);
 
   useEffect(() => {
     setPaneQuery("");
@@ -119,20 +110,6 @@ export function SettingsWorkspace({
                 </div>
               ) : (
                 <h2 className={settingsMainTitle}>{section.label}</h2>
-              )}
-              {capabilityHeader ? null : blurbOpen ? (
-                <p className={settingsMainBlurb}>{section.blurb}</p>
-              ) : (
-                <button
-                  type="button"
-                  className={settingsMainBlurbToggle}
-                  aria-expanded={false}
-                  aria-label="了解这个分区"
-                  title="了解这个分区"
-                  onClick={() => setBlurbOpen(true)}
-                >
-                  <OpIcon name="info" className="h-3.5 w-3.5" />
-                </button>
               )}
               {capabilityHeader ? null : <SettingsL3Tabs section={section} tabId={tabId} />}
             </div>
