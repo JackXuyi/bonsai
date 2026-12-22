@@ -8,6 +8,7 @@ import {
   ConnectorStatus,
   type ConnectorStatusTone,
 } from "@/components/tools/ConnectorStatus";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CardHead } from "@/components/ui/CardHead";
 import { Input } from "@/components/ui/Input";
@@ -282,22 +283,26 @@ export function PerceptionCard({ active }: { active: boolean }) {
                 加入当前前台{frontApp ? `（${frontApp}）` : ""}
               </Button>
               {allowlist.length > 0 ? (
-                <ul className="m-0 flex w-full list-none flex-col items-stretch gap-1 p-0 min-[560px]:items-end">
+                <ul
+                  className="m-0 flex w-full list-none flex-wrap items-center gap-1.5 p-0 min-[560px]:justify-end"
+                  aria-label="窗口标题白名单应用"
+                >
                   {allowlist.map((name) => (
-                    <li
-                      key={name}
-                      className="flex min-w-0 max-w-full items-center justify-end gap-2 py-0.5"
-                    >
-                      <span className="min-w-0 truncate text-right text-xs text-ink">
-                        {name}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => removeAllowlisted(name)}
-                      >
-                        移除
-                      </Button>
+                    <li key={name} className="max-w-full">
+                      <Badge className="max-w-full !pl-2 !pr-1 !text-ink">
+                        <span className="min-w-0 truncate" title={name}>
+                          {name}
+                        </span>
+                        <button
+                          type="button"
+                          className="inline-flex h-4 w-4 shrink-0 appearance-none items-center justify-center rounded-[3px] border-0 bg-transparent p-0 text-[12px] leading-none text-muted hover:bg-line-soft hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+                          aria-label={`移除 ${name}`}
+                          title="移除"
+                          onClick={() => removeAllowlisted(name)}
+                        >
+                          ×
+                        </button>
+                      </Badge>
                     </li>
                   ))}
                 </ul>

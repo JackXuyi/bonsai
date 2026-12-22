@@ -75,6 +75,22 @@ describe("PerceptionCard", () => {
     );
   });
 
+  it("白名单应用以标签展示并可移除", async () => {
+    getCfg.mockResolvedValue(
+      fixture({ window_title: true, title_allowlist: ["bonsai", "Google Chrome"] })
+    );
+    render(<PerceptionCard active />);
+    const list = await screen.findByRole("list", { name: "窗口标题白名单应用" });
+    expect(list.textContent).toContain("bonsai");
+    expect(list.textContent).toContain("Google Chrome");
+    fireEvent.click(screen.getByRole("button", { name: "移除 bonsai" }));
+    await waitFor(() =>
+      expect(setCfg).toHaveBeenCalledWith(
+        expect.objectContaining({ title_allowlist: ["Google Chrome"] })
+      )
+    );
+  });
+
   it("总开关关闭时子源依赖禁用并提示先打开开关", async () => {
     getCfg.mockResolvedValue(fixture({ enabled: false }));
     statusMock.mockResolvedValue({
