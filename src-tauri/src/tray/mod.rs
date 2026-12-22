@@ -13,6 +13,7 @@ pub mod face_icon;
 pub(crate) mod menu;
 mod menu_model;
 mod placement;
+mod webview_fill;
 
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -96,6 +97,7 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
+        webview_fill::watch_main_webview(app);
         // The window-open breakpoint (plan-morph.md §3.5): the frontend
         // drains the pending growth announcements here, never proactively.
         use tauri::Emitter;
@@ -111,6 +113,7 @@ pub fn show_main_window(app: &AppHandle) {
         apply_initial_placement(app, &win);
         let _ = win.show();
         let _ = win.set_focus();
+        webview_fill::watch_main_webview(app);
     }
 }
 
@@ -125,7 +128,13 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
             hide_main_window(window.app_handle());
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+            if matches!(event, WindowEvent::Resized(_)) {
+                webview_fill::fill_main_webview(window.app_handle());
+            }
             record_live_geometry_and_schedule(window);
+        }
+        WindowEvent::Focused(true) => {
+            webview_fill::watch_main_webview(window.app_handle());
         }
         WindowEvent::Destroyed => {
             persist_window_geometry(window.app_handle());
@@ -138,6 +147,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 /// icon so only the menu-bar tray remains. The process keeps running.
 pub fn hide_main_window(app: &AppHandle) {
     persist_window_geometry(app);
+    webview_fill::stop_watch();
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.hide();
     }

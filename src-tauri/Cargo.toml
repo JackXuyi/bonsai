@@ -61,6 +61,8 @@ active-win-pos-rs = "0.9"
 # identity and the app would still have no permission.
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSDate"] }
+# 主窗口 WKWebView 在检查器收起后可能停在旧高度，需要直接把原生视图铺回内容区。
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSView", "NSWindow"] }
 objc2-event-kit = { version = "0.3", features = [
     "EKObject",
     "EKTypes",
