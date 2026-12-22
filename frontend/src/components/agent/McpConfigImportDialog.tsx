@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -137,12 +138,11 @@ export function McpConfigImportDialog({
                 key={r.signature}
                 className="flex flex-wrap items-center gap-2 border-0 border-b border-solid border-line-soft py-1.5"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   disabled={r.imported}
                   checked={selected.has(r.signature)}
                   aria-label={`选择 ${r.name}`}
-                  onChange={() => {
+                  onCheckedChange={() => {
                     setSelected((prev) => {
                       const next = new Set(prev);
                       if (next.has(r.signature)) next.delete(r.signature);

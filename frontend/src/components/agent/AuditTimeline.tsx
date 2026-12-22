@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { auditLink, remoteBadge, transportBadge } from "@/components/agent/agentChrome";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { toolCallRecords } from "@/lib/commands";
@@ -189,14 +190,12 @@ export function AuditTimeline({
               />
             </span>
           </label>
-          <label className="flex flex-row items-center gap-1.5 pb-1 text-sm">
-            <input
-              type="checkbox"
-              checked={remoteOnly}
-              onChange={(e) => setRemoteOnly(e.target.checked)}
-            />
-            <span className={hintLine}>仅远程</span>
-          </label>
+          <Checkbox
+            className="pb-1"
+            checked={remoteOnly}
+            onCheckedChange={setRemoteOnly}
+            label={<span className={hintLine}>仅远程</span>}
+          />
           <label className="flex min-w-[120px] flex-[1_1_140px] flex-col gap-0.5 text-sm">
             <span className={hintLine}>搜索</span>
             <Input

@@ -9,6 +9,7 @@ import {
 } from "@/components/agent/AgentRow";
 import { transportBadge } from "@/components/agent/agentChrome";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Dialog } from "@/components/ui/Dialog";
 import type { DiscoveredServer } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
@@ -65,12 +66,11 @@ export function McpScanDialog({
           {rows.map((r) => (
             <AgentRow key={r.signature} data-testid="scan-row">
               <AgentRowMain>
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={`选择 ${r.name}`}
                   disabled={r.imported}
                   checked={selected.has(r.signature)}
-                  onChange={() => onToggle(r.signature)}
+                  onCheckedChange={() => onToggle(r.signature)}
                 />
                 <span className={transportBadge} data-transport={r.transport}>
                   {r.transport}
