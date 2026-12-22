@@ -12,7 +12,16 @@ export type OpIconName =
   | "import"
   | "export"
   | "plus"
-  | "eraser";
+  | "eraser"
+  | "info"
+  | "key"
+  | "logout"
+  | "folder"
+  | "external"
+  | "gear"
+  | "clock"
+  | "broom"
+  | "close";
 
 const PATHS: Record<OpIconName, ReactNode> = {
   edit: (
@@ -81,6 +90,65 @@ const PATHS: Record<OpIconName, ReactNode> = {
     <>
       <path d="M20 20H8.5L3 14.5 12.5 5 21 13.5 16 18.5" />
       <path d="M8.5 20 16 12.5" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6" />
+      <path d="M12 8h.01" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M11.5 12.5 20 4" />
+      <path d="M16 4h4v4" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+      <path d="M14 12H4" />
+      <polyline points="16 8 20 12 16 16" />
+    </>
+  ),
+  folder: (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M14 5h5v5" />
+      <path d="M19 5 10 14" />
+      <path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  broom: (
+    <>
+      <path d="M14 4 20 10" />
+      <path d="M13 5.5 6 19" />
+      <path d="M4 20h10" />
+      <path d="M8 16.5 16 8.5" />
+    </>
+  ),
+  close: (
+    <>
+      <path d="M6 6l12 12" />
+      <path d="M18 6 6 18" />
     </>
   ),
 };

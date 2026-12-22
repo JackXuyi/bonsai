@@ -26,7 +26,9 @@ describe("DownloadList", () => {
 
     const bar = container.querySelector('[role="progressbar"]')!;
     expect(bar.getAttribute("aria-valuenow")).toBe("42");
-    expect(screen.getByText("取消")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "取消" })).toBeTruthy();
+    expect(screen.getByTestId("download-model-grid").className).toContain("grid");
+    expect(screen.getAllByTestId("download-model-card").length).toBe(2);
     expect(screen.queryByText("deepseek-r1:1.5b")).toBeNull();
     expect(screen.getByText(/更多/)).toBeTruthy();
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   humanizeAgentError,
   mcpOauthLogin,
@@ -75,7 +75,9 @@ export function McpOAuthControls({ row, onChanged }: McpOAuthControlsProps) {
           scope: {status?.scope || row.oauthScopes}
         </span>
       ) : null}
-      <Button
+      <IconButton
+        label="登录"
+        icon="key"
         variant="secondary"
         size="xs"
         loading={busy || st === "logging_in"}
@@ -95,11 +97,10 @@ export function McpOAuthControls({ row, onChanged }: McpOAuthControlsProps) {
             }
           })();
         }}
-      >
-        登录
-      </Button>
-      <Button
-        variant="ghost"
+      />
+      <IconButton
+        label="退出"
+        icon="logout"
         size="xs"
         disabled={st === "none" || busy}
         onClick={() => {
@@ -122,9 +123,7 @@ export function McpOAuthControls({ row, onChanged }: McpOAuthControlsProps) {
             }
           })();
         }}
-      >
-        退出
-      </Button>
+      />
       {error ? <span className={`${hintLine} text-danger`}>{error}</span> : null}
     </div>
   );

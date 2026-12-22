@@ -3,7 +3,6 @@
 // MCP 日志内嵌列表（设置 L3 logs tab；Dialog 版仍见 McpLogsPanel）。
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { humanizeAgentError, mcpLogsClear, mcpLogsList } from "@/lib/commands";
@@ -64,9 +63,10 @@ export function McpLogsInline({ serverId = null }: { serverId?: string | null })
           loading={busy}
           onClick={() => void reload()}
         />
-        <Button
+        <IconButton
+          label="清空"
+          icon="trash"
           variant="secondary"
-          size="sm"
           onClick={async () => {
             try {
               await mcpLogsClear();
@@ -75,9 +75,7 @@ export function McpLogsInline({ serverId = null }: { serverId?: string | null })
               setError(humanizeAgentError(e));
             }
           }}
-        >
-          清空
-        </Button>
+        />
       </div>
       <p className={hintLine}>
         内存环形缓冲（脱敏）；不含 Authorization / env 明文。
@@ -86,9 +84,12 @@ export function McpLogsInline({ serverId = null }: { serverId?: string | null })
       {searchMiss ? (
         <div className="flex flex-wrap items-center gap-2 py-2">
           <p className={`${hintLine} m-0`}>没有匹配的日志。</p>
-          <Button variant="ghost" size="xs" onClick={() => setQuery("")}>
-            清除搜索
-          </Button>
+          <IconButton
+            label="清除搜索"
+            icon="close"
+            size="xs"
+            onClick={() => setQuery("")}
+          />
         </div>
       ) : rows.length === 0 ? (
         <p className={hintLine}>暂无日志。启停、测试或调用 MCP 后会出现。</p>

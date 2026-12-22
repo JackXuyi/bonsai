@@ -57,7 +57,7 @@ describe("McpOAuthControls", () => {
   it("shows login and calls oauth login", async () => {
     render(<McpOAuthControls row={row} />);
     expect(await screen.findByTestId("mcp-oauth-s1")).toBeTruthy();
-    fireEvent.click(screen.getByText("登录"));
+    fireEvent.click(screen.getByRole("button", { name: "登录" }));
     await waitFor(() => expect(loginMock).toHaveBeenCalledWith("s1"));
     expect(await screen.findByText("已登录")).toBeTruthy();
   });

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PolicyControlRow } from "@/components/agent/PolicyControlRow";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CardHead } from "@/components/ui/CardHead";
 import { Toggle } from "@/components/ui/Toggle";
 import {
@@ -197,15 +198,13 @@ export function UpdateCard() {
             下载并安装
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          size="sm"
+        <IconButton
+          label="打开发布页"
+          icon="external"
           disabled={busy}
           onClick={() => void openReleasesPage().catch(() => toast("无法打开浏览器"))}
           data-testid="update-open-releases"
-        >
-          打开发布页
-        </Button>
+        />
         </div>
       </PolicyControlRow>
     </section>

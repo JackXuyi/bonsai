@@ -97,6 +97,7 @@ describe("SkillAuto management surface", () => {
     expect(screen.getByRole("button", { name: "预览" })).toBeTruthy();
     expect(screen.getByTestId("skill-preview-auto-flow-abc")).toBeTruthy();
     expect(screen.getByRole("button", { name: "添加技能" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "从历史提取" })).toBeTruthy();
   });
 
   it("renders long unbroken chainKey without dropping the goal text", async () => {

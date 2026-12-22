@@ -90,7 +90,7 @@ describe("UpdateCard", () => {
 
   it("打开发布页", async () => {
     render(<UpdateCard />);
-    fireEvent.click(screen.getByTestId("update-open-releases"));
+    fireEvent.click(screen.getByRole("button", { name: "打开发布页" }));
     await waitFor(() => {
       expect(openReleasesPage).toHaveBeenCalled();
     });

@@ -10,6 +10,7 @@ import {
   type ConnectorStatusTone,
 } from "@/components/tools/ConnectorStatus";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CardHead } from "@/components/ui/CardHead";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
@@ -175,14 +176,12 @@ export function WebCard({ active }: { active: boolean }) {
                   保存
                 </Button>
                 {st?.has_deepseek_api_key ? (
-                  <Button
-                    type="button"
+                  <IconButton
+                    label="清除 API Key"
+                    icon="eraser"
                     size="xs"
-                    variant="ghost"
                     onClick={() => void patch({ deepseek_api_key: "" })}
-                  >
-                    清除
-                  </Button>
+                  />
                 ) : null}
               </div>
             </PolicyControlRow>

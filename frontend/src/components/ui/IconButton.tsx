@@ -13,6 +13,7 @@ export interface IconButtonProps
   variant?: ButtonVariant;
   size?: "sm" | "xs";
   loading?: boolean;
+  title?: string;
 }
 
 export function IconButton({
@@ -24,6 +25,7 @@ export function IconButton({
   className,
   disabled,
   type = "button",
+  title,
   ...rest
 }: IconButtonProps) {
   return (
@@ -40,7 +42,7 @@ export function IconButton({
       )}
       {...rest}
       aria-label={label}
-      title={label}
+      title={title ?? label}
     >
       {loading ? null : <OpIcon name={icon} />}
     </Button>

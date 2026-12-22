@@ -286,9 +286,12 @@ export function McpSection({
         {searchMiss ? (
           <div className="flex flex-wrap items-center gap-2 py-2">
             <p className={cn(hintLine, "m-0")}>没有匹配的 MCP。</p>
-            <Button variant="ghost" size="xs" onClick={() => setQuery("")}>
-              清除搜索
-            </Button>
+            <IconButton
+              label="清除搜索"
+              icon="close"
+              size="xs"
+              onClick={() => setQuery("")}
+            />
           </div>
         ) : scoped.length === 0 ? (
           <p className={hintLine}>

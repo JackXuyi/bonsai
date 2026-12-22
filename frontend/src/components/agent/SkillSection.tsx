@@ -9,6 +9,7 @@ import {
   SkillPackGrid,
 } from "@/components/agent/SkillCard";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { OpIcon } from "@/components/ui/OpIcons";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -229,27 +230,25 @@ export function SkillSection({
             </div>
             <div className="flex flex-none flex-wrap items-center justify-end gap-1.5">
               {staleDrafts > 0 ? (
-                <Button
-                  variant="ghost"
+                <IconButton
+                  label={`清理过期草稿 (${staleDrafts})`}
+                  icon="broom"
                   size="xs"
                   data-testid="skill-auto-prune"
                   loading={pruning}
                   title="删除超过 14 天仍未启用的自动草稿"
                   onClick={() => void pruneDrafts()}
-                >
-                  {pruning ? "清理中…" : `清理过期草稿 (${staleDrafts})`}
-                </Button>
+                />
               ) : null}
-              <Button
-                variant="ghost"
+              <IconButton
+                label="从历史提取"
+                icon="clock"
                 size="xs"
                 data-testid="skill-history-open"
                 loading={scanning}
                 title="扫描近期已完成、还没进待提取队列的任务"
                 onClick={() => void scanHistory()}
-              >
-                {scanning ? "扫描中…" : "从历史提取"}
-              </Button>
+              />
               <Button
                 variant={autoOn ? "danger" : "secondary"}
                 size="xs"
@@ -328,9 +327,12 @@ export function SkillSection({
       {searchMiss ? (
         <div className="flex flex-wrap items-center gap-2 py-2">
           <p className={cn(hintLine, "m-0")}>没有匹配的技能。</p>
-          <Button variant="ghost" size="xs" onClick={() => setQuery("")}>
-            清除搜索
-          </Button>
+          <IconButton
+            label="清除搜索"
+            icon="close"
+            size="xs"
+            onClick={() => setQuery("")}
+          />
         </div>
       ) : null}
 

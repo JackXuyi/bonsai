@@ -3,7 +3,6 @@
 // 设置页 · 日志卡（spec-m4 §4B）：应用日志 / sidecar 日志双源，
 // 尾部 200 行等宽深色渲染 + 打开目录。只读——日志不是给人编辑的。
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { CardHead } from "@/components/ui/CardHead";
 import { debugOpenLogDir } from "@/lib/commands";
@@ -48,14 +47,12 @@ export function LogsCard() {
           </button>
         ))}
         <span className={logTabsSpacer} />
-        <Button
-          variant="ghost"
-          size="sm"
+        <IconButton
+          label="打开目录"
+          icon="folder"
           className={logDirBtn}
           onClick={() => void debugOpenLogDir()}
-        >
-          打开目录
-        </Button>
+        />
       </div>
 
       <div className={logBox} data-testid="logbox">

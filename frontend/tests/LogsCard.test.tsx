@@ -38,6 +38,7 @@ describe("LogsCard", () => {
 
     // 默认应用日志：暂无日志
     expect(await screen.findByText("暂无日志")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "打开目录" })).toBeTruthy();
     expect(tailMock).toHaveBeenCalledWith("app_log", 200);
 
     // 切到 sidecar：立即拉取，出日志行

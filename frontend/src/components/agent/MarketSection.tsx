@@ -19,6 +19,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -335,9 +336,12 @@ export function MarketSection({
             onChange={(e) => setQuery(e.target.value)}
             aria-label={kindFilter ? `搜索${kindFilter}` : "搜索能力"}
           />
-          <Button variant="secondary" size="sm" onClick={() => void reload(true)}>
-            刷新目录
-          </Button>
+          <IconButton
+            label="刷新目录"
+            icon="refresh"
+            variant="secondary"
+            onClick={() => void reload(true)}
+          />
         </div>
       )}
 
@@ -390,8 +394,9 @@ export function MarketSection({
                 : "没有匹配的能力。"}
           </p>
           {emptyCatalog ? null : (
-            <Button
-              variant="ghost"
+            <IconButton
+              label={headerMarket ? "清除搜索" : "清除筛选"}
+              icon="close"
               size="xs"
               onClick={() => {
                 if (headerMarket) paneSearch.setQuery("");
@@ -399,9 +404,7 @@ export function MarketSection({
                 if (!kindFilter) setKind("all");
                 setStateFilter("all");
               }}
-            >
-              {headerMarket ? "清除搜索" : "清除筛选"}
-            </Button>
+            />
           )}
         </div>
       ) : headerMarket ? (
@@ -467,15 +470,14 @@ export function MarketSection({
                       </Button>
                     ) : null}
                     {it.local ? (
-                      <Button
+                      <IconButton
+                        label="管理"
+                        icon="gear"
                         variant="secondary"
-                        size="sm"
                         onClick={() =>
                           onManage(it.kind === "mcp" ? "mcp" : "skill", it.local?.id)
                         }
-                      >
-                        管理
-                      </Button>
+                      />
                     ) : null}
                   </AgentRowActions>
                 </AgentRowHeader>
@@ -639,13 +641,22 @@ function LocalRow({
               {row.enabled ? "停用" : "启用"}
             </Button>
           ) : null}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onManage(row.kind === "mcp" ? "mcp" : "skill", row.id)}
-          >
-            {readonly ? "说明" : "管理"}
-          </Button>
+          {readonly ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onManage(row.kind === "mcp" ? "mcp" : "skill", row.id)}
+            >
+              说明
+            </Button>
+          ) : (
+            <IconButton
+              label="管理"
+              icon="gear"
+              variant="secondary"
+              onClick={() => onManage(row.kind === "mcp" ? "mcp" : "skill", row.id)}
+            />
+          )}
         </AgentRowActions>
       </AgentRowHeader>
     </AgentRow>

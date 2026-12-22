@@ -35,4 +35,16 @@ describe("IconButton", () => {
     expect(btn.className).toMatch(/\bh-6\b/);
     expect(btn.className).toMatch(/\bw-6\b/);
   });
+
+  it("允许用更具体的 title 覆盖默认提示", () => {
+    render(
+      <IconButton
+        label="登录"
+        icon="key"
+        title="系统浏览器登录（PKCE）"
+      />
+    );
+    const btn = screen.getByRole("button", { name: "登录" });
+    expect(btn.getAttribute("title")).toBe("系统浏览器登录（PKCE）");
+  });
 });

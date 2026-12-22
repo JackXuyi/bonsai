@@ -11,6 +11,7 @@ import {
   type ConnectorStatusTone,
 } from "@/components/tools/ConnectorStatus";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CardHead } from "@/components/ui/CardHead";
 import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
@@ -204,14 +205,14 @@ export function FileCard({ active }: { active: boolean }) {
                   >
                     {path}
                   </span>
-                  <Button
+                  <IconButton
+                    label={`移除 ${path}`}
+                    icon="trash"
                     variant="secondary"
                     size="xs"
                     onClick={() => removeRoot(path)}
                     data-testid={`remove-root-${i}`}
-                  >
-                    移除
-                  </Button>
+                  />
                 </li>
               ))}
             </ul>

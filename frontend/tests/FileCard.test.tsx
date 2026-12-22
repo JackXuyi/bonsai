@@ -123,6 +123,7 @@ describe("FileCard", () => {
     rootRemoveMock.mockResolvedValue(
       fixture({ enabled: true, roots: [], app_workspace: "/tmp/workspace" })
     );
+    expect(screen.getByRole("button", { name: "移除 /Users/xuyi/Docs" })).toBeTruthy();
     fireEvent.click(screen.getByTestId("remove-root-0"));
     await waitFor(() => expect(rootRemoveMock).toHaveBeenCalledWith("/Users/xuyi/Docs"));
   });

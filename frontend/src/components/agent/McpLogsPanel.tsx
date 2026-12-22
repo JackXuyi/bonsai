@@ -65,9 +65,10 @@ export function McpLogsPanel({ open, onClose, serverId = null }: McpLogsPanelPro
             loading={busy}
             onClick={() => void reload()}
           />
-          <Button
+          <IconButton
+            label="清空"
+            icon="trash"
             variant="secondary"
-            size="sm"
             onClick={async () => {
               try {
                 await mcpLogsClear();
@@ -76,9 +77,7 @@ export function McpLogsPanel({ open, onClose, serverId = null }: McpLogsPanelPro
                 setError(humanizeAgentError(e));
               }
             }}
-          >
-            清空
-          </Button>
+          />
           <Button variant="primary" size="sm" onClick={onClose}>
             关闭
           </Button>
