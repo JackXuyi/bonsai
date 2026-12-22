@@ -38,6 +38,24 @@ describe("ui primitives", () => {
     expect(secondary.className).not.toMatch(/\bbg-transparent\b/);
   });
 
+  it("Button 默认不折行且不被 flex 压窄", () => {
+    render(<Button variant="secondary">保存</Button>);
+    const btn = screen.getByRole("button", { name: "保存" });
+    expect(btn.className).toMatch(/\bwhitespace-nowrap\b/);
+    expect(btn.className).toMatch(/\bshrink-0\b/);
+  });
+
+  it("Button auto 允许复合内容折行", () => {
+    render(
+      <Button size="auto" variant="secondary">
+        皮肤说明
+      </Button>
+    );
+    const btn = screen.getByRole("button", { name: "皮肤说明" });
+    expect(btn.className).not.toMatch(/\bwhitespace-nowrap\b/);
+    expect(btn.className).toMatch(/\bshrink-0\b/);
+  });
+
   it("Button primary 禁用态用 accent-ink，避免白字低对比", () => {
     render(
       <Button variant="primary" disabled>

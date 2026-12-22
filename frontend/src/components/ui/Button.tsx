@@ -19,7 +19,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 // - 悬停加深描边；聚焦 2px wash 环
 // preflight 关闭时必须显式 border-solid，否则 width 有了但 style 仍是 none，描边看不见。
 const baseClass =
-  "inline-flex items-center justify-center gap-1.5 box-border border border-solid rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed motion-reduce:transition-none";
+  "inline-flex shrink-0 items-center justify-center gap-1.5 box-border border border-solid rounded-[6px] text-sm font-normal leading-none cursor-pointer select-none transition-[background,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-focus disabled:cursor-not-allowed motion-reduce:transition-none";
 
 const variantClass: Record<ButtonVariant, string> = {
   // disabled：wash + accent-ink，避免白字叠浅色 accent 在禁用态几乎看不见
@@ -60,7 +60,14 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(baseClass, variantClass[variant], sizeClass[size], className)}
+      className={cn(
+        baseClass,
+        variantClass[variant],
+        sizeClass[size],
+        // auto 是皮肤卡等复合内容，允许内部折行；其余按钮文案不折行，避免 CJK 在 flex 里被压成一字宽。
+        size !== "auto" && "whitespace-nowrap",
+        className
+      )}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
