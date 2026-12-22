@@ -337,6 +337,7 @@ pub fn mcp_server_list(
     agent: tauri::State<'_, AgentState>,
 ) -> Result<Vec<McpServerRow>, String> {
     let conn = now_conn(&store)?;
+    crate::market::repair_stale_mcp(&conn)?;
     Ok(list_raw(&conn)
         .map_err(|e| e.to_string())?
         .iter()
@@ -503,6 +504,7 @@ pub async fn mcp_server_toggle(
         let store = app.state::<crate::memory::MemoryStore>();
         let agent = app.state::<AgentState>();
         let conn = now_conn(&store)?;
+        crate::market::repair_stale_mcp(&conn)?;
         if !enable {
             conn.execute("UPDATE mcp_servers SET enabled=0 WHERE id=?1", [&id])
                 .map_err(|e| e.to_string())?;
@@ -588,6 +590,7 @@ pub async fn mcp_server_test(app: tauri::AppHandle, id: String) -> Result<usize,
         let store = app.state::<crate::memory::MemoryStore>();
         let agent = app.state::<AgentState>();
         let conn = now_conn(&store)?;
+        crate::market::repair_stale_mcp(&conn)?;
         let row = row_from(&conn, &id)?;
         agent.logs.push(
             Some(&id),

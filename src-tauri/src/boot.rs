@@ -42,6 +42,14 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let store = open_memory_store(&db_path)?;
+    {
+        let conn = store.write_guard().map_err(|e| e.to_string())?;
+        match crate::market::repair_stale_mcp(&conn) {
+            Ok(n) if n > 0 => log::info!("market: repaired {n} stale MCP recipe(s)"),
+            Ok(_) => {}
+            Err(e) => log::warn!("market: stale MCP repair failed: {e}"),
+        }
+    }
     app.manage(store);
 
     // plan-loop-supervisor：进程内 loop 存活注册表（先于各 spawn 登记）。

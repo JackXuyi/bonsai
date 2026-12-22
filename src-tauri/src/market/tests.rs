@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::catalog::{parse_catalog, seed_catalog};
-use super::install::install_item;
+use super::install::{install_item, repair_stale_mcp};
 use super::local::{merge_catalog, scan_local, InstallState};
 use super::{ERR_ALREADY, ERR_BLOCKED_COMMAND, ERR_DISCOVER_HINT, SEED_INDEX};
 use crate::memory::db::{self, SCHEMA_VERSION};
@@ -29,6 +29,9 @@ fn seed_parses_and_has_mcp_and_skill() {
     assert!(cat.items.len() >= 30);
     assert!(cat.items.iter().any(|i| i.id == "mcp.playwright"));
     assert!(cat.items.iter().any(|i| i.id == "mcp.chrome-devtools"));
+    let time = cat.items.iter().find(|i| i.id == "mcp.time").unwrap();
+    assert_eq!(time.install.command.as_deref(), Some("uvx"));
+    assert_eq!(time.install.args, vec!["mcp-server-time".to_string()]);
     assert!(!cat.items.iter().any(|i| i.id == "mcp.cursor-local"));
     assert!(cat.items.iter().any(|i| i.id == "skill.frontend-design"));
     assert!(cat.items.iter().any(|i| i.id == "skill.canvas-design"));
@@ -67,6 +70,15 @@ fn install_mcp_disabled_with_market_id() {
     let r = install_item(&conn, &skills, item, &HashMap::new()).unwrap();
     assert!(!r.enabled);
     assert_eq!(r.market_id, "mcp.time");
+    let (cmd, args_json): (String, String) = conn
+        .query_row(
+            "SELECT command, args_json FROM mcp_servers WHERE id=?1",
+            [&r.local_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(cmd, "uvx");
+    assert_eq!(args_json, r#"["mcp-server-time"]"#);
     let enabled: i64 = conn
         .query_row(
             "SELECT enabled FROM mcp_servers WHERE id=?1",
@@ -222,4 +234,61 @@ fn schema_version_includes_market_columns() {
         .collect();
     assert!(names.contains(&"market_id".into()));
     assert!(names.contains(&"market_version".into()));
+}
+
+#[test]
+fn repair_rewrites_stale_time_npx_recipe() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    conn.execute(
+        "INSERT INTO mcp_servers (id, name, transport, command, args_json, created_at, market_id, market_version)
+         VALUES ('t1', 'Time', 'stdio', 'npx', '[\"-y\",\"@modelcontextprotocol/server-time@2025.7.29\"]', '2026-12-22', 'mcp.time', '2025.7.29')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO mcp_servers (id, name, transport, command, args_json, created_at)
+         VALUES ('fs1', 'Filesystem', 'stdio', 'npx', '[\"-y\",\"@modelcontextprotocol/server-filesystem@2025.7.29\"]', '2026-12-22')",
+        [],
+    )
+    .unwrap();
+    assert_eq!(repair_stale_mcp(&conn).unwrap(), 1);
+    let (cmd, args, ver): (String, String, String) = conn
+        .query_row(
+            "SELECT command, args_json, market_version FROM mcp_servers WHERE id='t1'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(cmd, "uvx");
+    assert_eq!(args, r#"["mcp-server-time"]"#);
+    assert_eq!(ver, "2026.12.18");
+    let fs_cmd: String = conn
+        .query_row(
+            "SELECT command FROM mcp_servers WHERE id='fs1'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(fs_cmd, "npx");
+    assert_eq!(repair_stale_mcp(&conn).unwrap(), 0);
+}
+
+#[test]
+fn repair_leaves_custom_time_command_alone() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    conn.execute(
+        "INSERT INTO mcp_servers (id, name, transport, command, args_json, created_at, market_id)
+         VALUES ('t2', 'Time', 'stdio', 'uvx', '[\"mcp-server-time\"]', '2026-12-22', 'mcp.time')",
+        [],
+    )
+    .unwrap();
+    assert_eq!(repair_stale_mcp(&conn).unwrap(), 0);
+    let cmd: String = conn
+        .query_row("SELECT command FROM mcp_servers WHERE id='t2'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(cmd, "uvx");
 }

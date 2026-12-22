@@ -12,7 +12,7 @@ mod tools;
 mod tests;
 
 pub use catalog::{load_catalog, CatalogSource};
-pub use install::InstallFields;
+pub use install::{repair_stale_mcp, InstallFields};
 pub use local::{InstallState, LocalCapability, LocalOrigin, MergedItem};
 pub use tools::{builtin_descriptors, MarketToolsProvider};
 

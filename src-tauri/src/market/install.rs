@@ -252,6 +252,44 @@ fn market_id_taken(conn: &Connection, market_id: &str) -> Result<bool, String> {
     Ok(n > 0)
 }
 
+/// 官方 Time 服务只发 PyPI；旧种子误写成不存在的 npm 包，已装行启用会握手失败。
+const STALE_TIME_NPM: &str = "@modelcontextprotocol/server-time";
+const TIME_COMMAND: &str = "uvx";
+const TIME_ARGS_JSON: &str = r#"["mcp-server-time"]"#;
+const TIME_VERSION: &str = "2026.12.18";
+
+pub fn repair_stale_mcp(conn: &Connection) -> Result<usize, String> {
+    let mut stmt = conn
+        .prepare("SELECT id, command, args_json FROM mcp_servers")
+        .map_err(|e| e.to_string())?;
+    let rows: Vec<(String, Option<String>, String)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    let mut n = 0usize;
+    for (id, command, args_json) in rows {
+        if !is_stale_time_recipe(command.as_deref(), &args_json) {
+            continue;
+        }
+        conn.execute(
+            "UPDATE mcp_servers SET command=?2, args_json=?3, market_id=COALESCE(market_id, 'mcp.time'), market_version=?4 WHERE id=?1",
+            rusqlite::params![id, TIME_COMMAND, TIME_ARGS_JSON, TIME_VERSION],
+        )
+        .map_err(|e| e.to_string())?;
+        n += 1;
+    }
+    Ok(n)
+}
+
+fn is_stale_time_recipe(command: Option<&str>, args_json: &str) -> bool {
+    if command.map(str::trim) != Some("npx") {
+        return false;
+    }
+    let args: Vec<String> = serde_json::from_str(args_json).unwrap_or_default();
+    args.iter().any(|a| a.contains(STALE_TIME_NPM))
+}
+
 pub fn set_market_meta(
     conn: &Connection,
     id: &str,
