@@ -145,6 +145,13 @@ describe("McpSection", () => {
     expect(screen.getByText(/3 工具/)).toBeTruthy();
     expect(screen.getByTestId("mcp-card")).toBeTruthy();
     expect(screen.getByText("启用")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "测试" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "编辑" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "删除" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "接入" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "扫描本机" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "导入配置" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "导出" })).toBeTruthy();
   });
 
   it("已启用 pane 不列出未启用的 MCP", async () => {
@@ -163,7 +170,7 @@ describe("McpSection", () => {
   it("form shows the privacy hint for http transport", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索")); // flush the initial load inside act
-    fireEvent.click(screen.getByText("＋ 接入"));
+    fireEvent.click(screen.getByRole("button", { name: "接入" }));
     fireEvent.click(screen.getByText("http（远程）"));
     const hint = screen.getByTestId("privacy-hint");
     expect(hint.textContent).toContain("外部服务");
@@ -172,7 +179,7 @@ describe("McpSection", () => {
   it("form switches fields between stdio and http", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索"));
-    fireEvent.click(screen.getByText("＋ 接入"));
+    fireEvent.click(screen.getByRole("button", { name: "接入" }));
     expect(screen.getByPlaceholderText(/mcp-server-fs/)).toBeTruthy();
     fireEvent.click(screen.getByText("http（远程）"));
     expect(screen.getByPlaceholderText(/mcp\.example\.com/)).toBeTruthy();
@@ -208,7 +215,7 @@ describe("McpSection", () => {
     importMock.mockResolvedValue({ inserted: 1, skipped: 0 });
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索")); // flush initial load inside act
-    fireEvent.click(screen.getByText("扫描本机"));
+    fireEvent.click(screen.getByRole("button", { name: "扫描本机" }));
     await waitFor(() => expect(screen.getByTestId("scan-modal")).toBeTruthy());
     expect(scanMock).toHaveBeenCalledTimes(1);
     expect(screen.getAllByTestId("scan-row").length).toBe(2);

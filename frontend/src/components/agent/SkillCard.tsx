@@ -3,6 +3,7 @@
 // Skill 管理面卡片：本机技能、待审阅草稿、待提取候选共用同一网格。
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import type { SkillAutoCandidate, SkillView } from "@/lib/types";
 
@@ -92,15 +93,15 @@ export function SkillPackCard({
       </p>
       {skill.valid ? (
         <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5">
-          <Button
-            variant={draft ? "secondary" : "ghost"}
+          <IconButton
+            label="预览"
+            icon="eye"
             size="xs"
+            variant={draft ? "secondary" : "ghost"}
             disabled={busy}
             data-testid={`skill-preview-${skill.id}`}
             onClick={() => onPreview(skill.id)}
-          >
-            预览
-          </Button>
+          />
           {draft ? null : (
             <Button
               variant={skill.enabled ? "danger" : "secondary"}
@@ -111,14 +112,13 @@ export function SkillPackCard({
               {skill.enabled ? "停用" : "启用"}
             </Button>
           )}
-          <Button
-            variant="ghost"
+          <IconButton
+            label={draft ? "丢弃" : "删除"}
+            icon="trash"
             size="xs"
             disabled={busy}
             onClick={() => onRemove(skill.id)}
-          >
-            {draft ? "丢弃" : "删除"}
-          </Button>
+          />
         </div>
       ) : (
         <p className="m-0 mt-auto text-[12px] leading-[1.45] text-danger">
@@ -206,9 +206,12 @@ export function SkillCandidateCard({
           {extracting ? "生成中…" : "抽成草稿"}
         </Button>
         {onDismiss ? (
-          <Button variant="ghost" size="xs" onClick={() => onDismiss(candidate.taskId)}>
-            丢弃
-          </Button>
+          <IconButton
+            label="丢弃"
+            icon="trash"
+            size="xs"
+            onClick={() => onDismiss(candidate.taskId)}
+          />
         ) : null}
       </div>
     </article>

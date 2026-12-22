@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "xs" | "sm" | "md" | "lg" | "icon" | "auto";
+export type ButtonSize = "xs" | "sm" | "md" | "lg" | "icon" | "iconXs" | "auto";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -43,6 +43,8 @@ const sizeClass: Record<ButtonSize, string> = {
   /** antd large */
   lg: "h-10 min-h-10 px-5 text-md",
   icon: "h-8 w-8 min-h-8 min-w-8 px-0",
+  /** 卡片行内图标，对齐 xs 高度 */
+  iconXs: "h-6 w-6 min-h-6 min-w-6 px-0",
   /** 内容型选择卡（皮肤预览等）：高度随内容，圆角仍 6px */
   auto: "h-auto min-h-8 px-3 py-2 text-sm",
 };

@@ -2,7 +2,7 @@
 
 // 云端配置卡（spec-m2 §3）：名称 / 类型 tag / 模型 / 端点 / 脱敏 key，
 // 点卡片选中生效，右上角编辑 / 删除（删除由父级二次确认）。
-import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { tagOk, tagRam } from "@/lib/uiText";
 import type { CloudEntryView } from "@/lib/types";
 import {
@@ -61,28 +61,24 @@ export function CloudEntryCard({
           />
         ) : (
           <span className={cloudCardActions}>
-            <Button
-              variant="ghost"
+            <IconButton
+              label={`编辑 ${entry.name}`}
+              icon="edit"
               size="xs"
-              aria-label={`编辑 ${entry.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onEdit(entry);
               }}
-            >
-              编辑
-            </Button>
-            <Button
-              variant="ghost"
+            />
+            <IconButton
+              label={`删除 ${entry.name}`}
+              icon="trash"
               size="xs"
-              aria-label={`删除 ${entry.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onRemove(entry.id);
               }}
-            >
-              ×
-            </Button>
+            />
           </span>
         )}
       </div>

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { auditLink, remoteBadge, transportBadge } from "@/components/agent/agentChrome";
 import { ToolArgsView } from "@/components/agent/ToolArgsView";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -156,9 +157,11 @@ export function AuditTimeline({
             </p>
           )}
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()}>
-          刷新
-        </Button>
+        <IconButton
+          label="刷新"
+          icon="refresh"
+          onClick={() => void refresh()}
+        />
       </div>
 
       {full && (

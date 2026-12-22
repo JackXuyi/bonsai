@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { humanizeAgentError, mcpLogsClear, mcpLogsList } from "@/lib/commands";
@@ -58,9 +59,12 @@ export function McpLogsPanel({ open, onClose, serverId = null }: McpLogsPanelPro
       description="内存环形缓冲（脱敏）；不含 Authorization / env 明文。"
       actions={
         <>
-          <Button variant="ghost" size="sm" loading={busy} onClick={() => void reload()}>
-            刷新
-          </Button>
+          <IconButton
+            label="刷新"
+            icon="refresh"
+            loading={busy}
+            onClick={() => void reload()}
+          />
           <Button
             variant="secondary"
             size="sm"

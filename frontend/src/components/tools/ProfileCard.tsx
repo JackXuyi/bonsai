@@ -7,6 +7,7 @@
 // Rust 侧的，前端展示用这份，两处都在各自模块的单一位置）。
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CardHead } from "@/components/ui/CardHead";
 import { Input } from "@/components/ui/Input";
 import { profileDelete, profileList, profileSet } from "@/lib/commands";
@@ -105,7 +106,7 @@ export function ProfileCard({
         }
       : {
           title: "用户画像",
-          sub: "身份快照（不是偏好/边界）· 每轮注入 · 点「改」修正",
+          sub: "身份快照（不是偏好/边界）· 每轮注入 · 点修改修正",
         };
 
   return (
@@ -150,27 +151,23 @@ export function ProfileCard({
               <span className={toolsProfileKey}>{KEY_LABELS[r.key]}</span>
               <span className={toolsRowLabel}>{r.value}</span>
               <span className={toolsProfileBadge}>{sourceBadge(r.source)}</span>
-              <Button
-                variant="ghost"
-                size="sm"
+              <IconButton
+                label={`修改${KEY_LABELS[r.key]}`}
+                icon="edit"
+                size="xs"
                 className={toolsProfileOp}
-                aria-label={`修改${KEY_LABELS[r.key]}`}
                 onClick={() => {
                   setEditingKey(r.key);
                   setEditValue(r.value);
                 }}
-              >
-                改
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
+              />
+              <IconButton
+                label={`清除${KEY_LABELS[r.key]}`}
+                icon="eraser"
+                size="xs"
                 className={`${toolsProfileOp} profile-clear`}
-                aria-label={`清除${KEY_LABELS[r.key]}`}
                 onClick={() => void clear(r.key)}
-              >
-                清
-              </Button>
+              />
             </div>
           ),
         )}

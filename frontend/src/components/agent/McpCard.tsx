@@ -12,6 +12,7 @@ import { McpResourceSubtable } from "@/components/agent/McpResourceSubtable";
 import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import type { McpServerRow, ToolDescriptor } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
@@ -107,14 +108,13 @@ export function McpCard({
         <McpOAuthControls row={row} onChanged={onChanged} />
       ) : null}
       <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5">
-        <Button
-          variant="ghost"
+        <IconButton
+          label="测试"
+          icon="flask"
           size="xs"
           loading={busy}
           onClick={() => onTest(row.id)}
-        >
-          测试
-        </Button>
+        />
         <Button
           variant={row.enabled ? "danger" : "secondary"}
           size="xs"
@@ -123,12 +123,18 @@ export function McpCard({
         >
           {row.enabled ? "停用" : "启用"}
         </Button>
-        <Button variant="ghost" size="xs" onClick={() => onEdit(row.id)}>
-          编辑
-        </Button>
-        <Button variant="ghost" size="xs" onClick={() => onRemove(row.id)}>
-          删除
-        </Button>
+        <IconButton
+          label="编辑"
+          icon="edit"
+          size="xs"
+          onClick={() => onEdit(row.id)}
+        />
+        <IconButton
+          label="删除"
+          icon="trash"
+          size="xs"
+          onClick={() => onRemove(row.id)}
+        />
       </div>
       {expanded && canExpand ? (
         <div className="border-t border-solid border-line pt-2">

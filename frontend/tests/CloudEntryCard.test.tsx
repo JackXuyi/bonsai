@@ -67,4 +67,25 @@ describe("CloudEntryCard", () => {
     expect(onRemove).toHaveBeenCalledWith("c1");
     expect(onPick).not.toHaveBeenCalled();
   });
+
+  it("编辑按钮带无障碍名且不触发选中", () => {
+    const onPick = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <CloudEntryCard
+        entry={entry}
+        active={false}
+        testing={false}
+        onPick={onPick}
+        onEdit={onEdit}
+        onRemove={vi.fn()}
+      />
+    );
+    const edit = screen.getByRole("button", { name: "编辑 DeepSeek" });
+    expect(edit.getAttribute("aria-label")).toBe("编辑 DeepSeek");
+    expect(edit.getAttribute("title")).toBe("编辑 DeepSeek");
+    fireEvent.click(edit);
+    expect(onEdit).toHaveBeenCalledWith(entry);
+    expect(onPick).not.toHaveBeenCalled();
+  });
 });

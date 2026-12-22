@@ -4,6 +4,7 @@
 // 编辑 / 删除复用同一套弹窗。
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { OpIcon } from "@/components/ui/OpIcons";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -80,7 +81,8 @@ export function CloudSection() {
         className={cloudAdd}
         onClick={() => setForm({})}
       >
-        ＋ 添加模型
+        <OpIcon name="plus" />
+        添加模型
       </Button>
       <p className={cn(hintLine, cloudPaneFoot)}>
         支持 OpenAI 兼容端点（DeepSeek / Moonshot / GLM / Qwen 兼容模式 /

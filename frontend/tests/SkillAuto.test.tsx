@@ -94,7 +94,9 @@ describe("SkillAuto management surface", () => {
     expect(screen.getByTestId("skill-card")).toBeTruthy();
     expect(screen.getByRole("button", { name: "丢弃" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "启用" })).toBeNull();
+    expect(screen.getByRole("button", { name: "预览" })).toBeTruthy();
     expect(screen.getByTestId("skill-preview-auto-flow-abc")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "添加技能" })).toBeTruthy();
   });
 
   it("renders long unbroken chainKey without dropping the goal text", async () => {

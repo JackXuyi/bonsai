@@ -9,6 +9,7 @@ import {
   SkillPackGrid,
 } from "@/components/agent/SkillCard";
 import { Button } from "@/components/ui/Button";
+import { OpIcon } from "@/components/ui/OpIcons";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
   humanizeAgentError,
@@ -201,7 +202,8 @@ export function SkillSection({
               data-testid="skill-add-open"
               onClick={() => setAddOpen(true)}
             >
-              ＋ 添加技能
+              <OpIcon name="plus" />
+              添加技能
             </Button>
           }
         />

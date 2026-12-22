@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { humanizeAgentError, mcpLogsClear, mcpLogsList } from "@/lib/commands";
 import type { McpLogEntry } from "@/lib/types";
@@ -57,14 +58,12 @@ export function McpLogsInline({ serverId = null }: { serverId?: string | null })
   return (
     <div className="flex flex-col gap-2" data-testid="mcp-logs-inline">
       <div className="flex flex-wrap gap-1.5">
-        <Button
-          variant="ghost"
-          size="sm"
+        <IconButton
+          label="刷新"
+          icon="refresh"
           loading={busy}
           onClick={() => void reload()}
-        >
-          刷新
-        </Button>
+        />
         <Button
           variant="secondary"
           size="sm"

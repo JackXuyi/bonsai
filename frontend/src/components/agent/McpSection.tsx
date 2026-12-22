@@ -10,6 +10,8 @@ import { McpFormModal } from "@/components/agent/McpFormModal";
 import { McpLogsPanel } from "@/components/agent/McpLogsPanel";
 import { McpScanDialog } from "@/components/agent/McpScanDialog";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { OpIcon } from "@/components/ui/OpIcons";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import {
@@ -221,22 +223,25 @@ export function McpSection({
               showManage ? (
                 <>
                   <Button variant="primary" size="sm" onClick={() => setForm("new")}>
-                    ＋ 接入
+                    <OpIcon name="plus" />
+                    接入
                   </Button>
-                  <Button
+                  <IconButton
+                    label="扫描本机"
+                    icon="scan"
                     variant="secondary"
-                    size="sm"
                     loading={scanning}
                     onClick={() => void runScan()}
-                  >
-                    {scanning ? "扫描中…" : "扫描本机"}
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
-                    导入配置
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  />
+                  <IconButton
+                    label="导入配置"
+                    icon="import"
+                    variant="secondary"
+                    onClick={() => setImportOpen(true)}
+                  />
+                  <IconButton
+                    label="导出"
+                    icon="export"
                     onClick={() => {
                       void (async () => {
                         try {
@@ -249,9 +254,7 @@ export function McpSection({
                         }
                       })();
                     }}
-                  >
-                    导出
-                  </Button>
+                  />
                   {embedded ? null : (
                     <Button
                       id="mcp-logs"

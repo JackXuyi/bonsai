@@ -62,6 +62,7 @@ describe("LoopsCard", () => {
     expect(screen.getByText("日历提醒")).toBeTruthy();
     expect(screen.getByText(/已停 · consecutive panic cap/)).toBeTruthy();
     expect(screen.getByText(/已拉起 1/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "刷新" })).toBeTruthy();
   });
 
   it("拨动自动拉起开关会调用 set 命令", async () => {

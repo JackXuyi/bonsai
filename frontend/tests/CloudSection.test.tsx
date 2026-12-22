@@ -43,6 +43,13 @@ function clickCard() {
 }
 
 describe("CloudSection opt-in", () => {
+  it("添加模型主按钮带文字，卡片操作走无障碍名", () => {
+    renderCloud();
+    expect(screen.getByRole("button", { name: "添加模型" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "编辑 DeepSeek" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "删除 DeepSeek" })).toBeTruthy();
+  });
+
   it("首次选中弹警示，且不立刻切换", () => {
     renderCloud();
     clickCard();
