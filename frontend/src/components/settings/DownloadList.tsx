@@ -1,13 +1,13 @@
 "use client";
 
-// 可下载模型区（spec-m1 §3）：进度条 / 取消 / 完成后由订阅侧移入已装。
-// think_ok=false 的模型默认折叠进「更多」（qwen3:4b 思维链污染正文的教训）。
-import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+// 可下载模型区（spec-m1 §3）：按公司分组平铺；进度条 / 取消 / 完成后由订阅侧移入已装。
 import { IconButton } from "@/components/ui/IconButton";
 import { formatBytes } from "@/lib/format";
-import { hintLine, tagRam, tagWarn } from "@/lib/uiText";
+import { groupByVendor } from "@/lib/modelVendor";
+import { hintLine } from "@/lib/uiText";
 import type { CatalogRow, PullProgress } from "@/lib/types";
+import { ModelStatusMarks } from "./ModelStatusMarks";
+import { ModelVendorBlock } from "./ModelVendorBlock";
 import {
   dlActions,
   dlBar,
@@ -17,7 +17,6 @@ import {
   dlName,
   dlPct,
   dlRow,
-  moreToggle,
 } from "./settingsClasses";
 
 interface DownloadListProps {
@@ -56,36 +55,38 @@ function DownloadCard({
   const percent = pull?.percent ?? 0;
   const indeterminate = !!active && !(pull && pull.total > 0 && percent > 0);
   const titleId = `dl-card-${row.tag}`;
+  const detail = [row.note, pull?.status === "warn_disk" ? "磁盘可能不够" : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <article className={dlRow(!!active)} data-testid="download-model-card" aria-labelledby={titleId}>
+    <article
+      className={dlRow(!!active)}
+      data-testid="download-model-card"
+      aria-labelledby={titleId}
+      title={detail}
+    >
       <div className="flex items-start justify-between gap-2">
         <h3 id={titleId} className={dlName} title={row.tag}>
           {row.tag}
         </h3>
         {active ? null : (
-          <Button
-            // 并发上限 1、不做队列（spec-m1）：忙时只灰掉「下载」，不伪造成排队。
+          <IconButton
+            // 并发上限 1、不做队列（spec-m1）：忙时只灰掉下载，不伪造成排队。
+            label={`下载 ${row.tag}`}
+            icon="download"
             variant={emphasize && !busy ? "primary" : "secondary"}
-            size="sm"
+            size="xs"
             disabled={busy}
-            title={busy ? "已有下载进行中" : undefined}
+            title={busy ? "已有下载进行中" : `下载 ${row.tag}`}
             onClick={() => onDownload(row.tag)}
-          >
-            下载
-          </Button>
+          />
         )}
       </div>
-      <p className={dlMeta} title={`${row.sizeLabel} · ${row.note}`}>
-        {row.sizeLabel} · {row.note}
-        {pull?.status === "warn_disk" && " · 磁盘可能不够"}
-      </p>
-      {row.thinkOk && !row.ramHint ? null : (
-        <div className="flex flex-wrap items-center gap-1">
-          {row.thinkOk ? null : <span className={tagWarn}>⚠ 思维链不可关</span>}
-          {row.ramHint ? <span className={tagRam}>{row.ramHint}</span> : null}
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        <p className={dlMeta}>{row.sizeLabel}</p>
+        <ModelStatusMarks thinkOk={row.thinkOk} ramHint={row.ramHint} />
+      </div>
       {active ? (
         <>
           <div
@@ -125,63 +126,39 @@ export function DownloadList({
   onCancel,
   emphasizeFirst = false,
 }: DownloadListProps) {
-  const [showMore, setShowMore] = useState(false);
-
   const candidates = catalog.filter(
     (c) => !installedNames.some((n) => n === c.tag || n === `${c.tag}:latest`),
   );
-  const primary = candidates.filter((c) => c.recommended);
-  const more = candidates.filter((c) => !c.recommended);
   const busy = Object.values(pulls).some(
     (p) => p.status === "pulling" || p.status === "warn_disk",
   );
+  const firstRecommended = candidates.find((c) => c.recommended)?.tag;
+  const groups = groupByVendor(candidates, (row) => row.tag);
 
   if (candidates.length === 0) {
     return <p className={hintLine}>推荐目录里的模型都装好了。</p>;
   }
 
   return (
-    <ul id="dl-list" className={dlList} role="list" data-testid="download-model-grid">
-      {primary.map((row, i) => (
-        <li key={row.tag} className="min-w-0">
-          <DownloadCard
-            row={row}
-            pull={pulls[row.tag]}
-            busy={busy}
-            emphasize={emphasizeFirst && i === 0}
-            onDownload={onDownload}
-            onCancel={onCancel}
-          />
-        </li>
-      ))}
-      {more.length > 0 && (
-        <>
-          <li className="col-span-full">
-            <Button
-              variant="ghost"
-              size="xs"
-              className={moreToggle}
-              aria-expanded={showMore}
-              onClick={() => setShowMore((v) => !v)}
-            >
-              {showMore ? "▴ 收起" : `▾ 更多（${more.length}，含不推荐的模型）`}
-            </Button>
-          </li>
-          {showMore &&
-            more.map((row) => (
+    <div className="flex flex-col gap-3" data-testid="download-model-grid">
+      {groups.map((group) => (
+        <ModelVendorBlock key={group.vendor} vendor={group.vendor}>
+          <ul className={dlList} role="list">
+            {group.items.map((row) => (
               <li key={row.tag} className="min-w-0">
                 <DownloadCard
                   row={row}
                   pull={pulls[row.tag]}
                   busy={busy}
-                  emphasize={false}
+                  emphasize={emphasizeFirst && row.tag === firstRecommended}
                   onDownload={onDownload}
                   onCancel={onCancel}
                 />
               </li>
             ))}
-        </>
-      )}
-    </ul>
+          </ul>
+        </ModelVendorBlock>
+      ))}
+    </div>
   );
 }

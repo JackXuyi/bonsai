@@ -1,11 +1,12 @@
 "use client";
 
 // 已装模型卡（spec-m1 §3）：点卡片即切换（无保存按钮）；右键删除（父级确认）。
-// 三态：on（使用中 ✓）/ testing（spinner）/ 普通。
+// 三态：on（使用中）/ testing（spinner）/ 普通。
+import { OpIcon } from "@/components/ui/OpIcons";
 import { cn } from "@/lib/cn";
 import { formatBytes, relativeDay } from "@/lib/format";
-import { tagOk, tagRam, tagWarn } from "@/lib/uiText";
 import type { CatalogRow, OllamaModelRow } from "@/lib/types";
+import { ModelStatusMarks } from "./ModelStatusMarks";
 import { modelCardShell } from "./settingsClasses";
 
 interface ModelCardProps {
@@ -27,7 +28,7 @@ export function ModelCard({
   onPick,
   onRemove,
 }: ModelCardProps) {
-  const metaLine = [
+  const detail = [
     formatBytes(row.sizeBytes),
     relativeDay(row.modified) || null,
     meta?.note ?? null,
@@ -49,13 +50,14 @@ export function ModelCard({
       )}
       disabled={disabled || testing}
       aria-pressed={active}
+      aria-label={`${row.name}${active ? "，使用中" : ""}${testing ? "，测试中" : ""}`}
       data-testid="installed-model-card"
       onClick={() => onPick(row.name)}
       onContextMenu={(e) => {
         e.preventDefault();
         onRemove(row.name);
       }}
-      title="点一下切换 · 右键删除"
+      title={detail || "点一下切换 · 右键删除"}
     >
       <span className="flex items-start justify-between gap-2">
         <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-[650] leading-[1.35] tracking-[-0.01em]">
@@ -67,23 +69,16 @@ export function ModelCard({
             aria-label="测试中"
           />
         ) : active ? (
-          <span className="shrink-0 text-[11px] font-semibold text-accent" aria-hidden="true">
-            ✓
+          <span className="shrink-0 text-accent" role="img" aria-label="使用中" title="使用中">
+            <OpIcon name="check" />
           </span>
         ) : null}
       </span>
-      <span
-        className="min-h-[2.6em] overflow-hidden text-[12px] leading-[1.45] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]"
-        title={metaLine}
-      >
-        {metaLine}
-      </span>
-      <span className="mt-auto flex min-h-0 flex-wrap gap-1">
-        {active ? <span className={tagOk}>使用中</span> : null}
-        {meta?.thinkOk === false ? (
-          <span className={tagWarn}>⚠ 思维链不可关</span>
-        ) : null}
-        {meta?.ramHint ? <span className={tagRam}>{meta.ramHint}</span> : null}
+      <span className="mt-auto flex items-center justify-between gap-2">
+        <span className="text-[12px] leading-[1.35] text-muted tabular-nums">
+          {formatBytes(row.sizeBytes)}
+        </span>
+        <ModelStatusMarks thinkOk={meta?.thinkOk} ramHint={meta?.ramHint} />
       </span>
     </button>
   );

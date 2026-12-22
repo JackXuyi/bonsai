@@ -116,7 +116,7 @@ pub struct CatalogRow {
 }
 
 /// 编译内置目录（纯数据）。think_ok=false 的模型（思维链关不掉，正文会被
-/// 推理过程污染——qwen3:4b 的教训）一律 recommended=false，前端折叠进「更多」。
+/// 推理过程污染——qwen3:4b 的教训）一律 recommended=false；前端按公司分组平铺展示。
 pub fn catalog() -> &'static [CatalogRow] {
     &[
         CatalogRow {

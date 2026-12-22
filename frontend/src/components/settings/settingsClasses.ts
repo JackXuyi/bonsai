@@ -22,7 +22,7 @@ export const dlName =
   "dl-name m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-[650] leading-[1.35] tracking-[-0.01em] text-ink";
 
 export const dlMeta =
-  "dl-meta m-0 min-h-[2.6em] overflow-hidden text-[12px] leading-[1.45] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
+  "dl-meta m-0 text-[12px] leading-[1.35] text-muted tabular-nums";
 
 export function dlBar(indeterminate: boolean): string {
   return cn(
@@ -44,8 +44,6 @@ export const dlActions =
 
 export const dlPct =
   "dl-pct whitespace-nowrap text-[11px] leading-[1.35] text-muted tabular-nums";
-
-export const moreToggle = "more-toggle col-span-full justify-self-start";
 
 /** 旧 `.btn`：授权条 / 记忆动作等仍用原生 button。 */
 export const settingsBtn =

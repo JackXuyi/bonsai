@@ -21,7 +21,11 @@ export type OpIconName =
   | "gear"
   | "clock"
   | "broom"
-  | "close";
+  | "close"
+  | "download"
+  | "alert"
+  | "check"
+  | "chip";
 
 const PATHS: Record<OpIconName, ReactNode> = {
   edit: (
@@ -149,6 +153,27 @@ const PATHS: Record<OpIconName, ReactNode> = {
     <>
       <path d="M6 6l12 12" />
       <path d="M18 6 6 18" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v10" />
+      <polyline points="8 10 12 14 16 10" />
+      <path d="M5 19h14" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 4 21 19H3L12 4Z" />
+      <path d="M12 10v4" />
+      <path d="M12 16.5h.01" />
+    </>
+  ),
+  check: <polyline points="5 12 10 17 19 7" />,
+  chip: (
+    <>
+      <rect x="7" y="7" width="10" height="10" rx="1.5" />
+      <path d="M9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4" />
     </>
   ),
 };

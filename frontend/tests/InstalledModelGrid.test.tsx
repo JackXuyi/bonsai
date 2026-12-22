@@ -25,14 +25,15 @@ describe("InstalledModelGrid", () => {
     expect(screen.getByText(/还没有已装模型/)).toBeTruthy();
   });
 
-  it("有已装模型时渲染网格", () => {
+  it("有已装模型时按公司分组渲染网格", () => {
     render(
       <InstalledModelGrid
         installed={[
-          { name: "qwen", sizeBytes: 1, modified: "" },
+          { name: "llama3.2:3b", sizeBytes: 1, modified: "" },
+          { name: "qwen3.5:2b", sizeBytes: 1, modified: "" },
         ]}
         catalog={[]}
-        activeName="qwen"
+        activeName="qwen3.5:2b"
         testingId={null}
         fallback={false}
         onPick={vi.fn()}
@@ -40,7 +41,10 @@ describe("InstalledModelGrid", () => {
       />
     );
     const grid = screen.getByTestId("installed-models-grid");
-    expect(grid.className).toContain("grid");
-    expect(screen.getByTestId("model-qwen")).toBeTruthy();
+    expect(grid.querySelector(".model-card-grid")?.className).toContain("grid");
+    expect(screen.getByRole("heading", { name: "阿里" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Meta" })).toBeTruthy();
+    expect(screen.getByTestId("model-qwen3.5:2b")).toBeTruthy();
+    expect(screen.getByTestId("model-llama3.2:3b")).toBeTruthy();
   });
 });

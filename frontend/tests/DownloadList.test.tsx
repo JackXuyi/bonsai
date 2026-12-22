@@ -11,7 +11,7 @@ const catalog: CatalogRow[] = [
 ];
 
 describe("DownloadList", () => {
-  it("进行中的 tag 渲染进度条与取消；不推荐的折叠进「更多」", () => {
+  it("进行中的 tag 渲染进度条与取消；不推荐模型直接按公司平铺", () => {
     const { container } = render(
       <DownloadList
         catalog={catalog}
@@ -27,10 +27,16 @@ describe("DownloadList", () => {
     const bar = container.querySelector('[role="progressbar"]')!;
     expect(bar.getAttribute("aria-valuenow")).toBe("42");
     expect(screen.getByRole("button", { name: "取消" })).toBeTruthy();
-    expect(screen.getByTestId("download-model-grid").className).toContain("grid");
-    expect(screen.getAllByTestId("download-model-card").length).toBe(2);
-    expect(screen.queryByText("deepseek-r1:1.5b")).toBeNull();
-    expect(screen.getByText(/更多/)).toBeTruthy();
+    expect(screen.getByTestId("download-model-grid")).toBeTruthy();
+    expect(screen.getAllByTestId("download-model-card").length).toBe(3);
+    expect(screen.getByText("deepseek-r1:1.5b")).toBeTruthy();
+    expect(screen.queryByText(/更多/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "阿里" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Google" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "DeepSeek" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "思维链不可关" })).toBeTruthy();
+    expect(screen.queryByText("⚠ 污染正文")).toBeNull();
+    expect(screen.getByText("3.3GB")).toBeTruthy();
   });
 
   it("总量未知时用不确定进度，不显示空的 — / —", () => {
@@ -56,7 +62,7 @@ describe("DownloadList", () => {
     expect(screen.queryByText("— / —")).toBeNull();
   });
 
-  it("忙时其它下载按钮 disabled，仍显示下载（无队列）", () => {
+  it("忙时其它下载按钮 disabled，仍可访问下载名（无队列）", () => {
     render(
       <DownloadList
         catalog={catalog}
@@ -68,7 +74,7 @@ describe("DownloadList", () => {
         onCancel={vi.fn()}
       />
     );
-    const blocked = screen.getAllByRole("button", { name: "下载" });
+    const blocked = screen.getAllByRole("button", { name: /^下载 / });
     expect(blocked.length).toBeGreaterThan(0);
     expect(blocked.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
   });
@@ -84,8 +90,9 @@ describe("DownloadList", () => {
         emphasizeFirst
       />
     );
-    const buttons = screen.getAllByRole("button", { name: "下载" });
-    expect(buttons[0].className).toMatch(/bg-accent/);
+    const first = screen.getByRole("button", { name: "下载 gemma3:4b" });
+    expect(first.className).toMatch(/bg-accent/);
+    expect(screen.getByRole("button", { name: "下载 qwen3.5:2b" }).className).not.toMatch(/bg-accent text-white/);
   });
 
   it("已装模型从可下载区剔除", () => {
@@ -99,6 +106,7 @@ describe("DownloadList", () => {
       />
     );
     expect(screen.queryByText("gemma3:4b")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Google" })).toBeNull();
   });
 });
 
