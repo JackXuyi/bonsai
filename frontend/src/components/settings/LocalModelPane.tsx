@@ -1,7 +1,7 @@
 "use client";
 
 // 本地模型 pane（spec-m1 §3，从 ModelSection 抽出）：状态行 + 已装卡片 grid
-// + 可下载列表；空已装时下载区上移成主任务。
+// + 可下载卡片；空已装时下载区上移成主任务。
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";

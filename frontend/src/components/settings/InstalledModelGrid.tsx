@@ -4,6 +4,7 @@
 // fallback（目录 recommended 项，只读灰显——不冒充「已装」）。
 import { StatePanel } from "@/components/ui/StatePanel";
 import { ModelCard } from "./ModelCard";
+import { modelCardGrid } from "./settingsClasses";
 import type { CatalogRow, OllamaModelRow } from "@/lib/types";
 
 interface InstalledModelGridProps {
@@ -42,20 +43,21 @@ export function InstalledModelGrid({
       );
     }
     return (
-      <div className="grid grid-cols-2 gap-1.5">
+      <ul className={modelCardGrid} role="list">
         {rows.map((c) => (
-          <ModelCard
-            key={c.tag}
-            row={{ name: c.tag, sizeBytes: c.sizeBytes, modified: "" }}
-            meta={c}
-            active={false}
-            testing={false}
-            disabled
-            onPick={() => {}}
-            onRemove={() => {}}
-          />
+          <li key={c.tag} className="min-w-0">
+            <ModelCard
+              row={{ name: c.tag, sizeBytes: c.sizeBytes, modified: "" }}
+              meta={c}
+              active={false}
+              testing={false}
+              disabled
+              onPick={() => {}}
+              onRemove={() => {}}
+            />
+          </li>
         ))}
-      </div>
+      </ul>
     );
   }
 
@@ -71,18 +73,19 @@ export function InstalledModelGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-1.5" data-testid="installed-models-grid">
+    <ul className={modelCardGrid} role="list" data-testid="installed-models-grid">
       {installed.map((row) => (
-        <ModelCard
-          key={row.name}
-          row={row}
-          meta={byTag.get(row.name)}
-          active={row.name === activeName}
-          testing={testingId === `ollama:${row.name}`}
-          onPick={onPick}
-          onRemove={onRemove}
-        />
+        <li key={row.name} className="min-w-0">
+          <ModelCard
+            row={row}
+            meta={byTag.get(row.name)}
+            active={row.name === activeName}
+            testing={testingId === `ollama:${row.name}`}
+            onPick={onPick}
+            onRemove={onRemove}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

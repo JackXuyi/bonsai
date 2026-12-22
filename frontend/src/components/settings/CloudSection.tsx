@@ -60,19 +60,20 @@ export function CloudSection() {
           />
         </div>
       ) : (
-        <div className={cloudList}>
+        <ul className={cloudList} role="list" data-testid="cloud-model-grid">
           {cloudEntries.map((entry) => (
-            <CloudEntryCard
-              key={entry.id}
-              entry={entry}
-              active={activeId === `cloud:${entry.id}`}
-              testing={testingId === `cloud:${entry.id}`}
-              onPick={pick}
-              onEdit={(e) => setForm(e)}
-              onRemove={setConfirmId}
-            />
+            <li key={entry.id} className="min-w-0">
+              <CloudEntryCard
+                entry={entry}
+                active={activeId === `cloud:${entry.id}`}
+                testing={testingId === `cloud:${entry.id}`}
+                onPick={pick}
+                onEdit={(e) => setForm(e)}
+                onRemove={setConfirmId}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <Button

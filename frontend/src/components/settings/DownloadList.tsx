@@ -4,6 +4,7 @@
 // think_ok=false 的模型默认折叠进「更多」（qwen3:4b 思维链污染正文的教训）。
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { formatBytes } from "@/lib/format";
 import { hintLine, tagRam, tagWarn } from "@/lib/uiText";
 import type { CatalogRow, PullProgress } from "@/lib/types";
@@ -11,7 +12,6 @@ import {
   dlActions,
   dlBar,
   dlBarFill,
-  dlInfo,
   dlList,
   dlMeta,
   dlName,
@@ -37,7 +37,7 @@ function progressLabel(pull: PullProgress): string {
   return "下载中…";
 }
 
-function DownloadRow({
+function DownloadCard({
   row,
   pull,
   busy,
@@ -55,20 +55,39 @@ function DownloadRow({
   const active = pull && (pull.status === "pulling" || pull.status === "warn_disk");
   const percent = pull?.percent ?? 0;
   const indeterminate = !!active && !(pull && pull.total > 0 && percent > 0);
+  const titleId = `dl-card-${row.tag}`;
 
   return (
-    <div className={dlRow(!!active)}>
-      <div className={dlInfo}>
-        <p className={dlName}>
+    <article className={dlRow(!!active)} data-testid="download-model-card" aria-labelledby={titleId}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 id={titleId} className={dlName} title={row.tag}>
           {row.tag}
+        </h3>
+        {active ? null : (
+          <Button
+            // 并发上限 1、不做队列（spec-m1）：忙时只灰掉「下载」，不伪造成排队。
+            variant={emphasize && !busy ? "primary" : "secondary"}
+            size="sm"
+            disabled={busy}
+            title={busy ? "已有下载进行中" : undefined}
+            onClick={() => onDownload(row.tag)}
+          >
+            下载
+          </Button>
+        )}
+      </div>
+      <p className={dlMeta} title={`${row.sizeLabel} · ${row.note}`}>
+        {row.sizeLabel} · {row.note}
+        {pull?.status === "warn_disk" && " · 磁盘可能不够"}
+      </p>
+      {row.thinkOk && !row.ramHint ? null : (
+        <div className="flex flex-wrap items-center gap-1">
           {row.thinkOk ? null : <span className={tagWarn}>⚠ 思维链不可关</span>}
           {row.ramHint ? <span className={tagRam}>{row.ramHint}</span> : null}
-        </p>
-        <p className={dlMeta}>
-          {row.sizeLabel} · {row.note}
-          {pull?.status === "warn_disk" && " · 磁盘可能不够"}
-        </p>
-        {active && (
+        </div>
+      )}
+      {active ? (
+        <>
           <div
             className={dlBar(indeterminate)}
             role="progressbar"
@@ -83,28 +102,18 @@ function DownloadRow({
               style={{ width: indeterminate ? undefined : `${percent}%` }}
             />
           </div>
-        )}
-      </div>
-      {active ? (
-        <div className={dlActions}>
-          <span className={dlPct}>{progressLabel(pull!)}</span>
-          <Button variant="secondary" size="sm" onClick={onCancel}>
-            取消
-          </Button>
-        </div>
-      ) : (
-        <Button
-          // 并发上限 1、不做队列（spec-m1）：忙时只灰掉「下载」，不伪造成排队。
-          variant={emphasize && !busy ? "primary" : "secondary"}
-          size="sm"
-          disabled={busy}
-          title={busy ? "已有下载进行中" : undefined}
-          onClick={() => onDownload(row.tag)}
-        >
-          下载
-        </Button>
-      )}
-    </div>
+          <div className={dlActions}>
+            <span className={dlPct}>{progressLabel(pull!)}</span>
+            <IconButton
+              label="取消"
+              icon="close"
+              variant="secondary"
+              onClick={onCancel}
+            />
+          </div>
+        </>
+      ) : null}
+    </article>
   );
 }
 
@@ -132,43 +141,47 @@ export function DownloadList({
   }
 
   return (
-    <div id="dl-list" className={dlList}>
+    <ul id="dl-list" className={dlList} role="list" data-testid="download-model-grid">
       {primary.map((row, i) => (
-        <DownloadRow
-          key={row.tag}
-          row={row}
-          pull={pulls[row.tag]}
-          busy={busy}
-          emphasize={emphasizeFirst && i === 0}
-          onDownload={onDownload}
-          onCancel={onCancel}
-        />
+        <li key={row.tag} className="min-w-0">
+          <DownloadCard
+            row={row}
+            pull={pulls[row.tag]}
+            busy={busy}
+            emphasize={emphasizeFirst && i === 0}
+            onDownload={onDownload}
+            onCancel={onCancel}
+          />
+        </li>
       ))}
       {more.length > 0 && (
         <>
-          <Button
-            variant="ghost"
-            size="xs"
-            className={moreToggle}
-            aria-expanded={showMore}
-            onClick={() => setShowMore((v) => !v)}
-          >
-            {showMore ? "▴ 收起" : `▾ 更多（${more.length}，含不推荐的模型）`}
-          </Button>
+          <li className="col-span-full">
+            <Button
+              variant="ghost"
+              size="xs"
+              className={moreToggle}
+              aria-expanded={showMore}
+              onClick={() => setShowMore((v) => !v)}
+            >
+              {showMore ? "▴ 收起" : `▾ 更多（${more.length}，含不推荐的模型）`}
+            </Button>
+          </li>
           {showMore &&
             more.map((row) => (
-              <DownloadRow
-                key={row.tag}
-                row={row}
-                pull={pulls[row.tag]}
-                busy={busy}
-                emphasize={false}
-                onDownload={onDownload}
-                onCancel={onCancel}
-              />
+              <li key={row.tag} className="min-w-0">
+                <DownloadCard
+                  row={row}
+                  pull={pulls[row.tag]}
+                  busy={busy}
+                  emphasize={false}
+                  onDownload={onDownload}
+                  onCancel={onCancel}
+                />
+              </li>
             ))}
         </>
       )}
-    </div>
+    </ul>
   );
 }

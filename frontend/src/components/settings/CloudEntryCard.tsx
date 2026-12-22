@@ -43,6 +43,7 @@ export function CloudEntryCard({
       role="button"
       tabIndex={0}
       aria-pressed={active}
+      data-testid="cloud-model-card"
       title="点一下选中 · 右上角编辑 / 删除"
       onClick={() => !testing && onPick(entry.id)}
       onKeyDown={(e) => {
@@ -53,7 +54,9 @@ export function CloudEntryCard({
       }}
     >
       <div className={cloudCardHead}>
-        <span className={cloudCardName}>{entry.name}</span>
+        <h3 className={cloudCardName} title={entry.name}>
+          {entry.name}
+        </h3>
         {testing ? (
           <span
             className="h-[9px] w-[9px] animate-ui-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none"
@@ -82,9 +85,12 @@ export function CloudEntryCard({
           </span>
         )}
       </div>
-      <div className={cloudCardMeta}>
+      <p
+        className={cloudCardMeta}
+        title={`${entry.model} · ${entry.baseUrl.replace(/^https?:\/\//, "")}`}
+      >
         {entry.model} · {entry.baseUrl.replace(/^https?:\/\//, "")}
-      </div>
+      </p>
       <div className={cloudCardTags}>
         <span className={tagRam}>{KIND_LABEL[entry.kind]}</span>
         <span className={tagRam}>key {entry.maskedKey || "—"}</span>

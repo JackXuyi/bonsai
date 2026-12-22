@@ -39,7 +39,8 @@ describe("InstalledModelGrid", () => {
         onRemove={vi.fn()}
       />
     );
-    expect(screen.getByTestId("installed-models-grid")).toBeTruthy();
+    const grid = screen.getByTestId("installed-models-grid");
+    expect(grid.className).toContain("grid");
     expect(screen.getByTestId("model-qwen")).toBeTruthy();
   });
 });

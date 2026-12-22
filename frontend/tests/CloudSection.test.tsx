@@ -48,6 +48,8 @@ describe("CloudSection opt-in", () => {
     expect(screen.getByRole("button", { name: "添加模型" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "编辑 DeepSeek" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "删除 DeepSeek" })).toBeTruthy();
+    expect(screen.getByTestId("cloud-model-grid").className).toContain("grid");
+    expect(screen.getByTestId("cloud-model-card")).toBeTruthy();
   });
 
   it("首次选中弹警示，且不立刻切换", () => {

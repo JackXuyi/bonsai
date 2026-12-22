@@ -1,27 +1,32 @@
 // 设置页语义 CSS → Tailwind（plan-tailwind-migration M2/M3）。
 import { cn } from "@/lib/cn";
 
-export const dlList = "flex flex-col gap-2";
+/** 与 Skill / MCP / 市场同一套：窄屏 1 列，900 两列，1200 三列 */
+export const modelCardGrid =
+  "model-card-grid m-0 grid list-none grid-cols-1 gap-3 p-0 min-[900px]:grid-cols-2 min-[1200px]:grid-cols-3";
+
+export const modelCardShell =
+  "flex h-full min-w-0 flex-col gap-2 rounded-[10px] border border-solid border-line bg-card px-3.5 py-3";
+
+export const dlList = modelCardGrid;
 
 export function dlRow(running: boolean): string {
   return cn(
-    // 与 ModelCard 一致：无描边，靠底色区分
-    "dl-row flex items-center gap-2.5 rounded-[10px] border-0 bg-bg-sunk px-[11px] py-2.5 shadow-none",
-    running && "running bg-[rgba(76,140,43,0.06)]",
+    "dl-row",
+    modelCardShell,
+    running && "running border-accent bg-accent-wash",
   );
 }
 
-export const dlInfo = "dl-info min-w-0 flex-1";
-
 export const dlName =
-  "dl-name m-0 flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink";
+  "dl-name m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-[650] leading-[1.35] tracking-[-0.01em] text-ink";
 
 export const dlMeta =
-  "dl-meta mb-0 mt-0.5 text-[11px] leading-[1.45] text-muted";
+  "dl-meta m-0 min-h-[2.6em] overflow-hidden text-[12px] leading-[1.45] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
 
 export function dlBar(indeterminate: boolean): string {
   return cn(
-    "dl-bar mt-[7px] h-[7px] overflow-hidden rounded-full bg-bg-sunk",
+    "dl-bar mt-0.5 h-[7px] overflow-hidden rounded-full bg-bg-sunk",
     indeterminate && "indeterminate",
   );
 }
@@ -35,12 +40,12 @@ export function dlBarFill(indeterminate: boolean): string {
 }
 
 export const dlActions =
-  "dl-actions flex flex-none flex-col items-end gap-1";
+  "dl-actions mt-auto flex flex-wrap items-center justify-end gap-1.5";
 
 export const dlPct =
   "dl-pct whitespace-nowrap text-[11px] leading-[1.35] text-muted tabular-nums";
 
-export const moreToggle = "more-toggle self-start";
+export const moreToggle = "more-toggle col-span-full justify-self-start";
 
 /** 旧 `.btn`：授权条 / 记忆动作等仍用原生 button。 */
 export const settingsBtn =
@@ -52,31 +57,32 @@ export const settingsBtnGhost =
 export const settingsBtnDanger =
   "btn-danger cursor-pointer rounded-lg border border-solid border-[rgba(179,85,46,0.4)] bg-[rgba(179,85,46,0.08)] px-2.5 py-1 font-[inherit] text-[10.5px] text-[#a04a28]";
 
-export const cloudList = "clist flex flex-col gap-1.5";
+export const cloudList = `clist ${modelCardGrid}`;
 
 export function cloudCard(on: boolean): string {
   return cn(
-    "ccard flex cursor-pointer flex-col gap-0.5 rounded-[10px] border border-solid border-line bg-card px-[9px] py-2 transition-[border-color,box-shadow,transform] duration-[160ms] hover:-translate-y-px hover:border-[rgba(224,165,60,0.5)]",
-    on && "on border-[#e0a53c] shadow-[inset_0_0_0_1px_#e0a53c]",
+    "ccard cursor-pointer transition-[border-color,background] duration-150 hover:border-accent focus-visible:outline-none focus-visible:shadow-focus",
+    modelCardShell,
+    on && "on border-accent bg-accent-wash",
   );
 }
 
 export const cloudCardHead =
-  "ccard-head flex items-center gap-1.5";
+  "ccard-head flex items-start justify-between gap-2";
 
 export const cloudCardName =
-  "ccard-name min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[11.5px] font-semibold";
+  "ccard-name m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-[650] leading-[1.35] tracking-[-0.01em] text-ink";
 
 export const cloudCardActions =
   "ccard-actions flex flex-none items-center gap-0.5";
 
 export const cloudCardMeta =
-  "ccard-meta break-all text-[9.5px] leading-[1.4] text-faint";
+  "ccard-meta m-0 min-h-[2.6em] overflow-hidden break-all text-[12px] leading-[1.45] text-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
 
 export const cloudCardTags =
-  "ccard-tags mt-0.5 flex flex-wrap gap-[3px]";
+  "ccard-tags mt-auto flex flex-wrap gap-1";
 
-export const cloudAdd = "cloud-add mt-2 w-full";
+export const cloudAdd = "cloud-add mt-2 self-start";
 
 export const cloudPaneLead = "cloud-pane-lead my-2";
 
