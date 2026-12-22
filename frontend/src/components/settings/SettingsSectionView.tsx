@@ -408,9 +408,7 @@ function McpTab({
     tabId === "enabled" ? "enabled" : tabId === "installed" ? "installed" : "all";
   return (
     <SettingsSection>
-      <SettingsPanel>
-        <McpSection highlightId={highlightId} embedded pane={pane} />
-      </SettingsPanel>
+      <McpSection highlightId={highlightId} embedded pane={pane} />
     </SettingsSection>
   );
 }

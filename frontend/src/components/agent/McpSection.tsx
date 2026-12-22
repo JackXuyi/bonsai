@@ -3,32 +3,15 @@
 // MCP server 管理卡（spec-s6 §1）：列表 + 添加/编辑弹窗 + 启停 + 测试连接。
 // http 传输强制显示隐私提示（plan v0.4 D12）。
 import { useCallback, useEffect, useState } from "react";
-import {
-  AgentName,
-  AgentRow,
-  AgentRowActions,
-  AgentRowMain,
-} from "@/components/agent/AgentRow";
-import { transportBadge } from "@/components/agent/agentChrome";
 import { AgentSectionHead } from "@/components/agent/AgentSectionHead";
+import { McpCardGrid } from "@/components/agent/McpCard";
 import { McpConfigImportDialog } from "@/components/agent/McpConfigImportDialog";
 import { McpFormModal } from "@/components/agent/McpFormModal";
 import { McpLogsPanel } from "@/components/agent/McpLogsPanel";
-import { McpOAuthControls } from "@/components/agent/McpOAuthControls";
-import { McpResourceSubtable } from "@/components/agent/McpResourceSubtable";
 import { McpScanDialog } from "@/components/agent/McpScanDialog";
-import {
-  formatMcpCacheAt,
-  mcpRowStatusLabel,
-  mcpRowStatusTone,
-} from "@/components/agent/mcpStatus";
-import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { VirtualList } from "@/components/ui/VirtualList";
-import { MCP_VIRTUALIZE_THRESHOLD } from "@/lib/virtualWindow";
 import {
   humanizeAgentError,
   mcpConfigExport,
@@ -227,7 +210,10 @@ export function McpSection({
 
   return (
     <>
-      <div className={uiCard} data-testid="mcp-section">
+      <div
+        className={embedded ? "flex flex-col gap-3" : uiCard}
+        data-testid="mcp-section"
+      >
         {showManage || !embedded ? (
           <AgentSectionHead
             title={embedded ? undefined : "MCP"}
@@ -310,124 +296,21 @@ export function McpSection({
                 : "还没有接 MCP server。点「接入」或「扫描本机」；接上后可在对话里调用它的工具。"}
           </p>
         ) : (
-          <VirtualList
-            items={visible}
-            estimateHeight={expanded ? 240 : 76}
-            threshold={expanded ? 10_000 : MCP_VIRTUALIZE_THRESHOLD}
-            maxHeight={560}
-            scrollable={!embedded}
-            className="my-2"
-            itemClassName="mb-2"
-            getKey={(r) => r.id}
-            data-testid="mcp-virtual-list"
-            renderItem={(r) => (
-              <AgentRow
-                data-testid="mcp-row"
-                capabilityId={r.id}
-                highlight={highlightId === r.id}
-              >
-                <AgentRowMain
-                  role={r.toolCount > 0 ? "button" : undefined}
-                  tabIndex={r.toolCount > 0 ? 0 : undefined}
-                  onClick={() => {
-                    if (r.toolCount > 0) {
-                      setExpanded(expanded === r.id ? null : r.id);
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (r.toolCount === 0) return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setExpanded(expanded === r.id ? null : r.id);
-                    }
-                  }}
-                >
-                  <span className={transportBadge} data-transport={r.transport}>
-                    {r.transport}
-                  </span>
-                  <AgentName>{r.name}</AgentName>
-                  <Badge
-                    variant="status"
-                    tone={mcpRowStatusTone(r.status, r.enabled)}
-                    title={r.statusDetail ?? undefined}
-                    data-testid={`mcp-status-${r.id}`}
-                  >
-                    {mcpRowStatusLabel(r.status, r.enabled)}
-                  </Badge>
-                  <span className={`${hintLine} inline-flex flex-wrap items-center gap-x-2`}>
-                    <span>{r.toolCount > 0 ? `${r.toolCount} 工具` : "无工具"}</span>
-                    {formatMcpCacheAt(r.toolCacheAt) ? (
-                      <span title="上次工具清单时间">
-                        · {formatMcpCacheAt(r.toolCacheAt)}
-                      </span>
-                    ) : null}
-                  </span>
-                  {r.toolCount > 0 ? (
-                    <span className="select-none text-sm text-faint" aria-hidden="true">
-                      {expanded === r.id ? "▾" : "▸"}
-                    </span>
-                  ) : null}
-                </AgentRowMain>
-                {r.transport === "http" || r.transport === "sse" ? (
-                  <McpOAuthControls row={r} onChanged={() => void refresh()} />
-                ) : null}
-                <AgentRowActions>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    loading={busyId === r.id}
-                    onClick={() => void test(r.id)}
-                  >
-                    测试
-                  </Button>
-                  <Button
-                    variant={r.enabled ? "danger" : "secondary"}
-                    size="xs"
-                    disabled={busyId === r.id}
-                    onClick={() => void toggle(r.id, !r.enabled)}
-                  >
-                    {r.enabled ? "停用" : "启用"}
-                  </Button>
-                  <Button variant="ghost" size="xs" onClick={() => setForm(r.id)}>
-                    编辑
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setConfirmId(r.id)}
-                  >
-                    删除
-                  </Button>
-                </AgentRowActions>
-                {expanded === r.id && r.toolCount > 0 ? (
-                  <div className="mt-0.5 border-t border-line pt-2">
-                    <div
-                      className="grid grid-cols-1 gap-x-5 gap-y-0.5 min-[561px]:grid-cols-2"
-                      data-testid={`tools-of-${r.id}`}
-                    >
-                      {toolsLoading && !tools[r.id] ? (
-                        <p className={hintLine}>拉取工具清单…</p>
-                      ) : null}
-                      {tools[r.id]?.map((t) => (
-                        <div key={t.name} className="flex min-w-0 items-baseline gap-2">
-                          <ToolAccessBadge access={t.access} compact />
-                          <span className="shrink-0 font-mono text-sm">{t.name}</span>
-                          <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-muted">
-                            {t.summary || "—"}
-                          </span>
-                        </div>
-                      ))}
-                      {tools[r.id] && tools[r.id].length === 0 ? (
-                        <p className={hintLine}>
-                          工具缓存为空——点「测试」重新连接获取。
-                        </p>
-                      ) : null}
-                    </div>
-                    <McpResourceSubtable serverId={r.id} />
-                  </div>
-                ) : null}
-              </AgentRow>
-            )}
+          <McpCardGrid
+            rows={visible}
+            highlightId={highlightId}
+            expandedId={expanded}
+            busyId={busyId}
+            tools={tools}
+            toolsLoading={toolsLoading}
+            onToggleExpand={(id) =>
+              setExpanded((cur) => (cur === id ? null : id))
+            }
+            onTest={(id) => void test(id)}
+            onToggle={(id, enable) => void toggle(id, enable)}
+            onEdit={setForm}
+            onRemove={setConfirmId}
+            onChanged={() => void refresh()}
           />
         )}
 

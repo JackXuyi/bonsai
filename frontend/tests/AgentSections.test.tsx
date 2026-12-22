@@ -142,7 +142,8 @@ describe("McpSection", () => {
   it("renders rows with transport badge and actions", async () => {
     render(<McpSection />);
     await waitFor(() => expect(screen.getByText("文件检索")).toBeTruthy());
-    expect(screen.getByText("3 工具")).toBeTruthy();
+    expect(screen.getByText(/3 工具/)).toBeTruthy();
+    expect(screen.getByTestId("mcp-card")).toBeTruthy();
     expect(screen.getByText("启用")).toBeTruthy();
   });
 
