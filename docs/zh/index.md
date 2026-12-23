@@ -28,6 +28,8 @@
 | Reliability / Intelligence / Autonomy | `plan-reliability-phase1/v1` · `plan-intelligence-phase2/v1` · `plan-autonomy-phase3/v1` |
 | Chat-first / presence / agent inline | `plan-chat-first-ui/v3` · `plan-presence-im/v4` · `plan-chat-agent-inline/v2` · [`plan-settings-split/v3`](plan-settings-split/v3/index.md)（已实施：Skill 右栏五枚 tab + 搜索；[v2](plan-settings-split/v2/index.md) 三 tab 页头未实施；[v1](plan-settings-split/v1/index.md) 双栏已实施） |
 | 设置页控件行布局 | [`design-settings-layout/v1`](design-settings-layout/v1/index.md)（左标签 / 右数值；`PolicyControlRow`） |
+| 设置页布局与颜色 | [`design-settings-layout/v3`](design-settings-layout/v3/index.md)（**已实施**：结构不变，只调间距与颜色；[v2](design-settings-layout/v2/index.md) 的导航改版不采用） |
+| 页面布局与颜色质感 | [`design-optimization/v6-layout-color-polish`](design-optimization/v6-layout-color-polish/index.md)（**已实施**：结构不变；[预览](../../design/layout-color-polish.html)） |
 | Files / mail / calendar FC | `plan-files/v3` · `plan-mail/v2` · `plan-calendar-cloud-fc/v1` · `plan-mail-cloud-fc/v1` |
 | Personal Agent S1（办事入口 + 日历最小创建） | [`plan-personal-agent-s1/v1`](plan-personal-agent-s1/v1/index.md)（**L2 已实施**：云端+做 CTA；`calendar_create` Ask；M2 真机待） |
 | Personal Agent S2（邮件发送 + 办完汇报） | [`plan-personal-agent-s2/v1`](plan-personal-agent-s2/v1/index.md)（**L2 已实施**：`mail_send` Ask；`delivery` 气泡；M2 真机待） |

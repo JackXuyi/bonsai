@@ -77,7 +77,7 @@ export function SettingsPanel({
     <Card
       tone="soft"
       className={cn(
-        "settings-panel flex-shrink-0 gap-0 overflow-hidden rounded-[10px] border-line-soft p-0 shadow-none",
+        "settings-panel flex-shrink-0 gap-0 overflow-hidden rounded-[10px] border-line p-0 shadow-none",
         panelFlatten,
         panelChildPad,
         className

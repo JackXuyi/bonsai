@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bonsai · 个人 Agent 高保真设计稿</title>
+<style>
+*{box-sizing:border-box} :root{--desk:#e9e9df;--paper:#fbfaf5;--ink:#262b22;--muted:#596252;--line:#d7dbce;--soft:#edf0e6;--accent:#375b38;--inverse:#fff;--warn:#7c4824}body.dark{color-scheme:dark;--desk:#191e19;--paper:#232a22;--ink:#ecf0e5;--muted:#bac7b5;--line:#465344;--soft:#303d2d;--accent:#b8d5a9;--inverse:#1c291a;--warn:#edb990}
+body{margin:0;background:var(--desk);color:var(--ink);font:14px/1.55 system-ui,sans-serif}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,5vw,47px);line-height:1.04;letter-spacing:-.04em}h2{font-size:21px;line-height:1.3}h3{font-size:15px}small,.muted{color:var(--muted);font-size:12px}.eyebrow{font-size:11px;letter-spacing:.15em;font-weight:750;color:var(--accent)}button,textarea,select{font:inherit;color:inherit}button,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px}button{cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--soft)}button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary,.primary:hover{color:var(--inverse);background:var(--accent);border-color:var(--accent)}.icon{width:36px;height:36px;display:inline-grid;place-items:center;padding:0}.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.board{max-width:1180px;margin:auto;padding:45px 22px;display:grid;grid-template-columns:244px minmax(0,1fr);gap:clamp(18px,5vw,70px)}.index{align-self:start;position:sticky;top:20px;display:grid;gap:12px}.index nav{display:grid;gap:3px}.index nav button{text-align:left;background:transparent;border-color:transparent}.index nav button[aria-pressed=true]{background:var(--paper);border-color:var(--line)}.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.between{justify-content:space-between}.spec,.meta{font-size:11px;color:var(--muted)}.shell{width:min(100%,520px);height:560px;background:var(--paper);border:1px solid var(--line);border-radius:19px;box-shadow:0 12px 38px #191e151c;overflow:hidden;display:flex;flex-direction:column;position:relative}.shell.compact{width:min(100%,420px);height:480px}.shell.wide{width:100%;height:620px}.caption{margin-bottom:7px}.chrome{display:flex;align-items:center;gap:8px;min-height:57px;padding:8px 11px;border-bottom:1px solid var(--line)}.grow{flex:1;min-width:0}.chrome strong,.chrome small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.work{display:flex;min-height:0;flex:1}.column{display:flex;flex-direction:column;min-width:0;flex:1}.scroll{overflow:auto;min-height:0;flex:1;padding:15px;scrollbar-color:var(--line) transparent}.reading{max-width:610px;margin:auto;display:grid;gap:12px}.asked{justify-self:end;max-width:92%;background:var(--soft);border-radius:13px 13px 4px 13px;padding:8px 11px;overflow-wrap:anywhere}.card{padding:10px 12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:5px}.soft{background:var(--soft)}.flat{border-block:1px solid var(--line);padding:8px 0}.badge{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:99px;color:var(--accent);padding:1px 6px;font-size:11px}.actions{display:flex;gap:5px;flex-wrap:wrap}.actions button{font-size:12px}.list{margin:0;padding-left:19px}.list li+li{margin-top:5px}.composer{border-top:1px solid var(--line);padding:8px 11px}.composer form{max-width:610px;margin:auto;display:grid;gap:5px}.composer textarea{width:100%;resize:vertical;min-height:36px;max-height:90px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.side{width:min(77%,320px);background:var(--paper);padding:13px;border-inline:1px solid var(--line);overflow:auto;display:grid;align-content:start;gap:9px}.overlay{position:absolute;inset:57px 0 0;background:#171e164a;display:flex}.overlay.right{justify-content:end}.wide .work>.side{width:min(34%,250px);flex:none}.rail{width:137px;flex:none;border-right:1px solid var(--line);padding:8px;overflow:auto}.rail button{display:block;width:100%;text-align:left;margin-bottom:4px}.setting{display:flex;gap:9px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.setting>:last-child{text-align:right}.stage{min-width:0}.guide{margin-top:14px;padding-top:9px;border-top:1px solid var(--line);max-width:650px}.guide summary{cursor:pointer}.guide p{margin:5px 0}.notice{color:var(--warn)}.sprout{display:inline-grid;width:42px;height:42px;place-items:center;background:var(--soft);color:var(--accent);border-radius:12px;font-size:24px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:750px){.board{grid-template-columns:1fr;padding:20px 12px}.index{position:static}.index nav{display:flex;flex-wrap:wrap}.shell.wide{height:560px}}
+.settings-work{--tech:#315f69;--tech-soft:#e8f0ef;--tech-line:#b8cbca}.dark .settings-work{--tech:#9fcbd1;--tech-soft:#293d3d;--tech-line:#465e60}
+.settings-work .rail{width:154px;background:var(--soft);padding:11px 8px}.rail-label{display:block;color:var(--muted);font:10px/1.5 ui-monospace,monospace;letter-spacing:.13em;padding:8px 7px 4px}.settings-work .rail button{border-color:transparent;background:transparent;padding:5px 7px;font-size:12px}.settings-work .rail button[aria-pressed=true]{border-color:var(--tech-line);background:var(--tech-soft);color:var(--tech);font-weight:700}
+.settings-content{gap:10px}.settings-top{display:grid;gap:4px;padding-top:1px}.settings-top h2{font-size:23px}.settings-top p{max-width:42ch}.settings-code{font:10px/1.5 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase;color:var(--tech)}.settings-context{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 7px;border-bottom:1px solid var(--line)}.settings-context select{width:min(60%,208px);padding:4px 8px}
+.settings-tabs{display:flex;flex-wrap:wrap;gap:3px;border-bottom:1px solid var(--line)}.settings-tabs button{border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:transparent;color:var(--muted);padding:5px 8px;font-size:12px}.settings-tabs button[aria-pressed=true]{border-bottom-color:var(--tech);color:var(--tech);background:var(--tech-soft);font-weight:700}
+.config{border:1px solid var(--line);border-radius:8px;overflow:hidden}.config>.setting{padding:7px 9px}.config>.setting:last-child{border-bottom:0}.config .setting span{color:var(--muted);font-size:12px}.config-head{display:flex;align-items:center;justify-content:space-between;gap:7px;background:var(--soft);border-bottom:1px solid var(--line);padding:6px 9px}.config-head h3{font-size:13px}.signal{display:inline-flex;align-items:center;gap:5px;color:var(--tech);font-size:11px;font-weight:650}.signal:before{content:"";width:6px;height:6px;border-radius:2px;background:currentColor}.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--tech-line);background:var(--tech-soft);border-radius:8px}.readout>div{padding:7px 9px;min-width:0}.readout>div+div{border-left:1px solid var(--tech-line)}.readout strong{display:block;font-size:13px;overflow-wrap:anywhere}.settings-note{font-size:11px;color:var(--muted)}.settings-search{display:grid;gap:4px}.settings-search input{font:inherit;color:inherit;width:100%;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}.settings-search input:focus-visible{outline:2px solid var(--tech);outline-offset:1px}
+</style>
+</head>
+<body>
+<main class="board">
+ <aside class="index"><span class="eyebrow">BONSAI / PRODUCT PROTOTYPE</span><h1>个人 Agent<br>工作台</h1><p class="muted">从交代一件事到续接与取用结果。视觉稿基于现有组件和路由；内容均为示例。</p><nav id="nav" aria-label="页面"></nav><div class="row" id="preview"></div></aside>
+ <section class="stage"><div class="caption row between"><span class="eyebrow" id="label"></span><span class="meta" id="dims"></span></div><div class="shell" id="app" aria-label="bonsai 交互设计稿"></div><div id="live" class="sr" role="status"></div><div class="row" id="states" style="margin-top:9px" aria-label="演示状态"></div><details class="guide"><summary>设计规格与实现边界</summary><div id="spec"></div><p><a href="ui-redesign-comparison.html">查看逐页对照</a> · <a href="current-ui-wireframe.html">查看源码映射</a></p></details></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const nav={chat:'01 对话工作台',sessions:'02 会话续接',assets:'03 产物与预览',identity:'04 形象与人格',memory:'05 记忆',tools:'06 能力与连接器',settings:'07 模型与系统',trace:'08 生成链路'};
+const views={chat:{history:'已有会话',empty:'空态',loading:'恢复历史',stream:'生成中',approval:'待审批',error:'历史读取失败'},assets:{list:'产物清单',file:'文件预览',empty:'暂无产物',error:'读取失败'},trace:{ready:'有记录',missing:'无匹配记录',error:'读取失败'}};
+const specs={chat:'顶栏 56px，阅读区单独滚动，输入区和内联审批固定在底部。模式和能力入口不抢占标题。',sessions:'会话用于续接，窄窗覆盖、宽窗并列。生成中沿用现有切换和新建限制。',assets:'仅展示当前会话的实际文件。窄窗清单与预览互斥；宽窗可停靠，具体断点沿用现有组件判断。',identity:'形象预览与人格是设置内分区，旧入口继续重定向。预览旁不增加新的持久化选项。',memory:'浏览与整理分别呈现。维护沿用现有入口，不为展示效果虚构记忆检索或差异接口。',tools:'Skill、MCP、连接器是独立分区。安装不等同启用；工具调用沿用现有云端管线与权限校验。',settings:'保持既有 15 个分区和深链。窄窗用分区选择，宽窗保留导航。',trace:'使用已有链路数据；未知耗时不填零，缺失记录与读取失败独立呈现。'};
+const groups={presence:['形象','形象','皮肤'],persona:['人格','人格','关系与能力','画像'],memory:['记忆','浏览','整理'],model:['模型','本地','下载','云端'],skill:['Skill','全部','已启用','已安装','市场','待处理'],mcp:['MCP','全部','已启用','已安装','市场','日志'],connectors:['连接器','日历','邮件','文件','网页'],policy:['工具策略','档位','Ask 与预算'],sense:['感知与边界','感知','边界','计划'],audit:['工具审计','时间线'],appearance:['外观','主题'],data:['数据','可携带'],runtime:['运行','作业','循环'],diagnostics:['诊断','状态','日志'],about:['关于','更新']};
+const configGroups=[['Agent',['presence','persona','memory']],['执行与连接',['model','skill','mcp','policy','connectors','sense','audit']],['系统',['appearance','data','runtime','diagnostics','about']]];
+const summaries={presence:'预览桌宠形象和皮肤，管理称呼与主动搭话频率。',persona:'管理人格、关系与画像；切换模型不改变人格配置。',memory:'浏览已有记忆，或进入整理与维护。',model:'查看当前推理方式，管理已安装模型、下载与云端配置。',skill:'查看已安装及启用的技能，处理待审阅草稿。',mcp:'管理服务连接、启停和调用日志。',policy:'查看工具档位、确认策略和预算。',connectors:'按来源查看连接状态和授权入口。',sense:'管理感知来源、边界及计划。',audit:'查看现有工具活动时间线。',appearance:'调整主题与显示偏好。',data:'管理数据迁移与可携带选项。',runtime:'查看后台作业和循环。',diagnostics:'查看运行状态与日志。',about:'查看更新入口。'};
+const paths={back:'M19 12H5m7-7-7 7 7 7',sessions:'M4 5h16M4 12h16M4 19h16',file:'M5 3h10l4 4v14H5z M14 3v5h5 M8 13h8 M8 17h8',settings:'M4 7h16M4 17h16 M9 4v6 M15 14v6',close:'M6 6l12 12M18 6 6 18',more:'M5 12h.01M12 12h.01M19 12h.01'};
+let page='chat', size='base', group='model', tab=0, choices={}, draft='', lastDraft='', copy='', opener='sessions';
+const button=(a,t,cls='',pressed)=>`<button type="button" class="${cls}" data-action="${a}"${pressed===undefined?'':` aria-pressed="${pressed}"`}>${t}</button>`;
+const icon=(a,t,p)=>`<button type="button" class="icon" data-action="${a}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[p]}"/></svg></button>`;
+const esc=x=>x.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const card=(s,cls='')=>`<div class="card ${cls}">${s}</div>`;
+const field=(l,r)=>`<div class="setting"><strong>${l}</strong><span>${r}</span></div>`;
+function go(next, action){
+ if(next==='identity')group='presence';
+ if(next==='memory')group='memory';
+ if(next==='tools')group='skill';
+ if(next==='settings')group='model';
+ tab=0; page=next;render(action);
+}
+function chat(){
+ const state=choices.chat||'history', prompt=`<p class="asked">${esc(lastDraft||'把笔记整理成项目会待办：确认范围、列出卡点、分配负责人。')}</p>`;
+ const messages={
+  history:`${prompt}<div><p class="meta">bonsai</p><h3>项目会待办</h3><ol class="list"><li>对齐本周交付范围。</li><li>列出卡点，区分需要协调与需要决策的问题。</li><li>逐项确认负责人和期限。</li></ol></div><div class="actions">${button('copy','复制结果')}${button('trace','查看生成链路')}${button('continue','继续补充')}</div>${copy?'<small>已复制待办清单。</small>':''}`,
+  empty:`<div class="sprout" aria-hidden="true">⌁</div><div><h2>接下来要推进什么？</h2><p class="muted">交代目标或贴上材料，让 bonsai 帮你整理下一步。</p></div>${card('<strong>从几条笔记开始</strong><small>提取待办和未决问题，不需要连接工具。</small><div>'+button('example','填入示例')+'</div>','soft')}`,
+  loading:card('<h3>正在读取对话</h3><small>恢复会话后呈现历史消息。</small>'),
+  stream:prompt+'<div class="flat"><strong>正在生成</strong><p>先把交付范围和待确认项分开…</p></div>',
+  approval:'<p class="asked">查看周三的项目会议安排。</p><small>助手正在等待这轮工具审批。</small>',
+  error:card('<h3 class="notice">历史记录暂时读不到</h3><p>你仍可以发送消息，也可以重试读取。</p><div>'+button('s-history','重试读取')+'</div>')
+ };
+ const approval=state==='approval'?card('<div class="row between"><strong>读取日历</strong><span class="badge">等待确认</span></div><p>仅查看周三的现有事件，不写入日历。</p><div class="actions">'+button('approve','允许本次','primary')+button('reject','不允许')+'</div>','soft'):'';
+ return `<div class="column"><div class="scroll"><div class="reading">${messages[state]}${state==='history'&&choices.decision?`<small>${choices.decision}</small>`:''}</div></div><footer class="composer"><form id="form">${approval}<div class="row"><label for="draft" class="sr">交代下一步</label><textarea class="grow" id="draft" rows="1" placeholder="交代下一步，或补充材料…">${esc(draft)}</textarea>${state==='stream'?button('stop','停止','primary'):`<button type="submit" class="primary" ${state==='approval'?'disabled':''}>发送</button>`}</div><div class="row">${icon('more','更多：运行模式、Skill、工具','more')}<small id="more-text">运行模式、Skill、工具</small></div></form></footer></div>`;
+}
+function panel(wide){
+ const assets=page==='assets', state=choices.assets||'list';
+ const content=!assets?card('<strong>筹备周三项目会</strong><small>当前会话</small><div>'+button('close','继续会话')+'</div>','soft')+card('<strong>本周回顾</strong><small>历史会话布局示意</small>'):state==='file'?button('s-list','← 返回清单')+card('<small>Markdown · 示例文件</small><h3>项目会记录</h3><p>范围、卡点、负责人</p>'):state==='error'?card('<strong class="notice">文件读取失败</strong><small>演示状态，不影响会话。</small><div>'+button('s-list','返回清单')+'</div>'):state==='empty'?card('<h3>本会话暂无产物</h3><small>普通回复不会自动出现在文件列表。</small>'):card('<strong>meeting-notes.md</strong><small>当前会话 · 示例文件</small><div>'+button('s-file','打开预览')+'</div>');
+ const section=`<${wide?'aside':'section'} class="side" ${wide?'':'role="dialog" aria-modal="true"'} aria-label="${assets?'产物':'会话'}"><div class="row between"><h2>${assets?(state==='file'?'文件预览':'本会话产物'):'会话列表'}</h2>${icon('close','关闭','close')}</div>${!assets?button('new','＋ 新建会话'):''}${content}</${wide?'aside':'section'}>`;
+ return wide?section:`<div class="overlay ${assets?'right':''}">${section}</div>`;
+}
+function settings(wide){
+ const [title,...tabs]=groups[group];
+ const rows={
+  presence:[['称呼','bonsai'],['主动频率','继承现有偏好']],persona:[['表达方式','简洁、给出下一步'],['关系与能力','查看现有关系']],
+  memory:[['记忆概览','本地记忆'],['维护入口','切换至整理']],model:[['本地对话模型','当前使用'],['下载其他模型',button('t-1','查看下载')]],
+  skill:[['会议整理','已启用']],mcp:[['工作区服务','已接入']],connectors:[['日历','等待配置']],policy:[['工具权限档位','查看档位说明']],
+  appearance:[['主题预览',button('theme','切换浅／深')]],runtime:[['作业状态','当前无进行中作业']],diagnostics:[['运行记录','查看状态'],['近期日志',button('t-1','打开日志')]]
+ }[group];
+ const examples={ 'model-1':[['下载队列','暂无下载任务'],['已安装模型',button('t-0','返回本地')]],'model-2':[['云端模式','未启用'],['配置与授权','沿用当前授权流程']], 'memory-1':[['整理状态','当前未运行'],['维护报告','查看现有记录']], 'mcp-4':[['运行日志','展示启停、测试与调用记录']], 'diagnostics-1':[['日志位置','沿用现有日志视图']] };
+ const main=(tab===0&&rows)||examples[group+'-'+tab]||[[tabs[tab],'此处沿用现有设置内容']];
+ const area=configGroups.find(([,keys])=>keys.includes(group))[0];
+ const rail=`<nav class="rail" aria-label="设置分区">${configGroups.map(([name,keys])=>`<span class="rail-label">${name}</span>${keys.map(k=>button('g-'+k,groups[k][0],'',group===k)).join('')}`).join('')}</nav>`;
+ const picker=`<label class="settings-context"><span class="settings-code">控制台 / ${area}</span><select id="group" aria-label="设置分区">${configGroups.map(([name,keys])=>`<optgroup label="${name}">${keys.map(k=>`<option value="${k}" ${group===k?'selected':''}>${groups[k][0]}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+ const localReadout=group==='model'&&tab===0?'<div class="readout"><div><span class="settings-code">当前模型</span><strong>本地对话模型</strong></div><div><span class="settings-code">运行方式</span><strong>本地推理</strong></div></div>':'';
+ const search=(group==='skill'||group==='mcp')&&tab===0?`<label class="settings-search"><span class="sr">搜索 ${title}</span><input id="config-search" type="search" placeholder="搜索 ${title}…"></label>`:'';
+ return `${wide?rail:''}<div class="column"><div class="scroll"><div class="reading settings-content">${wide?`<span class="settings-code">控制台 / ${area}</span>`:picker}<div class="settings-top"><h2>${title}</h2><p class="muted">${summaries[group]}</p></div><div class="settings-tabs" aria-label="${title}子分区">${tabs.map((t,i)=>button('t-'+i,t,'',tab===i)).join('')}</div>${localReadout}${group==='presence'&&tab===0?card('<div class="sprout" aria-hidden="true">⌁</div><h3>桌宠预览</h3><small>形象舞台 · 配置以正式设置为准</small>','soft'):''}${search}<section class="config"><div class="config-head"><h3>${group==='model'&&tab===0?'模型列表':tabs[tab]}</h3><span class="signal">示例状态</span></div><div id="config-rows">${main.map(([a,b])=>field(a,b)).join('')}</div><p class="settings-note" id="config-empty" hidden style="padding:8px 9px">没有匹配的条目。</p></section><p class="settings-note">${group==='model'&&tab===0?'本地模型用于对话。Skill 和工具调用沿用云端管线。':'设置预览不会修改真实配置。'}</p></div></div></div>`;
+}
+function trace(){
+ const state=choices.trace||'ready';
+ return `<div class="column"><div class="scroll"><div class="reading">${state==='ready'?card('<span class="eyebrow">本轮记录</span><h2>已生成项目会待办</h2><small>仅展示记录中已有的字段。</small>','soft')+'<ol class="list"><li>收到本轮请求</li><li>生成回复</li><li>本轮完成</li></ol><details><summary>工程详情</summary><p class="muted">此示例不填充未知耗时、来源或凭据。</p></details>':card(state==='missing'?'<h3>没有匹配的生成记录</h3><p>可回到原会话。</p>':'<h3 class="notice">生成链路读取失败</h3><p>可返回后重试。</p>')}</div></div></div>`;
+}
+function render(focus){
+ const chatPage=['chat','assets','sessions'].includes(page), open=page==='assets'||page==='sessions', wide=size==='wide'&&$('app').parentElement.clientWidth>=650;
+ const list=views[page]||{};
+ $('nav').innerHTML=Object.entries(nav).map(([k,v])=>button(k,v,'',page===k)).join('');
+ $('preview').innerHTML=button('z-base','520 × 560','',size==='base')+button('z-compact','420 × 480','',size==='compact')+button('z-wide','宽窗','',size==='wide')+button('theme','浅／深');
+ $('label').textContent=nav[page];$('dims').textContent=size==='base'?'520 × 560':size==='compact'?'420 × 480 · 压力场景':'宽窗 · 停靠示意';
+ $('states').innerHTML=Object.entries(list).map(([k,v],i)=>button('s-'+k,v,'',(choices[page]||Object.keys(list)[0])===k)).join('');
+ $('spec').innerHTML=`<p>${specs[page]}</p><p class="meta">暖骨白与苔绿；圆角 8–12px；次级信息优先减少字段，不靠缩字塞入。示例不调用任何服务。</p>`;
+ $('app').className='shell '+size;
+ const configPage=!chatPage&&page!=='trace';
+ $('app').innerHTML=`<header class="chrome" ${open&&!wide?'inert':''}>${chatPage?icon('sessions','会话','sessions'):icon('chat','返回对话','back')}<div class="grow"><strong id="heading" tabindex="-1">${chatPage?(choices.chat==='empty'?'新会话':'筹备周三项目会'):page==='trace'?'生成链路':'Agent 设置'}</strong><small>${chatPage?'bonsai 工作台':configPage?'配置工作台':'bonsai'}</small></div>${chatPage?icon('assets','产物','file')+icon('settings','设置','settings'):''}</header><div class="work ${configPage?'settings-work':''}" ${open&&!wide?'inert':''}>${wide&&page==='sessions'?panel(true):''}${chatPage?chat():page==='trace'?trace():settings(wide)}${wide&&page==='assets'?panel(true):''}</div>${open&&!wide?panel(false):''}`;
+ const local=a=>$('app').querySelector(`[data-action="${a}"]`);
+ if(focus==='panel')local('close')?.focus();else if(focus==='draft')$('draft')?.focus();else if(focus==='heading')$('heading')?.focus();else if(focus==='opener')local(opener)?.focus();else if(focus)document.querySelector(`[data-action="${focus}"]`)?.focus();
+}
+document.addEventListener('change',e=>{if(e.target.id==='group'){group=e.target.value;tab=0;render();$('group')?.focus();}});
+document.addEventListener('input',e=>{if(e.target.id==='draft')draft=e.target.value;if(e.target.id==='config-search'){const q=e.target.value.trim().toLowerCase();const rows=[...$('config-rows').children];for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(q);$('config-empty').hidden=rows.some(row=>!row.hidden);}});
+document.addEventListener('submit',e=>{if(e.target.id==='form'){e.preventDefault();if(!draft.trim())return;lastDraft=draft.trim();draft='';choices.chat='stream';render('heading');$('live').textContent='生成中：可停止或通过演示状态切换。';}});
+document.addEventListener('keydown',e=>{const d=$('app').querySelector('[role=dialog]');if(e.key==='Escape'&&(page==='sessions'||page==='assets')){e.preventDefault();go('chat','opener');return;}if(d&&e.key==='Tab'){const b=[...d.querySelectorAll('button')];if(e.shiftKey&&document.activeElement===b[0]){e.preventDefault();b.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===b.at(-1)){e.preventDefault();b[0].focus();}}});
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('button')?.dataset.action;if(!a)return;
+ if(a in nav){if(a==='assets'||a==='sessions'){opener=a;go(a,'panel');}else go(a,'heading');return;}
+ if(a==='close'){go('chat','opener');return;}
+ if(a.startsWith('z-'))size=a.slice(2);
+ if(a.startsWith('s-'))choices[page]=a.slice(2);
+ if(a.startsWith('g-')){group=a.slice(2);tab=0;}
+ if(a.startsWith('t-'))tab=Number(a.slice(2));
+ if(a==='theme'){document.body.classList.toggle('dark');return;}
+ if(a==='new'){if(choices.chat==='stream'){$('live').textContent='本轮正在生成，不能新建会话。';return;}choices.chat='empty';choices.decision='';lastDraft='';copy='';draft='';go('chat','draft');return;}
+ if(a==='example'||a==='continue'){draft=a==='example'?'把这些笔记整理成待办，标出未决问题。':'把行动项补成带负责人的清单。';render('draft');return;}
+ if(a==='approve'||a==='reject'){choices.chat='history';choices.decision=a==='approve'?'演示：已允许本次读取。未访问真实日历。':'演示：未允许读取，未访问日历。';render('heading');return;}
+ if(a==='stop'){choices.chat='history';$('live').textContent='已停止演示生成。';render('heading');return;}
+ if(a==='more'){$('more-text').textContent=$('more-text').textContent.startsWith('本地')?'运行模式、Skill、工具':'本地对话 · 在设置中管理模型及能力';return;}
+ if(a==='copy'){try{await navigator.clipboard.writeText('确认交付范围；列出卡点；逐项确认负责人和期限。');copy='yes';}catch{$('live').textContent='无法访问剪贴板，可手动选择正文复制。';}}
+ render(a);
+});
+render();
+</script>
+</body>
+</html>

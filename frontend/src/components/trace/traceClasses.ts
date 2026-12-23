@@ -72,7 +72,7 @@ export function traceCard(expandable: boolean): string {
   return cn(
     "trace-card rounded-[10px] border border-solid border-line bg-card px-3 py-2",
     expandable &&
-      "expandable cursor-pointer hover:border-[rgba(76,140,43,0.45)]",
+      "expandable cursor-pointer hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))]",
   );
 }
 

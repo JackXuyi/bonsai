@@ -55,7 +55,7 @@ export async function mountMarkmap(
     typeof window !== "undefined"
       ? getComputedStyle(document.documentElement)
       : null;
-  const color = cs?.getPropertyValue("--accent").trim() || "#4c8c2b";
+  const color = cs?.getPropertyValue("--accent").trim() || "#4d6bfe";
   const ink = cs?.getPropertyValue("--ink").trim() || "#1a1a1a";
   const mm = Markmap.create(
     svg,

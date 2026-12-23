@@ -1,25 +1,25 @@
 /* 基础：变量 / 重置（旧 styles.css 平移）。
    plan-tailwind-migration：变量与 reset 永留；壳层 / dialog / report 已迁 chromeClasses。 */
 :root {
-  --bg: #f4f1e9;
-  --bg-sunk: #e7e1d1;
-  --card: #fffdf8;
+  --bg: #e8ecf6;
+  --bg-sunk: #dce3f2;
+  --card: #ffffff;
   --pot: #8b5a2b;
   --pot-rim: #a66f38;
   --trunk: #5c3a20;
-  --leaf: #4c8c2b;
-  --leaf-dark: #3a6e21;
-  --leaf-light: #6aa846;
-  --ink: #322f20;
-  --muted: #8a8468;
-  --faint: #a9a28a;
-  --accent: #4c8c2b;
-  --accent-ink: #3f7024;
-  --accent-wash: rgba(76, 140, 43, 0.1);
-  /* 默认（苔绿）描边略深于卡片，保证 1px 框可见 */
-  --line: #d4ccb8;
-  --line-soft: rgba(60, 50, 30, 0.07);
-  --shadow: 0 1px 2px rgba(60, 50, 30, 0.05), 0 8px 24px rgba(60, 50, 30, 0.06);
+  --leaf: #4d6bfe;
+  --leaf-dark: #3348c4;
+  --leaf-light: #7b91ff;
+  --ink: #1a2030;
+  --muted: #4a5366;
+  --faint: #5f6a80;
+  --accent: #4d6bfe;
+  --accent-ink: #3348c4;
+  --accent-wash: rgba(77, 107, 254, 0.12);
+  /* 默认（鲸蓝）描边略深于卡片，保证 1px 框可见 */
+  --line: #c9d2e6;
+  --line-soft: rgba(30, 36, 51, 0.08);
+  --shadow: 0 1px 2px rgba(30, 36, 51, 0.05), 0 8px 22px rgba(30, 36, 51, 0.06);
   /* 语义态色（计划进度等只读状态面共用；不直接散写十六进制） */
   --ok: var(--accent);
   --warn: #b07d22;

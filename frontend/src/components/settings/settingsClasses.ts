@@ -88,7 +88,7 @@ export const cloudPaneFoot = "cloud-pane-foot mt-2";
 
 /** 云端表单 Field：hook `field` + 子控件密度。 */
 export const settingsField =
-  "field flex flex-col gap-[3px] [&_>span]:text-[9.5px] [&_>span]:text-faint [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-solid [&_input]:border-line [&_input]:bg-white [&_input]:px-2 [&_input]:py-1.5 [&_input]:font-[inherit] [&_input]:text-[11.5px] [&_input]:text-ink [&_input:focus]:border-[rgba(76,140,43,0.55)] [&_input:focus]:outline-none [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-solid [&_select]:border-line [&_select]:bg-white [&_select]:px-2 [&_select]:py-1.5 [&_select]:font-[inherit] [&_select]:text-[11.5px] [&_select]:text-ink [&_select:focus]:border-[rgba(76,140,43,0.55)] [&_select:focus]:outline-none";
+  "field flex flex-col gap-[3px] [&_>span]:text-[9.5px] [&_>span]:text-faint [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-solid [&_input]:border-line [&_input]:bg-card [&_input]:px-2 [&_input]:py-1.5 [&_input]:font-[inherit] [&_input]:text-[11.5px] [&_input]:text-ink [&_input:focus]:border-accent [&_input:focus]:outline-none [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-solid [&_select]:border-line [&_select]:bg-card [&_select]:px-2 [&_select]:py-1.5 [&_select]:font-[inherit] [&_select]:text-[11.5px] [&_select]:text-ink [&_select:focus]:border-accent [&_select:focus]:outline-none";
 
 export function testLine(kind: string): string {
   return cn(

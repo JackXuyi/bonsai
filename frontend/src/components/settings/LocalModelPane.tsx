@@ -51,7 +51,7 @@ export function LocalModelPane({
       className={cn(
         "flex flex-col gap-1.5",
         downloadFirst &&
-          "p-2.5 border border-[rgba(76,140,43,0.22)] rounded-[12px] bg-[rgba(76,140,43,0.04)]"
+          "p-2.5 border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] rounded-[12px] bg-[color-mix(in_srgb,var(--accent)_4%,transparent)]"
       )}
     >
       <p className={sectionLabel}>

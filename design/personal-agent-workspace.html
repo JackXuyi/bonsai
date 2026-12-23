@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bonsai · 个人 Agent 工作台设计稿</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:light;--bg:#eae8e0;--paper:#fbfaf6;--ink:#262b22;--muted:#585e50;--line:#d8dacd;--soft:#eef0e7;--green:#365a35;--on:#fff;--warn:#794b25} body.dark{color-scheme:dark;--bg:#1a1e18;--paper:#22271f;--ink:#eceee4;--muted:#b9c3ae;--line:#454e3f;--soft:#2e382b;--green:#b7d5a5;--on:#192218;--warn:#edbb8f}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,sans-serif} button,textarea{font:inherit;color:inherit} button{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 11px}button:hover,button[aria-pressed=true]{background:var(--soft)}button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:3px}button:disabled{opacity:.55;cursor:not-allowed}.primary,.primary:hover{color:var(--on);background:var(--green);border-color:var(--green)} .icon{min-width:36px;padding:4px 8px;font-size:17px}
+.board{max-width:1180px;margin:auto;padding:44px 24px;display:grid;grid-template-columns:246px minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:start}.brief{position:sticky;top:24px}.eyebrow,.meta{font-size:12px;color:var(--muted)}.eyebrow{letter-spacing:.13em;font-weight:700;color:var(--green)}h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.2;margin:8px 0 12px}h2{font-size:20px;line-height:1.35}h3{font-size:14px}.brief p{color:var(--muted)}.brief nav{display:grid;gap:6px;margin:20px 0}.brief nav button{text-align:left}.switches{display:flex;flex-wrap:wrap;gap:6px}.stage{min-width:0}.caption{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.window{width:min(100%,520px);height:560px;background:var(--paper);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 12px 32px #15190e16}.window.wide{width:100%;height:640px}.window.compact{width:min(100%,420px);height:480px}
+.chrome{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);min-height:58px}.title{min-width:0;flex:1}.title strong,.title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title small{font-size:11px;color:var(--muted)}.workspace{display:flex;flex:1;min-height:0}.main{display:flex;flex-direction:column;min-width:0;flex:1}.scroll{overflow:auto;flex:1;min-height:0;padding:16px;scrollbar-color:var(--line) transparent}.reading{max-width:590px;margin:auto;display:grid;gap:14px}.intro{padding:10px 0}.intro p,.note{color:var(--muted)}.user{justify-self:end;max-width:90%;padding:8px 12px;background:var(--soft);border-radius:12px 12px 3px 12px;overflow-wrap:anywhere}.run{display:grid;gap:8px;border-block:1px solid var(--line);padding:10px 0}.run strong{color:var(--green)} .pill{display:inline-block;font-size:11px;padding:1px 7px;background:var(--soft);border-radius:99px;color:var(--green)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}.alert{color:var(--warn)}.card{padding:11px 12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:5px}.actions{display:flex;gap:6px;flex-wrap:wrap}.composer{padding:9px 12px 10px;border-top:1px solid var(--line);background:var(--paper)}.composer form{max-width:590px;margin:auto;display:grid;gap:4px}.entry{display:flex;gap:6px;align-items:end}.entry textarea{width:100%;min-width:0;resize:vertical;min-height:38px;max-height:88px;padding:7px 9px;background:var(--soft);border:1px solid var(--line);border-radius:8px}.entry button{white-space:nowrap}
+.overlay{position:absolute;inset:58px 0 0;background:#14181058;display:flex;justify-content:end}.panel{width:min(100%,340px);background:var(--paper);border-left:1px solid var(--line);padding:14px;overflow:auto;display:block}.window.wide .workspace>.panel{width:265px}.panel h2,.panel h3{margin-bottom:8px}.panel .card+.card,.panel p+p{margin-top:8px}.pages{display:grid;gap:12px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:4px 8px}.list{padding-left:20px;margin:4px 0}.list li+li{margin-top:6px}.settings{display:grid;gap:10px}.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.setting>span:last-child{text-align:right;color:var(--muted)}.review{width:min(100%,760px);margin-top:16px;padding:12px 0;border-top:1px solid var(--line);color:var(--muted)}.review summary{cursor:pointer;color:var(--ink)}.review p{margin:6px 0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:700px){.board{grid-template-columns:1fr;padding:20px 12px;gap:16px}.brief{position:static}.brief nav{display:flex;flex-wrap:wrap;margin:10px 0}.window.wide{height:560px}}
+</style>
+<div class="board">
+  <aside class="brief">
+    <div class="eyebrow">BONSAI / 设计预览</div>
+    <h1>个人 Agent<br>工作台</h1>
+    <p>从交代一件事到拿到可用结果。用「准备周三项目会」走一遍完整流程。</p>
+    <nav aria-label="选择原型场景" id="scenes"></nav>
+    <div class="switches" id="sizes" aria-label="预览尺寸"></div>
+    <p class="meta" style="margin-top:8px">全为演示数据，不调用模型、不读取日历、不发送请求。</p>
+  </aside>
+  <main class="stage">
+    <div class="caption"><span class="eyebrow" id="scenario"></span><span class="meta" id="dimensions"></span></div>
+    <section class="window" id="window" aria-label="bonsai 应用原型"></section>
+    <div class="sr" id="live" role="status"></div>
+    <details class="review">
+      <summary>设计评审说明</summary>
+      <p>窄窗以当前委托为主，产物、历史用覆盖面板；宽窗可停靠产物。状态信息靠近当前回复，设置、诊断和角色配置不进入主工作区。</p>
+      <p>权限确认示例只读取已有事件，不创建或发送邀请。完成示例中的议程由当前回复交付；它不是独立任务调度器。</p>
+      <p>验收重点：小窗输入始终可达；失败可继续；取消不等同于授权；覆盖面板可用 Esc 关闭，焦点返回入口；深浅色不改变状态含义。</p>
+      <p><a href="../docs/zh/design-optimization/v5-production-redesign/index.md">查看生产落地方案</a></p>
+    </details>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const sceneNames = {home:'01 首次委托',running:'02 执行中',approval:'03 等待确认',done:'04 结果与续接',error:'05 失败恢复',settings:'06 Agent 设置',trace:'07 执行详情'};
+const sizeNames = {compact:'420 × 480',base:'520 × 560',wide:'宽窗'};
+const tabs = {ability:'能力',memory:'记忆',persona:'人格',model:'模型',system:'系统'};
+let scene='home', previous='home', size='base', section='ability', panel='', draft='', task='', timer=0, follow='', returning='', approved=false, resultKind='notes';
+const calendarTask='查一下周三下午的日程，再把项目会准备成一页议程。';
+const notesTask='把这三条笔记整理成项目会待办：确认范围、列出卡点、分配负责人。';
+const samples={calendar:calendarTask,notes:notesTask};
+const escapeText=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(action,text,cls='',label=text)=>`<button type="button" class="${cls}" data-action="${action}" aria-label="${label}" title="${label}">${text}</button>`;
+function go(next,focus='heading'){
+  clearTimeout(timer);
+  if ((next==='settings'||next==='trace') && scene!=='settings'&&scene!=='trace') previous=scene;
+  if(next==='done'&&scene!=='done'&&scene!=='trace'&&scene!=='settings') follow='';
+  scene=next; panel=''; render(focus);
+}
+function start(text,retry=false){
+  if(!retry){approved=false; resultKind=text===calendarTask?'calendar':'notes';}
+  task=text; draft=''; follow=''; go('running');
+  timer=setTimeout(()=>go(resultKind==='calendar'&&!approved?'approval':'done','none'),950);
+}
+function result(){
+  return `<div class="card"><div class="row spread"><h3>项目会议程</h3><span class="pill">可用结果</span></div><p class="meta">${resultKind==='calendar'&&approved?'周三 14:30–15:00 · 来自演示日历':'30 分钟 · 根据演示笔记整理'}</p><ol class="list"><li>对齐本周交付范围 · 5 分钟</li><li>梳理阻塞与需要拍板的问题 · 15 分钟</li><li>为每项行动确认负责人和期限 · 10 分钟</li></ol></div>`;
+}
+function conversation(){
+  if(scene==='home')return `<div class="intro"><span class="eyebrow">开始一件事</span><h2>今天要推进什么？</h2><p>交代目标和手头材料。也可以从演示委托开始。</p></div><div class="card"><h3>准备周三项目会</h3><p class="meta">日程可用时先核对时间，再整理成会议议程。</p><div>${button('example-calendar','填入委托')}</div></div><div class="card"><h3>把笔记变成行动清单</h3><p class="meta">从已有材料开始，不需要工具授权。</p><div>${button('example-notes','填入笔记')}</div></div>`;
+  const prompt=escapeText(task||calendarTask);
+  const status={
+    running:`<div class="run"><strong>正在处理</strong><p class="meta">已收到委托，正在准备下一步。</p><div>${button('stop','停止')}</div></div>`,
+    approval:`<div class="run"><strong>等待你确认</strong><p>可以读取周三下午的日历事件吗？只用于确定会议时间，不修改事件或发送邀请。</p><div class="actions">${button('approve','允许本次读取','primary')}${button('skip','跳过日历')}</div></div>`,
+    done:`<p>已整理好一页项目会议程。${resultKind==='calendar'&&approved?'已核对演示日历。':'没有使用日历。'}</p>${result()}<div class="actions">${button('artifacts','查看产物')}${button('trace','查看执行详情')}${button('continue','继续补充')}</div>${follow?`<p class="user">${escapeText(follow)}</p><p class="note">续接已记录在这个演示会话；原议程仍可从产物入口打开。</p>`:''}`,
+    error:`<div class="run"><strong class="alert">未完成：日历读取没有返回</strong><p>委托仍在。你可以重试，也可以跳过日历，先生成不含会议时间的议程。</p><div class="actions">${button('retry','重试','primary')}${button('skip','跳过日历')}${button('trace','查看执行详情')}</div></div>`
+  };
+  return `<p class="user">${prompt}</p>${status[scene]}`;
+}
+function settings(){
+  const data={
+    ability:['当前可用的能力',[['会议整理','对话可用'],['日历读取','执行时确认'],['工具管理','设置内管理']]],
+    memory:['决定 Agent 能记住什么',[['项目习惯','查看或管理'],['会话记录','按会话查看'],['检索与整理','在此管理']]],
+    persona:['调整协作方式',[['称呼','bonsai'],['表达偏好','简洁、给出下一步'],['主动频率','继承现有偏好']]],
+    model:['管理推理方式',[['当前模式','演示模式'],['本地模型','安装与管理'],['云端模型','按现有授权开关管理']]],
+    system:['外观与诊断',[['主题预览',button('theme','切换浅色／深色')],['辅助显示','见正式产品外观设置'],['执行记录','从当前回复进入详情']]]
+  }[section];
+  return `<div class="pages"><h2 id="page-title" tabindex="-1">Agent 设置</h2><div class="tabs" aria-label="设置分区">${Object.entries(tabs).map(([id,label])=>`<button data-action="tab-${id}" aria-pressed="${section===id}">${label}</button>`).join('')}</div><div class="settings"><h3>${data[0]}</h3>${data[1].map(([a,b])=>`<div class="setting"><span>${a}</span><span>${b}</span></div>`).join('')}</div><p class="meta">设置为布局示意，不修改真实产品配置。</p></div>`;
+}
+function trace(){
+  const failed=previous==='error';
+  return `<div class="pages"><h2 id="page-title" tabindex="-1">执行详情</h2><div class="card"><h3>准备周三项目会</h3><span class="meta">${failed?'未完成 · 日历读取没有返回':'已完成 · 可查看会议议程'}</span></div><ol class="list"><li>接收委托</li><li>${failed?'日历读取失败':resultKind==='calendar'&&approved?'用户确认 · 读取演示日历':'未调用日历 · 使用当前材料'}</li><li>${failed?'保留委托等待恢复':'生成并交付议程'}</li></ol><p class="meta">只展示已知步骤，不展示原始权限凭据或推测进度。</p>${failed?`<div>${button('retry','返回并重试','primary')}</div>`:''}</div>`;
+}
+function render(focus='none'){
+  $('scenes').innerHTML=Object.entries(sceneNames).map(([id,label])=>`<button data-action="scene-${id}" aria-pressed="${scene===id}">${label}</button>`).join('');
+  $('sizes').innerHTML=Object.entries(sizeNames).map(([id,label])=>`<button data-action="size-${id}" aria-pressed="${size===id}">${label}</button>`).join('')+button('theme','浅／深');
+  $('scenario').textContent=sceneNames[scene]; $('dimensions').textContent=sizeNames[size];
+  $('live').textContent=sceneNames[scene];
+  const sub=scene==='settings'||scene==='trace', dock=panel==='artifacts'&&size==='wide'&&$('window').parentElement.clientWidth>=650;
+  const composer=`<footer class="composer"><form id="form"><label class="sr" for="draft">委托内容</label><div class="entry"><textarea id="draft" rows="1" placeholder="交代一件事，或继续补充…">${escapeText(draft)}</textarea><button class="primary" type="${scene==='running'?'button':'submit'}" ${scene==='running'?'data-action="stop"':scene==='approval'?'disabled':''}>${scene==='running'?'停止':'发送'}</button></div><small class="meta">演示模型 · Enter 发送，Shift + Enter 换行</small></form></footer>`;
+  const panelBody=panel==='artifacts'?`<h2>本次产物</h2>${result()}`:`<h2>会话</h2><div class="card"><h3>项目会议程</h3><p class="meta">演示会话 · 保留委托与结果</p><div class="actions">${button('resume','打开会话')}${button('reset','新委托')}</div></div>`;
+  const aside=panel?`<${dock?'aside':'section'} class="panel" ${dock?'aria-label="本次产物"':'role="dialog" aria-modal="true" aria-label="'+(panel==='artifacts'?'本次产物':'会话')+'"'}><div class="row spread"><span class="eyebrow">工作区</span>${button('close','×','icon','关闭面板')}</div>${panelBody}</${dock?'aside':'section'}>`:'';
+  $('window').className='window '+size;
+  $('window').innerHTML=`<header class="chrome" ${panel&&!dock?'inert':''}>${sub?button('back','←','icon','返回工作台'):button('sessions','☰','icon','会话')}<div class="title"><strong id="heading" tabindex="-1">${scene==='home'?'bonsai 工作台':sub?scene==='settings'?'Agent 设置':'执行详情':'准备周三项目会'}</strong><small>${sub?'bonsai 工作台':scene==='home'?'个人 Agent':'工作会话'}</small></div>${scene==='done'?button('artifacts','▤','icon','查看产物'):''}${sub?'':button('settings','⚙','icon','Agent 设置')}</header><div class="workspace"><div class="main" ${panel&&!dock?'inert':''}><div class="scroll"><div class="reading">${scene==='settings'?settings():scene==='trace'?trace():conversation()}</div></div>${sub?'':composer}</div>${dock?aside:''}</div>${panel&&!dock?`<div class="overlay">${aside}</div>`:''}`;
+  if(focus==='panel') $('window').querySelector('[data-action=close]')?.focus();
+  else if(focus==='return') $('window').querySelector(`[data-action="${returning}"]`)?.focus();
+  else if(focus==='draft') $('draft')?.focus();
+  else if(focus==='heading') ($('page-title')||$('heading'))?.focus();
+  if(follow&&scene==='done') {const scroll=$('window').querySelector('.scroll');scroll.scrollTop=scroll.scrollHeight;}
+}
+document.addEventListener('input',e=>{if(e.target.id==='draft')draft=e.target.value;});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='form')return;
+  e.preventDefault(); const text=draft.trim();
+  if(!text||scene==='running'||scene==='approval')return;
+  if(scene==='done'){follow=text;draft='';render('draft');return;}
+  start(text);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='draft'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit();}
+  if(panel&&e.key==='Escape'){e.preventDefault();panel='';render('return');}
+  const dialog=$('window').querySelector('[role=dialog]');
+  if(dialog&&e.key==='Tab'){const nodes=[...dialog.querySelectorAll('button')];if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus();}}
+});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('button')?.dataset.action;
+  if(!a)return;
+  if(a.startsWith('scene-')){
+    const target=a.slice(6);
+    if(target==='trace'&&scene!=='done'&&scene!=='error'){go('done','none');}
+    if(target==='home'){task='';draft='';follow='';approved=false;resultKind='notes';}
+    if(target==='running'||target==='approval'||target==='error'){task=calendarTask;approved=false;resultKind='calendar';}
+    go(target);return;
+  }
+  if(a.startsWith('size-')){size=a.slice(5);render(panel?'panel':'none');$('sizes').querySelector(`[data-action="${a}"]`)?.focus();return;}
+  if(a.startsWith('tab-')){section=a.slice(4);render();$('window').querySelector(`[data-action="${a}"]`)?.focus();return;}
+  if(a.startsWith('example-')){draft=samples[a.slice(8)];render('draft');return;}
+  if(a==='theme'){document.body.classList.toggle('dark');return;}
+  if(a==='sessions'||a==='artifacts'){returning=a;panel=a;render('panel');return;}
+  if(a==='close'){panel='';render('return');return;}
+  if(a==='settings'||a==='trace'){go(a);return;}
+  if(a==='back'){go(previous);return;}
+  if(a==='approve'){approved=true;resultKind='calendar';go('done');return;}
+  if(a==='skip'){approved=false;go('done');return;}
+  if(a==='retry'){start(task||calendarTask,true);return;}
+  if(a==='stop'){if(resultKind==='calendar'){go('error');}else{draft=task;go('home','draft');}return;}
+  if(a==='continue'){draft='把行动项补成带负责人的清单。';render('draft');return;}
+  if(a==='resume'){go('done');return;}
+  if(a==='reset'){task='';draft='';follow='';approved=false;resultKind='notes';go('home');}
+});
+render();
+</script>
+</html>

@@ -8,7 +8,7 @@ export const toolsGrid =
 
 export function toolBtn(busy: boolean): string {
   return cn(
-    "tool flex cursor-pointer flex-col items-start gap-[5px] rounded-xl border border-solid border-line bg-card px-[9px] pb-2 pt-[9px] text-left font-[inherit] text-ink transition-[border-color,transform,box-shadow,opacity] duration-[160ms] ease-[ease] hover:enabled:-translate-y-px hover:enabled:border-[rgba(76,140,43,0.4)] hover:enabled:shadow-1 active:enabled:translate-y-0 active:enabled:scale-[0.98] disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none",
+    "tool flex cursor-pointer flex-col items-start gap-[5px] rounded-xl border border-solid border-line bg-card px-[9px] pb-2 pt-[9px] text-left font-[inherit] text-ink transition-[border-color,transform,box-shadow,opacity] duration-[160ms] ease-[ease] hover:enabled:-translate-y-px hover:enabled:border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] hover:enabled:shadow-1 active:enabled:translate-y-0 active:enabled:scale-[0.98] disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none",
     busy && "busy",
   );
 }
@@ -103,7 +103,7 @@ export function planTaskState(status: string): string {
     status === "running" &&
       "plan-task-running border-[rgba(176,125,34,0.4)] bg-[rgba(176,125,34,0.08)] text-warn",
     status === "done" &&
-      "plan-task-done border-[rgba(76,140,43,0.4)] bg-accent-wash text-ok",
+      "plan-task-done border-[color-mix(in_srgb,var(--ok)_40%,var(--line))] bg-accent-wash text-ok",
     status === "failed" &&
       "plan-task-failed border-[rgba(181,83,60,0.4)] bg-[rgba(181,83,60,0.08)] text-danger",
     status === "canceled" && "plan-task-canceled text-muted",
@@ -144,7 +144,7 @@ export function planChip(status: string): string {
     status === "running" &&
       "plan-chip-running border-[rgba(176,125,34,0.4)] text-warn",
     status === "done" &&
-      "plan-chip-done border-[rgba(76,140,43,0.35)] text-ok",
+      "plan-chip-done border-[color-mix(in_srgb,var(--ok)_35%,var(--line))] text-ok",
     status === "failed" &&
       "plan-chip-failed border-[rgba(181,83,60,0.35)] text-danger",
     status === "skipped" && "plan-chip-skipped text-muted",

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bonsai · 基于当前实现的 UI 线框</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f2ef;color:#20241f;font:14px/1.55 system-ui,sans-serif}h1,h2,h3,p{margin:0}button,select{font:inherit;color:inherit}button,select{padding:5px 9px;border:1px solid #aeb3a8;background:white;border-radius:4px}button{cursor:pointer}button[aria-pressed=true]{background:#263326;color:white}button:focus-visible,select:focus-visible{outline:2px solid #426745;outline-offset:2px}.sheet{max-width:1180px;margin:auto;padding:28px 16px}.label,small{font-size:12px;color:#535d50}.label{letter-spacing:.08em;font-weight:700}h1{font-size:28px}h2{font-size:17px}h3{font-size:14px}.controls,.line{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.controls{margin:12px 0}.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}.frame{width:min(100%,520px);height:560px;border:1px solid #646d61;background:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden}.frame.wide{width:100%;height:600px}.bar{display:flex;align-items:center;gap:6px;padding:8px;border-bottom:1px solid #aeb3a8;min-height:48px}.grow{flex:1;min-width:0}.work{display:flex;flex:1;min-height:0}.column{display:flex;flex-direction:column;flex:1;min-width:0}.scroll{overflow:auto;min-height:0;flex:1;padding:12px}.stack{display:grid;gap:8px}.box{border:1px solid #aeb3a8;background:#fafbf8;padding:8px}.placeholder{border:1px dashed #818b7d;padding:8px;color:#485347}.user{margin-left:auto;max-width:90%}.foot{border-top:1px solid #aeb3a8;padding:8px}.side{width:220px;border-left:1px solid #aeb3a8;background:#fff;overflow:auto;padding:8px}.overlay{position:absolute;inset:48px 0 0;background:#252b2340;display:flex}.overlay.right{justify-content:end}.overlay .side{width:min(78%,320px);border:1px solid #aeb3a8}.rail{width:145px;border-right:1px solid #aeb3a8;padding:8px;overflow:auto}.rail button{display:block;width:100%;text-align:left;margin-bottom:4px}.fields{display:grid;gap:5px}.field{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #d5dad1}.notes{border-top:2px solid #343c31;padding-top:10px}.notes ul{padding-left:19px}.notes code{overflow-wrap:anywhere}.subtle{background:#edf0e9}.status{border-left:3px solid #626d5f}.line .grow{min-width:80px}@media(max-width:770px){.layout{grid-template-columns:1fr}}
+</style>
+<main class="sheet">
+  <div class="label">BONSAI / SOURCE-ALIGNED WIREFRAME</div>
+  <h1>个人 Agent · 现状约束下的页面线框</h1>
+  <p>从现有组件出发重排信息优先级。灰框表示已有界面或能力，虚线框表示布局示意；所有内容均为示例。</p>
+  <nav class="controls" id="views" aria-label="线框视图"></nav>
+  <div class="controls"><label for="width">窗口</label><select id="width"><option value="base">520 × 560 基准</option><option value="wide">宽窗布局示意</option></select><label for="state">对话状态</label><select id="state"><option value="history">已有会话</option><option value="empty">新会话</option><option value="loading">恢复历史</option><option value="stream">生成中</option><option value="approval">等待工具审批</option><option value="error">历史读取失败</option></select></div>
+  <div class="layout"><section id="frame" class="frame" aria-label="线框预览"></section><aside class="notes" id="notes" aria-label="实现映射"></aside></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const views={chat:'对话',sessions:'会话抽屉',artifacts:'产物与预览',settings:'设置分区',trace:'生成链路'};
+const sections={
+  presence:['形象','形象／皮肤'],persona:['人格','人格／关系与能力／画像'],memory:['记忆','浏览／整理'],
+  model:['模型','本地／下载／云端'],skill:['Skill','全部／已启用／已安装／skills 市场／待处理'],
+  mcp:['MCP','全部／已启用／已安装／mcp 市场／日志'],policy:['工具策略','档位／Ask 与预算'],
+  connectors:['连接器','日历／邮件／文件／网页'],sense:['感知与边界','感知／边界／计划'],
+  audit:['工具审计','时间线'],appearance:['外观','主题'],data:['数据','可携带'],runtime:['运行','作业／循环'],
+  diagnostics:['诊断','状态／日志'],about:['关于','更新']
+};
+const mapping={
+  chat:['/ · ChatPane / ChatChrome / Composer','保留会话、标题、设置和产物入口。建议把消息与输入优先于设置摘要；运行模式、Skill、工具仍在输入区的「更多」。','当前对话是交代事情的入口。已有审批与发送/停止可原位呈现；不新增任务 ID、进度百分比或后台执行承诺。'],
+  sessions:['/ · SessionDrawer','窄窗覆盖、宽窗并列。保留新建与会话操作；生成中沿用现有切换和新建限制。','会话承载工作续接，不把历史伪装成独立任务中心。'],
+  artifacts:['/ · ArtifactPanel / ArtifactPreview','窄窗在产物清单和预览间切换，宽窗允许停靠预览。源代码中的宽度判断仍为准，示意宽窗不锁定生产断点。','入口展示已有会话文件，不把任何普通 Markdown 回复自动伪装为持久化产物。'],
+  settings:['/settings · SettingsWorkspace / SettingsSectionView','保留当前 15 个分区与子标签、深链及旧路由重定向。提案：窄窗用分区选择代替占位导航，宽窗保留导航栏。','仅 Skill / MCP 示意分区内搜索；不新增全局设置搜索、权限看板或新的设置路由。'],
+  trace:['/trace · TraceView','从消息详情进入，主区呈现一轮已记录的链路，辅助读数次级。链接可按已有 turnId / eventId 定位。','不把链路当作后台任务列表；不得凭空显示未记录步骤、耗时或数据来源。']
+};
+let view='chat', section='model', tab=0, preview=false;
+const btn=(a,t)=>`<button data-action="${a}">${t}</button>`;
+function render(){
+  const wide=$('width').value==='wide', state=$('state').value, sub=view==='settings'||view==='trace';
+  $('views').innerHTML=Object.entries(views).map(([k,v])=>`<button data-action="${k}" aria-pressed="${view===k}">${v}</button>`).join('');
+  $('frame').className='frame'+(wide?' wide':'');
+  const header=`<header class="bar">${sub?btn('chat','← 对话'):btn('sessions','会话')}<h2 class="grow">${sub?views[view]:state==='empty'?'新会话':'准备项目会'}</h2>${sub?'':btn('artifacts','产物')+btn('settings','设置')}</header>`;
+  const messages={
+    history:`<div class="box user">把这几条笔记整理成项目会的待办。</div><div class="box"><strong>项目会待办</strong><p>确认交付范围；列出当前卡点；逐项确认负责人。</p><small>消息操作：复制 · 重新生成 · 查看详情</small><br>${btn('trace','查看详情')}</div>`,
+    empty:`<div class="placeholder"><h3>桌宠与开场</h3><p>保留现有开场入口。提案：文案优先示范可直接交代的事情。</p></div>`,
+    loading:`<div class="box status">正在读取对话 <small>恢复会话后再展示历史或空态</small></div>`,
+    stream:`<div class="box user">把笔记整理成项目会待办。</div><div class="box status">正在生成 <p>项目会待办：先确认交付范围…</p></div>`,
+    approval:`<div class="box user">查看周三日程。</div><div class="box">助手回复区</div><small>这一轮出现真实的工具审批事件后，输入区展示审批条。</small>`,
+    error:`<div class="box status">历史读不到 <p>可以重试读取，也可以继续开始一条新消息。</p></div>`
+  };
+  const chat=`<div class="column"><div class="scroll stack">${messages[state]}</div><footer class="foot stack">${state==='approval'?'<div class="box status">内联审批条 · 工具、范围与对应审批选项</div>':''}<div class="placeholder">输入消息 · 空态或消息流各自滚动</div><div class="line"><small class="grow">更多 · 运行模式、Skill 与工具</small><span class="box">${state==='stream'?'停止':'发送'}</span></div></footer></div>`;
+  const session=`<aside class="side stack"><h3>会话列表</h3><div class="box">${state==='stream'?'新建会话（生成中暂不可用）':'＋ 新建会话'}</div><div class="box subtle">准备项目会 <small>当前</small></div><div class="box">本周回顾 <small>会话操作</small></div><div class="box">整理阅读笔记</div>${btn('chat','关闭')}</aside>`;
+  const assets=`<aside class="side stack"><h3>${preview?'产物预览':'本会话产物'}</h3>${preview?'<div class="placeholder">文件预览区<br>加载／读取失败／内容</div>'+btn('list','返回产物列表'):'<div class="box">meeting-notes.md<br>'+btn('preview','预览')+'</div>'}${btn('chat','关闭')}</aside>`;
+  const [name,items]=sections[section], names=items.split('／');
+  const select=`<label>分区 <select id="section">${Object.entries(sections).map(([key,[label]])=>`<option value="${key}" ${key===section?'selected':''}>${label}</option>`).join('')}</select></label>`;
+  const bodies={
+    model:[['已安装模型','模型列表'],['当前使用','本地模型选择']],memory:[['记忆概览','浏览本地记忆'],['维护入口','切换至整理标签']],
+    connectors:[['连接器状态','未连接／已连接'],['配置与授权','现有连接器面板']],skill:[['技能列表','名称与启停状态']],mcp:[['MCP 列表','连接与启停状态']],
+    presence:[['桌宠预览','形象舞台'],['称呼','现有设置控件'],['主动频率','现有设置控件']]
+  };
+  const fields=(tab===0&&bodies[section])||[[names[tab],'复用现有分区内容']];
+  const settings=`${wide?`<aside class="rail" aria-label="设置分区">${Object.entries(sections).map(([k,[v]])=>`<button data-action="section-${k}" aria-pressed="${section===k}">${v}</button>`).join('')}</aside>`:''}<div class="column"><div class="scroll stack">${wide?'':select}<h2>${name}</h2><div class="line">${names.map((n,i)=>`<button data-action="tab-${i}" aria-pressed="${tab===i}">${n}</button>`).join('')}</div>${section==='skill'||section==='mcp'?`<div class="placeholder">搜索 ${name}…</div>`:''}<div class="box fields">${fields.map(([l,r])=>`<div class="field"><span>${l}</span><small>${r}</small></div>`).join('')}</div></div></div>`;
+  const trace='<div class="column"><div class="scroll stack"><div class="box"><strong>本轮观测</strong><p><small>已记录才显示；读数和异常不抢过主内容</small></p></div><div class="box"><strong>生成链路条目区</strong><p>按当前记录渲染节点，可查看详情。</p></div><div class="placeholder">无绑定记录／加载失败：独立反馈，不展示伪造耗时。</div></div></div>';
+  $('frame').innerHTML=header+`<div class="work">${view==='settings'?settings:view==='trace'?trace:(view==='sessions'&&wide?session:'')+chat+(view==='artifacts'&&wide?assets:'')}</div>`+(!wide&&view==='sessions'?`<div class="overlay">${session}</div>`:!wide&&view==='artifacts'?`<div class="overlay right">${assets}</div>`:'');
+  const [source,...notes]=mapping[view]; $('notes').innerHTML=`<div class="label">实现映射</div><h2>${views[view]}</h2><p><code>${source}</code></p><ul>${notes.map(n=>`<li>${n}</li>`).join('')}</ul><p><small>Onboarding、云端授权和 MCP 确认属于 AppShell 的全局宿主，不另设页面。旧 /face、/memory、/tools 仍跳转设置。</small></p>`;
+}
+document.addEventListener('change',e=>{if(e.target.id==='section'){section=e.target.value;tab=0;}render();if(e.target.id==='section')$('section')?.focus();});
+document.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.action;if(!a)return;if(a in views){view=a;preview=false;}else if(a==='preview'||a==='list'){preview=a==='preview';}else if(a.startsWith('section-')){section=a.slice(8);tab=0;}else if(a.startsWith('tab-')){tab=Number(a.slice(4));}render();document.querySelector(`[data-action="${a}"]`)?.focus();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(view==='sessions'||view==='artifacts')){const old=view;view='chat';render();$('frame').querySelector(`[data-action="${old}"]`)?.focus();}});
+render();
+</script>
+</html>

@@ -27,7 +27,7 @@ export function composerForm(opts?: {
     compact ? "rounded-[14px] pt-2 pb-1.5" : "rounded-[18px]",
     solid
       ? "bg-card shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)]"
-      : "bg-[color-mix(in_srgb,var(--card)_90%,transparent)] shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)] backdrop-blur-[10px] backdrop-saturate-[1.05]",
+      : "bg-[color-mix(in_srgb,var(--card)_92%,transparent)] shadow-[0_1px_2px_var(--line-soft),0_8px_28px_color-mix(in_srgb,var(--ink)_5%,transparent)] backdrop-blur-[10px] backdrop-saturate-[1.05]",
     pulse &&
       "border-accent shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent)_35%,transparent),0_10px_28px_color-mix(in_srgb,var(--accent)_14%,transparent)]"
   );

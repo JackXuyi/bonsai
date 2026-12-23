@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bonsai · 逐页 UI 设计评审</title>
+<style>
+*{box-sizing:border-box} :root{--wall:#ecebe5;--paper:#fbfaf5;--ink:#23291f;--muted:#586152;--line:#cdd3c4;--soft:#ecf0e5;--accent:#375b38;--inverse:#fff} body.dark{color-scheme:dark;--wall:#181d17;--paper:#222820;--ink:#edf1e8;--muted:#bac5b4;--line:#475443;--soft:#303d2d;--accent:#bbd7ab;--inverse:#182316}body{margin:0;background:var(--wall);color:var(--ink);font:14px/1.55 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:32px 16px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,4vw,36px);line-height:1.2}h2{font-size:20px;line-height:1.3}h3{font-size:14px}small,.muted{color:var(--muted);font-size:12px}.eyebrow{font-size:11px;letter-spacing:.13em;font-weight:750;color:var(--accent)}.intro{display:grid;gap:6px;max-width:720px}.controls,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls{margin:16px 0}.row.between{justify-content:space-between}button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--soft)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary,.primary:hover{background:var(--accent);color:var(--inverse);border-color:var(--accent)}.icon{width:33px;height:33px;padding:0;font-size:16px}.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,520px));gap:20px;justify-content:center}.caption{display:flex;gap:6px;justify-content:space-between;margin-bottom:6px}.app{height:560px;border:1px solid var(--line);border-radius:17px;background:var(--paper);display:flex;flex-direction:column;overflow:hidden}.compact .comparison{grid-template-columns:repeat(2,minmax(0,420px))}.compact .app{height:480px}.current{--paper:#f8f8f6;--ink:#252722;--muted:#575c51;--line:#bec3b7;--soft:#eeeee9;--accent:#485043;color:var(--ink);border-radius:5px}.dark .current{--paper:#242723;--ink:#eef0e9;--muted:#c0c6b8;--line:#4d5549;--soft:#313731;--accent:#ccd4c5}
+.bar{min-height:54px;padding:9px 11px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}.grow{min-width:0;flex:1}.title{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar small{display:block}.body{display:flex;flex:1;min-height:0}.content{min-width:0;flex:1;display:flex;flex-direction:column}.scroll{overflow:auto;min-height:0;flex:1;padding:13px}.stack{display:grid;gap:9px;align-content:start}.card{padding:9px 10px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.current .card{border-radius:3px}.wash,.asked{background:var(--soft)}.asked{justify-self:end;max-width:90%}.flat{border-block:1px solid var(--line);padding:8px 0}.meta{font-size:11px;color:var(--muted)}.input{border-top:1px solid var(--line);padding:8px 10px}.field{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px;min-width:0}.rail{width:125px;flex:none;border-right:1px solid var(--line);padding:9px;overflow:auto}.rail .card{margin-bottom:5px}.setting{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.setting>span:last-child{text-align:right}.badge{border:1px solid var(--line);border-radius:99px;background:var(--soft);padding:1px 6px;font-size:11px}.sheet{border-left:1px solid var(--line);width:74%;padding:11px;overflow:auto}.shade{background:var(--soft)}.ghost{padding:12px;flex:1;color:var(--muted);font-size:12px}.notes{max-width:1060px;margin:17px auto 0;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:7px}.notes ul{margin:0;padding-left:19px}.notes a{color:var(--accent)}.timeline{margin:0;padding-left:19px}.timeline li{padding:4px 0}.rs{list-style:none;padding:0;margin:0}.rs li{border-bottom:1px solid var(--line);padding:8px 0}@media(max-width:720px){.comparison,.compact .comparison{grid-template-columns:minmax(0,520px)}}
+</style>
+<main id="main">
+  <header class="intro"><span class="eyebrow">BONSAI / UI DESIGN REVIEW</span><h1>个人 Agent：逐页设计对照</h1><p class="muted">左侧按当前源码还原结构，非生产截图。右侧是可评审的设计提案。示例不读取真实数据，也不代表新增后端能力。</p></header>
+  <nav class="controls" id="views" aria-label="页面"></nav>
+  <div class="controls" id="options" aria-label="状态与预览规格"></div>
+  <div class="comparison">
+    <section><div class="caption"><strong>当前结构</strong><small id="source"></small></div><div class="app current" id="before"></div></section>
+    <section><div class="caption"><strong>设计提案</strong><small id="size"></small></div><div class="app" id="after"></div></section>
+  </div>
+  <section class="notes" id="notes" aria-label="评审要点"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pages={
+ chat:['对话','/ · ChatPane / Composer','保留会话、产物、设置、发送／停止、消息操作和更多入口。','当前常用信息出现于顶栏、消息与输入区；提案将任务标题和输入设为固定主轴，并把审批放在输入框上方。','中文长消息、工具审批高度变化、输入换行与历史锚点不能互相干扰。'],
+ sessions:['会话','/ · SessionDrawer','保留新建、选择会话与会话操作，生成时沿用已有切换限制。','把当前会话、时间和操作分层。近期开过的会话优先用标题识别，不把会话改造成任务管理器。','窄窗覆盖对话，关闭后返回触发点；生成中不能误触切换。'],
+ artifacts:['产物','/ · ArtifactPanel / ArtifactPreview','保留当前会话作用域与实际文件预览。','窄窗从清单进入单面板预览，有明确返回。文件名为主、格式为辅；普通消息不冒充文件产物。','长文件名、读不到文件、无预览格式、空清单分别验收；宽窗继续走现有停靠判断。'],
+ identity:['形象与人格','/settings · presence / persona','保留形象、皮肤、人格、关系与能力、画像入口。','形象预览独占一个区域，称呼和主动频率沿用左标签右控件；人格配置仍在它自己的分区。','窄窗不让预览挤掉操作；即时预览与持久设置明确区分。'],
+ memory:['记忆','/settings · memory','保留浏览／整理、现有概览与记忆操作。','先说明有哪些本地记忆和下一步，整理操作留在次级标签；不展示假造的差异或全文检索。','无数据、读取失败、维护中分别呈现。涉及删除或覆盖时，先明确作用范围。'],
+ tools:['能力与连接器','/settings · skill / mcp / connectors','Skill、MCP 和连接器仍是不同设置分区，各自保留子标签；Skill／MCP 复用分区搜索。','统一列表阅读顺序：名称 → 状态 → 可用操作。显示已启用不代表本地对话能执行工具。','区分安装、启用和授权。市场与当前安装项分开，不增加全局能力搜索。'],
+ settings:['模型与系统设置','/settings · SettingsWorkspace','保留 15 个分区、子标签、搜索适用范围、现有深链；形象、记忆、工具旧入口继续重定向。','窄窗先选分区再读内容，压缩常驻导航占宽；模型分区保留本地／下载／云端。','切换窗口和返回时保留当前分区；未就绪、下载中与当前使用不能用同一状态。'],
+ trace:['生成链路','/trace · TraceView','按既有 turnId / eventId 定位，保留已有观测。','把结果摘要放首位，然后显示已有链路节点。无来源或耗时时不补造；详细工程字段按需展开。','无匹配记录与加载失败分别提示；返回尽量回到原消息，不跳到无关会话。']
+};
+const states={chat:{history:'已有会话',empty:'空态',loading:'恢复历史',stream:'生成中',approval:'待审批',error:'历史读取失败'},artifacts:{list:'文件清单',preview:'文件预览',empty:'空清单',error:'读取失败'},memory:{browse:'浏览',maintain:'整理',empty:'空库'},tools:{skill:'Skill',mcp:'MCP',connector:'连接器'},trace:{ready:'有记录',missing:'无记录',error:'读取失败'}};
+let page='chat', selected={}, compact=false;
+const btn=(a,t,cls='',label=t)=>`<button data-action="${a}" class="${cls}" aria-label="${label}">${t}</button>`;
+const card=(s,cls='')=>`<div class="card ${cls}">${s}</div>`;
+const pills=(active,items)=>`<div class="row">${items.map(t=>`<span class="${active===t?'badge':'muted'}">${t}</span>`).join('')}</div>`;
+const bar=(title,lead,end='')=>`<header class="bar">${lead}<div class="grow title">${title}</div>${end}</header>`;
+const body=(s,foot='')=>`<div class="body"><div class="content"><div class="scroll stack">${s}</div>${foot}</div></div>`;
+const field=(a,b)=>`<div class="setting"><strong>${a}</strong><span>${b}</span></div>`;
+function chat(next,state){
+ const top=bar(next?'筹备周三项目会':'对话',btn('p-sessions','☰','icon','会话'),btn('p-artifacts','▤','icon','产物')+btn('p-settings','⚙','icon','设置'));
+ const prompt=card('<strong>把这些笔记整理成项目会待办。</strong><br><small>确认范围、列出卡点、分配负责人</small>','asked');
+ const preview={
+  history:prompt+`<div class="${next?'stack':'card'}"><h3>项目会待办</h3><ol class="timeline"><li>确认本周交付范围</li><li>列出需要协调的卡点</li><li>逐项确认负责人和期限</li></ol><div class="row"><small>${next?'本轮操作':'复制 · 重新生成'}</small>${btn('p-trace','查看详情')}</div></div>`,
+  empty:`<div class="stack"><span class="eyebrow">${next?'开始一件事':'开场'}</span><h2>${next?'接下来要推进什么？':'和 bonsai 聊聊'}</h2><p class="muted">${next?'直接交代目标或贴上材料。':'桌宠与现有开场入口。'}</p>${card(next?'整理我的笔记，提取待办和未决问题':'开场语示例','wash')}</div>`,
+  loading:card('<h3>正在读取对话</h3><small>恢复会话后再展示消息。</small>','wash'),
+  stream:prompt+card('<h3>正在生成</h3><p>项目会待办：先确认交付范围…</p>'),
+  approval:card('查看周三的日程。','asked')+'<p class="muted">等待本轮工具审批。</p>',
+  error:card('<h3>历史读不到</h3><p>仍可继续对话，也可以重试读取。</p>','wash')
+ }[state];
+ const approval=state==='approval'?card(`<div class="row between"><strong>确认本次日历读取</strong><span class="badge">等待确认</span></div><p class="muted">演示：只读。实际按钮与范围由现有审批事件决定。</p>`,'wash'):'';
+ const foot=`<div class="input stack">${approval}<div class="row"><div class="field grow">${next?'交代下一步，或补充材料…':'输入消息…'}</div><span class="badge">${state==='stream'?'停止':'发送'}</span></div><small>更多 · 运行模式、Skill、工具</small></div>`;
+ return top+body(preview,foot);
+}
+function drawer(next,artifact,state){
+ const title=artifact?(state==='preview'?'文件预览':'本会话产物'):'会话';
+ const assets={list:card('<strong>meeting-notes.md</strong><p class="muted">Markdown · 示例文件</p>'+btn('s-preview','打开预览')),preview:btn('s-list','← 返回清单')+card('<strong>meeting-notes.md</strong><h3>项目会记录</h3><p>范围、卡点、负责人</p>'),error:card('<strong>文件读取失败</strong><p>可以返回清单，或重试打开文件。</p>')+btn('s-list','返回清单'),empty:card('<strong>本会话暂无产物</strong><p class="muted">只有实际生成的会话文件才会显示在这里。</p>')};
+ const threads=card('＋ 新建会话')+card(`<strong>准备项目会</strong><br><small>${next?'当前会话 · 今天':'当前'}</small>`,'wash')+card('本周回顾')+card('读书笔记')+'<small>生成中沿用现有切换限制。</small>';
+ return bar('准备项目会',btn('p-chat','← 对话'))+`<div class="body shade">${artifact?'<div class="ghost">对话区</div>':''}<section class="sheet stack"><h2>${title}</h2>${artifact?assets[state]:threads}</section>${artifact?'':'<div class="ghost">对话区</div>'}</div>`;
+}
+function settings(next,state){
+ const header=bar('设置',btn('p-chat','← 对话'));
+ let title='', content='';
+ if(page==='identity'){title='形象';content=pills('形象',['形象','皮肤'])+card('<h3>形象预览</h3><p class="muted">桌宠舞台 · 既有形象状态</p>','wash')+field('称呼','现有称呼')+field('主动频率','现有频率')+'<small>人格 · 人格／关系与能力／画像</small>';}
+ if(page==='memory'){title='记忆';content=pills(state==='maintain'?'整理':'浏览',['浏览','整理'])+(state==='empty'?card('<strong>还没有记忆</strong><p>后续已保存的内容会出现在此处。</p>'):state==='maintain'?card('<strong>记忆整理</strong><p>保留现有维护入口和报告。</p>'):card('<strong>记忆概览</strong><p>查看已有本地记忆。</p>'));}
+ if(page==='tools'){title=state==='mcp'?'MCP':state==='connector'?'连接器':'Skill';content=state==='connector'?pills('日历',['日历','邮件','文件','网页'])+field('日历','连接状态与设置'):pills('全部',['全部','已启用','已安装','市场',state==='mcp'?'日志':'待处理'])+`<div class="field">搜索 ${title}…</div>`+card(`<strong>${state==='mcp'?'演示 MCP 服务':'会议整理 Skill'}</strong> <span class="badge">已启用</span><br><small>${next?'云端工具管线可用时生效':'安装及启用状态'}</small>`);}
+ if(page==='settings'){title='模型';content=pills('本地',['本地','下载','云端'])+field('当前模型','本地对话模型')+field('推理模式','本地')+card('<strong>已安装模型</strong><p class="muted">模型选择与管理；下载进度在对应标签呈现。</p>');}
+ const rail='<div class="rail"><small>设置分区</small>'+['形象','人格','记忆','模型','Skill','MCP','工具策略','连接器','感知与边界','工具审计','外观','数据','运行','诊断','关于'].map(t=>card(t,t===title?'wash':'')).join('')+'</div>';
+ return header+`<div class="body">${next?'':rail}<div class="content"><div class="scroll stack">${next?`<div class="field">分区：${title}　▾ <small>窄窗布局提案</small></div>`:''}<h2>${title}</h2>${content}</div></div></div>`;
+}
+function trace(next,state){
+ const sample=state==='ready'?(next?card('<strong>本轮已完成</strong><p class="muted">仅展示有记录的来源与耗时字段。</p>','wash'):'<small>本轮观测</small>')+'<ol class="timeline"><li>接收本轮请求</li><li>生成回复</li><li>本轮结束</li></ol>':card(state==='missing'?'未找到匹配的生成记录':'链路读取失败。可返回对话后重试。','wash');
+ return bar('生成链路',btn('p-chat','← 对话'))+body(sample+(next?'<details><summary>工程详情</summary><p class="muted">显示已记录字段，不填充未知值。</p></details>':''));
+}
+function render(focus){
+ const p=pages[page], list=states[page], state=selected[page]||Object.keys(list||{})[0];
+ $('main').className=compact?'compact':'';
+ $('views').innerHTML=Object.entries(pages).map(([k,v])=>`<button data-action="p-${k}" aria-pressed="${page===k}">${v[0]}</button>`).join('');
+ $('options').innerHTML=(list?Object.entries(list).map(([k,v])=>`<button data-action="s-${k}" aria-pressed="${state===k}">${v}</button>`).join(''):'')+btn('size',compact?'切回 520 × 560':'试 420 × 480')+btn('theme','切换浅／深');
+ $('source').textContent=p[1]; $('size').textContent=compact?'420 × 480 压力场景':'520 × 560 基准';
+ const draw=next=>page==='chat'?chat(next,state):page==='sessions'||page==='artifacts'?drawer(next,page==='artifacts',state):page==='trace'?trace(next,state):settings(next,state);
+ $('before').innerHTML=draw(false);$('after').innerHTML=draw(true);
+ $('notes').innerHTML=`<h2>${p[0]} · 评审要点</h2><ul><li><strong>保留：</strong>${p[2]}</li><li><strong>调整：</strong>${p[3]}</li><li><strong>验收：</strong>${p[4]}</li></ul><p class="muted">首次引导、云端授权与 MCP 确认由现有全局宿主承载，不新建路由。<a href="current-ui-wireframe.html">查看源码映射线框</a> · <a href="../docs/zh/design-optimization/v5-production-redesign/index.md">落地方案</a></p>`;
+ if(focus) document.querySelector(`[data-action="${focus}"]`)?.focus();
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.action;if(!a)return;
+ if(a.startsWith('p-'))page=a.slice(2);
+ if(a.startsWith('s-'))selected[page]=a.slice(2);
+ if(a==='size')compact=!compact;
+ if(a==='theme'){document.body.classList.toggle('dark');return;}
+ render(a);
+});
+render();
+</script>
+</html>

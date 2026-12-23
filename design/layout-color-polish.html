@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bonsai · 布局与颜色质感稿</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#eef1f8; --bg-sunk:#dfe5f2; --card:#f8f9fd; --ink:#1e2433; --muted:#5c6578; --faint:#7d8699;
+  --accent:#4d6bfe; --accent-ink:#3348c4; --accent-wash:rgba(77,107,254,.12);
+  --line:#c9d2e6; --line-soft:rgba(30,36,51,.08);
+  --shadow:0 1px 2px rgba(30,36,51,.05), 0 8px 22px rgba(30,36,51,.06);
+  --ok:#3d7a4a; --warn:#9a6b16; --danger:#b5533c; --inverse:#fff;
+}
+body.moss{--bg:#f4f1e9;--bg-sunk:#e7e1d1;--card:#fffdf8;--ink:#322f20;--muted:#6d6754;--faint:#8a8468;--accent:#4c8c2b;--accent-ink:#3f7024;--accent-wash:rgba(76,140,43,.12);--line:#d4ccb8;--line-soft:rgba(60,50,30,.08);--shadow:0 1px 2px rgba(60,50,30,.05),0 8px 22px rgba(60,50,30,.06)}
+body.ink{color-scheme:dark;--bg:#1a1f2a;--bg-sunk:#12161f;--card:#232a38;--ink:#e8ecf4;--muted:#b0b8c8;--faint:#8b94a6;--accent:#6b8cae;--accent-ink:#9bb4d0;--accent-wash:rgba(107,140,174,.18);--line:#3c465a;--line-soft:rgba(232,236,244,.08);--shadow:0 2px 10px rgba(0,0,0,.35);--inverse:#12161f}
+body{margin:0;background:color-mix(in srgb,var(--bg) 82%,#cfd6e6);color:var(--ink);font:14px/1.55 -apple-system,"PingFang SC","Segoe UI",sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,40px);line-height:1.08;letter-spacing:-.03em}h2{font-size:20px;line-height:1.3;font-weight:700}h3{font-size:14px}
+small,.muted{color:var(--muted);font-size:12.5px}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--accent-ink)}
+button,textarea,select{font:inherit;color:inherit}button,select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover,button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent-ink)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.primary,.primary:hover{color:var(--inverse);background:var(--accent);border-color:var(--accent)}
+.icon{width:36px;height:36px;display:inline-grid;place-items:center;padding:0;border:0;background:transparent;color:var(--muted);border-radius:10px}
+.icon:hover{background:var(--accent-wash);color:var(--ink)}.icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.board{max-width:1180px;margin:auto;padding:36px 20px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:clamp(18px,4vw,56px)}
+.index{align-self:start;position:sticky;top:20px;display:grid;gap:12px}.index nav{display:grid;gap:3px}
+.index nav button{text-align:left;background:transparent;border-color:transparent}
+.index nav button[aria-pressed=true]{background:var(--card);border-color:var(--line);color:var(--ink)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}
+.spec,.meta{font-size:11px;color:var(--muted)}
+.shell{width:min(100%,520px);height:560px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.shell.compact{width:min(100%,420px);height:480px}.shell.wide{width:100%;height:620px}
+.caption{margin-bottom:8px}
+.chrome{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--line-soft);background:var(--bg)}
+.grow{flex:1;min-width:0}.chrome strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.work{display:flex;min-height:0;flex:1}.column{display:flex;flex-direction:column;min-width:0;flex:1}
+.scroll{overflow:auto;min-height:0;flex:1;padding:16px;scrollbar-color:var(--line) transparent}
+.reading{max-width:610px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.user,.bot{max-width:min(84%,580px);padding:11px 15px;border-radius:16px;font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px;box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 22%,transparent)}
+.bot{align-self:flex-start;max-width:min(88%,640px);background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:0 1px 2px var(--line-soft),0 4px 14px color-mix(in srgb,var(--ink) 3%,transparent)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{font-size:12px;border-radius:999px;padding:4px 10px}
+.composer{padding:8px 16px 16px}.dock{max-width:610px;margin:auto;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 1px 2px var(--line-soft),0 8px 28px color-mix(in srgb,var(--ink) 5%,transparent);padding:10px 12px 8px 14px}
+.dock:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent),0 10px 28px color-mix(in srgb,var(--ink) 6%,transparent)}
+.dock textarea{width:100%;resize:none;min-height:28px;max-height:88px;border:0;background:transparent;padding:2px 0 6px;outline:none}
+.side{width:min(77%,320px);background:var(--card);padding:12px;border-inline:1px solid var(--line);overflow:auto;display:grid;align-content:start;gap:8px}
+.overlay{position:absolute;inset:44px 0 0;background:color-mix(in srgb,var(--ink) 28%,transparent);display:flex}.overlay.right{justify-content:end}
+.wide .work>.side{width:min(34%,250px);flex:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line-soft);scrollbar-width:none}
+.chips button{flex:none;border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted);box-shadow:0 1px 2px var(--line-soft)}
+.chips button[aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-wash);color:var(--accent-ink);font-weight:650}
+.rail{width:184px;flex:none;border-right:1px solid var(--line-soft);padding:12px 10px 20px;overflow:auto;background:color-mix(in srgb,var(--card) 28%,transparent)}
+.rail-label{margin:0 8px 8px;font-size:11px;font-weight:650;letter-spacing:.04em;color:var(--faint)}
+.rail .group+.group{margin-top:16px}.rail button{display:block;width:100%;text-align:left;margin:0 0 2px;min-height:40px;border:0;background:transparent;border-radius:10px;padding:8px 12px;font-size:13px}
+.rail button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent-ink);font-weight:650;box-shadow:inset 2px 0 0 var(--accent)}
+.settings-head{padding:16px 22px 8px}.settings-body{padding:8px 22px 24px;display:grid;gap:16px;align-content:start}
+.l3{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line-soft);margin-top:10px}
+.l3 button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:8px 12px 10px;font-size:13px}
+.l3 button[aria-pressed=true]{color:var(--ink);font-weight:650;box-shadow:inset 0 -2px 0 var(--accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px}
+.setting{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.setting:last-child{border-bottom:0}.setting>:last-child{text-align:right;color:var(--muted)}
+.search{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.stage{min-width:0}.guide{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);max-width:680px}
+.guide summary{cursor:pointer}.guide p{margin:6px 0}.notice{color:var(--danger)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.list{margin:6px 0 0;padding-left:18px}.list li+li{margin-top:4px}
+@media(max-width:750px){.board{grid-template-columns:1fr;padding:20px 12px}.index{position:static}.index nav{display:flex;flex-wrap:wrap}.shell.wide{height:560px}}
+.shell:not(.wide) .rail{display:none}
+.shell.wide .chips{display:none}
+</style>
+</head>
+<body>
+<main class="board">
+ <aside class="index">
+  <span class="eyebrow">BONSAI / LAYOUT + COLOR</span>
+  <h1>结构不动<br>只提质感</h1>
+  <p class="muted">对照当前生产结构：对话顶栏、设置侧栏、窄窗 chips、控件行都保持原位。只调间距、对齐、对比和表面层次。</p>
+  <nav id="nav" aria-label="页面"></nav>
+  <div class="row" id="preview"></div>
+ </aside>
+ <section class="stage">
+  <div class="caption row between"><span class="eyebrow" id="label"></span><span class="meta" id="dims"></span></div>
+  <div class="shell" id="app" aria-label="bonsai 质感预览"></div>
+  <div class="row" id="states" style="margin-top:9px" aria-label="演示状态"></div>
+  <details class="guide">
+   <summary>本轮调整说明</summary>
+   <p>保留：会话 / 标题 / 设置 / 产物的顶栏顺序；设置返回对话、宽窗分组侧栏、窄窗横向 chips、分区标题与子标签；控件行左标签右数值。</p>
+   <p>调整：默认鲸蓝提高卡片与背景分离；次级文字加深到可读；描边略实；对话气泡、输入坞、设置行使用同一 8px 节奏。</p>
+   <p>不改：路由、分区 ID、深链、PolicyControlRow 结构、模型调用与权限流程。示例数据，不调用服务。</p>
+   <p><a href="../docs/zh/design-optimization/v6-layout-color-polish/index.md">查看方案</a> · <a href="bonsai-ui-design.html">上一版结构改动稿（已不作为本轮方向）</a></p>
+  </details>
+ </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const nav={chat:'01 对话',sessions:'02 会话',assets:'03 产物',settings:'04 设置',trace:'05 生成链路'};
+const views={chat:{history:'已有会话',empty:'空态',stream:'生成中',approval:'待审批',error:'历史读取失败'},assets:{list:'产物清单',file:'文件预览',empty:'暂无产物'},trace:{ready:'有记录',missing:'无匹配记录'}};
+const groups={
+ presence:['形象','我与它','形象','皮肤'],persona:['人格','我与它','人格','关系与能力','画像'],memory:['记忆','我与它','浏览','整理'],
+ model:['模型','智能','本地','下载','云端'],skill:['Skill','智能','全部','已启用','已安装','skills 市场','待处理'],
+ mcp:['MCP','智能','全部','已启用','已安装','mcp 市场','日志'],policy:['工具策略','权限与安全','档位','Ask 与预算'],
+ connectors:['连接器','权限与安全','日历','邮件','文件','网页'],sense:['感知与边界','权限与安全','感知','边界','计划'],
+ audit:['工具审计','权限与安全','时间线'],appearance:['外观','系统','主题'],data:['数据','系统','可携带'],
+ runtime:['运行','系统','作业','循环'],diagnostics:['诊断','系统','状态','日志'],about:['关于','系统','更新']
+};
+const order=Object.keys(groups);
+const paths={back:'M15 6 9 12l6 6',sessions:'M4 5h16M4 12h16M4 19h16',file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h4',settings:'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',close:'M6 6l12 12M18 6 6 18',more:'M5 12h.01M12 12h.01M19 12h.01'};
+let page='chat', size='base', theme='whale', group='model', tab=0, choices={}, draft='', lastDraft='', opener='sessions';
+const button=(a,t,cls='',pressed)=>`<button type="button" class="${cls}" data-action="${a}"${pressed===undefined?'':` aria-pressed="${pressed}"`}>${t}</button>`;
+const icon=(a,t,p)=>`<button type="button" class="icon" data-action="${a}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[p]}"/></svg></button>`;
+const esc=x=>x.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const field=(l,r)=>`<div class="setting"><strong>${l}</strong><span>${r}</span></div>`;
+function go(next,action){page=next;render(action);}
+function chat(){
+ const state=choices.chat||'history';
+ const prompt=`<p class="user">${esc(lastDraft||'把笔记整理成项目会待办：确认范围、列出卡点、分配负责人。')}</p>`;
+ const messages={
+  history:`${prompt}<div class="bot"><strong>项目会待办</strong><ol class="list"><li>对齐本周交付范围。</li><li>列出卡点，区分需要协调与需要决策的问题。</li><li>逐项确认负责人和期限。</li></ol></div><div class="actions">${button('copy','复制')}${button('trace','查看详情')}${button('continue','继续补充')}</div>`,
+  empty:`<div class="bot"><h2>和 bonsai 聊聊</h2><p class="muted">保留现有开场入口。文案可以更直接，但不新增任务中心。</p><div class="actions" style="margin-top:8px">${button('example','填入示例')}</div></div>`,
+  stream:`${prompt}<div class="bot"><strong>正在生成</strong><p>先把交付范围和待确认项分开…</p></div>`,
+  approval:`<p class="user">查看周三的项目会议安排。</p><div class="bot">助手正在等待这轮工具审批。</div>`,
+  error:`<div class="bot"><strong class="notice">历史记录暂时读不到</strong><p class="muted">你仍可以发送消息，也可以重试读取。</p><div class="actions" style="margin-top:8px">${button('s-history','重试读取')}</div></div>`
+ };
+ const approval=state==='approval'?`<div class="bot" style="margin-bottom:8px"><div class="row between"><strong>读取日历</strong><span class="muted">等待确认</span></div><p class="muted">仅查看周三的现有事件，不写入日历。</p><div class="actions" style="margin-top:8px">${button('approve','允许本次','primary')}${button('reject','不允许')}</div></div>`:'';
+ return `<div class="column"><div class="scroll"><div class="reading">${messages[state]}</div></div><footer class="composer"><form id="form">${approval}<div class="dock"><label for="draft" class="sr">输入消息</label><textarea id="draft" rows="1" placeholder="输入消息…">${esc(draft)}</textarea><div class="row between">${icon('more','更多：运行模式、Skill、工具','more')}${state==='stream'?button('stop','停止','primary'):`<button type="submit" class="primary" ${state==='approval'?'disabled':''}>发送</button>`}</div></div></form></footer></div>`;
+}
+function panel(wide){
+ const assets=page==='assets', state=choices.assets||'list';
+ const content=!assets?`<div class="panel">${field('筹备周三项目会','当前')}${field('本周回顾','历史')}</div>`:state==='file'?`${button('s-list','← 返回清单')}<div class="panel" style="margin-top:8px;padding:12px"><small>Markdown · 示例文件</small><h3>项目会记录</h3><p>范围、卡点、负责人</p></div>`:state==='empty'?`<div class="panel" style="padding:12px"><h3>本会话暂无产物</h3><p class="muted">普通回复不会自动出现在文件列表。</p></div>`:`<div class="panel">${field('meeting-notes.md',button('s-file','预览'))}</div>`;
+ const section=`<${wide?'aside':'section'} class="side" ${wide?'':'role="dialog" aria-modal="true"'} aria-label="${assets?'产物':'会话'}"><div class="row between"><h2>${assets?(state==='file'?'文件预览':'本会话产物'):'会话列表'}</h2>${icon('close','关闭','close')}</div>${!assets?button('new','＋ 新建会话'):''}${content}</${wide?'aside':'section'}>`;
+ return wide?section:`<div class="overlay ${assets?'right':''}">${section}</div>`;
+}
+function settings(){
+ const [title,area,...tabs]=groups[group];
+ const rows={
+  presence:[['称呼','bonsai'],['主动频率','继承现有偏好']],persona:[['表达方式','简洁、给出下一步'],['关系与能力','查看现有关系']],
+  memory:[['记忆概览','本地记忆'],['维护入口','切换至整理']],model:[['当前模型','本地对话模型'],['后台任务只用本地','关闭']],
+  skill:[['会议整理','已启用']],mcp:[['工作区服务','已接入']],connectors:[['日历','等待配置']],policy:[['工具权限档位','查看档位说明']],
+  appearance:[['主题','鲸蓝']],runtime:[['作业状态','当前无进行中作业']],diagnostics:[['运行记录','查看状态'],['近期日志',button('t-1','打开日志')]]
+ }[group];
+ const examples={'model-1':[['下载队列','暂无下载任务'],['已安装模型',button('t-0','返回本地')]],'model-2':[['云端模式','未启用'],['配置与授权','沿用当前授权流程']],'memory-1':[['整理状态','当前未运行'],['维护报告','查看现有记录']],'mcp-4':[['运行日志','展示启停、测试与调用记录']],'diagnostics-1':[['日志位置','沿用现有日志视图']]};
+ const main=(tab===0&&rows)||examples[group+'-'+tab]||[[tabs[tab],'此处沿用现有设置内容']];
+ const grouped=[];
+ for(const id of order){const g=groups[id][1]; const last=grouped[grouped.length-1]; if(last&&last.name===g) last.ids.push(id); else grouped.push({name:g,ids:[id]});}
+ const rail=`<nav class="rail" aria-label="设置导航">${grouped.map(g=>`<div class="group"><p class="rail-label">${g.name}</p>${g.ids.map(id=>button('g-'+id,groups[id][0],'',group===id)).join('')}</div>`).join('')}</nav>`;
+ const chips=`<nav class="chips" aria-label="设置分区">${order.map(id=>button('g-'+id,groups[id][0],'',group===id)).join('')}</nav>`;
+ const capability=group==='skill'||group==='mcp';
+ const head=capability?`<div class="row between"><div class="l3" style="flex:1;margin:0">${tabs.map((t,i)=>button('t-'+i,t,'',tab===i)).join('')}</div><input class="search" id="config-search" type="search" placeholder="搜索 ${title}…" aria-label="搜索 ${title}" style="max-width:200px"></div>`:`<h2>${title}</h2><div class="l3">${tabs.map((t,i)=>button('t-'+i,t,'',tab===i)).join('')}</div>`;
+ return `${rail}<div class="column">${chips}<div class="settings-head">${head}</div><div class="scroll settings-body">${group==='presence'&&tab===0?`<div class="panel" style="padding:12px"><h3>桌宠预览</h3><p class="muted">形象舞台 · 配置以正式设置为准</p></div>`:''}<div class="panel" id="config-rows">${main.map(([a,b])=>field(a,b)).join('')}</div><p class="muted" id="config-empty" hidden>没有匹配的条目。</p></div></div>`;
+}
+function trace(){
+ const state=choices.trace||'ready';
+ return `<div class="column"><div class="scroll"><div class="reading">${state==='ready'?`<div class="bot"><strong>本轮已完成</strong><p class="muted">仅展示记录中已有的字段。</p><ol class="list"><li>收到本轮请求</li><li>生成回复</li><li>本轮完成</li></ol></div><details><summary>工程详情</summary><p class="muted">此示例不填充未知耗时、来源或凭据。</p></details>`:`<div class="bot">${state==='missing'?'没有匹配的生成记录':'生成链路读取失败'}</div>`}</div></div></div>`;
+}
+function render(focus){
+ const chatPage=['chat','assets','sessions'].includes(page), open=page==='assets'||page==='sessions', wide=size==='wide'&&$('app').parentElement.clientWidth>=650;
+ const list=views[page]||{};
+ document.body.className=theme==='whale'?'':theme;
+ $('nav').innerHTML=Object.entries(nav).map(([k,v])=>button(k,v,'',page===k)).join('');
+ $('preview').innerHTML=button('z-base','520 × 560','',size==='base')+button('z-compact','420 × 480','',size==='compact')+button('z-wide','宽窗','',size==='wide')+button('th-whale','鲸蓝','',theme==='whale')+button('th-moss','苔绿','',theme==='moss')+button('th-ink','墨青','',theme==='ink');
+ $('label').textContent=nav[page];$('dims').textContent=size==='base'?'520 × 560':size==='compact'?'420 × 480 · 压力场景':'宽窗 · 停靠示意';
+ $('states').innerHTML=Object.entries(list).map(([k,v])=>button('s-'+k,v,'',(choices[page]||Object.keys(list)[0])===k)).join('');
+ $('app').className='shell '+size;
+ const settingsPage=page==='settings';
+ $('app').innerHTML=`<header class="chrome" ${open&&!wide?'inert':''}>${chatPage?icon('sessions','会话','sessions'):icon('chat','返回对话','back')}<div class="grow"><strong id="heading" tabindex="-1">${chatPage?(choices.chat==='empty'?'新会话':'筹备周三项目会'):page==='trace'?'生成链路':'设置'}</strong></div>${chatPage?icon('settings','设置','settings')+icon('assets','产物','file'):''}</header><div class="work" ${open&&!wide?'inert':''}>${wide&&page==='sessions'?panel(true):''}${chatPage?chat():page==='trace'?trace():settings()}${wide&&page==='assets'?panel(true):''}</div>${open&&!wide?panel(false):''}`;
+ const local=a=>$('app').querySelector(`[data-action="${a}"]`);
+ if(focus==='panel')local('close')?.focus();else if(focus==='draft')$('draft')?.focus();else if(focus==='heading')$('heading')?.focus();else if(focus==='opener')local(opener)?.focus();else if(focus)document.querySelector(`[data-action="${focus}"]`)?.focus();
+}
+document.addEventListener('input',e=>{if(e.target.id==='draft')draft=e.target.value;if(e.target.id==='config-search'){const q=e.target.value.trim().toLowerCase();const rows=[...$('config-rows').children];for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(q);$('config-empty').hidden=rows.some(row=>!row.hidden);}});
+document.addEventListener('submit',e=>{if(e.target.id==='form'){e.preventDefault();if(!draft.trim())return;lastDraft=draft.trim();draft='';choices.chat='stream';render('heading');}});
+document.addEventListener('keydown',e=>{const d=$('app').querySelector('[role=dialog]');if(e.key==='Escape'&&(page==='sessions'||page==='assets')){e.preventDefault();go('chat','opener');return;}if(d&&e.key==='Tab'){const b=[...d.querySelectorAll('button')];if(e.shiftKey&&document.activeElement===b[0]){e.preventDefault();b.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===b.at(-1)){e.preventDefault();b[0].focus();}}});
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('button')?.dataset.action;if(!a)return;
+ if(a in nav){if(a==='assets'||a==='sessions'){opener=a;go(a,'panel');}else go(a,'heading');return;}
+ if(a==='close'){go('chat','opener');return;}
+ if(a.startsWith('z-'))size=a.slice(2);
+ if(a.startsWith('s-'))choices[page]=a.slice(2);
+ if(a.startsWith('th-'))theme=a.slice(3);
+ if(a.startsWith('g-')){group=a.slice(2);tab=0;}
+ if(a.startsWith('t-'))tab=Number(a.slice(2));
+ if(a==='new'){if(choices.chat==='stream')return;choices.chat='empty';lastDraft='';draft='';go('chat','draft');return;}
+ if(a==='example'||a==='continue'){draft=a==='example'?'把这些笔记整理成待办，标出未决问题。':'把行动项补成带负责人的清单。';render('draft');return;}
+ if(a==='approve'||a==='reject'){choices.chat='history';render('heading');return;}
+ if(a==='stop'){choices.chat='history';render('heading');return;}
+ render(a);
+});
+render();
+</script>
+</body>
+</html>

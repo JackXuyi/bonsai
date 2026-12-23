@@ -20,7 +20,7 @@ function sourceTabClass(selected: boolean): string {
   return cn(
     "flex-1 min-h-touch cursor-pointer rounded-[8px] border px-0 py-[5px] font-[inherit] text-[13px] leading-[inherit] transition-[background,color,border-color,box-shadow] duration-150 hover:text-ink focus-visible:outline-none focus-visible:shadow-focus",
     selected
-      ? "border-[rgba(76,140,43,0.28)] bg-card font-[650] text-ink shadow-[0_1px_3px_rgba(40,36,24,0.1)]"
+      ? "border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-card font-[650] text-ink shadow-[0_1px_3px_var(--line-soft)]"
       : "border-transparent bg-transparent text-muted"
   );
 }

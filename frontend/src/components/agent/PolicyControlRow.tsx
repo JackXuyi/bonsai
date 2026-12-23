@@ -44,7 +44,7 @@ export function PolicyControlRow({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 min-[560px]:flex-row min-[560px]:items-start min-[560px]:justify-between min-[560px]:gap-8",
+        "flex flex-col gap-2 py-1 min-[560px]:flex-row min-[560px]:items-start min-[560px]:justify-between min-[560px]:gap-8",
         className
       )}
       data-testid={testId}

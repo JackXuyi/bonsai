@@ -2,7 +2,7 @@
 
 // 设置双栏壳：顶栏返回对话 + 左 L2 / 窄屏 chips + 页头标题 + 轻文字 L3。
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   chromeBack,
   secondaryChrome,
@@ -47,9 +47,23 @@ export function SettingsWorkspace({
 }: SettingsWorkspaceProps) {
   const [paneQuery, setPaneQuery] = useState("");
   const capabilityHeader = section.id === "skill" || section.id === "mcp";
+  const chipsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPaneQuery("");
+  }, [section.id]);
+
+  useEffect(() => {
+    const chip = chipsRef.current?.querySelector<HTMLElement>(
+      `[data-testid="settings-chip-${section.id}"]`
+    );
+    if (!chip || typeof chip.scrollIntoView !== "function") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    chip.scrollIntoView({
+      inline: "nearest",
+      block: "nearest",
+      behavior: reduce ? "auto" : "smooth",
+    });
   }, [section.id]);
 
   return (
@@ -72,6 +86,7 @@ export function SettingsWorkspace({
 
         <div className="flex h-full min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
           <div
+            ref={chipsRef}
             className={cn(settingsChips)}
             role="navigation"
             aria-label="设置分区"

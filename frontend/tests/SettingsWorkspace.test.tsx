@@ -81,6 +81,21 @@ describe("SettingsWorkspace", () => {
     expect(screen.getByText("mcp-body")).toBeTruthy();
   });
 
+  it("窄窗 chips 会把当前分区滚进可视区", () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const section = sectionById("about")!;
+    render(
+      <SettingsWorkspace section={section} tabId="update">
+        <div>about-body</div>
+      </SettingsWorkspace>
+    );
+    expect(screen.getByTestId("settings-chip-about").getAttribute("aria-pressed")).toBe(
+      "true"
+    );
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
   it("单 Tab 分区不渲染 L3 条", () => {
     const section = sectionById("appearance")!;
     render(
