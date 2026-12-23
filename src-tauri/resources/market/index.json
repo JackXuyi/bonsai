@@ -35,7 +35,7 @@
         "command": "uvx",
         "args": [
           "--from",
-          "git+https://github.com/cocohahaha/wechat-local-mcp.git",
+          "git+https://github.com/cocohahaha/wechat-local-mcp.git@31480650abe06bc03022a81569627405495f159c",
           "wechat-local-mcp"
         ],
         "envKeys": [],
@@ -57,7 +57,7 @@
         "command": "uvx",
         "args": [
           "--from",
-          "git+https://github.com/hetiankong/wechat-local-agent-mcp.git",
+          "git+https://github.com/hetiankong/wechat-local-agent-mcp.git@b7c1de20462e87a80e6c45b86eb17c7d1230d500",
           "wechat-local-mcp"
         ],
         "envKeys": [],

@@ -2,7 +2,7 @@
 
 > AI / 人工默认从这里找入口。新方案 **MUST** 落在 `docs/<domain>/<version>/index.md`（见 `AGENTS.md` §7）；本页不重复正文。
 >
-> **指针核对**：2026-12-21 — 各领域以磁盘最新 `vN` 为准；能力矩阵文首 / §四为准（§三为历史快照）。主路径 opt-in / store 放锁 / IPC 收紧已合入；CI 含行数门禁与 clippy correctness/suspicious。
+> **指针核对**：2026-12-23 — 各领域以磁盘最新 `vN` 为准；能力矩阵文首 / §四为准（§三为历史快照）。主路径 opt-in / store 放锁 / IPC 收紧已合入；CI 含行数门禁与 clippy correctness/suspicious。
 
 ## 工程约束
 
@@ -49,6 +49,7 @@
 | Agent 扩展缝 | [`plan-agent-seams/v1`](plan-agent-seams/v1/index.md)（**已落地** M0–M5：注册 / 会话日志 / 执行世界 / skill / MCP / 权限预设） |
 | MCP / Skill 能力目录 | [`plan-capability-market/v2`](plan-capability-market/v2/index.md)（设置索引拆 MCP/Skill；目录嵌页内；[v1](plan-capability-market/v1/index.md) 数据面/Ask） |
 | MCP 对齐 Cursor 体验 | [`plan-mcp-parity/v2`](plan-mcp-parity/v2/index.md)（**M1–M3 已落地**：Elicitation 表单 / Roots / URL / 虚拟化；L3 待抽检）；[`v1`](plan-mcp-parity/v1/index.md)（M1–M5 + L3 已闭环） |
+| 微信本地聊天（只读） | [`plan-wechat-sidecar/v1`](plan-wechat-sidecar/v1/index.md)（裁决：不进 core / 不内置工具；经设置 · MCP 接入社区只读服务；市场已收录两款，默认停用） |
 | 记忆分层 + 会话压缩 | [`plan-memory-layers/v1`](plan-memory-layers/v1/index.md)（**已实施** M0–M4；X/Y/Z + C0/C1/C2） |
 | Tool 结果分段续读 | [`plan-tool-result-paging/v1`](plan-tool-result-paging/v1/index.md)（**已实施** M0–M3；全工具 A/B/C；真机 M4 待抽检） |
 | 任务执行与交付 | [`plan-task-delivery/v1`](plan-task-delivery/v1/index.md)（**M0–M5 已实施**：工作区 · 模式 · 产物条 · Plan 确认 · 个人 Skill · 会话沙箱） |
