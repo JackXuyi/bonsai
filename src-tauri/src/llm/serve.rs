@@ -23,6 +23,7 @@ fn sidecar_name() -> String {
     let triple = match std::env::consts::OS {
         "macos" => "apple-darwin",
         "windows" => "pc-windows-msvc",
+        "linux" => "unknown-linux-gnu",
         other => other,
     };
     let name = format!("ollama-{arch}-{triple}");
@@ -339,10 +340,11 @@ mod tests {
     #[test]
     fn sidecar_name_follows_tauri_convention() {
         let name = sidecar_name();
-        let suffix = if cfg!(windows) {
-            "pc-windows-msvc.exe"
-        } else {
-            "apple-darwin"
+        let suffix = match std::env::consts::OS {
+            "windows" => "pc-windows-msvc.exe",
+            "macos" => "apple-darwin",
+            "linux" => "unknown-linux-gnu",
+            other => return, // 其它宿主平台不在这条断言范围内
         };
         assert!(name.starts_with("ollama-"));
         assert!(name.ends_with(suffix));

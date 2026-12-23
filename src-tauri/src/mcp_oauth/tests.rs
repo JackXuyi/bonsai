@@ -52,9 +52,7 @@ fn handle(
     challenge: &Arc<Mutex<Option<String>>>,
     codes: &Arc<Mutex<Vec<(String, String)>>>,
 ) -> Result<(), ()> {
-    let mut buf = [0u8; 8192];
-    let n = stream.read(&mut buf).unwrap_or(0);
-    let req = String::from_utf8_lossy(&buf[..n]);
+    let req = read_request(&mut stream);
     let first = req.lines().next().unwrap_or("");
     if first.starts_with("POST /token") {
         let body = req.split("\r\n\r\n").nth(1).unwrap_or("");
@@ -96,6 +94,39 @@ fn handle(
     }
     http_json(&mut stream, 404, r#"{"error":"not_found"}"#);
     Ok(())
+}
+
+/// 读到完整的 header + Content-Length body 再交给解析。
+/// 单次 `read` 在 Linux 上可能只拿到 header（或半个 body），会误报 invalid_grant。
+fn read_request(stream: &mut std::net::TcpStream) -> String {
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 4096];
+    loop {
+        let n = stream.read(&mut chunk).unwrap_or(0);
+        if n == 0 {
+            break;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        let Some(head_end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+            continue;
+        };
+        let head = String::from_utf8_lossy(&buf[..head_end]);
+        let content_len = head
+            .lines()
+            .find_map(|l| {
+                let (k, v) = l.split_once(':')?;
+                if k.eq_ignore_ascii_case("content-length") {
+                    v.trim().parse::<usize>().ok()
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(0);
+        if buf.len() >= head_end + 4 + content_len {
+            break;
+        }
+    }
+    String::from_utf8_lossy(&buf).into_owned()
 }
 
 fn http_json(stream: &mut std::net::TcpStream, status: u16, body: &str) {

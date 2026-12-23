@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+env:
+  # 断言里用到本地「MM-DD hh:mm / 周五」等字面量，ubuntu 默认 UTC 会漂 8 小时。
+  TZ: Asia/Shanghai
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
