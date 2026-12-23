@@ -18,10 +18,6 @@ use super::llm_call::{invoke_tools, record_llm_tools_error, record_llm_tools_rou
 use super::trace::TraceRecorder;
 use super::types::{TaskCard, TaskStep, CHAT_TEMPERATURE};
 
-// Re-export helpers historically imported via `cloud_loop` / `dialogue::*`.
-pub(crate) use super::cloud_plan::*;
-pub(crate) use super::cloud_util::*;
-
 /// 云端工具循环（v0.2 §4）：模型决定调什么，Rust 执行并回传，直到模型
 /// 给出最终散文或触发护栏上限。
 /// 返回 `(reply, tool_label, 任务卡, streamed=false, failure, delivery)`——

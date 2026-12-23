@@ -32,6 +32,7 @@ mod tests;
 
 pub use gate::{has_date_signal, might_recall, normalise};
 pub use keywords::keywords_with;
+#[cfg(test)]
 pub(crate) use keywords::{keywords, legs};
 pub use provider::{builtin_descriptor, MemorySearchProvider};
 pub use search::{iso_pair, local_stamp, recall, recall_in_window, window_label, Recall};

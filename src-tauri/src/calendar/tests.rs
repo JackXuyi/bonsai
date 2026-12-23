@@ -287,7 +287,7 @@ fn create_requires_full_access() {
     use serde_json::json;
     use std::sync::Arc;
 
-    let mut conn = mem();
+    let conn = mem();
     db::init_schema_for_test(&conn).unwrap();
     db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
     db::set_setting(&conn, SETTING_WRITE, "1").unwrap();
@@ -319,7 +319,7 @@ fn create_full_writes_and_hides_when_write_off() {
     use serde_json::json;
     use std::sync::Arc;
 
-    let mut conn = mem();
+    let conn = mem();
     db::init_schema_for_test(&conn).unwrap();
     db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
     db::set_setting(&conn, SETTING_WRITE, "1").unwrap();
@@ -360,7 +360,7 @@ fn create_full_writes_and_hides_when_write_off() {
 
 #[test]
 fn write_enabled_requires_calendar_on() {
-    let mut conn = mem();
+    let conn = mem();
     db::init_schema_for_test(&conn).unwrap();
     assert!(!is_write_enabled(&conn));
     db::set_setting(&conn, SETTING_WRITE, "1").unwrap();

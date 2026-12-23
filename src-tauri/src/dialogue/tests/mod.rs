@@ -2,13 +2,11 @@
 
 use super::*;
 use crate::face::FaceState;
-use crate::generation;
 use crate::memory::db;
 use crate::memory::MemoryStore;
 use crate::persona::eval::{DialogueBackend, MockBackend};
 use crate::persona::parse_card;
 use crate::persona::Persona;
-use crate::relationship;
 use rusqlite::Connection;
 
 mod common;
@@ -54,4 +52,3 @@ fn with_conn<T>(s: &MemoryStore, f: impl FnOnce(&Connection) -> T) -> T {
     let conn = s.write_guard().unwrap();
     f(&conn)
 }
-

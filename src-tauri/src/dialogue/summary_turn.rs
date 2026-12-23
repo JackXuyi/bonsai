@@ -1,13 +1,11 @@
 //! Summary-turn orchestration shell (engine lives in `crate::summary`).
 
-use rusqlite::Connection;
-
 use crate::generation;
 use crate::memory::db;
 use crate::memory::MemoryStore;
 use crate::persona::eval::DialogueBackend;
 
-use super::persist::{filter_json, persist_model_turn};
+use super::persist::filter_json;
 use super::trace::TraceRecorder;
 use super::types::DialogueOutcome;
 

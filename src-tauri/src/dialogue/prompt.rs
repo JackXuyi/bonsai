@@ -106,16 +106,3 @@ pub(crate) fn turn_budget(conn: &Connection) -> (crate::context::Budget, bool) {
         ),
     }
 }
-
-/// 库里的轮（带 id / 日期）→ 装配层要的纯文本轮。
-///
-/// 摘要需要 id 与日期，装配只需要两段文本，所以读一次库、用两种视图：
-/// 别为此查两遍（多会话之后每轮都要读，翻倍就是浪费）。
-pub(crate) fn turns_to_history(rows: &[db::TurnMeta]) -> Vec<crate::persona::eval::Turn> {
-    rows.iter()
-        .map(|t| crate::persona::eval::Turn {
-            user: t.user.clone(),
-            assistant: t.assistant.clone(),
-        })
-        .collect()
-}

@@ -3,7 +3,6 @@
 use std::time::Duration;
 
 use crate::decision::Decision;
-use crate::face::{self, FaceState};
 use crate::memory::db;
 use crate::memory::MemoryStore;
 use crate::perception::PerceptionState;
@@ -13,7 +12,6 @@ use crate::AppState;
 use chrono::Timelike;
 use rusqlite::Connection;
 
-use super::persist::persist_model_turn;
 use super::prompt::system_prompt;
 use super::trace::TraceRecorder;
 use super::types::{CHAT_TEMPERATURE, PROACTIVE_POLL_SECS, PROACTIVE_SESSION};
