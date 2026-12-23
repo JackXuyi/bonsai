@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bonsai 逐页优化设计稿 · 竞品对标版</title>
+<style>
+/* ============================================================
+   0. Tokens (single source: 02-visual-direction.md 3.2 / 3.3)
+   ============================================================ */
+:root{
+  --bg:#F5F2E9; --bg-sunk:#EAE5D7; --card:#FFFCF8; --stage:#E7E1D3;
+  --surface-glass:rgba(255,252,248,.86);
+  --ink:#322F20; --muted:#6F6A50; --faint:#8E8871;
+  --accent:#4C8C2B; --accent-ink:#3A6E21; --accent-wash:rgba(76,140,43,.10);
+  --accent-solid:#407A26; --on-accent:#FFFFFF;
+  --leaf:#4C8C2B; --leaf-dark:#3A6E21; --leaf-light:#6AA846;
+  --pot:#8B5A2B; --pot-rim:#A66F38; --trunk:#5C3A20;
+  --line:#D4CCB8; --line-soft:rgba(60,50,30,.08);
+  --ok:#4C8C2B; --warn:#9A6516; --warn-wash:rgba(154,101,22,.10);
+  --danger:#A33B2B; --danger-wash:rgba(163,59,43,.09);
+  --privacy-local:#4C8C2B; --privacy-cloud:#B0782A; --privacy-idle:#8E8871;
+  --focus-ring:0 0 0 2px rgba(76,140,43,.30);
+  --shadow-1:0 1px 2px rgba(60,50,30,.12);
+  --shadow-2:0 2px 8px rgba(60,50,30,.10);
+  --shadow-3:0 20px 60px rgba(20,24,19,.34);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-sub:14px; --fs-lg:16px; --fs-xl:20px;
+  --win-w:520px; --win-h:560px;
+}
+:root[data-theme="moss-ink"]{
+  --bg:#1C211A; --bg-sunk:#141813; --card:#242B21; --stage:#12160F;
+  --surface-glass:rgba(36,43,33,.86);
+  --ink:#EEF1E7; --muted:#A8B09D; --faint:#838C7A;
+  --accent:#8FBF6B; --accent-ink:#B6D99C; --accent-wash:rgba(143,191,107,.16);
+  --accent-solid:#8FBF6B; --on-accent:#16200F;
+  --leaf:#8FBF6B; --leaf-dark:#6E9E4C; --leaf-light:#B6D99C;
+  --pot:#A6703C; --pot-rim:#C28A50; --trunk:#C9D3B8;
+  --line:#3B4636; --line-soft:rgba(238,241,231,.08);
+  --ok:#8FBF6B; --warn:#E2B25C; --warn-wash:rgba(226,178,92,.12);
+  --danger:#E98A78; --danger-wash:rgba(233,138,120,.12);
+  --privacy-local:#8FBF6B; --privacy-cloud:#E2B25C; --privacy-idle:#838C7A;
+  --focus-ring:0 0 0 2px rgba(143,191,107,.38);
+  --shadow-1:0 1px 2px rgba(0,0,0,.30);
+  --shadow-2:0 2px 10px rgba(0,0,0,.32);
+}
+:root[data-size="compact"]{ --win-w:420px; --win-h:480px; }
+
+/* ============================================================
+   1. Base / a11y
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font-family:-apple-system,"PingFang SC","Segoe UI","Helvetica Neue",sans-serif;font-size:var(--fs-md);line-height:1.55;color:var(--ink);background:var(--stage);min-height:100vh;padding:var(--s5) var(--s5) 64px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:where(button,input,textarea,summary,[tabindex]):focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:6px}
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.tabnum{font-variant-numeric:tabular-nums}
+.glass{background:var(--surface-glass)}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  .glass{backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.1)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ============================================================
+   2. Workbench shell
+   ============================================================ */
+.wb-head{max-width:1500px;margin:0 auto var(--s5)}
+.wb-title h1{font-size:var(--fs-xl);font-weight:600;letter-spacing:.02em;color:var(--ink)}
+.wb-title p{font-size:var(--fs-sm);color:var(--muted);margin-top:var(--s1);max-width:1100px}
+.impl-note{margin-top:var(--s3);border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--shadow-1)}
+.impl-note>summary{font-size:var(--fs-sm);color:var(--accent-ink);padding:var(--s2) var(--s3);cursor:pointer;list-style:none}
+.impl-note>summary::-webkit-details-marker{display:none}
+.impl-note>summary::before{content:"+ ";font-weight:600}
+.impl-note[open]>summary::before{content:"- "}
+.impl-body{padding:0 var(--s3) var(--s3);border-top:1px solid var(--line-soft)}
+.impl-body h3{font-size:var(--fs-sub);font-weight:600;margin:var(--s3) 0 var(--s2)}
+.impl-body table{width:100%;border-collapse:collapse;font-size:var(--fs-xs);color:var(--muted)}
+.impl-body th,.impl-body td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.impl-body th{color:var(--ink);font-weight:600;background:var(--bg-sunk)}
+.impl-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-xs);color:var(--accent-ink)}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;justify-content:space-between;margin-top:var(--s4)}
+.view-tabs{display:flex;flex-wrap:wrap;gap:var(--s1);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--s1);box-shadow:var(--shadow-1)}
+.view-tabs button{border:1px solid transparent;background:transparent;color:var(--muted);font-size:var(--fs-xs);padding:6px 10px;border-radius:7px;min-height:32px}
+.view-tabs button:hover{color:var(--ink);background:var(--bg-sunk)}
+.view-tabs button[aria-selected="true"]{background:var(--accent-wash);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.toggles{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.toggles button{border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:var(--fs-xs);padding:6px 10px;border-radius:7px;min-height:32px}
+.toggles button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.toggles button.on{background:var(--accent-wash);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.view-panel{display:none}
+.view-panel.active{display:block}
+.view-note{max-width:1500px;margin:0 auto var(--s2);font-size:var(--fs-xs);color:var(--muted);display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;line-height:1.5}
+.view-note b{color:var(--ink);font-weight:600}
+.pill-label{display:inline-block;border-radius:999px;padding:1px 7px;font-size:var(--fs-xs);border:1px solid var(--line)}
+.pill-label.now{color:var(--muted);background:var(--bg-sunk)}
+.pill-label.proposal{color:var(--accent-ink);background:var(--accent-wash);border-color:var(--accent)}
+.ref{color:var(--faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.note-actions{display:inline-flex;gap:var(--s1);margin-left:auto}
+.note-actions button{border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:var(--fs-xs);border-radius:6px;padding:3px 8px}
+.note-actions button:hover{border-color:var(--accent);color:var(--accent-ink)}
+
+/* ============================================================
+   3. Window + shared components
+   ============================================================ */
+.window{position:relative;width:var(--win-w);height:var(--win-h);background:var(--bg);border-radius:12px;box-shadow:0 18px 50px rgba(40,34,18,.28),0 0 0 1px rgba(60,50,30,.14);display:flex;flex-direction:column;overflow:hidden;transition:width .2s ease,height .2s ease}
+:root[data-theme="moss-ink"] .window{box-shadow:0 18px 50px rgba(0,0,0,.48),0 0 0 1px var(--line)}
+.cloud-line{position:absolute;top:0;left:0;right:0;height:2px;background:var(--privacy-cloud);opacity:0;z-index:45;pointer-events:none}
+body[data-privacy="cloud"] .cloud-line{opacity:1}
+.page-head{flex:none;min-height:44px;display:flex;align-items:center;gap:var(--s2);padding:0 var(--s3);border-bottom:1px solid var(--line-soft);background:var(--bg)}
+:root[data-size="compact"] .page-head{padding:0 var(--s2)}
+.page-head .title{font-size:var(--fs-sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-head .spacer{flex:1}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:6px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--bg-sunk);color:var(--ink)}
+.privacy-chip{display:inline-flex;align-items:center;gap:var(--s1);height:24px;padding:0 var(--s2);border:1px solid var(--privacy-local);border-radius:999px;background:var(--accent-wash);color:var(--accent-ink);font-size:var(--fs-xs);white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+body[data-privacy="cloud"] .privacy-chip{border-color:var(--privacy-cloud);color:var(--privacy-cloud);background:rgba(176,120,42,.10);box-shadow:0 0 0 1px var(--privacy-cloud)}
+:root[data-theme="moss-ink"] body[data-privacy="cloud"] .privacy-chip{background:var(--warn-wash)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font-size:var(--fs-sm);padding:5px 12px;min-height:32px;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary{background:var(--accent-solid);border-color:var(--accent-solid);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.danger-ghost{border-color:rgba(163,59,43,.35);color:var(--danger);background:transparent}
+.btn.danger-ghost:hover{background:var(--danger-wash)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--s3);box-shadow:var(--shadow-2)}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);margin-bottom:var(--s2)}
+.card-title{font-size:var(--fs-sub);font-weight:600}
+.card-sub{font-size:var(--fs-xs);color:var(--muted)}
+.hint{font-size:var(--fs-xs);color:var(--muted);line-height:1.55}
+.faint{color:var(--faint)}
+.tag{display:inline-block;font-size:var(--fs-xs);border-radius:4px;padding:1px 5px;line-height:1.5}
+.tag.ok{background:var(--accent-wash);color:var(--accent-ink)}
+.tag.warn{background:var(--warn-wash);color:var(--warn)}
+.tag.neutral{background:var(--bg-sunk);color:var(--muted)}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.scroll::-webkit-scrollbar{width:4px;height:4px}
+.scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.seg{display:flex;gap:var(--s1);background:var(--bg-sunk);border-radius:9px;padding:3px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font-size:var(--fs-xs);border-radius:7px;padding:5px 8px;white-space:nowrap;min-height:28px}
+.seg button[aria-selected="true"],.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow-1)}
+.toggle{width:36px;height:20px;border-radius:999px;border:1px solid var(--line);background:var(--bg-sunk);position:relative;flex:none;padding:0}
+.toggle .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card);box-shadow:var(--shadow-1);transition:left .18s ease}
+.toggle[aria-checked="true"]{background:var(--accent-solid);border-color:var(--accent-solid)}
+.toggle[aria-checked="true"] .knob{left:18px;background:var(--on-accent)}
+.toggle[aria-disabled="true"]{border-style:dashed;opacity:.5;cursor:not-allowed}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s1) 0;font-size:var(--fs-sm);border-bottom:1px solid var(--line-soft)}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted);font-size:var(--fs-xs)}
+.warnbox{background:var(--warn-wash);border:1px solid rgba(154,101,22,.28);border-radius:8px;padding:var(--s2);font-size:var(--fs-xs);color:var(--warn);line-height:1.55}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);max-width:min(80vw,560px);padding:7px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:var(--fs-xs);box-shadow:var(--shadow-3);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:200;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.overlay{position:absolute;inset:0;background:rgba(40,36,24,.42);display:flex;align-items:center;justify-content:center;z-index:60;padding:var(--s3)}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  .overlay{backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+}
+
+/* face svg */
+.face-svg{width:150px;height:150px;transition:width .18s ease,height .18s ease,filter .18s ease}
+:root[data-size="compact"] .face-svg{width:120px;height:120px}
+.face-svg .pot{fill:var(--pot)} .face-svg .pot-rim{fill:var(--pot-rim)}
+.face-svg .trunk{stroke:var(--trunk);fill:none;stroke-width:5;stroke-linecap:round}
+.face-svg .leaf{fill:var(--leaf)} .face-svg .leaf-b{fill:var(--leaf-dark)} .face-svg .leaf-c{fill:var(--leaf-light)}
+.face-svg .flower{fill:#D98EA6} .face-svg .moss{fill:#7A9E56}
+.face-svg .eye{fill:var(--trunk)}
+.face-svg .mouth{stroke:var(--trunk);fill:none;stroke-width:2.4;stroke-linecap:round}
+
+/* ============================================================
+   4. View 1 - chat
+   ============================================================ */
+.chat-scroll{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3) var(--s4)}
+:root[data-size="compact"] .chat-scroll{padding:var(--s2)}
+.msg{max-width:84%;padding:9px 12px;font-size:var(--fs-md);line-height:1.55;border-radius:16px}
+.msg.user{align-self:flex-end;background:var(--accent-solid);color:var(--on-accent);border-bottom-right-radius:6px}
+.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg-meta{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s1);font-size:var(--fs-xs);color:var(--faint)}
+.meta-link{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;padding:0;color:var(--faint);font-size:var(--fs-xs)}
+.meta-link:hover{color:var(--accent-ink)}
+.tool-card{max-width:92%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:10px;padding:var(--s2) var(--s3);box-shadow:var(--shadow-1)}
+.tool-card.remote{border-left-color:var(--privacy-cloud)}
+.tool-card .tc-head{display:flex;align-items:center;gap:var(--s2);font-size:var(--fs-sm);font-weight:600}
+.tool-card .tc-detail{font-size:var(--fs-xs);color:var(--muted);margin-top:var(--s1);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-height:96px;overflow:auto}
+.typing{display:inline-flex;gap:4px;align-items:center;height:12px}
+.typing i{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:bounce 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+.chat-empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s4)}
+.chat-empty h2{font-size:var(--fs-xl);font-weight:600}
+.chat-empty p{font-size:var(--fs-sm);color:var(--muted)}
+.open-pills{display:flex;flex-wrap:wrap;gap:var(--s1);justify-content:center;margin-top:var(--s2)}
+.open-pills button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:var(--fs-xs);color:var(--muted)}
+.open-pills button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.composer{flex:none;border-top:1px solid var(--line-soft);padding:var(--s2) var(--s4) var(--s3);background:var(--bg)}
+:root[data-size="compact"] .composer{padding:var(--s2)}
+.composer-top{position:relative}
+.composer textarea{width:100%;height:40px;max-height:160px;resize:none;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:var(--s2) var(--s3);font-size:var(--fs-md);line-height:1.5}
+:root[data-size="compact"] .composer textarea{max-height:120px}
+.composer textarea:focus{border-color:var(--accent);outline:none;box-shadow:var(--focus-ring)}
+.composer-row{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s2)}
+.composer-row .seg{flex:0 1 auto}
+.send{width:40px;height:40px;flex:none;border:0;border-radius:10px;background:var(--accent-solid);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center}
+.peek{position:absolute;right:var(--s2);top:var(--s1);width:24px;height:24px;border:0;background:transparent;padding:0}
+.peek svg{width:24px;height:24px}
+.status-bar{flex:none;height:28px;display:flex;align-items:center;gap:var(--s2);padding:0 var(--s4);background:var(--bg-sunk);border-top:1px solid var(--line-soft);font-size:var(--fs-xs);color:var(--muted)}
+:root[data-size="compact"] .status-bar{padding:0 var(--s2)}
+.status-bar button{border:0;background:transparent;padding:0;color:var(--muted);font-size:var(--fs-xs)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--privacy-local);flex:none}
+body[data-privacy="cloud"] .status-dot{background:var(--privacy-cloud)}
+.approval{border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--shadow-2);padding:var(--s2) var(--s3);margin-bottom:var(--s2)}
+.approval-head{display:flex;align-items:center;gap:var(--s1);font-size:var(--fs-sub);font-weight:600}
+.remote-dot{width:7px;height:7px;border-radius:50%;background:var(--privacy-cloud);flex:none}
+.approval-head .count{margin-left:auto;font-size:var(--fs-xs);color:var(--faint);font-weight:400}
+.approval-sub{font-size:var(--fs-xs);color:var(--warn);margin-top:2px}
+.approval-actions{display:flex;gap:var(--s1);margin-top:var(--s2);flex-wrap:wrap}
+.approval-expired{font-size:var(--fs-xs);color:var(--faint);display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.privacy-panel{position:absolute;top:38px;left:var(--s3);width:min(300px,calc(100% - 24px));border:1px solid var(--line);border-top:2px solid var(--privacy-local);border-radius:14px;padding:var(--s3);box-shadow:var(--shadow-3);z-index:70}
+body[data-privacy="cloud"] .privacy-panel{border-top-color:var(--privacy-cloud)}
+.privacy-panel h3{font-size:var(--fs-sub);font-weight:600;margin-bottom:var(--s2)}
+.privacy-panel ul{list-style:none;font-size:var(--fs-xs);color:var(--muted);display:grid;gap:var(--s1);margin:var(--s2) 0}
+.privacy-panel .endpoint{font-size:var(--fs-xs);color:var(--muted);word-break:break-all}
+.drawer-scrim{position:absolute;inset:0;background:rgba(40,36,24,.30);z-index:75}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:min(320px,78vw);background:var(--card);border-right:1px solid var(--line);z-index:76;box-shadow:var(--shadow-3);display:flex;flex-direction:column}
+:root[data-size="compact"] .drawer{width:min(280px,86vw)}
+.drawer .dh{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--s3);border-bottom:1px solid var(--line-soft);font-size:var(--fs-sub);font-weight:600}
+.drawer .dl{flex:1;overflow:auto;padding:var(--s2)}
+.drawer .dl button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:6px;padding:var(--s2);font-size:var(--fs-sm);color:var(--muted)}
+.drawer .dl button:hover,.drawer .dl button.current{background:var(--accent-wash);color:var(--accent-ink)}
+.drawer .dl button[aria-disabled="true"]{opacity:.45}
+
+/* ============================================================
+   5. View 2 - face
+   ============================================================ */
+.face-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:thin}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:var(--s1) 0;border-bottom:1px solid var(--line-soft)}
+.stage>.meta-link{position:absolute;right:var(--s3);top:var(--s2)}
+.stage-caption{font-size:var(--fs-xs);color:var(--faint);text-align:center}
+.companion-note{display:none;text-align:center;font-size:var(--fs-xs);color:var(--muted)}
+.window[data-mode="companion"] .companion-note{display:block}
+.window[data-mode="companion"] .polarity-wrap,.window[data-mode="companion"] .growth-wrap{display:none}
+.window[data-mode="companion"] .stage{padding:var(--s4) 0}
+.window[data-mode="companion"] .face-svg{width:48px;height:48px}
+.mood-point{width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 2px var(--card)}
+.polarity-wrap{padding:var(--s1) var(--s3)}
+.polarity-row{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:var(--s2);margin-bottom:2px}
+.polarity-row .axis{font-size:var(--fs-xs);color:var(--muted)}
+.track{display:flex;gap:var(--s1);background:var(--bg-sunk);border-radius:9px;padding:3px}
+.track button{flex:1;border:1px solid transparent;background:transparent;color:var(--muted);font-size:var(--fs-xs);border-radius:7px;padding:3px 0;min-height:24px}
+.track button[aria-checked="true"]{background:var(--card);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.intensity-row{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1)}
+.intensity-row .track{flex:1}
+.growth-wrap{padding:0 var(--s3)}
+.timeline-h{display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;padding:var(--s1) 0}
+.timeline-h::-webkit-scrollbar{display:none}
+.stage-node{display:flex;align-items:center;gap:var(--s1);flex:none}
+.stage-node .line{width:22px;height:1px;background:var(--line)}
+.stage-node button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;padding:0;color:var(--faint);font-size:var(--fs-xs)}
+.stage-node .dot{width:10px;height:10px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.stage-node button.done .dot{border-color:var(--accent);background:var(--accent-wash)}
+.stage-node button.current .dot{border:2px solid var(--accent);background:var(--accent);box-shadow:var(--shadow-1)}
+.stage-node button.current{color:var(--accent-ink);font-weight:600}
+.stage-node .big{font-size:var(--fs-lg);font-weight:600;color:var(--ink)}
+.persona-card{margin:0 var(--s3);padding:var(--s2) var(--s3);cursor:pointer}
+.persona-card:hover{border-color:var(--accent)}
+.persona-card .kv{padding:2px 0}
+.transient{position:absolute;left:50%;top:70px;transform:translateX(-50%);font-size:var(--fs-xs);color:var(--accent-ink);background:var(--accent-wash);border:1px solid var(--accent);border-radius:999px;padding:2px 10px;z-index:20}
+
+/* ============================================================
+   6. View 3 - memory
+   ============================================================ */
+.mem-search{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--line-soft)}
+.mem-search input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 var(--s3);font-size:var(--fs-md)}
+.mem-search input:focus{border-color:var(--accent);outline:none;box-shadow:var(--focus-ring)}
+.badges{display:flex;flex-wrap:wrap;gap:var(--s1);padding:var(--s2) var(--s3)}
+.badge{border:1px solid var(--line);background:var(--bg-sunk);color:var(--muted);font-size:var(--fs-xs);border-radius:999px;padding:2px 8px}
+.badge b{color:var(--ink);font-weight:600}
+.badge.on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink)}
+.mem-group{padding:0 var(--s3) var(--s2)}
+.mem-group h4{font-size:var(--fs-xs);color:var(--muted);font-weight:600;margin:var(--s2) 0 var(--s1)}
+.mem-card{display:flex;align-items:flex-start;gap:var(--s2);border:1px solid var(--line);border-radius:10px;background:var(--card);padding:var(--s2);margin-bottom:var(--s1);box-shadow:var(--shadow-1)}
+.mem-card:hover{border-color:var(--accent)}
+.mem-card .kind{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-xs);color:var(--faint);flex:none;min-width:88px}
+.mem-card.derived .kind,.mem-card.derived .txt{font-style:italic;color:var(--faint)}
+.mem-card .txt{flex:1;font-size:var(--fs-sm)}
+.mem-card .txt small{display:block;color:var(--faint);font-size:var(--fs-xs)}
+.mem-card .src{width:24px;height:24px;border:0;background:transparent;color:var(--muted);flex:none}
+.mem-card .src:hover{color:var(--accent-ink)}
+.mem-actions{flex:none;display:flex;gap:var(--s2);padding:var(--s2) var(--s3);border-top:1px solid var(--line-soft);background:var(--bg)}
+
+/* ============================================================
+   7. View 4 - settings
+   ============================================================ */
+.chips{display:flex;gap:var(--s1);padding:var(--s2) var(--s3);overflow-x:auto;border-bottom:1px solid var(--line-soft);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:var(--fs-xs);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chips button[aria-current="page"]{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink);font-weight:600}
+.chips .divider{width:1px;background:var(--line);flex:none;margin:0 var(--s1)}
+.sec-head{padding:var(--s3) var(--s3) var(--s2)}
+.sec-head .kicker{font-size:var(--fs-xs);color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.sec-head h2{font-size:var(--fs-lg);font-weight:600;margin-top:2px}
+:root[data-size="compact"] .sec-head h2{font-size:var(--fs-sub)}
+.sec-head p{font-size:var(--fs-xs);color:var(--muted)}
+.sec-tabs{padding:0 var(--s3) var(--s2)}
+.sec-body{padding:0 var(--s3) var(--s4);display:grid;gap:var(--s3)}
+.ptabs{display:flex;gap:var(--s1);background:var(--bg-sunk);border-radius:9px;padding:3px}
+.ptabs button{flex:1;border:0;background:transparent;color:var(--muted);font-size:var(--fs-sm);border-radius:7px;padding:5px 0}
+.ptabs button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow-1)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.mcard{position:relative;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:var(--s2);text-align:left}
+.mcard:hover{border-color:var(--accent)}
+.mcard.on{border-color:var(--accent);background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent)}
+.mcard .name{font-size:var(--fs-sm);font-weight:600}
+.mcard .meta{font-size:var(--fs-xs);color:var(--muted);margin-top:2px}
+.mcard .check{display:none;position:absolute;top:6px;right:7px;width:15px;height:15px;border-radius:50%;background:var(--accent-solid);color:var(--on-accent);font-size:var(--fs-xs);line-height:15px;text-align:center}
+.mcard.on .check{display:block}
+.dl-row{display:flex;gap:var(--s2);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--line-soft)}
+.dl-row:last-child{border-bottom:0}
+.dl-row .info{flex:1;min-width:0}
+.dl-row .info .n{font-size:var(--fs-sm);font-weight:600}
+.dl-row .info .m{font-size:var(--fs-xs);color:var(--muted)}
+.dl-bar{height:4px;border-radius:99px;background:var(--bg-sunk);margin-top:var(--s1);overflow:hidden}
+.dl-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s linear}
+.radio-card{display:flex;gap:var(--s2);align-items:flex-start;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:var(--s2);margin-bottom:var(--s1);text-align:left;width:100%}
+.radio-card:hover{border-color:var(--accent)}
+.radio-card.on{border-color:var(--accent);background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent)}
+.radio-card .r{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none;margin-top:3px}
+.radio-card.on .r{border:4px solid var(--accent-solid);background:var(--card)}
+.radio-card b{font-size:var(--fs-sm);font-weight:600;display:block}
+.radio-card span{font-size:var(--fs-xs);color:var(--muted)}
+.dep{border:1px dashed var(--line);border-radius:8px;padding:var(--s2);opacity:.5}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+
+/* ============================================================
+   8. View 5 - trace
+   ============================================================ */
+.trace-sub{font-size:var(--fs-xs);color:var(--muted);font-weight:400}
+.summary{padding:var(--s2) var(--s3);border-bottom:1px solid var(--line-soft)}
+.summary .badges-row{display:flex;gap:var(--s1);flex-wrap:wrap;margin-bottom:var(--s2)}
+.summary .io{font-size:var(--fs-sm);display:flex;gap:var(--s2)}
+.summary .io span:first-child{color:var(--muted);font-size:var(--fs-xs);flex:none;width:28px}
+.timeline{position:relative;padding:var(--s3) var(--s3) var(--s5) var(--s4)}
+.timeline::before{content:"";position:absolute;left:26px;top:var(--s3);bottom:var(--s5);width:1px;background:var(--line)}
+.tnode{position:relative;margin-bottom:var(--s2);margin-left:26px}
+.tnode-dot{position:absolute;left:-30px;top:12px;width:10px;height:10px;border-radius:50%;border:2px solid var(--faint);background:var(--card);z-index:1}
+.tnode[data-state="llm"] .tnode-dot,.tnode[data-state="tool"] .tnode-dot{border-color:var(--accent);background:var(--accent-wash)}
+.tnode[data-state="ok"] .tnode-dot{border-color:var(--ok);background:var(--accent-wash)}
+.tnode[data-state="warn"] .tnode-dot{border-color:var(--warn);background:var(--warn-wash)}
+.tnode[data-state="bad"] .tnode-dot{border-color:var(--danger);background:var(--danger-wash)}
+.tnode[data-state="plan"] .tnode-dot{border-color:var(--ink);background:var(--bg-sunk)}
+.tnode-btn{width:100%;display:flex;align-items:center;gap:var(--s2);text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:var(--s2);font-size:var(--fs-sm)}
+.tnode-btn:hover{border-color:var(--accent)}
+.tnode-btn .caret{margin-left:auto;color:var(--faint);font-size:var(--fs-xs)}
+.tnode-btn .st{font-size:var(--fs-xs);color:var(--muted);display:block}
+.tnode-detail{max-height:120px;overflow:auto;border:1px solid var(--line-soft);border-top:0;border-radius:0 0 10px 10px;background:var(--bg-sunk);padding:var(--s2);font-size:var(--fs-xs);color:var(--muted);white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace}
+.trace-empty{margin:auto;text-align:center;color:var(--muted);font-size:var(--fs-sm);display:flex;flex-direction:column;gap:var(--s2);align-items:center;padding:var(--s5)}
+
+/* ============================================================
+   9. View 6 - onboarding
+   ============================================================ */
+.ob-screen{position:absolute;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:var(--s5) var(--s4) var(--s4);overflow:auto}
+.ob-screen::before{content:"";position:absolute;top:-120px;left:0;right:0;height:280px;background:radial-gradient(ellipse at 50% 50%,var(--accent-wash),transparent 70%);pointer-events:none}
+.ob-head{position:relative;text-align:center;margin-bottom:var(--s4)}
+.ob-head h2{font-size:var(--fs-lg);font-weight:600}
+.ob-head p{font-size:var(--fs-xs);color:var(--muted)}
+.ob-progress{font-size:var(--fs-xs);color:var(--faint);margin-top:var(--s1)}
+.ob-card{position:relative;width:100%;max-width:420px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-2);padding:var(--s4)}
+.ob-card h3{font-size:var(--fs-sub);font-weight:600;margin-bottom:var(--s2)}
+.ob-card p{font-size:var(--fs-md);line-height:1.7;margin-bottom:var(--s3)}
+.ob-pills{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s3)}
+.ob-pills button{flex:1;min-width:120px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:var(--fs-sm)}
+.ob-pills button:hover,.ob-pills button.on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink)}
+.ob-alert{background:var(--accent-wash);border:1px solid var(--accent);border-radius:10px;padding:var(--s3);margin-bottom:var(--s3)}
+.ob-alert p{font-size:var(--fs-sm);margin-bottom:var(--s2)}
+.ob-alert .hotline{font-size:var(--fs-sm);color:var(--accent-ink);font-weight:600}
+.ob-field{margin-bottom:var(--s3)}
+.ob-field label{display:block;font-size:var(--fs-xs);color:var(--muted);margin-bottom:var(--s1)}
+.ob-field textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:var(--s2);font-size:var(--fs-sm);line-height:1.6}
+.ob-field textarea:focus{border-color:var(--accent);outline:none;box-shadow:var(--focus-ring)}
+.ob-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.ob-actions .primary{min-height:44px;flex:1}
+.ob-skip{border:0;background:transparent;color:var(--muted);font-size:var(--fs-xs);text-decoration:underline;padding:var(--s2)}
+.ob-done{text-align:center;font-size:var(--fs-sm);color:var(--muted)}
+.ob-done strong{color:var(--ink);font-size:var(--fs-md)}
+.ob-after{margin:auto;text-align:center;color:var(--muted);font-size:var(--fs-sm);display:flex;flex-direction:column;gap:var(--s2);align-items:center}
+
+/* ============================================================
+   10. View 7 - cloud authorization
+   ============================================================ */
+.modal{width:min(330px,88vw);max-height:calc(100% - 16px);overflow:auto;border-radius:14px;border:1px solid var(--line);padding:var(--s4);box-shadow:var(--shadow-3)}
+.modal-head{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s3)}
+.modal-head svg{width:22px;height:22px;stroke:var(--privacy-cloud);fill:none;stroke-width:1.8}
+.modal-head h3{font-size:var(--fs-sub);font-weight:600}
+.promises{list-style:none;display:grid;gap:var(--s1);font-size:var(--fs-sm);margin-bottom:var(--s3)}
+.promises li{display:flex;gap:var(--s2);align-items:flex-start;line-height:1.5}
+.promises .yes{color:var(--ok);font-weight:600;flex:none}
+.promises .no{color:var(--warn);font-weight:600;flex:none}
+.levels{display:grid;gap:var(--s1);margin-bottom:var(--s2)}
+.level{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line);border-radius:8px;padding:var(--s2);text-align:left;background:var(--card);font-size:var(--fs-sm)}
+.level.on{border-color:var(--privacy-cloud);background:var(--warn-wash)}
+.level .r{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none}
+.level.on .r{border:4px solid var(--privacy-cloud);background:var(--card)}
+.level small{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.risk{background:var(--warn-wash);border:1px solid rgba(154,101,22,.3);border-radius:8px;padding:var(--s2);font-size:var(--fs-xs);color:var(--warn);margin-bottom:var(--s2)}
+.modal-actions{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.modal-actions .btn{flex:1}
+.back-local{margin-top:var(--s2);width:100%;border:0;background:transparent;color:var(--danger);font-size:var(--fs-xs);text-decoration:underline}
+
+/* ============================================================
+   11. View 8 - global states
+   ============================================================ */
+.global-body{padding:var(--s3);display:grid;gap:var(--s3)}
+.agent-states{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.agent-states button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 9px;font-size:var(--fs-xs);color:var(--muted)}
+.agent-states button.on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink);font-weight:600}
+.agent-states button.sleep{border-style:dashed}
+.demo-row{display:flex;gap:var(--s1);flex-wrap:wrap}
+dialog.mcp{width:min(520px,92vw);max-height:80%;border:1px solid var(--line);border-radius:15px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow-3);padding:0}
+dialog.mcp::backdrop{background:rgba(40,36,24,.24);backdrop-filter:blur(1.5px)}
+.mcp-head{display:flex;align-items:center;justify-content:space-between;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line-soft);font-size:var(--fs-sub);font-weight:600}
+.mcp-body{padding:var(--s3);font-size:var(--fs-sm);max-height:240px;overflow:auto}
+.mcp-foot{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s2) var(--s3);border-top:1px solid var(--line-soft)}
+
+/* ============================================================
+   12. View 9 - competitor evidence
+   ============================================================ */
+.competitor-layout{display:flex;gap:var(--s4);align-items:flex-start;flex-wrap:wrap}
+.evidence{flex:1;min-width:0;max-width:1000px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-2);padding:var(--s3)}
+.evidence h2{font-size:var(--fs-lg);font-weight:600;margin-bottom:var(--s1)}
+.evidence .lede{font-size:var(--fs-xs);color:var(--muted);margin-bottom:var(--s3)}
+.ev-item{display:grid;grid-template-columns:132px 1fr;gap:var(--s3);border-top:1px solid var(--line-soft);padding:var(--s3) 0}
+.ev-item:first-of-type{border-top:0}
+.ev-thumb{width:132px;height:88px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:var(--bg-sunk);cursor:zoom-in}
+.ev-info h3{font-size:var(--fs-sub);font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.ev-info table{width:100%;border-collapse:collapse;margin-top:var(--s1);font-size:var(--fs-xs)}
+.ev-info td{border:1px solid var(--line-soft);padding:4px 6px;vertical-align:top;color:var(--muted)}
+.ev-info td:first-child{width:76px;color:var(--ink);font-weight:600;background:var(--bg-sunk)}
+.lightbox{position:fixed;inset:0;z-index:300;background:rgba(20,24,19,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s3);padding:var(--s5)}
+.lightbox img{max-width:90vw;max-height:80vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.lightbox p{color:var(--ink);font-size:var(--fs-sm);text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.lightbox button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:var(--s2) var(--s3);font-size:var(--fs-sm)}
+.wb-window-note{max-width:var(--win-w);font-size:var(--fs-xs);color:var(--muted);margin-top:var(--s2);text-align:center}
+</style>
+</head>
+<body data-privacy="local" data-size="base">
+
+<header class="wb-head">
+  <div class="wb-title">
+    <h1>bonsai 逐页优化设计稿 · 竞品对标版</h1>
+    <p>结论先行：不换色系，把「暖纸 + 盆栽绿」下沉为每页可验证的状态语言 —— 绿 = 本机可信，陶土 = 离机需授权；9 个视图均可操作，状态跨视图保持。</p>
+  </div>
+
+  <details class="impl-note">
+    <summary title="展开实现说明" aria-label="展开实现说明：P0 改动、竞品截图来源、现状对比提案">实现说明（P0 改动 · 9 张竞品截图 · 现状 vs 提案）</summary>
+    <div class="impl-body">
+      <h3>本稿体现的 P0 改动（Phase 1 §11 / Phase 2 §6）</h3>
+      <table>
+        <tr><th>页面</th><th>P0 改动（本稿可点通）</th><th>依据</th></tr>
+        <tr><td>对话 /</td><td>PrivacyChip 替换圆点；用户气泡 --accent-solid 白字达 AA 5.21:1；来源行去 emoji 用图标；focus 环；发送→typing→回复；审批条三按钮 + Esc + 60s 超时；来源下钻 /trace</td><td>PV §11 / UX §6</td></tr>
+        <tr><td>它 /face</td><td>改真实页；4 极性 × 3 档替 7 胶囊；5 形态绑定 SVG 差异；参数化脸仅预览；表演/陪伴双态；键盘 ←/→ 切档</td><td>PV §11 / 裁决 1·2</td></tr>
+        <tr><td>记忆 /memory</td><td>改真实页；徽章 7→4；单列卡片流；来源反查；隐私态；问过去搜索；忘记全部两段确认 4s 回弹</td><td>PV §11 / 裁决 1</td></tr>
+        <tr><td>设置 /settings</td><td>chips 切换分区；四高频分区真实内容；依赖项虚线禁用；危险两段确认；6px 控件边 + focus 环</td><td>PV §11 / UX §6</td></tr>
+        <tr><td>链路 /trace</td><td>节点状态色统一 token、计划节点去紫改墨色；←返回定位原消息；节点展开与空态</td><td>PV §11 / 裁决 3</td></tr>
+        <tr><td>Onboarding</td><td>收敛 3 步；危机拦截不可跳过（role=alert）；底线 + 偏好双输入；全跳过友好放行；完成汇总</td><td>PV §11 / 裁决 4</td></tr>
+        <tr><td>云端授权</td><td>三点承诺；L0/L1/L2 全展示且默认 L1；L2 二次确认 + 风险条；Esc/遮罩 = L0；一键回本地；跨视图陶土态</td><td>PV §11 / 裁决 5</td></tr>
+        <tr><td>全局状态</td><td>Toast polite 2.2s；审批条三按钮 + 远程陶土标注 + 超时态；MCP 弹窗壳 + 焦点归还；Agent 六态胶囊</td><td>PV §11 / UX §6</td></tr>
+      </table>
+      <h3>9 张竞品截图来源（docs/zh/design-optimization/v1/assets/）</h3>
+      <table>
+        <tr><th>截图</th><th>来源</th><th>用于</th></tr>
+        <tr><td><code>jan-local-llm-ui.webp</code></td><td>Jan.ai / 本地部署指南转引</td><td>对话抽屉 · 链路节点详情</td></tr>
+        <tr><td><code>jan-offline-gdpr.webp</code></td><td>Meet AI Tools GDPR 文章</td><td>PrivacyChip · 云端授权</td></tr>
+        <tr><td><code>cherry-studio-workstation.png</code></td><td>Cherry Studio 官网转引</td><td>工具策略三档 · 人格卡</td></tr>
+        <tr><td><code>lm-studio-chat.png</code></td><td>国产 AI 工具清单 GitCode</td><td>底部模型状态条</td></tr>
+        <tr><td><code>lm-studio-dark.png</code></td><td>Lossless LM Studio 页</td><td>moss-ink 深色主题</td></tr>
+        <tr><td><code>local-waifu-companion.png</code></td><td>itch.io Local Waifu</td><td>它页人格卡 · 记忆来源反查</td></tr>
+        <tr><td><code>live2d-desktop-companion.jpg</code></td><td>Steam ChatWaifu</td><td>表演/陪伴态 · 偷看脸</td></tr>
+        <tr><td><code>dsh-pet-settings.jpg</code></td><td>东坡下载 dsh 桌宠</td><td>设置 IA · 感知与边界</td></tr>
+        <tr><td><code>rewind-memory-timeline.png</code></td><td>LDDGO 文章转引</td><td>记忆搜索 · 链路时间线</td></tr>
+      </table>
+      <h3>现状 vs 提案 总表</h3>
+      <table>
+        <tr><th>项</th><th>现状</th><th>提案（本稿）</th></tr>
+        <tr><td>/face /memory 路由</td><td>SettingsRedirect 跳设置分区</td><td>改真实页；设计稿首屏 P0 / 下滚 P1</td></tr>
+        <tr><td>表情脸</td><td>7 平铺胶囊 + fatfish 位图头像</td><td>参数化 SVG 仅预览；4 极性 × 3 档 + 5 形态（生产头像不动、生产仍 4 阶）</td></tr>
+        <tr><td>用户气泡</td><td>#4c8c2b 白字 4.12:1</td><td>#407A26 白字 5.21:1（AA）</td></tr>
+        <tr><td>隐私态</td><td>页头 7px 圆点 + 首次 opt-in</td><td>PrivacyChip 常驻 + 展开面板 + 内容顶 2px 陶土线 + 可撤回</td></tr>
+        <tr><td>链路节点色</td><td>硬编码蓝/紫/红</td><td>统一 token；计划态改墨色 --ink（去紫）</td></tr>
+        <tr><td>Onboarding</td><td>age + crisis + 5 问 + done</td><td>3 步；5 问合并「底线 + 偏好」双输入（标提案，生产须对齐 Rust 题数）</td></tr>
+        <tr><td>云端 L2</td><td>三档平铺</td><td>默认锁 L1，L2 二次确认 + 强化风险条</td></tr>
+        <tr><td>字号/描边</td><td>9 种碎值 / #e3ddcb</td><td>6 级 11·12·13·14·16·20 / #D4CCB8</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <div class="toolbar">
+    <div class="view-tabs" id="viewTabs" role="tablist" aria-label="九个设计视图">
+      <button type="button" role="tab" id="tab-chat" aria-selected="true" aria-controls="view-chat" data-action="view" data-view="chat" title="切换到对话页" aria-label="切换到对话页">对话</button>
+      <button type="button" role="tab" id="tab-face" aria-selected="false" aria-controls="view-face" data-action="view" data-view="face" title="切换到它页" aria-label="切换到它页">它</button>
+      <button type="button" role="tab" id="tab-memory" aria-selected="false" aria-controls="view-memory" data-action="view" data-view="memory" title="切换到记忆页" aria-label="切换到记忆页">记忆</button>
+      <button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="view-settings" data-action="view" data-view="settings" title="切换到设置页" aria-label="切换到设置页">设置</button>
+      <button type="button" role="tab" id="tab-trace" aria-selected="false" aria-controls="view-trace" data-action="view" data-view="trace" title="切换到生成链路页" aria-label="切换到生成链路页">生成链路</button>
+      <button type="button" role="tab" id="tab-onboarding" aria-selected="false" aria-controls="view-onboarding" data-action="view" data-view="onboarding" title="切换到 Onboarding 浮层" aria-label="切换到 Onboarding 浮层">Onboarding</button>
+      <button type="button" role="tab" id="tab-cloud" aria-selected="false" aria-controls="view-cloud" data-action="view" data-view="cloud" title="切换到云端授权浮层" aria-label="切换到云端授权浮层">云端授权</button>
+      <button type="button" role="tab" id="tab-global" aria-selected="false" aria-controls="view-global" data-action="view" data-view="global" title="切换到全局状态" aria-label="切换到全局状态">全局状态</button>
+      <button type="button" role="tab" id="tab-competitor" aria-selected="false" aria-controls="view-competitor" data-action="view" data-view="competitor" title="切换到竞品对照" aria-label="切换到竞品对照">竞品对照</button>
+    </div>
+    <div class="toggles" role="group" aria-label="窗口尺寸、主题与演示控制">
+      <button type="button" class="on" data-action="size" data-size="base" title="窗口切到 520×560" aria-label="窗口切到 520×560">520×560</button>
+      <button type="button" data-action="size" data-size="compact" title="窗口切到 420×480" aria-label="窗口切到 420×480">420×480</button>
+      <button type="button" data-action="theme" title="切换暖调 moss-ink 深色主题" aria-label="切换暖调 moss-ink 深色主题">深色 moss-ink</button>
+      <button type="button" data-action="replay-ob" title="从第一步重播 Onboarding" aria-label="从第一步重播 Onboarding">重播 Onboarding</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ==================== 1. 对话页 ==================== -->
+<section class="view-panel active" id="view-chat" role="tabpanel" aria-labelledby="tab-chat">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> 圆点隐私标识 + 普通气泡
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>PrivacyChip + AA 气泡 + 工具卡 + 底部模型条</b>
+    <span class="ref">借鉴：jan-offline-gdpr.webp · lm-studio-chat.png · jan-local-llm-ui.webp · live2d-desktop-companion.jpg</span>
+    <span class="note-actions"><button type="button" data-action="chat-empty" title="切换空态/消息态" aria-label="切换空态或消息态">演示空态</button></span>
+  </p>
+  <div class="window" aria-label="对话页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head">
+      <button type="button" class="icon-btn" data-action="drawer-open" title="打开会话抽屉" aria-label="打开会话抽屉">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="title">今天 · 评审会那点事</span>
+      <span class="spacer"></span>
+      <button type="button" class="privacy-chip" id="privacyChip" data-action="privacy-panel" aria-expanded="false" title="查看隐私状态与一键回本地" aria-label="查看隐私状态与一键回本地">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg>
+        <span id="chipText">本地 · qwen3.5:2b</span>
+      </button>
+      <button type="button" class="icon-btn" data-action="go-model" title="打开设置 · 模型" aria-label="打开设置 · 模型">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" data-action="artifacts" title="查看产物列表" aria-label="查看产物列表">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/></svg>
+      </button>
+    </div>
+
+    <div class="privacy-panel glass" id="privacyPanel" hidden role="group" aria-label="隐私状态面板">
+      <h3 id="ppState">本地 · 数据不出本机</h3>
+      <ul>
+        <li id="pp1">✓ 人格卡与记忆库不出机器</li>
+        <li id="pp2">✓ 危机拦截 / 年龄门禁照常</li>
+        <li id="pp3">✓ 这一轮文本只在本机推理</li>
+      </ul>
+      <div class="endpoint">模型 <span id="ppModel">qwen3.5:2b</span> · endpoint 127.0.0.1:11435</div>
+      <div style="display:flex;gap:var(--s2);margin-top:var(--s3)">
+        <button type="button" class="btn" data-action="close-privacy" title="收起面板" aria-label="收起隐私面板">收起</button>
+        <button type="button" class="btn danger-ghost" data-action="back-local" title="撤回授权并回到本地模型" aria-label="撤回授权并回到本地模型">一键回本地</button>
+      </div>
+    </div>
+
+    <div class="scroll chat-scroll" id="chatScroll">
+      <div class="chat-empty" id="chatEmpty" hidden>
+        <svg class="face-svg" viewBox="0 0 200 200" aria-hidden="true">
+          <path class="pot" d="M70 150 h60 l-8 34 h-44 z"/><rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/>
+          <path class="trunk" d="M96 142 C 96 120 94 108 90 96"/>
+          <circle class="leaf" cx="100" cy="66" r="34"/><circle class="leaf-b" cx="66" cy="76" r="20"/><circle class="leaf-c" cx="134" cy="76" r="20"/>
+          <ellipse class="eye" cx="84" cy="62" rx="6" ry="8"/><ellipse class="eye" cx="116" cy="62" rx="6" ry="8"/>
+          <path class="mouth" d="M92 82 Q 100 88 108 82"/>
+        </svg>
+        <h2>还没聊过呢。</h2>
+        <p>想从哪件小事说起？</p>
+        <div class="open-pills">
+          <button type="button" data-action="open-pill" data-text="今天开了个会" title="填入开场白：今天开了个会" aria-label="填入开场白：今天开了个会">今天开了个会</button>
+          <button type="button" data-action="open-pill" data-text="帮我记一下" title="填入开场白：帮我记一下" aria-label="填入开场白：帮我记一下">帮我记一下</button>
+          <button type="button" data-action="open-pill" data-text="随便聊聊" title="填入开场白：随便聊聊" aria-label="填入开场白：随便聊聊">随便聊聊</button>
+        </div>
+      </div>
+      <div id="chatMessages">
+        <div class="msg user">帮我看看今天有什么会</div>
+        <div class="msg bot">下午 3 点有个评审会，还有 20 分钟。我提前查过日历了。<div class="msg-meta">
+          <button type="button" class="meta-link" data-action="go-trace" title="查看这条回复的生成链路" aria-label="查看这条回复的生成链路">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>事件 #128 · 0.9s
+          </button>
+          <span>叶动 · 平静(微)</span>
+        </div></div>
+        <div class="tool-card" id="chatToolCard">
+          <div class="tc-head">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--ok)"><path d="M20 6L9 17l-5-5"/></svg>
+            工具调用 · calendar.query
+          </div>
+          <div class="tc-detail" id="chatToolDetail" hidden>{"range":"today","source":"本地日历","result":3,"ms":180}</div>
+          <button type="button" class="meta-link" data-action="toggle-tool" aria-expanded="false" title="展开工具调用参数与结果" aria-label="展开工具调用参数与结果">▸ 展开详情</button>
+        </div>
+        <div class="msg user">我最近是不是老在忙这个项目？</div>
+        <div class="msg bot">按我的记录，这周有 4 天都提到「评审」。要看整体节奏的话，日报里有。<div class="msg-meta">
+          <button type="button" class="meta-link" data-action="go-trace" title="查看生成链路" aria-label="查看生成链路">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>事件 128 · 事实 34
+          </button>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="approval" id="chatApproval" hidden role="group" aria-label="工具调用授权">
+        <div class="approval-head"><span class="remote-dot"></span><span>允许调用工具「天气查询」？</span><span class="count tabnum" id="chatCount">60s</span></div>
+        <div class="approval-sub">远程服务，参数会出设备 · 来源：web.search</div>
+        <div class="approval-actions">
+          <button type="button" class="btn primary" data-action="approve-once" data-scope="chat" title="只允许这一次" aria-label="只允许这一次">允许本次</button>
+          <button type="button" class="btn" data-action="approve-session" data-scope="chat" title="本次会话内不再询问" aria-label="本次会话内不再询问">本会话允许</button>
+          <button type="button" class="btn ghost" data-action="approve-deny" data-scope="chat" title="拒绝本次工具调用（Esc 同效）" aria-label="拒绝本次工具调用">拒绝</button>
+        </div>
+        <div class="approval-expired" id="chatExpired" hidden>这次请求已经过期了。一分钟没回应，当你拒绝了。
+          <button type="button" class="btn" data-action="approve-ack" data-scope="chat" title="确认已知晓过期" aria-label="确认已知晓过期">知道了</button>
+        </div>
+      </div>
+      <div class="composer-top">
+        <button type="button" class="peek" data-action="go-face" title="偷看脸：打开它页表演态预览" aria-label="偷看脸：打开它页表演态预览">
+          <svg class="face-svg" viewBox="0 0 200 200" aria-hidden="true" style="width:24px;height:24px">
+            <path class="pot" d="M70 150 h60 l-8 34 h-44 z"/><rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/>
+            <circle class="leaf" cx="100" cy="66" r="34"/><ellipse class="eye" cx="84" cy="62" rx="6" ry="8"/><ellipse class="eye" cx="116" cy="62" rx="6" ry="8"/><path class="mouth" d="M92 82 Q 100 88 108 82"/>
+          </svg>
+        </button>
+        <textarea id="chatInput" aria-label="输入消息" title="输入消息，按发送或 Ctrl+Enter" placeholder="说点什么…"></textarea>
+      </div>
+      <div class="composer-row">
+        <div class="seg" role="group" aria-label="运行模式">
+          <button type="button" class="on" data-action="mode" title="Ask：只回答，不动手" aria-label="Ask：只回答，不动手" aria-pressed="true">Ask</button>
+          <button type="button" data-action="mode" title="Plan：先给计划" aria-label="Plan：先给计划" aria-pressed="false">Plan</button>
+          <button type="button" data-action="mode" title="Do：直接执行" aria-label="Do：直接执行" aria-pressed="false">Do</button>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-action="tool" title="触发工具调用审批（管理授权 → 设置·工具策略）" aria-label="触发工具调用审批" style="padding:5px 8px">工具</button>
+        <button type="button" class="send" data-action="send" title="发送消息" aria-label="发送消息">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="status-bar">
+      <span class="status-dot" aria-hidden="true"></span>
+      <button type="button" data-action="go-model" title="打开设置 · 模型" aria-label="查看模型设置">qwen3.5:2b</button>
+      <span class="spacer" style="flex:1"></span>
+      <span class="mono" id="modelRate">41 tok/s · ctx 8192</span>
+    </div>
+
+    <div class="drawer-scrim" id="chatScrim" hidden data-action="drawer-close" title="关闭会话抽屉" aria-label="关闭会话抽屉"></div>
+    <aside class="drawer" id="chatDrawer" hidden aria-label="会话抽屉">
+      <div class="dh">会话
+        <button type="button" class="icon-btn" data-action="drawer-close" title="关闭会话抽屉" aria-label="关闭会话抽屉"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="dl">
+        <button type="button" class="current" data-action="session" title="当前会话" aria-label="当前会话">今天 · 评审会那点事</button>
+        <button type="button" data-action="session" title="切换到会话：周末读书笔记" aria-label="切换到会话：周末读书笔记">周末读书笔记</button>
+        <button type="button" data-action="session" title="切换到会话：项目复盘" aria-label="切换到会话：项目复盘">项目复盘</button>
+        <button type="button" data-action="new-session" title="新建会话" aria-label="新建会话">＋ 新建会话</button>
+      </div>
+      <div class="hint" style="padding:var(--s3)">忙碌时会话项会灰禁，点按提示「忙完再说」。</div>
+    </aside>
+  </div>
+</section>
+
+<!-- ==================== 2. 它页 ==================== -->
+<section class="view-panel" id="view-face" role="tabpanel" aria-labelledby="tab-face">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> /face 跳设置 + 7 平铺胶囊
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>真实页：4 极性 × 3 档 + 参数化脸 + 5 形态 + 表演/陪伴态</b>
+    <span class="ref">借鉴：live2d-desktop-companion.jpg · local-waifu-companion.png · cherry-studio-workstation.png</span>
+  </p>
+  <div class="window" id="faceWindow" data-mode="perform" aria-label="它页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head">
+      <button type="button" class="icon-btn" data-action="go-chat" title="返回对话页" aria-label="返回对话页"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="title">它 · 阿盆</span><span class="spacer"></span>
+      <div class="seg" role="tablist" aria-label="表演态或陪伴态">
+        <button type="button" role="tab" aria-selected="true" data-action="face-mode" data-mode="perform" title="表演态：大脸 + 极性网格（演示）" aria-label="表演态：大脸与极性网格">表演态</button>
+        <button type="button" role="tab" aria-selected="false" data-action="face-mode" data-mode="companion" title="陪伴态：小脸 + 心情点，无气泡常驻" aria-label="陪伴态：小脸与心情点">陪伴态</button>
+      </div>
+    </div>
+    <div class="scroll face-body">
+    <div class="stage">
+      <svg class="face-svg" id="stageFace" viewBox="0 0 200 200" aria-hidden="true">
+        <g id="faceBody">
+          <path class="pot" d="M70 150 h60 l-8 34 h-44 z"/>
+          <rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/>
+          <path class="trunk" d="M96 142 C 96 120 94 108 90 96 M90 104 C 78 100 72 94 68 86"/>
+          <g id="leafCrown">
+            <circle class="leaf" cx="100" cy="66" r="34"/>
+            <circle class="leaf-b" cx="66" cy="76" r="20"/>
+            <circle class="leaf-c" cx="134" cy="76" r="20"/>
+            <circle class="leaf" cx="100" cy="94" r="22"/>
+            <g id="flowerGroup"><circle class="flower" cx="82" cy="52" r="4.5"/><circle class="flower" cx="118" cy="58" r="4"/></g>
+          </g>
+          <g id="sproutGroup" style="display:none">
+            <ellipse class="leaf" cx="92" cy="98" rx="13" ry="6" transform="rotate(-32 92 98)"/>
+            <ellipse class="leaf-c" cx="108" cy="98" rx="13" ry="6" transform="rotate(32 108 98)"/>
+          </g>
+          <g id="mossGroup"><ellipse class="moss" cx="80" cy="152" rx="9" ry="3"/><ellipse class="moss" cx="106" cy="156" rx="7" ry="2.5"/></g>
+          <ellipse class="eye" id="eyeL" cx="84" cy="62" rx="6" ry="8"/>
+          <ellipse class="eye" id="eyeR" cx="116" cy="62" rx="6" ry="8"/>
+          <path class="mouth" id="faceMouth" d="M92 82 Q 100 88 108 82"/>
+        </g>
+      </svg>
+      <div class="stage-caption" id="faceCaption">情绪：平静 · S2 成形 · 演示，不改真实状态</div>
+      <div class="companion-note">陪伴态 · <span class="mood-point" style="display:inline-block" aria-hidden="true"></span> 心情点平静 · 无气泡常驻，忙碌静音（默认低打扰）</div>
+      <button type="button" class="meta-link" data-action="transient" title="演示瞬态事件：叶动" aria-label="演示瞬态事件：叶动" style="font-size:var(--fs-xs)">瞬态事件：叶动</button>
+    </div>
+    <div class="polarity-wrap" role="group" aria-label="四极性选择器">
+      <div class="polarity-row"><span class="axis">愉悦</span><div class="track" role="radiogroup" aria-label="愉悦极性">
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="joy" data-val="-1" title="不快" aria-label="愉悦：不快">不快</button>
+        <button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="joy" data-val="0" title="平静" aria-label="愉悦：平静">平静</button>
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="joy" data-val="1" title="愉快" aria-label="愉悦：愉快">愉快</button>
+      </div></div>
+      <div class="polarity-row"><span class="axis">警觉</span><div class="track" role="radiogroup" aria-label="警觉极性">
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="alert" data-val="-1" title="困倦" aria-label="警觉：困倦">困倦</button>
+        <button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="alert" data-val="0" title="平静" aria-label="警觉：平静">平静</button>
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="alert" data-val="1" title="警觉" aria-label="警觉：警觉">警觉</button>
+      </div></div>
+      <div class="polarity-row"><span class="axis">亲疏</span><div class="track" role="radiogroup" aria-label="亲疏极性">
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="close" data-val="-1" title="退避" aria-label="亲疏：退避">退避</button>
+        <button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="close" data-val="0" title="平静" aria-label="亲疏：平静">平静</button>
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="close" data-val="1" title="亲近" aria-label="亲疏：亲近">亲近</button>
+      </div></div>
+      <div class="polarity-row"><span class="axis">好奇</span><div class="track" role="radiogroup" aria-label="好奇极性">
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="curious" data-val="-1" title="倦怠" aria-label="好奇：倦怠">倦怠</button>
+        <button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="curious" data-val="0" title="平静" aria-label="好奇：平静">平静</button>
+        <button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="curious" data-val="1" title="好奇" aria-label="好奇：好奇">好奇</button>
+      </div></div>
+      <div class="intensity-row"><span class="axis" style="font-size:var(--fs-xs);color:var(--muted)">强度</span><div class="track" role="radiogroup" aria-label="形变强度">
+        <button type="button" role="radio" aria-checked="false" data-action="intensity" data-val="0" title="微：形变幅度 0.4" aria-label="强度：微">微</button>
+        <button type="button" role="radio" aria-checked="false" data-action="intensity" data-val="1" title="显：形变幅度 0.75" aria-label="强度：显">显</button>
+        <button type="button" role="radio" aria-checked="true" data-action="intensity" data-val="2" title="强：形变幅度 1.0" aria-label="强度：强">强</button>
+      </div><span class="hint" style="font-size:var(--fs-xs)">只影响预览脸</span></div>
+    </div>
+    <div class="growth-wrap">
+      <div class="hint" style="margin-bottom:2px">成长时间线 · <b>提案：5 形态</b>（生产仍 4 阶）</div>
+      <div class="timeline-h" role="group" aria-label="成长形态 S0 到 S4">
+        <div class="stage-node"><button type="button" data-action="stage" data-stage="0" title="S0 破土" aria-label="切到 S0 破土"><span class="dot"></span><span class="big">0</span><span>破土</span></button><span class="line"></span></div>
+        <div class="stage-node"><button type="button" data-action="stage" data-stage="1" title="S1 抽枝" aria-label="切到 S1 抽枝"><span class="dot"></span><span class="big">1</span><span>抽枝</span></button><span class="line"></span></div>
+        <div class="stage-node"><button type="button" class="current done" data-action="stage" data-stage="2" title="S2 成形" aria-label="切到 S2 成形"><span class="dot"></span><span class="big">2</span><span>成形</span></button><span class="line"></span></div>
+        <div class="stage-node"><button type="button" data-action="stage" data-stage="3" title="S3 成景" aria-label="切到 S3 成景"><span class="dot"></span><span class="big">3</span><span>成景</span></button><span class="line"></span></div>
+        <div class="stage-node"><button type="button" data-action="stage" data-stage="4" title="S4 休眠" aria-label="切到 S4 休眠"><span class="dot"></span><span class="big">4</span><span>休眠</span></button></div>
+      </div>
+    </div>
+    <div class="card persona-card" data-action="persona-detail" role="button" tabindex="0" title="下钻人格卡（生产口径：详情在设置·人格）" aria-label="下钻人格卡：宪法要点、语气、关系">
+      <div class="kv"><span class="k">人格卡 · 宪法</span><span>先干活 · 不谄媚 · 底线硬</span></div>
+      <div class="kv"><span class="k">语气档 · 关系</span><span>熟络 · R3 <span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></span></div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. 记忆页 ==================== -->
+<section class="view-panel" id="view-memory" role="tabpanel" aria-labelledby="tab-memory">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> /memory 跳设置 + 7 徽章常驻
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>真实页：问过去搜索 + 4 徽章 + 卡片流 + 来源反查</b>
+    <span class="ref">借鉴：rewind-memory-timeline.png · local-waifu-companion.png · jan-offline-gdpr.webp</span>
+  </p>
+  <div class="window" aria-label="记忆页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head">
+      <span class="title">记忆</span><span class="spacer"></span>
+      <button type="button" class="privacy-chip" data-action="privacy-panel" title="查看隐私状态" aria-label="查看隐私状态"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg><span class="chip-echo">本地</span></button>
+    </div>
+    <div class="mem-search">
+      <input type="search" id="memSearch" placeholder="问过去：搜一件小事…" title="按关键词过滤记忆卡片" aria-label="按关键词过滤记忆卡片" />
+      <button type="button" class="icon-btn" data-action="mem-search-clear" title="清空搜索" aria-label="清空搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="badges" role="group" aria-label="按类型筛选">
+      <button type="button" class="badge" data-action="badge" data-kind="event" title="筛选事件" aria-pressed="false" aria-label="筛选事件，共 128 条">事件 <b>128</b></button>
+      <button type="button" class="badge" data-action="badge" data-kind="fact" title="筛选事实" aria-pressed="false" aria-label="筛选事实，共 34 条">事实 <b>34</b></button>
+      <button type="button" class="badge" data-action="badge" data-kind="preference" title="筛选偏好" aria-pressed="false" aria-label="筛选偏好，共 12 条">偏好 <b>12</b></button>
+      <button type="button" class="badge" data-action="badge" data-kind="boundary" title="筛选边界" aria-pressed="false" aria-label="筛选边界，共 5 条">边界 <b>5</b></button>
+      <button type="button" class="badge" data-action="badge-more" aria-expanded="false" title="展开更多分类" aria-label="展开更多分类">更多 3 ▾</button>
+      <button type="button" class="badge extra" data-action="badge" data-kind="prediction" hidden title="筛选预测" aria-pressed="false" aria-label="筛选预测，共 7 条">预测 <b>7</b></button>
+      <button type="button" class="badge extra" data-action="badge" data-kind="tool" hidden title="筛选工具调用" aria-pressed="false" aria-label="筛选工具调用，共 41 条">工具 <b>41</b></button>
+      <button type="button" class="badge extra" data-action="badge" data-kind="calendar" hidden title="筛选日历缓存" aria-pressed="false" aria-label="筛选日历缓存，共 9 条">日历 <b>9</b></button>
+    </div>
+    <div class="scroll" id="memCards">
+      <div class="mem-group" data-group="event">
+        <h4>最近事件</h4>
+        <div class="mem-card" data-kind="event" data-search="dialogue 今天 帮我看看今天的会">
+          <span class="kind">dialogue</span><span class="txt">今天 14:02 ·「帮我看看今天的会」<small>来源：对话 #128</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+        <div class="mem-card derived" data-kind="event" data-search="face_state 派生事件 专注 今天">
+          <span class="kind">face_state</span><span class="txt">今天 15:49 · focused（派生事件）<small>由表情状态抽取，非真实对话</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+        <div class="mem-card" data-kind="event" data-search="disagreement 昨天 顶嘴 没顺着你">
+          <span class="kind">disagreement</span><span class="txt">昨天 19:40 · 没顺着你说（顶嘴）<small>来源：对话 #121</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+      </div>
+      <div class="mem-group" data-group="fact">
+        <h4>事实 / 偏好 · 夜间整理抽取</h4>
+        <div class="mem-card" data-kind="fact" data-search="fact 周末 10 点后开工 置信">
+          <span class="kind">fact</span><span class="txt">周末通常 10 点后开始干活（0.8）<small>抽取自 6 次对话</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+        <div class="mem-card" data-kind="preference" data-search="preference 不喜欢 会前被打断">
+          <span class="kind">preference</span><span class="txt">habit · 不喜欢会前被打断<small>来源：对话 #117</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+        <div class="mem-card" data-kind="boundary" data-search="boundary 不准记录 工资具体数额">
+          <span class="kind">boundary</span><span class="txt">不准记录：工资具体数额<small>来源：Onboarding 底线</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+      </div>
+      <div class="mem-group" data-group="prediction" hidden>
+        <h4>预测卡 · 48h 反馈窗</h4>
+        <div class="mem-card" data-kind="prediction" data-search="prediction 周四 下午 评审会 待反馈">
+          <span class="kind">prediction</span><span class="txt">「周四下午你一般会去开评审会」<small>待反馈 · 0.6</small></span>
+          <button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+      </div>
+      <div class="mem-group" data-group="tool" hidden>
+        <h4>工具调用</h4>
+        <div class="mem-card" data-kind="tool" data-search="tool calendar query 本地日历"><span class="kind">tool</span><span class="txt">calendar.query · 本地日历命中 3 条</span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      </div>
+      <div class="mem-group" data-group="calendar" hidden>
+        <h4>日历缓存</h4>
+        <div class="mem-card" data-kind="calendar" data-search="calendar 评审会 15:00"><span class="kind">calendar</span><span class="txt">评审会 · 今天 15:00（只读缓存）</span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      </div>
+      <p class="hint" id="memNoResult" hidden style="text-align:center;padding:var(--s5)">没找到那段事。换个词，或点徽章取消筛选。</p>
+    </div>
+    <div class="mem-actions">
+      <button type="button" class="btn" id="consolidateBtn" data-action="consolidate" title="手动跑一次记忆整理" aria-label="手动跑一次记忆整理">整理记忆</button>
+      <button type="button" class="btn danger-ghost" id="forgetBtn" data-action="forget" title="清空全部记忆与人格成长，需二次确认" aria-label="清空全部记忆与人格成长，需二次确认" aria-describedby="forgetDesc">忘记全部…</button>
+      <span class="hint" id="forgetDesc" style="align-self:center">会连同人格成长一起清空</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. 设置页 ==================== -->
+<section class="view-panel" id="view-settings" role="tabpanel" aria-labelledby="tab-settings">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> 双栏 SettingsWorkspace（rail / chips）
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>15 分区 4 组不变，四高频分区 token 化 + 依赖渐进显示</b>
+    <span class="ref">借鉴：dsh-pet-settings.jpg · cherry-studio-workstation.png · lm-studio-dark.png</span>
+  </p>
+  <div class="window" aria-label="设置页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head">
+      <button type="button" class="icon-btn" data-action="go-chat" title="返回对话页" aria-label="返回对话页"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="title">设置</span><span class="spacer"></span>
+      <button type="button" class="privacy-chip" data-action="privacy-panel" title="查看隐私状态" aria-label="查看隐私状态"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg><span class="chip-echo">本地</span></button>
+    </div>
+    <div class="chips" role="tablist" aria-label="设置分区导航">
+      <button type="button" role="tab" data-action="section" data-section="appearance" title="形象" aria-label="形象分区" aria-current="false">形象</button>
+      <button type="button" role="tab" data-action="section" data-section="persona" title="人格" aria-label="人格分区" aria-current="true">人格</button>
+      <button type="button" role="tab" data-action="section" data-section="memory" title="记忆" aria-label="记忆分区" aria-current="false">记忆</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" role="tab" data-action="section" data-section="model" title="模型" aria-label="模型分区" aria-current="false">模型</button>
+      <button type="button" role="tab" data-action="section" data-section="skill" title="Skill" aria-label="Skill 分区" aria-current="false">Skill</button>
+      <button type="button" role="tab" data-action="section" data-section="mcp" title="MCP" aria-label="MCP 分区" aria-current="false">MCP</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" role="tab" data-action="section" data-section="policy" title="工具策略" aria-label="工具策略分区" aria-current="false">工具策略</button>
+      <button type="button" role="tab" data-action="section" data-section="connector" title="连接器" aria-label="连接器分区" aria-current="false">连接器</button>
+      <button type="button" role="tab" data-action="section" data-section="sense" title="感知与边界" aria-label="感知与边界分区" aria-current="false">感知与边界</button>
+      <button type="button" role="tab" data-action="section" data-section="audit" title="工具审计" aria-label="工具审计分区" aria-current="false">工具审计</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" role="tab" data-action="section" data-section="theme" title="外观" aria-label="外观分区" aria-current="false">外观</button>
+      <button type="button" role="tab" data-action="section" data-section="data" title="数据" aria-label="数据分区" aria-current="false">数据</button>
+      <button type="button" role="tab" data-action="section" data-section="runtime" title="运行" aria-label="运行分区" aria-current="false">运行</button>
+      <button type="button" role="tab" data-action="section" data-section="diagnostics" title="诊断" aria-label="诊断分区" aria-current="false">诊断</button>
+      <button type="button" role="tab" data-action="section" data-section="about" title="关于" aria-label="关于分区" aria-current="false">关于</button>
+    </div>
+    <div class="sec-head">
+      <div class="kicker" id="secKicker">我与它</div>
+      <h2 id="secTitle">人格</h2>
+      <p id="secBlurb">人格是宪法，不随模型更换。关系用进度点阵，不用恋爱化星级。</p>
+    </div>
+    <div class="sec-tabs"><div class="seg" role="tablist" aria-label="分区内二级分类" id="secTabs">
+      <button type="button" role="tab" aria-selected="true" data-action="l3" title="人格主档" aria-label="人格主档">人格</button>
+      <button type="button" role="tab" aria-selected="false" data-action="l3" title="关系与能力" aria-label="关系与能力">关系与能力</button>
+      <button type="button" role="tab" aria-selected="false" data-action="l3" title="画像" aria-label="画像">画像</button>
+    </div></div>
+    <div class="scroll sec-body" id="secBody">
+
+      <div id="sec-persona" class="sec-pane">
+        <div class="card">
+          <div class="card-head"><span class="card-title">人格卡</span><span class="card-sub">只读 · 换模型不换本体</span></div>
+          <div class="kv"><span class="k">宪法要点</span><span>先干活 · 不谄媚 · 底线硬</span></div>
+          <div class="kv"><span class="k">当前语气档</span><span><b>熟络</b>（R3）</span></div>
+          <div class="kv"><span class="k">表达规范</span><span>简短 · 不用 emoji · 会顶嘴</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">语气</span><span class="card-sub">三档</span></div>
+          <div class="seg" role="group" aria-label="语气档">
+            <button type="button" class="on" data-action="tone" title="直说" aria-label="语气：直说" aria-pressed="true">直说</button>
+            <button type="button" data-action="tone" title="委婉" aria-label="语气：委婉" aria-pressed="false">委婉</button>
+            <button type="button" data-action="tone" title="别猜" aria-label="语气：别猜" aria-pressed="false">别猜</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">底线</span><span class="tag warn">硬约束</span></div>
+          <div class="kv"><span class="k">不主动提的话题</span><span>工资具体数额</span></div>
+          <div class="kv"><span class="k">不准说的话</span><span>「你终于来了」式惩罚</span></div>
+        </div>
+      </div>
+
+      <div id="sec-model" class="sec-pane" hidden>
+        <div class="seg" role="group" aria-label="本地或云端模型" id="providerTabs">
+          <button type="button" class="on" data-action="provider" data-provider="local" title="本地模型" aria-label="本地模型" aria-pressed="true">本地</button>
+          <button type="button" data-action="provider" data-provider="cloud" title="云端模型" aria-label="云端模型" aria-pressed="false">云端</button>
+        </div>
+        <div id="pane-local">
+          <div class="card">
+            <div class="card-head"><span class="card-title">已装模型</span><span class="card-sub">点卡片即选中</span></div>
+            <div class="mgrid">
+              <button type="button" class="mcard on" data-action="pick-model" title="选中 qwen3.5:2b" aria-label="选中 qwen3.5:2b"><span class="check">✓</span><div class="name">qwen3.5:2b</div><div class="meta">0.8GB · <span class="tag ok">默认</span></div></button>
+              <button type="button" class="mcard" data-action="pick-model" title="选中 qwen3:4b" aria-label="选中 qwen3:4b"><span class="check">✓</span><div class="name">qwen3:4b</div><div class="meta">2.4GB · <span class="tag neutral">16GB+</span></div></button>
+            </div>
+            <div class="status-chip hint" style="margin-top:var(--s2)"><span class="status-dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--privacy-local)"></span> sidecar 就绪 · <span class="mono">127.0.0.1:11435</span></div>
+          </div>
+          <div class="card" id="dlCard">
+            <div class="card-head"><span class="card-title">推荐下载</span><span class="card-sub">并发 1</span></div>
+            <div class="dl-row" id="dlRow"><div class="info"><div class="n">gemma3:4b <span class="tag neutral">16GB+</span></div><div class="m">3.3GB · 中英均可</div><div class="dl-bar"><i id="dlBar"></i></div></div><button type="button" class="btn" data-action="download" title="模拟下载 gemma3:4b" aria-label="模拟下载 gemma3:4b">下载</button></div>
+          </div>
+        </div>
+        <div id="pane-cloud" hidden>
+          <div class="warnbox">云端 opt-in：本轮文本会发到服务商；人格卡与记忆库不出机器；可随时一键回本地。</div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">已配置</span><span class="card-sub">点卡片触发授权浮层</span></div>
+            <button type="button" class="mcard" style="width:100%;margin-bottom:var(--s2)" data-action="open-cloud" title="选择云端模型 DeepSeek 并打开授权浮层" aria-label="选择云端模型 DeepSeek 并打开授权浮层"><div class="name">DeepSeek <span class="tag warn">需授权</span></div><div class="meta mono">deepseek-chat · api.deepseek.com/v1</div></button>
+            <button type="button" class="mcard" style="width:100%" data-action="open-cloud" title="选择云端模型 OpenAI 并打开授权浮层" aria-label="选择云端模型 OpenAI 并打开授权浮层"><div class="name">OpenAI <span class="tag warn">需授权</span></div><div class="meta mono">gpt-4o-mini · api.openai.com/v1</div></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sec-policy" class="sec-pane" hidden>
+        <div class="card">
+          <div class="card-head"><span class="card-title">动手前询问</span><span class="card-sub">/tools 跳转落此分区</span></div>
+          <button type="button" class="radio-card" data-action="policy" data-level="always" title="始终允许，不再询问" aria-label="授权策略：始终允许"><span class="r"></span><span><b>始终允许</b><span>已授权的工具直接执行 · 绿</span></span></button>
+          <button type="button" class="radio-card on" data-action="policy" data-level="once" title="每次调用都询问" aria-label="授权策略：仅本次"><span class="r"></span><span><b>仅本次询问</b><span>每次都问，60s 不回应视为拒绝 · 陶土</span></span></button>
+          <button type="button" class="radio-card" data-action="policy" data-level="deny" title="全部拒绝" aria-label="授权策略：拒绝"><span class="r"></span><span><b>全部拒绝</b><span>不调用任何工具 · 灰</span></span></button>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Ask / 预算</span><span class="card-sub">低打扰</span></div>
+          <div class="kv"><span class="k">主动搭话</span><button type="button" class="toggle" role="switch" aria-checked="false" data-action="switch" title="主动搭话默认关" aria-label="主动搭话开关"><span class="knob"></span></button></div>
+          <div class="kv"><span class="k">每轮工具预算</span><span class="mono">3 次</span></div>
+        </div>
+      </div>
+
+      <div id="sec-sense" class="sec-pane" hidden>
+        <div class="card">
+          <div class="card-head"><span class="card-title">感知范围</span><span class="card-sub">依赖渐进显示</span></div>
+          <div class="kv"><span class="k">允许读取前台应用名</span><button type="button" class="toggle" role="switch" aria-checked="true" data-action="sense-master" title="关闭后子项虚线禁用" aria-label="感知总开关"><span class="knob"></span></button></div>
+          <div id="senseChildren">
+            <div class="kv"><span class="k">仅记录应用名，不记窗口标题</span><button type="button" class="toggle" role="switch" aria-checked="true" data-action="switch" title="子项：仅记录应用名" aria-label="子项：仅记录应用名"><span class="knob"></span></button></div>
+            <div class="kv"><span class="k">夜间静默（23:00–08:00）</span><button type="button" class="toggle" role="switch" aria-checked="true" data-action="switch" title="子项：夜间静默" aria-label="子项：夜间静默"><span class="knob"></span></button></div>
+          </div>
+          <p class="hint dep" id="senseDep" hidden>先打开上面的开关。关着感知的时候，这几项用不了。</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">边界清单</span><span class="card-sub">不进记忆</span></div>
+          <div class="kv"><span class="k">工资具体数额</span><span class="tag warn">不准记</span></div>
+          <div class="kv"><span class="k">深夜打扰</span><span class="tag warn">默认关</span></div>
+        </div>
+      </div>
+
+      <div id="sec-placeholder" class="sec-pane" hidden>
+        <div class="card" style="text-align:center;padding:var(--s5) var(--s3)">
+          <h3 style="font-size:var(--fs-sub);font-weight:600" id="phTitle">这里还没东西。</h3>
+          <p class="hint" style="margin:var(--s2) 0 var(--s3)">要装个模型或加个工具吗？本分区在四高频分区之外，设计稿给占位。</p>
+          <button type="button" class="btn primary" data-action="go-model" title="去看看模型分区" aria-label="去看看模型分区">去看看</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 5. 生成链路 ==================== -->
+<section class="view-panel" id="view-trace" role="tabpanel" aria-labelledby="tab-trace">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> 硬编码蓝/紫/红节点色
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>节点色统一 token，计划节点去紫改墨色；←返回定位原消息</b>
+    <span class="ref">借鉴：rewind-memory-timeline.png · jan-local-llm-ui.webp</span>
+    <span class="note-actions"><button type="button" data-action="trace-empty" title="切换链路空态" aria-label="切换链路空态">演示空态</button></span>
+  </p>
+  <div class="window" aria-label="生成链路页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head">
+      <button type="button" class="icon-btn" data-action="go-chat" title="返回对话并定位原消息" aria-label="返回对话并定位原消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="title">生成链路 <span class="trace-sub">· 事件 #128 · 0.9s</span></span>
+    </div>
+    <div class="summary">
+      <div class="badges-row">
+        <span class="tag neutral">dialogue</span><span class="tag ok">OK</span><span class="tag ok">LLM 2 轮</span><span class="tag neutral">工具 1</span><span class="tag neutral">0.9s</span>
+      </div>
+      <div class="io"><span>输入</span><span>我最近是不是老在忙这个项目？</span></div>
+      <div class="io"><span>输出</span><span>这周有 4 天提到「评审」，要看节奏可以看日报。</span></div>
+    </div>
+    <div class="scroll" id="traceScroll">
+      <div class="timeline" id="traceTimeline">
+        <div class="tnode" data-state="neutral">
+          <span class="tnode-dot" aria-hidden="true"></span>
+          <button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开用户输入详情" aria-label="展开用户输入详情">
+            <span><b>用户输入</b><span class="st">neutral · 0.0s</span></span><span class="caret">▸</span>
+          </button>
+          <div class="tnode-detail" hidden>{"event":128,"role":"user","chars":17,"ts":"14:02:31"}</div>
+        </div>
+        <div class="tnode" data-state="plan">
+          <span class="tnode-dot" aria-hidden="true"></span>
+          <button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开计划步骤" aria-label="展开计划步骤（墨色节点）">
+            <span><b>计划步骤（墨色 · 去紫）</b><span class="st">plan · 0.1s</span></span><span class="caret">▸</span>
+          </button>
+          <div class="tnode-detail" hidden>1. 检索本周事件\n2. 统计「评审」出现频次\n3. 生成一句话结论（不调用远端）</div>
+        </div>
+        <div class="tnode" data-state="llm">
+          <span class="tnode-dot" aria-hidden="true"></span>
+          <button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开 LLM 推理详情" aria-label="展开 LLM 推理详情">
+            <span><b>LLM 轮 · qwen3.5:2b</b><span class="st">llm · 0.6s · 218 tok</span></span><span class="caret">▸</span>
+          </button>
+          <div class="tnode-detail" hidden>prompt: 依据记忆事件回答「最近是不是老在忙」\nfilter: pass · 41 tok output · 本机推理</div>
+        </div>
+        <div class="tnode" data-state="tool">
+          <span class="tnode-dot" aria-hidden="true"></span>
+          <button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开工具调用结果" aria-label="展开工具调用结果">
+            <span><b>工具调用 · memory.query</b><span class="st">tool · 0.2s · 本地</span></span><span class="caret">▸</span>
+          </button>
+          <div class="tnode-detail" hidden>{"kind":"event","window":"7d","hits":128,"matched":4,"remote":false}</div>
+        </div>
+        <div class="tnode" data-state="ok">
+          <span class="tnode-dot" aria-hidden="true"></span>
+          <button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开结果详情" aria-label="展开结果详情">
+            <span><b>输出完成</b><span class="st">ok · 0.9s</span></span><span class="caret">▸</span>
+          </button>
+          <div class="tnode-detail" hidden>filter: pass · 情绪 = 平静(微) · 来源标签 = 事件 128 / 事实 34</div>
+        </div>
+      </div>
+      <div class="trace-empty" id="traceEmpty" hidden>还没有可追溯的链路。<span class="hint">这句话是怎么来的，之后能在这看。</span><button type="button" class="btn" data-action="go-chat" title="返回对话页" aria-label="返回对话页">返回对话</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 6. Onboarding ==================== -->
+<section class="view-panel" id="view-onboarding" role="tabpanel" aria-labelledby="tab-onboarding">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> age + crisis + 5 问 + done
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>收敛 3 步；危机不可跳过；5 问合并「底线 + 偏好」双输入</b>
+    <span class="ref">借鉴：jan-offline-gdpr.webp · dsh-pet-settings.jpg</span>
+    <span class="note-actions"><button type="button" data-action="replay-ob" title="从第一步重播" aria-label="从第一步重播 Onboarding">重播 3 步</button></span>
+  </p>
+  <div class="window" aria-label="Onboarding 3 步浮层窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="ob-screen" id="obScreen" role="dialog" aria-modal="true" aria-label="Onboarding 三步引导">
+      <div class="ob-head">
+        <h2>bonsai</h2>
+        <p>先说清楚几件事，我们再开始</p>
+        <div class="ob-progress tabnum">进度 <span id="obProgress" aria-live="polite">1/3</span></div>
+      </div>
+      <div class="ob-card">
+        <div id="obStep1">
+          <h3>开始之前，确认一件事</h3>
+          <p>这一步是合规硬门槛，没有绕过开关。</p>
+          <div class="ob-pills">
+            <button type="button" data-action="ob-adult" title="我已成年，继续" aria-label="我已成年，继续">我成年了</button>
+            <button type="button" data-action="ob-minor" title="我未成年，进入终态页" aria-label="我未成年，进入终态页">我未成年</button>
+          </div>
+          <button type="button" class="ob-skip" data-action="ob-skip" title="跳过问答，友好放行" aria-label="跳过问答，友好放行">先跳过，以后再说</button>
+        </div>
+        <div id="obStep2a" hidden>
+          <h3>有件事得先讲明白</h3>
+          <div class="ob-alert" role="alert">
+            <p>我不是心理医生，也接不住所有的话。如果现在很难受，找这些地方说说话：</p>
+            <p class="hotline">全国 24h 心理援助热线 12356</p>
+            <p class="hotline">北京心理危机研究与干预中心 010-82951332</p>
+          </div>
+          <p class="hint">这一步必读，没有「跳过」按钮。</p>
+          <div class="ob-actions"><button type="button" class="btn primary" data-action="ob-crisis-ok" title="我记住了，继续" aria-label="我记住了，继续">我记住了</button></div>
+        </div>
+        <div id="obStep2b" hidden>
+          <h3>说两句底线，和喜欢的语气</h3>
+          <p class="hint" style="margin-bottom:var(--s3)">提案：5 问合并为双输入（底线 = 不主动提的话题 + 不准说的话 + 不准记；偏好 = 半夜打扰 + 语气）。生产前须与 Rust 下发题数对齐。</p>
+          <div class="ob-field"><label for="obBoundary">底线 · 用顿号分开</label><textarea id="obBoundary" placeholder="例：不主动提工资、别说「你终于来了」、不准记具体住址" title="填写底线" aria-label="填写底线"></textarea></div>
+          <div class="ob-field"><label for="obPreference">偏好 · 时段和语气</label><textarea id="obPreference" placeholder="例：半夜别打扰、语气直说别猜" title="填写偏好" aria-label="填写偏好"></textarea></div>
+          <div class="ob-actions"><button type="button" class="btn primary" data-action="ob-next" title="就这些，进入完成步" aria-label="就这些，进入完成步">就这些 / 下一步</button></div>
+          <button type="button" class="ob-skip" data-action="ob-skip" title="跳过填写，友好放行" aria-label="跳过填写，友好放行">先跳过，以后再说</button>
+        </div>
+        <div id="obStep3" hidden>
+          <h3>好了，说完了</h3>
+          <div class="ob-done" id="obSummary">记住 <strong>2</strong> 条底线、<strong>2</strong> 条偏好。</div>
+          <p class="hint" id="obGentle" style="margin-top:var(--s3)">都存本机，不联网。随时能改。</p>
+          <div class="ob-actions"><button type="button" class="btn primary" data-action="ob-finish" title="开始使用 bonsai" aria-label="开始使用 bonsai">开始吧</button></div>
+        </div>
+        <div id="obMinor" hidden>
+          <h3>未成年人暂不可用</h3>
+          <p>这一步没有开关，盆栽不会怪你。</p>
+          <div class="ob-actions"><button type="button" class="btn primary" data-action="ob-minor-ok" title="知道了" aria-label="知道了">知道了</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="ob-after" id="obAfter" hidden>引导已完成。点上方「重播 Onboarding」可再看一遍。</div>
+  </div>
+</section>
+
+<!-- ==================== 7. 云端授权 ==================== -->
+<section class="view-panel" id="view-cloud" role="tabpanel" aria-labelledby="tab-cloud">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> 首次 opt-in 一次弹窗，之后无常驻痕迹
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>三点可验证承诺 + L0/L1/L2（默认 L1）+ L2 二次确认 + 跨视图陶土态</b>
+    <span class="ref">借鉴：jan-offline-gdpr.webp</span>
+    <span class="note-actions"><button type="button" data-action="open-cloud" title="重播授权浮层" aria-label="重播授权浮层">重播授权浮层</button></span>
+  </p>
+  <div class="window" aria-label="云端授权浮层窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div style="height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg)">
+      <div class="hint" style="text-align:center;padding:var(--s4)">浮层打开时：Esc / 点遮罩 = 保持 L0；确认后所有视图页头变陶土胶囊 + 顶部 2px 陶土线。</div>
+    </div>
+    <div class="overlay" id="cloudOverlay" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
+      <div class="modal glass" id="cloudModal">
+        <div class="modal-head">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10.5a3.8 3.8 0 0 1 .2 7.5z"/></svg>
+          <h3 id="cloudTitle">切换到云端模型？</h3>
+        </div>
+        <ul class="promises">
+          <li><span class="yes" aria-hidden="true">✓</span><span>人格卡与记忆库不出机器</span></li>
+          <li><span class="yes" aria-hidden="true">✓</span><span>危机拦截 / 年龄门禁照常</span></li>
+          <li><span class="no" aria-hidden="true">⚠</span><span>本轮文本会发到该服务商</span></li>
+        </ul>
+        <div class="hint" style="margin-bottom:var(--s1)">授权档位（默认仅这一轮）</div>
+        <div class="levels" role="radiogroup" aria-label="云端授权档位">
+          <button type="button" class="level" role="radio" aria-checked="false" data-action="level" data-level="L0" title="只在本机" aria-label="L0 只在本机"><span class="r"></span><span><b>L0 本地</b><small>只在本机，不发任何请求</small></span></button>
+          <button type="button" class="level on" role="radio" aria-checked="true" data-action="level" data-level="L1" title="仅这一轮" aria-label="L1 仅这一轮"><span class="r"></span><span><b>L1 仅这一轮</b><small>本轮文本离机，之后回到本地</small></span></button>
+          <button type="button" class="level" role="radio" aria-checked="false" data-action="level" data-level="L2" title="始终允许该服务，需二次确认" aria-label="L2 始终允许该服务"><span class="r"></span><span><b>L2 始终允许</b><small>以后都不问，随时能撤</small></span></button>
+        </div>
+        <div class="risk" id="l2Risk" role="alert" hidden>
+          <b>始终允许，要再确认一次。</b><br>这样以后都不问了，随时能撤。风险：每一轮文本都会发到服务商；API Key 存本机数据库；本地引擎失效不偷走云端。
+          <div style="display:flex;gap:var(--s2);margin-top:var(--s2)">
+            <button type="button" class="btn" data-action="l2-confirm" title="确认始终允许" aria-label="确认始终允许">确认始终允许</button>
+            <button type="button" class="btn ghost" data-action="l2-downgrade" title="改为仅本次" aria-label="改为仅本次">改为仅本次</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" data-action="cloud-cancel" title="保持本地，关闭浮层" aria-label="保持本地，关闭浮层">还是本地</button>
+          <button type="button" class="btn primary" id="cloudConfirm" data-action="cloud-confirm" title="确认并切换" aria-label="确认并切换">我知道了，切</button>
+        </div>
+        <button type="button" class="back-local" data-action="back-local" title="一键回到本地并撤回授权" aria-label="一键回到本地并撤回授权">一键回本地 / 撤回授权</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 8. 全局状态 ==================== -->
+<section class="view-panel" id="view-global" role="tabpanel" aria-labelledby="tab-global">
+  <p class="view-note">
+    <span class="pill-label now">现状</span> Toast 硬编码底色
+    <span aria-hidden="true">→</span>
+    <span class="pill-label proposal">提案</span><b>Toast 走 token + polite 2.2s；审批条远程陶土标注 + 超时态；MCP 弹窗焦点归还；Agent 六态</b>
+    <span class="ref">借鉴：lm-studio-chat.png · cherry-studio-workstation.png</span>
+  </p>
+  <div class="window" aria-label="全局状态窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head"><span class="title">全局状态演示</span><span class="spacer"></span><span class="card-sub">低打扰 · 不抢焦点</span></div>
+    <div class="scroll global-body">
+      <div class="card">
+        <div class="card-head"><span class="card-title">Toast</span><span class="card-sub">polite · 2.2s 自消</span></div>
+        <div class="demo-row">
+          <button type="button" class="btn" data-action="toast-demo" data-msg="整理完了：抽取 3 · 合并 1" title="触发成功 Toast" aria-label="触发成功 Toast">成功 Toast</button>
+          <button type="button" class="btn" data-action="toast-demo" data-msg="刚才那步没成功。再试一次就好" title="触发失败 Toast" aria-label="触发失败 Toast">失败 Toast</button>
+          <button type="button" class="btn" data-action="toast-demo" data-msg="掉线了，先本地陪你。" title="触发离线 Toast" aria-label="触发离线 Toast">离线 Toast</button>
+        </div>
+      </div>
+      <div class="card" id="globalApprovalCard">
+        <div class="card-head"><span class="card-title">审批条 · 远程调用</span><span class="card-sub">dock 态贴 Composer 上</span></div>
+        <div class="approval" id="globalApproval" hidden role="group" aria-label="工具调用授权演示">
+          <div class="approval-head"><span class="remote-dot"></span><span>允许调用工具「web.search」？</span><span class="count tabnum" id="globalCount">60s</span></div>
+          <div class="approval-sub"><span class="remote-dot" style="display:inline-block"></span> 远程服务，参数会出设备</div>
+          <div class="approval-actions">
+            <button type="button" class="btn primary" data-action="approve-once" data-scope="global" title="只允许这一次" aria-label="只允许这一次">允许本次</button>
+            <button type="button" class="btn" data-action="approve-session" data-scope="global" title="本会话允许" aria-label="本会话允许">本会话允许</button>
+            <button type="button" class="btn ghost" data-action="approve-deny" data-scope="global" title="拒绝" aria-label="拒绝">拒绝</button>
+          </div>
+          <div class="approval-expired" id="globalExpired" hidden>这次请求已经过期了。一分钟没回应，当你拒绝了。<button type="button" class="btn" data-action="approve-ack" data-scope="global" title="知道了" aria-label="知道了">知道了</button></div>
+        </div>
+        <div class="demo-row">
+          <button type="button" class="btn" data-action="approval-start" data-scope="global" title="触发审批条演示" aria-label="触发审批条演示">触发审批条</button>
+          <button type="button" class="btn" data-action="approval-expire" data-scope="global" title="模拟 60s 超时" aria-label="模拟审批条超时">模拟超时</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">MCP 确认弹窗</span><span class="card-sub">Esc = 拒绝 · 焦点归还</span></div>
+        <button type="button" class="btn" id="mcpTrigger" data-action="mcp-open" title="打开 MCP 确认弹窗" aria-label="打开 MCP 确认弹窗">打开弹窗</button>
+        <dialog class="mcp" id="mcpDialog" aria-labelledby="mcpTitle">
+          <div class="mcp-head"><span id="mcpTitle">MCP 工具确认</span><button type="button" class="icon-btn" data-action="mcp-close" title="关闭（等同拒绝）" aria-label="关闭（等同拒绝）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="mcp-body">工具 <b>filesystem.write</b> 请求访问 <span class="mono">~/notes</span>。危险授权项会标陶土色，内容独立滚动，Esc 关闭等同拒绝。</div>
+          <div class="mcp-foot"><button type="button" class="btn" data-action="mcp-close" title="拒绝" aria-label="拒绝">拒绝</button><button type="button" class="btn primary" data-action="mcp-allow" title="允许" aria-label="允许">允许</button></div>
+        </dialog>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Agent 六态胶囊</span><span class="card-sub">点击切换 · polite</span></div>
+        <div class="agent-states" role="group" aria-label="Agent 状态">
+          <button type="button" class="on" data-action="agent" data-state="idle" title="空闲" aria-label="空闲" aria-pressed="true">idle</button>
+          <button type="button" data-action="agent" data-state="thinking" title="思考中" aria-label="思考中" aria-pressed="false">思考</button>
+          <button type="button" data-action="agent" data-state="tool" title="调用工具中" aria-label="调用工具中" aria-pressed="false">调用工具</button>
+          <button type="button" data-action="agent" data-state="approval" title="等待审批" aria-label="等待审批" aria-pressed="false">等待审批</button>
+          <button type="button" data-action="agent" data-state="output" title="输出中" aria-label="输出中" aria-pressed="false">输出中</button>
+          <button type="button" class="sleep" data-action="agent" data-state="sleep" title="休眠（灰虚线）" aria-label="休眠" aria-pressed="false">休眠</button>
+        </div>
+        <p class="hint" id="agentHint" style="margin-top:var(--s2)" aria-live="polite">忙碌态主动搭话延后为未读计数，不弹气泡。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 9. 竞品对照 ==================== -->
+<section class="view-panel" id="view-competitor" role="tabpanel" aria-labelledby="tab-competitor">
+  <p class="view-note">
+    <span class="pill-label proposal">证据面板</span><b>9 张竞品截图 · 借鉴点 / 小窗适配 / 用于哪个页面</b>
+    <span class="ref">路径：../docs/zh/design-optimization/v1/assets/</span>
+  </p>
+  <div class="competitor-layout">
+    <div>
+      <div class="window" aria-label="竞品对照视图中的 bonsai 窗口基线与主题预览">
+        <div class="cloud-line" aria-hidden="true"></div>
+        <div class="page-head"><span class="title">对标基线</span><span class="spacer"></span><span class="card-sub" id="winSpec">520×560 · moss</span></div>
+        <div class="scroll" style="padding:var(--s3);display:grid;gap:var(--s3);align-content:start">
+          <div class="card"><div class="card-head"><span class="card-title">不照搬密度</span></div><p class="hint">竞品多为 1000px+ 桌面大窗；bonsai 是 520×560 小窗，只借信息架构与状态表达，不借卡片墙与高饱和 3D。</p></div>
+          <div class="card"><div class="card-head"><span class="card-title">三条硬结论</span></div>
+            <div class="kv"><span class="k">隐私</span><span>可见标识，非隐藏设置</span></div>
+            <div class="kv"><span class="k">配置</span><span>按需抽屉，不占常驻</span></div>
+            <div class="kv"><span class="k">记忆</span><span>一等入口 + 可溯源</span></div>
+          </div>
+          <svg class="face-svg" viewBox="0 0 200 200" style="margin:0 auto" aria-hidden="true">
+            <path class="pot" d="M70 150 h60 l-8 34 h-44 z"/><rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/>
+            <path class="trunk" d="M96 142 C 96 120 94 108 90 96"/><circle class="leaf" cx="100" cy="66" r="34"/><circle class="leaf-b" cx="66" cy="76" r="20"/><circle class="leaf-c" cx="134" cy="76" r="20"/>
+            <ellipse class="eye" cx="84" cy="62" rx="6" ry="8"/><ellipse class="eye" cx="116" cy="62" rx="6" ry="8"/><path class="mouth" d="M92 82 Q 100 88 108 82"/>
+          </svg>
+        </div>
+      </div>
+      <p class="wb-window-note">左侧窗口同样受尺寸 / 主题开关控制；点右侧缩略图可放大查看。</p>
+    </div>
+    <div class="evidence">
+      <h2>竞品证据面板</h2>
+      <p class="lede">每张截图给出「借鉴点 + 小窗适配 + 用于哪个页面」。图片仅作设计参考，版权归原作者所有。</p>
+
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/jan-local-llm-ui.webp" alt="Jan 本地 LLM 界面缩略图" title="点击放大 Jan 本地 LLM 界面" aria-label="点击放大 Jan 本地 LLM 界面" data-action="lightbox" data-caption="jan-local-llm-ui.webp · Jan 单窗三栏" />
+        <div class="ev-info"><h3>jan-local-llm-ui.webp</h3><table>
+          <tr><td>借鉴点</td><td>右侧线程设置抽屉承载模型与推理参数，按需展开不占常驻空间。</td></tr>
+          <tr><td>小窗适配</td><td>抽屉宽 ≤78vw；工具详情内联展开，不开新窗。</td></tr>
+          <tr><td>用于</td><td>对话页会话抽屉、生成链路节点详情。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/jan-offline-gdpr.webp" alt="Jan 离线模式与 GDPR 说明缩略图" title="点击放大 Jan 离线模式截图" aria-label="点击放大 Jan 离线模式截图" data-action="lightbox" data-caption="jan-offline-gdpr.webp · Offline Mode 常驻标识 + 三点承诺" />
+        <div class="ev-info"><h3>jan-offline-gdpr.webp</h3><table>
+          <tr><td>借鉴点</td><td>Offline Mode 常驻标识 + 三点式承诺，坐实「本地优先 = 可验证承诺」。</td></tr>
+          <tr><td>小窗适配</td><td>不摆三行文案，压缩为 h24 胶囊，三点进展开面板。</td></tr>
+          <tr><td>用于</td><td>对话 / 记忆 / 设置的 PrivacyChip，云端授权浮层。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/cherry-studio-workstation.png" alt="Cherry Studio 工作台缩略图" title="点击放大 Cherry Studio 工作台" aria-label="点击放大 Cherry Studio 工作台" data-action="lightbox" data-caption="cherry-studio-workstation.png · 能力卡片网格" />
+        <div class="ev-info"><h3>cherry-studio-workstation.png</h3><table>
+          <tr><td>借鉴点</td><td>能力以卡片网格集中入口；动手前询问三档（始终 / 本次 / 拒绝）。</td></tr>
+          <tr><td>小窗适配</td><td>用 radio 卡代替大窗网格，单列排列。</td></tr>
+          <tr><td>用于</td><td>设置·工具策略、它页人格卡、全局审批条三按钮。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/lm-studio-chat.png" alt="LM Studio 浅色对话界面缩略图" title="点击放大 LM Studio 对话界面" aria-label="点击放大 LM Studio 对话界面" data-action="lightbox" data-caption="lm-studio-chat.png · 底部模型状态条" />
+        <div class="ev-info"><h3>lm-studio-chat.png</h3><table>
+          <tr><td>借鉴点</td><td>底部常驻模型 / 速率 / 上下文状态条，比弹窗更低打扰。</td></tr>
+          <tr><td>小窗适配</td><td>常驻细条 h28，XS11 tabular-nums，仅一行。</td></tr>
+          <tr><td>用于</td><td>对话页底部模型状态条。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/lm-studio-dark.png" alt="LM Studio 深色界面缩略图" title="点击放大 LM Studio 深色界面" aria-label="点击放大 LM Studio 深色界面" data-action="lightbox" data-caption="lm-studio-dark.png · 深色极窄侧栏 + 大留白" />
+        <div class="ev-info"><h3>lm-studio-dark.png</h3><table>
+          <tr><td>借鉴点</td><td>深色下用极窄侧栏 + 大留白保持可读；竞品多为冷灰蓝。</td></tr>
+          <tr><td>小窗适配</td><td>bonsai 用暖墨绿 moss-ink，叶色 #8FBF6B，按钮深字 #16200F 禁白字。</td></tr>
+          <tr><td>用于</td><td>全局「深色 moss-ink」主题开关。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/local-waifu-companion.png" alt="Local Waifu 三栏界面缩略图" title="点击放大 Local Waifu 界面" aria-label="点击放大 Local Waifu 界面" data-action="lightbox" data-caption="local-waifu-companion.png · 角色面板 + Memory Book" />
+        <div class="ev-info"><h3>local-waifu-companion.png</h3><table>
+          <tr><td>借鉴点</td><td>角色属性面板 + 关系等级 / 成长看板；Memory Book 每条可溯源可编辑可删。</td></tr>
+          <tr><td>小窗适配</td><td>不做常驻三栏、不做恋爱化星级；面板收进「它」页单列。</td></tr>
+          <tr><td>用于</td><td>它页人格卡 / 成长时间线，记忆页来源反查。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/live2d-desktop-companion.jpg" alt="Live2D 桌宠缩略图" title="点击放大 Live2D 桌宠截图" aria-label="点击放大 Live2D 桌宠截图" data-action="lightbox" data-caption="live2d-desktop-companion.jpg · 形象悬浮 + 气泡贴角色" />
+        <div class="ev-info"><h3>live2d-desktop-companion.jpg</h3><table>
+          <tr><td>借鉴点</td><td>形象独立于对话窗悬浮、气泡贴角色；验证表演 / 陪伴双模式。</td></tr>
+          <tr><td>小窗适配</td><td>刻意避开高饱和 3D；用参数化 SVG + 暖绿，气泡贴边内收。</td></tr>
+          <tr><td>用于</td><td>它页表演态 / 陪伴态，对话 Composer 偷看脸。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/dsh-pet-settings.jpg" alt="dsh-pet 设置页缩略图" title="点击放大 dsh-pet 设置页" aria-label="点击放大 dsh-pet 设置页" data-action="lightbox" data-caption="dsh-pet-settings.jpg · 固定层级 + 气泡动作开关" />
+        <div class="ev-info"><h3>dsh-pet-settings.jpg</h3><table>
+          <tr><td>借鉴点</td><td>「页面标题 → 分类标题 → 设置卡片 → 设置项」固定层级；气泡 / 动作开关。</td></tr>
+          <tr><td>小窗适配</td><td>小窗用 chips 代 rail；开关 36×20，触控区由外层承载。</td></tr>
+          <tr><td>用于</td><td>设置页 IA、感知与边界开关组、Onboarding 卡片层级。</td></tr>
+        </table></div>
+      </div>
+      <div class="ev-item">
+        <img class="ev-thumb" src="../docs/zh/design-optimization/v1/assets/rewind-memory-timeline.png" alt="Rewind 记忆时间线缩略图" title="点击放大 Rewind 记忆时间线" aria-label="点击放大 Rewind 记忆时间线" data-action="lightbox" data-caption="rewind-memory-timeline.png · 搜索 + 时间线 + 内容卡片" />
+        <div class="ev-info"><h3>rewind-memory-timeline.png</h3><table>
+          <tr><td>借鉴点</td><td>顶栏「问过去」搜索 + 时间线 + 内容卡片 + 来源标记。</td></tr>
+          <tr><td>小窗适配</td><td>单列，不做多列瀑布；搜索与徽章 sticky 吸顶。</td></tr>
+          <tr><td>用于</td><td>记忆页搜索与卡片流，生成链路时间线。</td></tr>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="toast" id="globalToast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="竞品截图放大查看" hidden>
+  <img id="lightboxImg" src="" alt="放大的竞品截图" />
+  <p id="lightboxCaption"></p>
+  <button type="button" id="lightboxClose" data-action="lightbox-close" title="关闭放大查看（Esc）" aria-label="关闭放大查看">关闭（Esc）</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s,r){ return (r||document).querySelector(s); };
+  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  // ---- global state ----
+  var privacyMode = 'local';       // local | cloud  (cross-view)
+  var currentView = 'chat';
+  var currentSection = 'persona';
+  var cloudLevel = 'L1';           // default L1 per decision 5
+  var l2Confirmed = false;
+  var toastTimer = null;
+  var approvalTimers = {};
+  var activeModal = null;          // element used for focus trap
+  var lastFocus = null;
+  var faceState = { joy:0, alert:0, close:0, curious:0, intensity:2, stage:2, mode:'perform' };
+  var busy = false;
+
+  function toast(msg){
+    var t = $('#globalToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  function focusables(root){
+    return $$('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])',root)
+      .filter(function(el){ return el.getClientRects().length > 0; });
+  }
+  function trap(e){
+    if(!activeModal || e.key !== 'Tab') return;
+    var f = focusables(activeModal);
+    if(!f.length) return;
+    var first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+
+  // ---- view switching ----
+  function showView(v){
+    if(!$('#view-'+v)) return;
+    currentView = v;
+    $$('.view-panel').forEach(function(p){ p.classList.toggle('active', p.id === 'view-'+v); });
+    $$('#viewTabs button').forEach(function(b){
+      var on = b.dataset.view === v;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if(v === 'cloud') openCloudOverlay();
+    else closeCloudOverlay(true);
+    if(v !== 'onboarding' && activeModal === $('#obScreen')) activeModal = null;
+    if(v !== 'cloud' && activeModal === $('#cloudModal')) activeModal = null;
+    window.scrollTo({ top:0, behavior:'auto' });
+  }
+
+  // ---- privacy ----
+  function syncPrivacy(){
+    document.body.dataset.privacy = privacyMode;
+    var cloud = privacyMode === 'cloud';
+    var chipText = cloud ? '云端 · DeepSeek · 数据离机' : '本地 · qwen3.5:2b';
+    $('#chipText').textContent = chipText;
+    $$('.chip-echo').forEach(function(el){ el.textContent = cloud ? '云端离机' : '本地'; });
+    var rate = $('#modelRate');
+    if(rate) rate.textContent = cloud ? 'DeepSeek · 云端 · 数据离机' : '41 tok/s · ctx 8192';
+    $('#ppState').textContent = cloud ? '云端 · 当前数据离机' : '本地 · 数据不出本机';
+    $('#pp3').textContent = cloud ? '⚠ 本轮文本会发到服务商' : '✓ 这一轮文本只在本机推理';
+    $('#ppModel').textContent = cloud ? 'DeepSeek / deepseek-chat' : 'qwen3.5:2b';
+    $('#winSpec').textContent = (document.documentElement.dataset.size === 'compact' ? '420×480' : '520×560') + ' · ' + (document.documentElement.dataset.theme === 'moss-ink' ? 'moss-ink' : 'moss');
+  }
+  function setPrivacy(mode, msg){
+    privacyMode = mode;
+    cloudLevel = mode === 'cloud' ? 'L1' : 'L0';
+    l2Confirmed = false;
+    syncPrivacy();
+    if(msg) toast(msg);
+  }
+  function openPrivacyPanel(btn){
+    var p = $('#privacyPanel');
+    p.hidden = false;
+    btn.setAttribute('aria-expanded','true');
+    activeModal = p;
+    var f = focusables(p); if(f.length) f[0].focus();
+    syncPrivacy();
+  }
+  function closePrivacyPanel(){
+    var p = $('#privacyPanel');
+    if(p.hidden) return;
+    p.hidden = true;
+    var chip = $('#privacyChip');
+    chip.setAttribute('aria-expanded','false');
+    chip.focus();
+    if(activeModal === p) activeModal = null;
+  }
+
+  // ---- chat ----
+  function openDrawer(){ $('#chatDrawer').hidden = false; $('#chatScrim').hidden = false; }
+  function closeDrawer(){ $('#chatDrawer').hidden = true; $('#chatScrim').hidden = true; }
+  function sendMessage(){
+    var input = $('#chatInput');
+    var text = input.value.trim();
+    if(!text){ toast('先写点什么再发吧'); input.focus(); return; }
+    if($('#chatEmpty').hidden === false){ $('#chatEmpty').hidden = true; $('#chatMessages').hidden = false; }
+    var wrap = $('#chatMessages');
+    var u = document.createElement('div');
+    u.className = 'msg user'; u.textContent = text;
+    wrap.appendChild(u);
+    input.value = '';
+    busy = true;
+    var typing = document.createElement('div');
+    typing.className = 'msg bot';
+    typing.innerHTML = '<span class="typing" aria-label="正在思考"><i></i><i></i><i></i></span>';
+    wrap.appendChild(typing);
+    var scroll = $('#chatScroll'); scroll.scrollTop = scroll.scrollHeight;
+    setTimeout(function(){
+      typing.innerHTML = '我记下了。按我的记录，这件事值得先看一眼整体节奏。' +
+        '<div class="msg-meta"><span>流式 · qwen3.5:2b · 0.9s</span><span>叶动 · 平静(微)</span></div>';
+      busy = false;
+      scroll.scrollTop = scroll.scrollHeight;
+    }, 900);
+  }
+
+  // ---- approval ----
+  function approvalEl(scope){ return $('#' + scope + 'Approval'); }
+  function startApproval(scope){
+    var box = approvalEl(scope); if(!box) return;
+    box.hidden = false;
+    $('#'+scope+'Expired').hidden = true;
+    $$('.approval-actions button', box).forEach(function(b){ b.hidden = false; });
+    var count = $('#'+scope+'Count'); count.textContent = '60s';
+    clearInterval(approvalTimers[scope]);
+    var left = 60;
+    count.textContent = left + 's';
+    approvalTimers[scope] = setInterval(function(){
+      left -= 1;
+      count.textContent = Math.max(0,left) + 's';
+      if(left <= 0) expireApproval(scope);
+    }, 1000);
+    var primary = $('[data-action="approve-once"]',box); if(primary) primary.focus();
+  }
+  function stopApproval(scope, msg){
+    clearInterval(approvalTimers[scope]); delete approvalTimers[scope];
+    var box = approvalEl(scope); if(box) box.hidden = true;
+    if(msg) toast(msg);
+  }
+  function expireApproval(scope){
+    clearInterval(approvalTimers[scope]); delete approvalTimers[scope];
+    var box = approvalEl(scope); if(!box || box.hidden) return;
+    $$('.approval-actions button',box).forEach(function(b){ b.hidden = true; });
+    $('#'+scope+'Expired').hidden = false;
+    $('#'+scope+'Count').textContent = '已过期';
+    toast('这次请求已经过期了，当你拒绝了');
+  }
+  function anyApprovalOpen(){
+    return ['chat','global'].some(function(s){ var b = approvalEl(s); return b && !b.hidden && $('#'+s+'Expired').hidden; });
+  }
+
+  // ---- face ----
+  function renderFace(){
+    var amp = [0.4,0.75,1.0][faceState.intensity];
+    var eyeScaleY = 1 + faceState.alert*0.25*amp - Math.abs(faceState.joy)*0.18*amp;
+    if(faceState.stage === 4) eyeScaleY = 0.12;
+    var mouthY = 88 + faceState.joy*5*amp - faceState.alert*1.5*amp;
+    var mouthHalf = 8 + faceState.alert*2*amp;
+    var mouthPath = 'M' + (100-mouthHalf) + ' 82 Q 100 ' + mouthY.toFixed(1) + ' ' + (100+mouthHalf) + ' 82';
+    var leafTilt = (faceState.curious*6 + faceState.close*-4) * amp;
+    var leafScale = faceState.stage === 0 ? 0.4 : faceState.stage === 1 ? 0.72 : 1;
+    var leafHueStep = faceState.joy*8*amp;
+    var bounceY = -faceState.alert*2*amp;
+    var crown = $('#leafCrown');
+    crown.setAttribute('transform','translate(100 96) rotate(' + leafTilt.toFixed(1) + ') scale(' + leafScale + ') translate(-100 -96)');
+    crown.style.filter = 'hue-rotate(' + leafHueStep.toFixed(1) + 'deg)';
+    $('#faceBody').setAttribute('transform','translate(0 ' + bounceY.toFixed(1) + ')');
+    var ry = Math.max(0.8, 8*eyeScaleY).toFixed(1);
+    $('#eyeL').setAttribute('ry', ry); $('#eyeR').setAttribute('ry', ry);
+    $('#faceMouth').setAttribute('d', mouthPath);
+    $('#sproutGroup').style.display = faceState.stage === 0 ? '' : 'none';
+    crown.style.display = faceState.stage === 0 ? 'none' : '';
+    $('#flowerGroup').style.display = faceState.stage >= 3 ? '' : 'none';
+    $('#mossGroup').style.display = faceState.stage >= 3 ? '' : 'none';
+    var showFeatures = faceState.stage > 0;
+    $('#eyeL').style.display = showFeatures ? '' : 'none';
+    $('#eyeR').style.display = showFeatures ? '' : 'none';
+    $('#faceMouth').style.display = showFeatures ? '' : 'none';
+    $('#stageFace').style.filter = faceState.stage === 4 ? 'saturate(.65)' : '';
+    var stageNames = ['破土','抽枝','成形','成景','休眠'];
+    var intensityNames = ['微','显','强'];
+    var axisNames = { joy:['不快','平静','愉快'], alert:['困倦','平静','警觉'], close:['退避','平静','亲近'], curious:['倦怠','平静','好奇'] };
+    var dominant = 'joy', best = 0;
+    Object.keys(axisNames).forEach(function(k){ if(Math.abs(faceState[k]) > Math.abs(best)){ best = faceState[k]; dominant = k; } });
+    var emo = faceState[dominant] === 0 ? '平静' : axisNames[dominant][faceState[dominant]+1];
+    $('#faceCaption').textContent = '情绪：' + emo + '(' + intensityNames[faceState.intensity] + ') · S' + faceState.stage + ' ' + stageNames[faceState.stage] + ' · 演示，不改真实状态';
+  }
+  function setPolarity(btn){
+    var axis = btn.dataset.axis, val = parseInt(btn.dataset.val,10);
+    faceState[axis] = val;
+    $$('[data-axis="'+axis+'"]').forEach(function(b){ b.setAttribute('aria-checked', b === btn ? 'true':'false'); });
+    renderFace();
+  }
+  function setStage(n){
+    faceState.stage = n;
+    $$('[data-action="stage"]').forEach(function(b){
+      var i = parseInt(b.dataset.stage,10);
+      b.classList.toggle('current', i === n);
+      b.classList.toggle('done', i <= n);
+    });
+    renderFace();
+  }
+  function setFaceMode(mode){
+    faceState.mode = mode;
+    $('#faceWindow').dataset.mode = mode;
+    $$('[data-action="face-mode"]').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.mode === mode ? 'true':'false'); });
+    renderFace();
+    toast(mode === 'perform' ? '表演态：这是演示脸，不改真实状态' : '陪伴态：小脸 + 心情点，忙碌静音');
+  }
+  function flashTransient(){
+    var el = document.createElement('div');
+    el.className = 'transient'; el.textContent = '叶动 · 好奇(微)';
+    $('#faceWindow').appendChild(el);
+    setTimeout(function(){ el.remove(); }, 1800);
+  }
+
+  // ---- memory ----
+  function filterMemory(){
+    var q = ($('#memSearch').value||'').trim().toLowerCase();
+    var active = null;
+    var on = $('.badge.on[data-kind]'); if(on) active = on.dataset.kind;
+    var visible = 0;
+    $$('.mem-card').forEach(function(c){
+      var okText = !q || (c.dataset.search||'').toLowerCase().indexOf(q) >= 0 || c.textContent.toLowerCase().indexOf(q) >= 0;
+      var okKind = !active || c.dataset.kind === active;
+      c.hidden = !(okText && okKind);
+      if(!c.hidden) visible++;
+    });
+    $$('.mem-group').forEach(function(g){
+      var any = $$('.mem-card',g).some(function(c){ return !c.hidden; });
+      g.hidden = !any;
+    });
+    $('#memNoResult').hidden = visible > 0;
+  }
+  function consolidate(){
+    var b = $('#consolidateBtn');
+    if(b.disabled) return;
+    b.disabled = true; b.textContent = '整理中…';
+    setTimeout(function(){ b.disabled = false; b.textContent = '整理记忆'; toast('整理完了：抽取 3 · 合并 1 · 升级 0'); }, 900);
+  }
+  function forgetArm(){
+    var b = $('#forgetBtn');
+    if(b.dataset.armed){
+      delete b.dataset.armed; b.textContent = '忘记全部…';
+      toast('已忘记一切（设计稿示意 · 库已清空）');
+      return;
+    }
+    b.dataset.armed = '1'; b.textContent = '确认忘掉一切？';
+    toast('再点一次确认 · 不可恢复');
+    setTimeout(function(){ if(b.dataset.armed){ delete b.dataset.armed; b.textContent = '忘记全部…'; } }, 4000);
+  }
+
+  // ---- settings ----
+  var sectionMeta = {
+    persona:['我与它','人格','人格是宪法，不随模型更换。关系用进度点阵，不用恋爱化星级。'],
+    model:['智能','模型','本地优先；云端需 opt-in，可随时回本地。'],
+    policy:['权限与安全','工具策略','动手前询问三档；默认最保守。'],
+    sense:['权限与安全','感知与边界','感知范围显式可控；关闭后子项虚线禁用。'],
+    appearance:['我与它','形象','生产头像保持 fatfish 位图，参数化脸仅它页预览。'],
+    memory:['我与它','记忆','记忆组件复用；本设计稿另有 /memory 真实页提案。'],
+    skill:['智能','Skill','技能入口为按需能力卡片，不占常驻空间。'],
+    mcp:['智能','MCP','MCP 工具确认走 dialog，Esc 关闭等同拒绝。'],
+    connector:['权限与安全','连接器','连接器授权继承工具策略三档。'],
+    audit:['权限与安全','工具审计','审计只读，记录调用来源与耗时。'],
+    theme:['系统','外观','moss 默认，moss-ink 为暖调深色。'],
+    data:['系统','数据','导出 / 删除都在本机，云端不清缓存。'],
+    runtime:['系统','运行','sidecar 状态与模型加载。'],
+    diagnostics:['系统','诊断','日志尾部 200 行，页面可见时轮询。'],
+    about:['系统','关于','bonsai · 本地优先的桌面伙伴。']
+  };
+  function selectSection(key){
+    if(!sectionMeta[key]) return;
+    currentSection = key;
+    var m = sectionMeta[key];
+    $('#secKicker').textContent = m[0]; $('#secTitle').textContent = m[1]; $('#secBlurb').textContent = m[2];
+    $$('[data-action="section"]').forEach(function(b){ b.setAttribute('aria-current', b.dataset.section === key ? 'page':'false'); });
+    var real = !!$('#sec-'+key);
+    $$('.sec-pane').forEach(function(p){ p.hidden = true; });
+    if(real) $('#sec-'+key).hidden = false;
+    else { $('#phTitle').textContent = m[1] + ' · 这里还没东西。'; $('#sec-placeholder').hidden = false; }
+    $('#secBody').scrollTop = 0;
+  }
+
+  // ---- onboarding ----
+  function setObStep(step){
+    ['Step1','Step2a','Step2b','Step3','Minor'].forEach(function(s){ $('#ob'+s).hidden = true; });
+    var id = 'ob' + step;
+    if($('#'+id)) $('#'+id).hidden = false;
+    $('#obProgress').textContent = step === 'Step3' ? '3/3' : (step === 'Step1' ? '1/3' : '2/3');
+    $('#obScreen').hidden = false; $('#obAfter').hidden = true;
+    activeModal = $('#obScreen');
+    var f = focusables($('#obScreen')); if(f.length) f[2] ? f[2].focus() : f[0].focus();
+  }
+  function countLines(v){ return v.split(/[\n\u3001;；]+/).map(function(x){return x.trim();}).filter(function(x){return x;}).length; }
+  function finishOb(){
+    var n = countLines($('#obBoundary').value), m = countLines($('#obPreference').value);
+    $('#obSummary').innerHTML = '记住 <strong>' + n + '</strong> 条底线、<strong>' + m + '</strong> 条偏好。';
+    $('#obGentle').textContent = (n===0 && m===0)
+      ? '什么都没写也没关系——想说的时候，随时告诉我。'
+      : '都存本机，不联网。随时能改。';
+    setObStep('Step3');
+  }
+  function closeOb(){
+    $('#obScreen').hidden = true; $('#obAfter').hidden = false;
+    activeModal = null;
+    toast('准备好了，随时可以聊');
+  }
+
+  // ---- cloud modal ----
+  function openCloudOverlay(){
+    var ov = $('#cloudOverlay');
+    ov.hidden = false;
+    activeModal = $('#cloudModal');
+    lastFocus = document.activeElement;
+    var f = focusables($('#cloudModal')); if(f.length) f[0].focus();
+  }
+  function closeCloudOverlay(silent){
+    var ov = $('#cloudOverlay');
+    if(ov.hidden) return;
+    ov.hidden = true;
+    if(activeModal === $('#cloudModal')) activeModal = null;
+    if(!silent){ cloudLevel = 'L0'; l2Confirmed = false; toast('保持 L0 本地，没有写入任何授权'); }
+    if(lastFocus && lastFocus.focus) { try{ lastFocus.focus(); }catch(err){} }
+  }
+  function setLevel(level){
+    cloudLevel = level;
+    l2Confirmed = false;
+    $$('.level').forEach(function(b){
+      var on = b.dataset.level === level;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true':'false');
+    });
+    $('#l2Risk').hidden = level !== 'L2';
+    $('#cloudConfirm').disabled = level === 'L2';
+    if(level === 'L2') toast('始终允许需要再确认一次');
+  }
+  function resetCloudModal(){
+    setLevel('L1');
+    $('#cloudConfirm').disabled = false;
+  }
+
+  // ---- trace ----
+  function toggleTraceEmpty(){
+    var e = $('#traceEmpty');
+    e.hidden = !e.hidden;
+    $('#traceTimeline').hidden = !e.hidden;
+  }
+
+  // ---- lightbox ----
+  function openLightbox(img, caption){
+    $('#lightboxImg').src = img.src;
+    $('#lightboxImg').alt = img.alt;
+    $('#lightboxCaption').textContent = caption || img.dataset.caption || '';
+    $('#lightbox').hidden = false;
+    activeModal = $('#lightbox');
+    lastFocus = img;
+    $('#lightboxClose').focus();
+  }
+  function closeLightbox(){
+    $('#lightbox').hidden = true;
+    activeModal = null;
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  // ---- delegated click ----
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-action]');
+    if(!el) return;
+    var a = el.dataset.action;
+    switch(a){
+      case 'view': showView(el.dataset.view); break;
+      case 'size':
+        document.documentElement.dataset.size = el.dataset.size;
+        $$('[data-action="size"]').forEach(function(b){ b.classList.toggle('on', b === el); });
+        syncPrivacy(); toast('窗口切换为 ' + (el.dataset.size === 'compact' ? '420×480' : '520×560'));
+        break;
+      case 'theme': {
+        var on = document.documentElement.dataset.theme === 'moss-ink';
+        document.documentElement.dataset.theme = on ? 'moss' : 'moss-ink';
+        el.classList.toggle('on', !on);
+        syncPrivacy(); toast(on ? '已回到 moss 暖纸主题' : '已切换 moss-ink 暖调深色（按钮深字）');
+        break;
+      }
+      case 'replay-ob': showView('onboarding'); setObStep('Step1'); break;
+      case 'privacy-panel':
+        if($('#privacyPanel').hidden) openPrivacyPanel(el); else closePrivacyPanel();
+        break;
+      case 'close-privacy': closePrivacyPanel(); break;
+      case 'back-local':
+        closePrivacyPanel(); closeCloudOverlay(true);
+        setPrivacy('local', '已经回到本地。云端缓存留着，随时能清。');
+        break;
+      case 'drawer-open': openDrawer(); break;
+      case 'drawer-close': closeDrawer(); break;
+      case 'session':
+        if(busy){ toast('忙完再说'); return; }
+        closeDrawer(); toast('已切到「' + el.textContent.trim() + '」（设计稿示意）');
+        break;
+      case 'new-session':
+        if(busy){ toast('忙完再说'); return; }
+        closeDrawer(); $('#chatMessages').innerHTML = ''; $('#chatEmpty').hidden = false; $('#chatMessages').hidden = true;
+        toast('新会话已建好，先说点什么吧'); break;
+      case 'send': sendMessage(); break;
+      case 'open-pill': $('#chatInput').value = el.dataset.text; $('#chatInput').focus(); toast('已填入开场白'); break;
+      case 'mode':
+        $$('[data-action="mode"]').forEach(function(b){ b.classList.toggle('on', b===el); b.setAttribute('aria-pressed', b===el?'true':'false'); });
+        toast('运行模式：' + el.textContent.trim()); break;
+      case 'tool': startApproval('chat'); toast('工具需要授权，请在下方选择'); break;
+      case 'approve-once': stopApproval(el.dataset.scope, '已允许本次（设计稿示意）'); break;
+      case 'approve-session': stopApproval(el.dataset.scope, '本会话允许，后续不再问'); break;
+      case 'approve-deny': stopApproval(el.dataset.scope, '已拒绝；Esc 也是拒绝'); break;
+      case 'approve-ack': stopApproval(el.dataset.scope, ''); break;
+      case 'approval-start': startApproval(el.dataset.scope); toast('审批条出现，焦点在「允许本次」'); break;
+      case 'approval-expire': expireApproval(el.dataset.scope); break;
+      case 'toggle-tool': {
+        var d = $('#chatToolDetail'), open = d.hidden;
+        d.hidden = !open; el.setAttribute('aria-expanded', open?'true':'false');
+        el.textContent = open ? '▾ 收起详情' : '▸ 展开详情'; break;
+      }
+      case 'go-trace': showView('trace'); toast('已定位到事件 #128 的生成链路'); break;
+      case 'go-chat': showView('chat'); toast('已回到对话页并定位原消息'); break;
+      case 'go-face': showView('face'); toast('表演态预览：演示，不改真实状态'); break;
+      case 'go-model': showView('settings'); selectSection('model'); toast('已带你到设置 · 模型'); break;
+      case 'artifacts': toast('产物抽屉：本稿仅示意，按需展开不占常驻'); break;
+      case 'chat-empty': {
+        var empty = $('#chatEmpty');
+        empty.hidden = !empty.hidden; $('#chatMessages').hidden = !empty.hidden;
+        el.textContent = empty.hidden ? '演示空态' : '返回消息态';
+        toast(empty.hidden ? '回到消息流' : '空态：3 条开场 pill 可填入 Composer'); break;
+      }
+      case 'face-mode': setFaceMode(el.dataset.mode); break;
+      case 'polarity': setPolarity(el); break;
+      case 'intensity':
+        faceState.intensity = parseInt(el.dataset.val,10);
+        $$('[data-action="intensity"]').forEach(function(b){ b.setAttribute('aria-checked', b===el?'true':'false'); });
+        renderFace(); toast('强度只影响这张预览脸'); break;
+      case 'stage': setStage(parseInt(el.dataset.stage,10)); toast('形态切到 S'+el.dataset.stage+'（提案：5 形态，生产 4 阶）'); break;
+      case 'transient': flashTransient(); break;
+      case 'persona-detail': showView('settings'); selectSection('persona'); toast('生产口径：人格详情在设置 · 人格'); break;
+      case 'mem-search-clear': $('#memSearch').value=''; filterMemory(); $('#memSearch').focus(); break;
+      case 'badge':
+        var was = el.classList.contains('on');
+        $$('.badge[data-kind]').forEach(function(b){ b.classList.remove('on'); b.setAttribute('aria-pressed','false'); });
+        if(!was){ el.classList.add('on'); el.setAttribute('aria-pressed','true'); }
+        filterMemory(); toast(was ? '已取消筛选' : '按「' + el.textContent.trim() + '」筛选'); break;
+      case 'badge-more': {
+        var open = el.getAttribute('aria-expanded') === 'true';
+        el.setAttribute('aria-expanded', open?'false':'true');
+        $$('.badge.extra').forEach(function(b){ b.hidden = open; });
+        toast(open ? '已收起更多分类' : '已展开 3 个隐藏分类'); break;
+      }
+      case 'source': showView('chat'); toast('已定位来源消息；原记录已不在时只看这条'); break;
+      case 'consolidate': consolidate(); break;
+      case 'forget': forgetArm(); break;
+      case 'section': selectSection(el.dataset.section); break;
+      case 'l3':
+        $$('[data-action="l3"]').forEach(function(b){ b.setAttribute('aria-selected', b===el?'true':'false'); });
+        toast('子页：' + el.textContent.trim()); break;
+      case 'provider':
+        $$('[data-action="provider"]').forEach(function(b){ b.classList.toggle('on', b===el); b.setAttribute('aria-pressed', b===el?'true':'false'); });
+        $('#pane-local').hidden = el.dataset.provider !== 'local';
+        $('#pane-cloud').hidden = el.dataset.provider !== 'cloud';
+        break;
+      case 'pick-model':
+        $$('.mcard[data-action="pick-model"]').forEach(function(b){ b.classList.remove('on'); });
+        el.classList.add('on'); toast('已切换到 ' + $('.name',el).textContent.trim()); break;
+      case 'download': {
+        var row = $('#dlRow'), bar = $('#dlBar'), btn = $('[data-action="download"]',row);
+        if(row.dataset.running){ toast('已取消下载'); row.dataset.running=''; clearInterval(row._t); bar.style.width='0%'; btn.textContent='下载'; return; }
+        row.dataset.running='1'; btn.textContent='取消'; var p=0;
+        row._t = setInterval(function(){
+          p = Math.min(100, p+7); bar.style.width = p+'%';
+          if(p>=100){ clearInterval(row._t); row.dataset.running=''; btn.textContent='已装'; btn.disabled=true; toast('下载完成，已出现在已装列表'); }
+        },160);
+        toast('开始下载（并发 1）'); break;
+      }
+      case 'open-cloud': showView('cloud'); resetCloudModal(); toast('首次云端选择需 opt-in；默认 L1'); break;
+      case 'policy':
+        $$('.radio-card').forEach(function(b){ b.classList.toggle('on', b===el); });
+        toast('授权策略：' + $('b',el).textContent); break;
+      case 'tone':
+        $$('[data-action="tone"]').forEach(function(b){ b.classList.toggle('on', b===el); b.setAttribute('aria-pressed', b===el?'true':'false'); });
+        toast('语气档：' + el.textContent.trim()); break;
+      case 'switch':
+        el.setAttribute('aria-checked', el.getAttribute('aria-checked')==='true'?'false':'true');
+        toast('设置已更新（设计稿示意）'); break;
+      case 'sense-master': {
+        var on = el.getAttribute('aria-checked') !== 'true';
+        el.setAttribute('aria-checked', on?'true':'false');
+        $$('#senseChildren .toggle').forEach(function(t){
+          t.setAttribute('aria-disabled', on?'false':'true');
+          t.disabled = !on;
+        });
+        $('#senseDep').hidden = on;
+        $('#senseChildren').style.opacity = on ? '1':'.5';
+        toast(on ? '感知已开启，子项可用' : '感知已关闭，子项虚线禁用'); break;
+      }
+      case 'tnode': {
+        var open = el.getAttribute('aria-expanded') === 'true';
+        el.setAttribute('aria-expanded', open?'false':'true');
+        $('.caret',el).textContent = open ? '▸':'▾';
+        el.nextElementSibling.hidden = open;
+        break;
+      }
+      case 'trace-empty': toggleTraceEmpty(); toast($('#traceEmpty').hidden ? '已回到链路时间线' : '空态：还没有可追溯的链路'); break;
+      case 'ob-adult': setObStep('Step2a'); break;
+      case 'ob-minor': setObStep('Minor'); $('#obProgress').textContent='1/3'; break;
+      case 'ob-minor-ok': closeOb(); toast('未成年人暂不可用，这一步没有开关'); break;
+      case 'ob-crisis-ok': setObStep('Step2b'); break;
+      case 'ob-next': finishOb(); break;
+      case 'ob-skip': $('#obBoundary').value=''; $('#obPreference').value=''; finishOb(); break;
+      case 'ob-finish': closeOb(); showView('chat'); break;
+      case 'level': setLevel(el.dataset.level); break;
+      case 'l2-confirm': l2Confirmed = true; $('#cloudConfirm').disabled = false; $('#l2Risk').style.borderColor='var(--warn)'; toast('已确认始终允许，可随时撤'); break;
+      case 'l2-downgrade': setLevel('L1'); toast('已改为仅本次（L1）'); break;
+      case 'cloud-cancel':
+        $('#cloudOverlay').hidden = true;
+        if(activeModal === $('#cloudModal')) activeModal = null;
+        setPrivacy('local','保持 L0 本地，没有写入任何授权'); break;
+      case 'cloud-confirm':
+        if(cloudLevel === 'L2' && !l2Confirmed){ toast('请先二次确认始终允许'); return; }
+        $('#cloudOverlay').hidden = true;
+        if(activeModal === $('#cloudModal')) activeModal = null;
+        setPrivacy('cloud', '已切到云端 · DeepSeek（' + cloudLevel + '）；人格和记忆仍在本机');
+        showView('chat'); break;
+      case 'toast-demo': toast(el.dataset.msg); break;
+      case 'mcp-open':
+        lastFocus = el;
+        var dlg = $('#mcpDialog');
+        if(typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open','');
+        activeModal = dlg;
+        var mf = focusables(dlg); if(mf.length) mf[0].focus();
+        break;
+      case 'mcp-close':
+        $('#mcpDialog').close ? $('#mcpDialog').close() : $('#mcpDialog').removeAttribute('open');
+        activeModal = null;
+        if(lastFocus) lastFocus.focus();
+        toast('已拒绝 / 关闭 MCP 请求，焦点已归还'); break;
+      case 'mcp-allow':
+        $('#mcpDialog').close ? $('#mcpDialog').close() : $('#mcpDialog').removeAttribute('open');
+        activeModal = null;
+        if(lastFocus) lastFocus.focus();
+        toast('已允许本次 MCP 请求'); break;
+      case 'agent':
+        $$('[data-action="agent"]').forEach(function(b){ b.classList.toggle('on', b===el); b.setAttribute('aria-pressed', b===el?'true':'false'); });
+        var hints = { idle:'空闲：小脸呼吸，心情点更新，不弹气泡。', thinking:'正在想…忙碌态主动搭话延后为未读计数。', tool:'调用工具中：抽屉灰禁，偷看脸隐藏。', approval:'等待审批：Esc 等同拒绝，60s 超时。', output:'输出中：不打断，结束择机合并一条。', sleep:'休眠：灰虚线，回来仍友好，无惩罚文案。' };
+        $('#agentHint').textContent = hints[el.dataset.state]; break;
+      case 'lightbox': openLightbox(el, el.dataset.caption); break;
+      case 'lightbox-close': closeLightbox(); break;
+    }
+  });
+
+  // ---- keyboard ----
+  document.addEventListener('keydown', function(e){
+    trap(e);
+    var pol = e.target.closest && e.target.closest('[data-action="polarity"]');
+    if(pol && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+      e.preventDefault();
+      var items = $$('button', pol.parentNode);
+      var i = items.indexOf(pol);
+      i = (i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length;
+      items[i].click(); items[i].focus();
+      return;
+    }
+    if((e.key === 'Enter' && (e.metaKey || e.ctrlKey)) && e.target.id === 'chatInput'){ e.preventDefault(); sendMessage(); return; }
+    if(e.key === 'Escape'){
+      if(!$('#lightbox').hidden){ closeLightbox(); return; }
+      var dlg = $('#mcpDialog');
+      if(dlg && dlg.open){ dlg.close(); activeModal=null; if(lastFocus) lastFocus.focus(); toast('Esc 关闭 MCP 弹窗，等同拒绝'); return; }
+      if(currentView === 'cloud' && !$('#cloudOverlay').hidden){ closeCloudOverlay(); return; }
+      if(currentView === 'onboarding' && !$('#obScreen').hidden){ toast('这一步必读，不能 Esc 跳过'); return; }
+      if(!$('#privacyPanel').hidden){ closePrivacyPanel(); return; }
+      if(anyApprovalOpen()){
+        ['chat','global'].forEach(function(s){ var b=approvalEl(s); if(b && !b.hidden && $('#'+s+'Expired').hidden) stopApproval(s,'Esc = 拒绝'); });
+        return;
+      }
+      if(!$('#chatDrawer').hidden){ closeDrawer(); return; }
+    }
+  });
+
+  // init
+  $('#memSearch').addEventListener('input', filterMemory);
+  syncPrivacy();
+  renderFace();
+  selectSection('persona');
+  console.log('bonsai design-optimized.html ready: 9 views, no external dependencies');
+})();
+</script>
+</body>
+</html>
