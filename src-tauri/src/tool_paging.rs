@@ -435,6 +435,7 @@ pub fn page_tool_output(
     };
     let summary = format_page_summary(untrusted, kind_label, tool, &cont, &slice);
     crate::agent_tools::ToolOutput {
+        display: Vec::new(),
         summary,
         full: text.to_string(),
         images: Vec::new(),

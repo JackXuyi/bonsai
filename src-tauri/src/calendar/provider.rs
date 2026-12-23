@@ -117,7 +117,7 @@ impl ToolProvider for CalendarToolsProvider {
         if call.name == "calendar_create" {
             return self.execute_create(conn, call);
         }
-        let now = Local::now();
+        let now = crate::memory::clock::now_local();
         let (intent, action) = match call.name.as_str() {
             "calendar_agenda" => {
                 let day = call
@@ -149,12 +149,18 @@ impl ToolProvider for CalendarToolsProvider {
             ToolIntent::SearchEvent(q) => Some(q.as_str()),
             _ => None,
         };
-        let text = match agenda_for_intent(conn, self.access, action, query, now) {
-            Ok(items) => tools::answer(&intent, &items, now),
-            Err(e) => tools::error_message(&e),
+        let (text, display) = match agenda_for_intent(conn, self.access, action, query, now) {
+            Ok(items) => (
+                tools::answer(&intent, &items, now),
+                crate::dialogue::display_blocks::project_calendar(&intent, &items, now)
+                    .into_iter()
+                    .collect(),
+            ),
+            Err(e) => (tools::error_message(&e), Vec::new()),
         };
         let summary = format!("{CAL_UNTRUSTED}\n{text}");
         Ok(ToolOutput {
+            display,
             summary,
             full: text,
             images: Vec::new(),
@@ -195,6 +201,7 @@ impl CalendarToolsProvider {
                 );
                 let _ = external_id;
                 Ok(ToolOutput {
+                    display: Vec::new(),
                     summary: format!("{CAL_UNTRUSTED}\n{body}"),
                     full: body,
                     images: Vec::new(),

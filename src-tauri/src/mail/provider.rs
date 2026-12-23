@@ -120,6 +120,7 @@ impl ToolProvider for MailToolsProvider {
                 let items = self.source.unread(MAX_UNREAD).map_err(|e| e.to_string())?;
                 let body = format_unread_list(&items);
                 Ok(ToolOutput {
+                    display: Vec::new(),
                     summary: format!("{UNTRUSTED}\n{body}"),
                     full: body,
                                     images: Vec::new(),
@@ -130,6 +131,7 @@ impl ToolProvider for MailToolsProvider {
                 let indexes = resolve_mark_indexes(&call.args, items.len())?;
                 if indexes.is_empty() {
                     return Ok(ToolOutput {
+                        display: Vec::new(),
                         summary: "没有可标记的未读邮件。".into(),
                         full: "mark_read_none".into(),
                         images: Vec::new(),
@@ -147,6 +149,7 @@ impl ToolProvider for MailToolsProvider {
                     format!("已标记 {n} 封为已读：\n{}", labeled.join("\n"))
                 };
                 Ok(ToolOutput {
+                    display: Vec::new(),
                     summary: body.clone(),
                     full: body,
                     images: Vec::new(),
@@ -176,6 +179,7 @@ impl ToolProvider for MailToolsProvider {
                     .create_draft(to, subject, body)
                     .map_err(|e| e.to_string())?;
                 Ok(ToolOutput {
+                    display: Vec::new(),
                     summary: format!("已在 Mail 创建草稿（未发送）→ {to} · {subject}"),
                     full: "draft_created_not_sent".into(),
                     images: Vec::new(),
@@ -209,6 +213,7 @@ impl ToolProvider for MailToolsProvider {
                     .send_message(to, subject, body)
                     .map_err(|e| e.to_string())?;
                 Ok(ToolOutput {
+                    display: Vec::new(),
                     summary: format!("已发送 → {to} · {subject}"),
                     full: "mail_sent".into(),
                     images: Vec::new(),

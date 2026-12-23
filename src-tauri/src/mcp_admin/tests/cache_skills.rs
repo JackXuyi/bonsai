@@ -338,6 +338,7 @@ impl ToolProvider for HitProvider {
     fn execute(&self, _call: &ToolCall) -> Result<ToolOutput, String> {
         self.n.fetch_add(1, Ordering::SeqCst);
         Ok(ToolOutput {
+            display: Vec::new(),
             summary: self.reply.clone(),
             full: self.reply.clone(),
             images: Vec::new(),

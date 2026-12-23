@@ -134,4 +134,34 @@ describe("MessageBubble", () => {
     );
     expect(queryByRole("button", { name: "编辑" })).toBeNull();
   });
+
+  it("结构化展示块挂在正文下方；流式中不渲染", () => {
+    const msg: ChatMessage = {
+      id: 30,
+      kind: "bot",
+      text: "搜到了两条。",
+      blocks: [
+        {
+          kind: "web_hits",
+          query: "bonsai",
+          hits: [
+            {
+              title: "Bonsai",
+              url: "https://example.com/bonsai",
+              snippet: "一个桌面伙伴",
+            },
+          ],
+        },
+      ],
+    };
+    const { container, rerender } = render(<MessageBubble message={msg} />);
+    const md = container.querySelector(".bubble.bot .md")!;
+    const cards = container.querySelector("[data-testid=display-blocks]")!;
+    expect(cards).toBeTruthy();
+    expect(md.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.textContent).toContain("Bonsai");
+
+    rerender(<MessageBubble message={{ ...msg, streaming: true }} />);
+    expect(container.querySelector("[data-testid=display-blocks]")).toBeNull();
+  });
 });

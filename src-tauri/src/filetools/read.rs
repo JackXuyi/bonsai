@@ -192,6 +192,7 @@ pub(crate) fn fs_search(roots: &[PathBuf], args: &serde_json::Value) -> Result<T
     }
     if hits.is_empty() {
         return Ok(ToolOutput {
+            display: Vec::new(),
             summary: format!(
                 "未找到含「{query}」的文件（扫描上限 {MAX_SCAN_FILES} 个，一层子目录）"
             ),
@@ -216,6 +217,7 @@ pub(crate) fn fs_search(roots: &[PathBuf], args: &serde_json::Value) -> Result<T
         crate::context::CAP_TOOL_RESULT,
     );
     Ok(ToolOutput {
+        display: Vec::new(),
         summary,
         full: serde_json::to_string_pretty(&hits).unwrap_or_default(),
             images: Vec::new(),
@@ -249,6 +251,7 @@ pub(crate) fn fs_list(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
     };
     if entries.is_empty() {
         return Ok(ToolOutput {
+            display: Vec::new(),
             summary: "目录为空".into(),
             full: "[]".into(),
             images: Vec::new(),
@@ -267,6 +270,7 @@ pub(crate) fn fs_list(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
         crate::context::CAP_TOOL_RESULT,
     );
     Ok(ToolOutput {
+        display: Vec::new(),
         summary,
         full: serde_json::to_string_pretty(&entries).unwrap_or_default(),
             images: Vec::new(),
@@ -355,6 +359,7 @@ pub(crate) fn fs_read(
 
     if content.trim().is_empty() {
         return Ok(ToolOutput {
+            display: Vec::new(),
             summary: "(空文件)".into(),
             full: String::new(),
             images: Vec::new(),
@@ -365,6 +370,7 @@ pub(crate) fn fs_read(
         // 降级开关（plan §8 开放问题 6）：内容不出机器，模型只知道文件存在。
         let head: String = content.chars().take(LOCAL_PREVIEW_CHARS).collect();
         return Ok(ToolOutput {
+            display: Vec::new(),
             summary: format!(
                 "文件存在：{display}（{kind_label}）。云端读取已关闭，内容不发送给模型，请在界面查看。"
             ),
@@ -409,6 +415,7 @@ pub(crate) fn fs_read(
         &slice,
     );
     Ok(ToolOutput {
+        display: Vec::new(),
         summary,
         full: content,
             images: Vec::new(),

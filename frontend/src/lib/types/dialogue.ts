@@ -33,6 +33,8 @@ export interface DialogueOutcome {
   cta?: string | null;
   /** Personal Agent S2：办完汇报 */
   delivery?: { tool: string; line: string }[] | null;
+  /** 结构化展示块（plan-chat-structured-display v2）：正文下的卡片；空省略 */
+  blocks?: DisplayBlock[] | null;
 }
 
 /** 主动搭话手动触发的返回（spec-s8：文本 + trace turn id）。 */
@@ -112,7 +114,32 @@ export interface DialogueBubble {
   ts: string;
   role: "user" | "assistant";
   content: string;
+  /** 助手气泡的结构化展示块（Rust 历史查询带上；旧行无） */
+  blocks?: DisplayBlock[] | null;
 }
+
+/** 网页搜索来源卡。字段已在 Rust 侧裁剪；这里只消费。 */
+export interface WebHit {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+/** 日程卡的只读展示项（不含 external_id / 出席名单等）。 */
+export interface AgendaItem {
+  title: string;
+  start_at: string;
+  end_at: string;
+  all_day: boolean;
+  calendar_name: string | null;
+}
+
+/** 引擎投影的展示块（plan-chat-structured-display v2）。 */
+export type DisplayBlock =
+  | { kind: "web_hits"; query: string; hits: WebHit[] }
+  | { kind: "calendar_agenda"; day: "today" | "tomorrow"; items: AgendaItem[] }
+  | { kind: "calendar_next"; item: AgendaItem | null }
+  | { kind: "calendar_search"; query: string; items: AgendaItem[] };
 
 /** 会话级统计（plan-session-stats v1；Rust SessionStats camelCase）。 */
 export interface SessionStats {

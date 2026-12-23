@@ -7,6 +7,8 @@ use rusqlite::Connection;
 use crate::llm::{LlmUsage, DECODE_MIN_MS};
 use crate::memory::db;
 
+use super::display_blocks::DisplayBlock;
+
 /// One `context_budget` observation (latest turn wins in SessionStats).
 pub(crate) struct ContextBudgetObservation {
     pub est: i64,
@@ -59,6 +61,8 @@ pub(crate) struct TraceRecorder {
     context_system: Option<i64>,
     context_tools: Option<i64>,
     context_messages: Option<i64>,
+    /// 气泡展示块（plan-chat-structured-display v2）；空 = 不落库。
+    display_blocks: Vec<DisplayBlock>,
 }
 
 impl TraceRecorder {
@@ -88,7 +92,13 @@ impl TraceRecorder {
             context_system: None,
             context_tools: None,
             context_messages: None,
+            display_blocks: Vec::new(),
         }
+    }
+
+    /// 气泡展示块：本轮结束随 trace 一起写 turn_trace.blocks_json。
+    pub(crate) fn set_display_blocks(&mut self, blocks: Vec<DisplayBlock>) {
+        self.display_blocks = blocks;
     }
 
     /// Context budget observation (est / dropped / pct for stats_tick).
@@ -421,6 +431,11 @@ impl TraceRecorder {
                     Some(self.decode_tokens)
                 } else {
                     None
+                },
+                blocks_json: if self.display_blocks.is_empty() {
+                    None
+                } else {
+                    serde_json::to_string(&self.display_blocks).ok()
                 },
                 steps: self.steps.clone(),
             },

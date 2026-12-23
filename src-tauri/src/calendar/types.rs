@@ -144,6 +144,17 @@ impl EventItem {
     }
 }
 
+/// 「下一场」的唯一定义：开始时间可解析且不早于 `now`。
+/// `tools::answer` 的中文回复与对话卡片的 `calendar_next` 投影共用这一份。
+pub fn next_event<'a>(items: &'a [EventItem], now: DateTime<Local>) -> Option<&'a EventItem> {
+    let now_utc = now.with_timezone(&Utc);
+    items.iter().find(|e| {
+        e.start_local()
+            .map(|s| s.with_timezone(&Utc) >= now_utc)
+            .unwrap_or(false)
+    })
+}
+
 /// 日历权威源。读需要 Full；写（create）同样要求 Full（WriteOnly 拒绝，见 S1 D4）。
 pub trait CalendarSource: Send + Sync {
     fn access(&self) -> CalendarAccess;

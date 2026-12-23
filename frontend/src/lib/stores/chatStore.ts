@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type {
   CalendarRemindPayload,
   DialogueFilter,
+  DisplayBlock,
   FaceState,
   TurnFailure,
 } from "@/lib/types";
@@ -56,6 +57,8 @@ export interface ChatMessage {
   cta?: string;
   /** Personal Agent S2：办完汇报清单 */
   delivery?: { tool: string; line: string }[];
+  /** 结构化展示卡片（plan-chat-structured-display v2）：正文下方；流式中不渲染 */
+  blocks?: DisplayBlock[];
   /** Composer `/` 本轮点名的 skill（仅会话内展示，不落库）。 */
   pinnedSkills?: { id: string; name: string }[];
 }

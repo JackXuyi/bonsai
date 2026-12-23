@@ -240,6 +240,11 @@ fn provider_search_dispatch_and_gates() {
     assert!(out.full.starts_with(UNTRUSTED_SEARCH));
     assert!(out.full.contains("\"url\""));
     assert!(out.summary.contains("5 条结果"));
+    assert_eq!(out.display.len(), 1);
+    let block = serde_json::to_value(&out.display[0]).unwrap();
+    assert_eq!(block["kind"], "web_hits");
+    assert_eq!(block["query"], "rust");
+    assert_eq!(block["hits"].as_array().unwrap().len(), 5);
     // 空结果 → 诚实「没有搜索到」，不是编造
     let p0 = WebToolsProvider {
         search: Box::new(MockSearch(vec![])),
@@ -248,6 +253,7 @@ fn provider_search_dispatch_and_gates() {
         .execute(&call("web_search", serde_json::json!({"query": "x"})))
         .unwrap();
     assert!(out.summary.contains("没有搜索到"));
+    assert!(out.display.is_empty(), "empty results must not project a card");
     // 未知工具名 → unsupported（沿用 skill 语义）
     assert_eq!(
         p.execute(&call("web_delete", serde_json::json!({})))

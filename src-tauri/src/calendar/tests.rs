@@ -369,3 +369,68 @@ fn write_enabled_requires_calendar_on() {
     db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
     assert!(is_write_enabled(&conn));
 }
+
+#[test]
+fn calendar_read_tools_fill_display_blocks_from_typed_items() {
+    use crate::agent_tools::{ToolCall, ToolProvider};
+    use crate::calendar::CalendarToolsProvider;
+    use chrono::Datelike;
+    use serde_json::json;
+    use std::sync::Arc;
+
+    let mut conn = mem();
+    db::init_schema_for_test(&conn).unwrap();
+    db::set_setting(&conn, SETTING_ENABLED, "1").unwrap();
+    let today = Local::now().date_naive();
+    let noon = at(today.year(), today.month(), today.day(), 12, 0);
+    let _clock = crate::memory::clock::pinned(&noon.to_rfc3339());
+
+    let mut past = row("alpha", &at(today.year(), today.month(), today.day(), 10, 0).to_rfc3339(), 1);
+    past.end_at = at(today.year(), today.month(), today.day(), 11, 0).to_rfc3339();
+    let mut next = row("beta", &at(today.year(), today.month(), today.day(), 13, 0).to_rfc3339(), 2);
+    next.end_at = at(today.year(), today.month(), today.day(), 14, 0).to_rfc3339();
+    db::calendar_replace(&mut conn, &[past, next], "2026-12-01T00:00:00Z").unwrap();
+
+    let p = CalendarToolsProvider::new(
+        CalendarAccess::Full,
+        Arc::new(MockCalendar::new(CalendarAccess::Full)),
+        false,
+    );
+    let call = |name: &str, args: serde_json::Value| ToolCall {
+        name: name.into(),
+        args,
+    };
+    let out = p
+        .execute_with_conn(&conn, &call("calendar_agenda", json!({"day": "today"})))
+        .unwrap();
+    assert_eq!(out.display.len(), 1);
+    let value = serde_json::to_value(&out.display[0]).unwrap();
+    assert_eq!(value["kind"], "calendar_agenda");
+    assert_eq!(value["day"], "today");
+    assert_eq!(value["items"].as_array().unwrap().len(), 2);
+    let item = value["items"][0].as_object().unwrap();
+    assert!(!item.contains_key("external_id"));
+    assert!(!item.contains_key("attendee_count"));
+
+    let out = p
+        .execute_with_conn(&conn, &call("calendar_next", json!({})))
+        .unwrap();
+    let value = serde_json::to_value(&out.display[0]).unwrap();
+    assert_eq!(value["kind"], "calendar_next");
+    assert_eq!(value["item"]["title"], "会 beta");
+
+    let out = p
+        .execute_with_conn(&conn, &call("calendar_search", json!({"query": "alpha"})))
+        .unwrap();
+    let value = serde_json::to_value(&out.display[0]).unwrap();
+    assert_eq!(value["kind"], "calendar_search");
+    assert_eq!(value["query"], "alpha");
+    assert_eq!(value["items"].as_array().unwrap().len(), 1);
+    assert_eq!(value["items"][0]["title"], "会 alpha");
+
+    // 空结果不投影卡片。
+    let out = p
+        .execute_with_conn(&conn, &call("calendar_search", json!({"query": "不存在"})))
+        .unwrap();
+    assert!(out.display.is_empty());
+}

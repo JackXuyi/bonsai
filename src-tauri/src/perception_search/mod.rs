@@ -573,6 +573,7 @@ impl ToolProvider for PerceptionSearchProvider {
         if !perception_enabled(conn) {
             // Honest refusal, not a fake empty answer (calendar-line precedent).
             return Ok(ToolOutput {
+                display: Vec::new(),
                 summary: format!(
                     "【{label}】感知采集没开，工具页里打开我才能看到你的电脑使用情况。"
                 ),
@@ -587,6 +588,7 @@ impl ToolProvider for PerceptionSearchProvider {
             .unwrap_or_default();
         let digest = collect(conn, &label, &iso_s, &iso_e, &kws);
         Ok(ToolOutput {
+            display: Vec::new(),
             summary: digest.summary(),
             full: digest.full(),
             images: Vec::new(),

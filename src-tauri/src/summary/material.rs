@@ -164,6 +164,7 @@ pub fn collect_in(conn: &Connection, kind: SummaryKind, w: Window) -> Digest {
     let out = crate::memory_search::MemorySearchProvider
         .execute_with_conn(conn, &call)
         .unwrap_or(crate::agent_tools::ToolOutput {
+            display: Vec::new(),
             summary: String::new(),
             full: "{}".into(),
                     images: Vec::new(),

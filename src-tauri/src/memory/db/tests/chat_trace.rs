@@ -52,6 +52,7 @@ fn trace_turn_persist_get_and_find_by_event_roundtrip() {
         duration_ms: Some(1234),
         user_text: Some("帮我看看明天安排".into()),
         reply_text: Some("明天上午有两条".into()),
+        blocks_json: None,
         steps: vec![
             TraceStepDraft {
                 step_kind: "crisis_check".into(),
@@ -131,6 +132,7 @@ fn last_turn_tool_calls_reads_only_latest_turn() {
         duration_ms: None,
         user_text: Some("旧".into()),
         reply_text: Some("旧答".into()),
+        blocks_json: None,
         steps: vec![TraceStepDraft {
             step_kind: "tool_call".into(),
             title: "工具调用 · memory_search".into(),
@@ -164,6 +166,7 @@ fn last_turn_tool_calls_reads_only_latest_turn() {
         duration_ms: None,
         user_text: Some("新".into()),
         reply_text: Some("新答".into()),
+        blocks_json: None,
         steps: vec![
             TraceStepDraft {
                 step_kind: "tool_call".into(),

@@ -20,6 +20,7 @@ import { MessageActions } from "./MessageActions";
 import { UserBubbleEdit } from "./UserBubbleEdit";
 import { MarkdownText } from "./MarkdownText";
 import { StanceMark, stanceKindFromFilter } from "./StanceMark";
+import { DisplayBlocks } from "./DisplayBlocks";
 import { AssistantPresence } from "./AssistantPresence";
 import { ProactiveShutUp } from "./ProactiveShutUp";
 import { DeliveryReport } from "./DeliveryReport";
@@ -182,6 +183,9 @@ export function MessageBubble({
             <br />
             <StanceMark filter={message.filter} />
           </>
+        ) : null}
+        {!isUser && !message.streaming ? (
+          <DisplayBlocks blocks={message.blocks} />
         ) : null}
         {message.note ? (
           <>

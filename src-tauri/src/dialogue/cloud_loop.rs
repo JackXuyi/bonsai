@@ -14,6 +14,7 @@ use super::cloud_plan::{
 };
 use super::cloud_router;
 use super::cloud_util;
+use super::display_blocks::{self, DisplayBlock};
 use super::llm_call::{invoke_tools, record_llm_tools_error, record_llm_tools_round};
 use super::trace::TraceRecorder;
 use super::types::{TaskCard, TaskStep, CHAT_TEMPERATURE};
@@ -44,6 +45,7 @@ pub(crate) fn cloud_tool_loop(
     bool,
     Option<crate::failure::Failure>,
     Option<Vec<super::types::DeliveryItem>>,
+    Vec<DisplayBlock>,
 )> {
     let (skill_text, _skill_names) = cloud_util::skill_section(kit);
     let mut system = if skill_text.is_empty() {
@@ -80,6 +82,8 @@ pub(crate) fn cloud_tool_loop(
     let mut requests = 0usize;
     let mut summaries: Vec<String> = Vec::new();
     let mut delivery: Vec<super::types::DeliveryItem> = Vec::new();
+    // plan-chat-structured-display v2：只读工具成功结果的展示投影，按调用序最多 4 块。
+    let mut blocks: Vec<DisplayBlock> = Vec::new();
     let mut forced_note_sent = false;
     let resume_active = super::cloud_resume::try_mount_session_resume(
         store,
@@ -521,6 +525,7 @@ pub(crate) fn cloud_tool_loop(
                     call.arguments.clone(),
                 ) {
                     Ok(out) => {
+                        display_blocks::absorb(&mut blocks, &call.name, &out.display);
                         // 图片引用写入 trace summary 尾标，供气泡展开预览（不进模型）。
                         let trace_summary = if out.images.is_empty() {
                             out.full.clone()
@@ -682,5 +687,7 @@ pub(crate) fn cloud_tool_loop(
     } else {
         Some(delivery)
     };
-    Ok((reply, label, card, false, last_failure, delivery))
+    // 与 trace 收尾同一轮写锁：persist 时把 blocks 写进 turn_trace.blocks_json。
+    rec.set_display_blocks(blocks.clone());
+    Ok((reply, label, card, false, last_failure, delivery, blocks))
 }

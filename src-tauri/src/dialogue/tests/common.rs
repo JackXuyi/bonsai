@@ -66,6 +66,7 @@ impl crate::agent_tools::ToolProvider for FlakyProvider {
             return Err(self.fail_kind.into());
         }
         Ok(crate::agent_tools::ToolOutput {
+            display: Vec::new(),
             summary: "杭州今天多云 18 度".into(),
             full: "杭州今天多云 18 度".into(),
             images: Vec::new(),

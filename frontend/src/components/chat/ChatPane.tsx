@@ -19,6 +19,7 @@ import { dialogueHistory } from "@/lib/commands";
 import { inTauri } from "@/lib/tauriInvoke";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { cn } from "@/lib/cn";
+import type { DisplayBlock } from "@/lib/types";
 import { sessScrim } from "./sessionDrawerClasses";
 import { toBottom, toBottomSvg } from "./bubbleClasses";
 
@@ -38,7 +39,13 @@ function nearBottom(el: HTMLElement) {
  *  时间不进气泡体（2026-11-23 用户裁决）：日期只在操作条的 msg-time 里。
  *  eventId / ts 透传（spec-s8）：操作条的时间显示与「查看详情」反查入口。 */
 function bubblesFromHistory(
-  rows: { id: number; ts: string; role: "user" | "assistant"; content: string }[]
+  rows: {
+    id: number;
+    ts: string;
+    role: "user" | "assistant";
+    content: string;
+    blocks?: DisplayBlock[] | null;
+  }[]
 ): Omit<ChatMessage, "id">[] {
   const out: Omit<ChatMessage, "id">[] = [];
   let pendingUser = false;
@@ -49,7 +56,14 @@ function bubblesFromHistory(
     } else {
       const proactive = !pendingUser;
       pendingUser = false;
-      out.push({ kind: "bot", text: r.content, proactive, ts: r.ts, eventId: r.id });
+      out.push({
+        kind: "bot",
+        text: r.content,
+        proactive,
+        ts: r.ts,
+        eventId: r.id,
+        blocks: r.blocks?.length ? r.blocks : undefined,
+      });
     }
   }
   return out;
