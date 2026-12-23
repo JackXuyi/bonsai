@@ -225,6 +225,18 @@ pub(crate) fn tool_specs(kit: &crate::mcp_admin::AgentKit) -> Vec<crate::llm::To
         .collect()
 }
 
+/// 本轮真正会发给模型的 `tools[]`（按目录上限裁剪）。
+/// cloud_loop 与 context_budget 的「工具定义」估算共用同一裁剪入口，
+/// 避免观测到一份、实际发送另一份。
+pub(crate) fn trimmed_tool_specs(
+    kit: &crate::mcp_admin::AgentKit,
+) -> (Vec<crate::llm::ToolSpec>, Vec<String>) {
+    crate::context::trim_tool_catalog(
+        tool_specs(kit),
+        crate::context::CAP_TOOL_CATALOG_MCP,
+    )
+}
+
 /// 裁剪后可见工具的短说明（只列本轮还在 `tools[]` 的家族）。
 /// 重点消歧：聊天记忆 ≠ 日历 ≠ 邮件 ≠ 本机感知 ≠ 本地文件 ≠ 公开网页。
 pub(crate) fn tool_guidance(tools: &[crate::llm::ToolSpec]) -> String {

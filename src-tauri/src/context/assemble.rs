@@ -58,6 +58,10 @@ pub struct Built {
     pub dropped: usize,
     /// 本轮请求的输入估算（system + 历史 + 用户话，不含答复预留）。
     pub est_tokens: usize,
+    /// `system` 的估算（与 `est_tokens` 同一套估算器）。
+    pub system_tokens: usize,
+    /// 历史轮 + 本轮用户话的估算；不含 system，也不含 tools[]。
+    pub message_tokens: usize,
 }
 
 /// 把上一轮工具步压成 system 段；超 [`CAP_PRIOR_TOOLS`] 或 [`PRIOR_TOOLS_MAX`]
@@ -178,12 +182,16 @@ pub fn build(input: BuildInput<'_>, budget: Budget) -> Built {
     }
     let dropped = total - kept.len();
     kept.reverse();
+    let user_tokens = estimate_msg(input.user_text);
+    let message_tokens = used.saturating_add(user_tokens);
 
     Built {
         system,
         turns: kept,
         dropped,
-        est_tokens: fixed + used + estimate_msg(input.user_text),
+        est_tokens: fixed.saturating_add(message_tokens),
+        system_tokens: fixed,
+        message_tokens,
     }
 }
 

@@ -335,14 +335,32 @@ pub(crate) fn chat_turn_inner(
             );
         }
 
-        // 观测（A10 的数据来源）：估算值 / 丢弃轮数 / 两个预算数字。
+        // tools[] 也占上下文窗口：云端工具循环才发送，按同一裁剪入口估算。
+        let tool_tokens = if cloud && will_use_tools {
+            kit.as_deref()
+                .map(|k| {
+                    let (tools, _) = super::cloud_util::trimmed_tool_specs(k);
+                    serde_json::to_string(&tools)
+                        .map(|json| crate::context::estimate(&json))
+                        .unwrap_or(0)
+                })
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        let context_est = built.est_tokens + tool_tokens;
+        // 观测（A10 的数据来源）：估算值 / 丢弃轮数 / 两个预算数字 /
+        // 「系统提示词 / 工具定义 / 对话消息」拆段（底部统计弹层消费）。
         let budget_out = format!(
-            "est={} usable={} window={} dropped={} digest={}",
-            built.est_tokens,
+            "est={} usable={} window={} dropped={} digest={} system={} tools={} messages={}",
+            context_est,
             budget.usable,
             budget.window,
             built.dropped,
-            built.system.contains(crate::context::DIGEST_HEADER)
+            built.system.contains(crate::context::DIGEST_HEADER),
+            built.system_tokens,
+            tool_tokens,
+            built.message_tokens
         );
         rec.simple(
             "context_budget",
@@ -352,12 +370,21 @@ pub(crate) fn chat_turn_inner(
         );
         let pct = if budget.usable > 0 {
             Some(
-                ((built.est_tokens as f64) / (budget.usable as f64) * 100.0).clamp(0.0, 100.0),
+                ((context_est as f64) / (budget.usable as f64) * 100.0).clamp(0.0, 100.0),
             )
         } else {
             None
         };
-        rec.set_context_budget(built.est_tokens as i64, built.dropped as i64, pct);
+        rec.set_context_budget(super::trace::ContextBudgetObservation {
+            est: context_est as i64,
+            usable: budget.usable as i64,
+            window: budget.window as i64,
+            dropped: built.dropped as i64,
+            context_pct: pct,
+            system: built.system_tokens as i64,
+            tools: tool_tokens as i64,
+            messages: built.message_tokens as i64,
+        });
         if built.dropped > 0 {
             if let Some(seq) = model.end_seqs.get(built.dropped - 1).copied() {
                 let summary: String = model

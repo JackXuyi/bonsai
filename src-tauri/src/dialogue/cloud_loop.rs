@@ -122,10 +122,7 @@ pub(crate) fn cloud_tool_loop(
 
     // 目录：Builtin 常驻；MCP 吃 CAP_TOOL_CATALOG_MCP（plan-context/v1）。
     // Plan 确认后可能 promote→Do 并重建（M3），故 tools 可变。
-    let (mut tools, dropped_tools) = crate::context::trim_tool_catalog(
-        cloud_util::tool_specs(kit),
-        crate::context::CAP_TOOL_CATALOG_MCP,
-    );
+    let (mut tools, dropped_tools) = cloud_util::trimmed_tool_specs(kit);
     if !dropped_tools.is_empty() {
         rec.simple(
             "tools_truncated",

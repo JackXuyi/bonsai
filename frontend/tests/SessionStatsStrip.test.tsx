@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SessionStatsStrip } from "@/components/chat/SessionStatsStrip";
 import { EMPTY_SESSION_STATS } from "@/lib/sessionStats";
@@ -72,5 +72,98 @@ describe("SessionStatsStrip", () => {
     render(<SessionStatsStrip />);
     expect(screen.getByRole("status").textContent).toBe("统计暂时读不到");
     expect(screen.queryByText("session_stats_get: locked")).toBeNull();
+  });
+
+  it("opens the token usage popover with exact buckets", () => {
+    useSessionStatsStore.setState({
+      sessionId: "s1",
+      loaded: true,
+      enabled: true,
+      error: null,
+      stats: {
+        ...EMPTY_SESSION_STATS,
+        turns: 1,
+        steps: 3,
+        promptTokens: 19_874_481,
+        completionTokens: 75_096,
+        cacheRead: 19_719_552,
+        cacheHitRate: 0.9922,
+      },
+    });
+    render(<SessionStatsStrip />);
+    expect(screen.getByText("19.9M tok · 缓存命中 99%")).toBeTruthy();
+
+    fireEvent.click(screen.getByTitle("Token 用量"));
+    const dialog = screen.getByRole("dialog", { name: "Token 用量" });
+    expect(within(dialog).getByText("19,949,577 tok")).toBeTruthy();
+    expect(within(dialog).getByText("缓存命中")).toBeTruthy();
+    expect(within(dialog).getByText("99%")).toBeTruthy();
+    expect(within(dialog).getByText("未缓存输入")).toBeTruthy();
+    expect(within(dialog).getByText("154,929 tok")).toBeTruthy();
+    expect(within(dialog).getByText("缓存读取")).toBeTruthy();
+    expect(within(dialog).getByText("19,719,552 tok")).toBeTruthy();
+    expect(within(dialog).getByText("输出")).toBeTruthy();
+    expect(within(dialog).getByText("75,096 tok")).toBeTruthy();
+  });
+
+  it("opens the context usage popover with system/tools/messages breakdown", () => {
+    useSessionStatsStore.setState({
+      sessionId: "s1",
+      loaded: true,
+      enabled: true,
+      error: null,
+      stats: {
+        ...EMPTY_SESSION_STATS,
+        turns: 1,
+        steps: 3,
+        contextPct: 20,
+        contextEst: 24_000,
+        contextUsable: 120_000,
+        contextWindow: 1_048_576,
+        contextSystem: 5_800,
+        contextTools: 9_400,
+        contextMessages: 8_800,
+      },
+    });
+    render(<SessionStatsStrip />);
+    expect(screen.getByText("20%")).toBeTruthy();
+
+    fireEvent.click(screen.getByTitle("上下文已用"));
+    const dialog = screen.getByRole("dialog", { name: "上下文已用" });
+    expect(within(dialog).getByText(/上下文已用/)).toBeTruthy();
+    expect(within(dialog).getByText("~24K / 120K")).toBeTruthy();
+    expect(within(dialog).getByText("系统提示词")).toBeTruthy();
+    expect(within(dialog).getByText("~5.8K")).toBeTruthy();
+    expect(within(dialog).getByText("工具定义")).toBeTruthy();
+    expect(within(dialog).getByText("~9.4K")).toBeTruthy();
+    expect(within(dialog).getByText("对话消息")).toBeTruthy();
+    expect(within(dialog).getByText("~8.8K")).toBeTruthy();
+    expect(document.querySelectorAll(".session-usage-segment")).toHaveLength(3);
+  });
+
+  it("switches between popovers without stacking them", () => {
+    useSessionStatsStore.setState({
+      sessionId: "s1",
+      loaded: true,
+      enabled: true,
+      error: null,
+      stats: {
+        ...EMPTY_SESSION_STATS,
+        turns: 1,
+        steps: 3,
+        promptTokens: 1000,
+        completionTokens: 100,
+        contextPct: 10,
+      },
+    });
+    render(<SessionStatsStrip />);
+
+    fireEvent.click(screen.getByTitle("Token 用量"));
+    expect(screen.getByRole("dialog", { name: "Token 用量" })).toBeTruthy();
+    fireEvent.click(screen.getByTitle("上下文已用"));
+    expect(screen.queryByRole("dialog", { name: "Token 用量" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "上下文已用" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

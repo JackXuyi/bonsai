@@ -231,6 +231,8 @@ fn build_with_ample_budget_matches_the_old_assembly() {
             .sum::<usize>()
         + estimate_msg("明天几点开会");
     assert_eq!(built.est_tokens, expect);
+    assert_eq!(built.system_tokens, estimate_msg(&built.system));
+    assert_eq!(built.system_tokens + built.message_tokens, built.est_tokens);
 }
 
 #[test]

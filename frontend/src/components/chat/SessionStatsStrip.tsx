@@ -3,6 +3,7 @@
 // Composer 底部会话统计条（plan-session-stats v1 P0）。
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  contextPctValue,
   formatAvgTtft,
   formatCacheHit,
   formatContextPct,
@@ -11,8 +12,16 @@ import {
   formatRoundsSteps,
   formatTotalTokens,
   shouldShowSessionStats,
+  tokenUsageDetail,
 } from "@/lib/sessionStats";
 import { useSessionStatsStore } from "@/lib/stores/useSessionStatsStore";
+import { ContextUsagePopover } from "./ContextUsagePopover";
+import {
+  SessionStatsClockGlyph,
+  SessionStatsRingGlyph,
+  SessionStatsTokenGlyph,
+} from "./SessionStatsGlyphs";
+import { TokenUsagePopover } from "./TokenUsagePopover";
 import {
   sessionStatsIco,
   sessionStatsPill,
@@ -31,21 +40,23 @@ export type SessionStatsStripProps = {
   className?: string;
 };
 
+type OpenPanel = "overview" | "tokens" | "context" | null;
+
 export function SessionStatsStrip({ className }: SessionStatsStripProps) {
   const stats = useSessionStatsStore((s) => s.stats);
   const enabled = useSessionStatsStore((s) => s.enabled);
   const error = useSessionStatsStore((s) => s.error);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<OpenPanel>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverId = useId();
 
   useEffect(() => {
     if (!open) return;
     function onDoc(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(null);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") setOpen(null);
     }
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -73,90 +84,79 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
   const totalTok = formatTotalTokens(stats);
   const cache = formatCacheHit(stats);
   const ctx = formatContextPct(stats);
+  const pct = contextPctValue(stats);
+  const tokenDetail = tokenUsageDetail(stats);
   const tokenPill =
     totalTok || cache
       ? [totalTok, cache].filter(Boolean).join(" · ")
       : null;
+
+  function toggle(panel: Exclude<OpenPanel, null>) {
+    setOpen((v) => (v === panel ? null : panel));
+  }
 
   return (
     <div ref={rootRef} className={stripClass}>
       <button
         type="button"
         className={sessionStatsPillBtn}
-        aria-expanded={open}
-        aria-controls={popoverId}
+        aria-expanded={open === "overview"}
+        aria-haspopup="dialog"
+        aria-controls={open === "overview" ? popoverId : undefined}
+        aria-label={`会话统计：${rounds}`}
         title="会话统计"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => toggle("overview")}
       >
         <span className={sessionStatsIco} aria-hidden="true">
-          <svg viewBox="0 0 16 16" width="14" height="14">
-            <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.25" />
-            <path
-              d="M8 4.5v4l2.5 1.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.25"
-              strokeLinecap="round"
-            />
-          </svg>
+          <SessionStatsClockGlyph />
         </span>
         <span>{rounds}</span>
       </button>
 
-      {tokenPill ? (
+      {tokenDetail ? (
+        <button
+          type="button"
+          className={sessionStatsPillBtn}
+          aria-expanded={open === "tokens"}
+          aria-haspopup="dialog"
+          aria-controls={open === "tokens" ? popoverId : undefined}
+          aria-label={`Token 用量：${tokenPill ?? ""}`}
+          title="Token 用量"
+          onClick={() => toggle("tokens")}
+        >
+          <span className={sessionStatsIco} aria-hidden="true">
+            <SessionStatsTokenGlyph />
+          </span>
+          <span>{tokenPill}</span>
+        </button>
+      ) : tokenPill ? (
         <span className={sessionStatsPill} title="Token / 缓存">
           <span className={sessionStatsIco} aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14">
-              <rect
-                x="3"
-                y="2.5"
-                width="10"
-                height="11"
-                rx="1.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.25"
-              />
-              <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-            </svg>
+            <SessionStatsTokenGlyph />
           </span>
           <span>{tokenPill}</span>
         </span>
       ) : null}
 
-      {ctx ? (
-        <span className={sessionStatsPill} title="上下文占用">
+      {ctx && pct != null ? (
+        <button
+          type="button"
+          className={sessionStatsPillBtn}
+          aria-expanded={open === "context"}
+          aria-haspopup="dialog"
+          aria-controls={open === "context" ? popoverId : undefined}
+          aria-label={`上下文已用 ${ctx}`}
+          title="上下文已用"
+          onClick={() => toggle("context")}
+        >
           <span className={sessionStatsRing} aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14">
-              <circle
-                cx="8"
-                cy="8"
-                r="5.5"
-                fill="none"
-                stroke="currentColor"
-                strokeOpacity="0.25"
-                strokeWidth="1.5"
-              />
-              <circle
-                className="session-stats-ring-arc"
-                cx="8"
-                cy="8"
-                r="5.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                pathLength={100}
-                strokeDasharray={`${Math.round(Math.max(0, Math.min(100, stats.contextPct ?? 0)))} 100`}
-                transform="rotate(-90 8 8)"
-              />
-            </svg>
+            <SessionStatsRingGlyph pct={pct} />
           </span>
           <span>{ctx}</span>
-        </span>
+        </button>
       ) : null}
 
-      {open ? (
+      {open === "overview" ? (
         <div
           id={popoverId}
           className={sessionStatsPopover}
@@ -188,6 +188,14 @@ export function SessionStatsStrip({ className }: SessionStatsStripProps) {
             </div>
           </dl>
         </div>
+      ) : null}
+
+      {open === "tokens" && tokenDetail ? (
+        <TokenUsagePopover id={popoverId} detail={tokenDetail} />
+      ) : null}
+
+      {open === "context" && ctx ? (
+        <ContextUsagePopover id={popoverId} stats={stats} />
       ) : null}
     </div>
   );
