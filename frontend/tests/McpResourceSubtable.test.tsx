@@ -30,4 +30,12 @@ describe("McpResourceSubtable", () => {
     expect(screen.getByText("notes")).toBeTruthy();
     expect(screen.getByText("file:///tmp/notes.md")).toBeTruthy();
   });
+
+  it("资源拉取失败时错误留在卡片内并可换行", async () => {
+    resourcesMock.mockRejectedValue("连接失败: 内部错误");
+    render(<McpResourceSubtable serverId="s1" />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("连接失败: 内部错误");
+    expect(alert.className).toContain("break-words");
+  });
 });

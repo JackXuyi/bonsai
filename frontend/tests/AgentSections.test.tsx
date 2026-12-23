@@ -58,6 +58,7 @@ vi.mock("@/lib/commands", async (importOriginal) => {
     mcpServerRemove: vi.fn().mockResolvedValue(undefined),
     mcpServerTest: vi.fn().mockResolvedValue(3),
     mcpServerTools: (...args: unknown[]) => toolsMock(...args),
+    mcpServerResources: vi.fn().mockResolvedValue([]),
     builtinToolsList: (...args: unknown[]) => builtinMock(...args),
     skillList: (...args: unknown[]) => skillListMock(...args),
     skillToggle: vi.fn().mockResolvedValue(undefined),
@@ -254,6 +255,30 @@ describe("McpSection", () => {
     fireEvent.click(screen.getByText("文件检索"));
     await waitFor(() => expect(screen.getByTestId("tools-of-srv1")).toBeTruthy());
     expect(toolsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("测试成功后展开结果，卡片仍留在原来的网格列", async () => {
+    render(<McpSection />);
+    await waitFor(() => screen.getByText("文件检索"));
+    fireEvent.click(screen.getByRole("button", { name: "测试" }));
+    await waitFor(() => expect(screen.getByTestId("tools-of-srv1")).toBeTruthy());
+    expect(screen.getByTestId("mcp-result-srv1")).toBeTruthy();
+    expect(screen.getByText("read_file")).toBeTruthy();
+    expect(screen.getByText("读文件")).toBeTruthy();
+    const slot = screen.getByTestId("mcp-card").closest("li");
+    expect(slot?.className ?? "").not.toMatch(/col-span/);
+  });
+
+  it("测试成功后重新拉取工具清单", async () => {
+    render(<McpSection />);
+    await waitFor(() => screen.getByText("文件检索"));
+    fireEvent.click(screen.getByText("文件检索"));
+    await waitFor(() => expect(toolsMock).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByText("文件检索"));
+    await waitFor(() => expect(screen.queryByTestId("tools-of-srv1")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "测试" }));
+    await waitFor(() => expect(screen.getByTestId("tools-of-srv1")).toBeTruthy());
+    expect(toolsMock).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -142,6 +142,12 @@ export function McpSection({
     try {
       await mcpServerTest(id);
       setError(null);
+      setTools((prev) => {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       await refresh();
       setExpanded(id);
     } catch (e) {

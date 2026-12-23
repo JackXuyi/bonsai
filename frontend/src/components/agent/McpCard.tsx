@@ -18,7 +18,7 @@ import type { McpServerRow, ToolDescriptor } from "@/lib/types";
 import { hintLine } from "@/lib/uiText";
 
 export const MCP_CARD_GRID =
-  "m-0 grid list-none grid-cols-1 gap-3 p-0 min-[900px]:grid-cols-2 min-[1200px]:grid-cols-3";
+  "m-0 grid list-none grid-cols-1 items-start gap-3 p-0 min-[900px]:grid-cols-2 min-[1200px]:grid-cols-3";
 
 const CARD =
   "flex h-full min-w-0 flex-col gap-2 rounded-[10px] border border-solid border-line bg-card px-3.5 py-3";
@@ -137,21 +137,37 @@ export function McpCard({
         />
       </div>
       {expanded && canExpand ? (
-        <div className="border-t border-solid border-line pt-2">
+        <div
+          className="min-w-0 overflow-hidden rounded-[8px] border border-solid border-line bg-bg px-2.5 py-2"
+          data-testid={`mcp-result-${row.id}`}
+        >
+          <p className="m-0 mb-1.5 text-[11px] font-medium leading-none text-muted">
+            工具{tools ? ` · ${tools.length}` : ""}
+          </p>
           <div
-            className="grid grid-cols-1 gap-x-5 gap-y-0.5 min-[561px]:grid-cols-2"
+            className="flex max-h-[240px] min-w-0 flex-col gap-2 overflow-y-auto"
             data-testid={`tools-of-${row.id}`}
           >
             {toolsLoading && !tools ? (
               <p className={hintLine}>拉取工具清单…</p>
             ) : null}
             {tools?.map((t) => (
-              <div key={t.name} className="flex min-w-0 items-baseline gap-2">
-                <ToolAccessBadge access={t.access} compact />
-                <span className="shrink-0 font-mono text-sm">{t.name}</span>
-                <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-muted">
+              <div key={t.name} className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <ToolAccessBadge access={t.access} compact />
+                  <span
+                    className="min-w-0 truncate font-mono text-[12px] leading-[1.35] text-ink"
+                    title={t.name}
+                  >
+                    {t.name}
+                  </span>
+                </div>
+                <p
+                  className="m-0 mt-0.5 line-clamp-2 break-words text-[11.5px] leading-[1.4] text-muted"
+                  title={t.summary || undefined}
+                >
                   {t.summary || "—"}
-                </span>
+                </p>
               </div>
             ))}
             {tools && tools.length === 0 ? (
@@ -197,14 +213,7 @@ export function McpCardGrid({
   return (
     <ul className={MCP_CARD_GRID} role="list" data-testid="mcp-card-grid">
       {rows.map((row) => (
-        <li
-          key={row.id}
-          className={cn(
-            "min-w-0",
-            expandedId === row.id &&
-              "min-[900px]:col-span-2 min-[1200px]:col-span-3",
-          )}
-        >
+        <li key={row.id} className="min-w-0">
           <McpCard
             row={row}
             highlight={highlightId === row.id}
