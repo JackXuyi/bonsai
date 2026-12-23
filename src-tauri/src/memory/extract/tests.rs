@@ -64,6 +64,35 @@
         );
     }
 
+    fn fact(id: i64, content: &str) -> ActiveFact {
+        ActiveFact {
+            id,
+            ts: "2026-11-17T00:00:00Z".into(),
+            content: content.into(),
+            confidence: 0.7,
+            importance: 3,
+            source_event_id: None,
+        }
+    }
+
+    #[test]
+    fn correction_uses_rare_ascii_anchor_over_shared_template() {
+        let facts = vec![
+            fact(1, "I like topic00 theme"),
+            fact(2, "I like topic01 theme"),
+            fact(3, "说错了，其实我不喜欢topic02 theme"),
+        ];
+        assert_eq!(
+            correction_target(&facts, "说错了，其实我不喜欢topic01 theme").map(|f| f.id),
+            Some(2)
+        );
+        // 更正一条本身就是更正出的事实：锚点仍指向它，而不是旧对象。
+        assert_eq!(
+            correction_target(&facts, "不对，其实我喜欢topic02 theme").map(|f| f.id),
+            Some(3)
+        );
+    }
+
     #[test]
     fn correction_without_target_resolves_to_none() {
         let evs = vec![event(1, "说错了，其实是下周三截止")];

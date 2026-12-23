@@ -248,10 +248,54 @@ fn overlap(a: &str, b: &str) -> usize {
         .count()
 }
 
+/// 候选里的 ASCII 词/编号锚点（如 `topic01`、`Rust`）：模板词（`theme`）在
+/// 多条 fact 里都出现，不能用来区分；只保留「在不超过 1/4 的 fact 里出现」
+/// 的稀有词。中文没有词边界，仍走 bigram overlap。
+fn correction_anchors(facts: &[ActiveFact], content: &str) -> Vec<String> {
+    let max_df = (facts.len() / 4).max(1);
+    let mut tokens: Vec<String> = content
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| t.len() >= 3)
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    tokens.sort();
+    tokens.dedup();
+    tokens
+        .into_iter()
+        .filter(|t| {
+            let df = facts
+                .iter()
+                .filter(|f| f.content.to_ascii_lowercase().contains(t.as_str()))
+                .count();
+            df > 0 && df <= max_df
+        })
+        .collect()
+}
+
 /// 规则路径：最重叠的有效 fact。阈值 ≥3 共享 2-gram（I3 D8，降低短中文误匹配）。
 pub fn correction_target<'a>(facts: &'a [ActiveFact], content: &str) -> Option<&'a ActiveFact> {
-    facts
-        .iter()
+    // 先按稀有 ASCII 锚点收窄：同一句式模板连续更正不同对象时（「说错了，
+    // 其实我不喜欢 topic01」紧跟「…topic00」），hotfix 句子的模板 overlap
+    // 会压过真正对象。只有锚点命中为空时才回退到全量 bigram。
+    let anchors = correction_anchors(facts, content);
+    let anchored: Vec<&ActiveFact> = if anchors.is_empty() {
+        Vec::new()
+    } else {
+        facts
+            .iter()
+            .filter(|f| {
+                let lower = f.content.to_ascii_lowercase();
+                anchors.iter().any(|t| lower.contains(t.as_str()))
+            })
+            .collect()
+    };
+    let pool: Vec<&ActiveFact> = if anchored.is_empty() {
+        facts.iter().collect()
+    } else {
+        anchored
+    };
+    pool
+        .into_iter()
         .map(|f| (overlap(content, &f.content), f))
         .filter(|(hits, _)| *hits >= 3)
         .max_by_key(|(hits, _)| *hits)
