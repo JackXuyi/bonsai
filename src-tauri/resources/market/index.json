@@ -21,6 +21,50 @@
       }
     },
     {
+      "id": "mcp.wechat-local",
+      "kind": "mcp",
+      "name": "微信本地聊天（只读）",
+      "summary": "本机微信库只读：会话/搜索/待办；需 uv 与一次性密钥准备。含他人消息，默认停用。",
+      "tags": ["wechat", "local", "readonly", "curated"],
+      "risk": "ask_write",
+      "version": "0.6.2",
+      "publisher": "cocohahaha",
+      "homepage": "https://github.com/cocohahaha/wechat-local-mcp",
+      "install": {
+        "transport": "stdio",
+        "command": "uvx",
+        "args": [
+          "--from",
+          "git+https://github.com/cocohahaha/wechat-local-mcp.git",
+          "wechat-local-mcp"
+        ],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
+      "id": "mcp.wechat-local-agent",
+      "kind": "mcp",
+      "name": "微信本地 Agent（只读）",
+      "summary": "macOS AS 本地只读工作流；安装后仍须按其 README 完成 bootstrap/密钥。不发消息。",
+      "tags": ["wechat", "local", "readonly", "curated", "macos"],
+      "risk": "ask_write",
+      "version": "0.4.0",
+      "publisher": "hetiankong",
+      "homepage": "https://github.com/hetiankong/wechat-local-agent-mcp",
+      "install": {
+        "transport": "stdio",
+        "command": "uvx",
+        "args": [
+          "--from",
+          "git+https://github.com/hetiankong/wechat-local-agent-mcp.git",
+          "wechat-local-mcp"
+        ],
+        "envKeys": [],
+        "requiresUserFields": []
+      }
+    },
+    {
       "id": "mcp.github",
       "kind": "mcp",
       "name": "GitHub",
