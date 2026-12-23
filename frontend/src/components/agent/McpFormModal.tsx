@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { McpToolCachePanel } from "@/components/agent/McpToolCachePanel";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -54,6 +54,29 @@ export function McpFormModal({
   const [resultKey, setResultKey] = useState(0);
   const envKeys = Object.keys(envValues);
   const isRemote = transport === "http" || transport === "sse";
+  // 测试连接只认已保存的 row.id：表单有未保存改动时不能把旧结果当成新配置的结果。
+  const signature = JSON.stringify([
+    name,
+    transport,
+    command,
+    args,
+    url,
+    auth,
+    oauthClientId,
+    oauthScopes,
+    oauthSecret,
+    envFile,
+    envValues,
+  ]);
+  const [baseline] = useState(signature);
+  const dirty = signature !== baseline;
+
+  useEffect(() => {
+    if (!dirty) return;
+    setTestError(null);
+    setTestCount(null);
+    setTools(undefined);
+  }, [dirty]);
 
   async function save() {
     setSaving(true);
@@ -134,7 +157,10 @@ export function McpFormModal({
               variant="secondary"
               size="sm"
               loading={testing}
-              disabled={saving}
+              disabled={saving || dirty}
+              title={
+                dirty ? "先保存当前修改，再测试连接" : "测试已保存的配置"
+              }
               onClick={() => void runTest()}
             >
               {testing ? "测试中…" : "测试连接"}
@@ -291,13 +317,18 @@ export function McpFormModal({
         ) : null}
 
         <InlineAlert>{error}</InlineAlert>
-        <InlineAlert>{testError}</InlineAlert>
+        <InlineAlert>{dirty ? null : testError}</InlineAlert>
+        {row && dirty ? (
+          <p className={`${hintLine} mt-2`} data-testid="mcp-form-dirty-hint">
+            已修改字段：保存后才能测试连接。
+          </p>
+        ) : null}
         {testing ? (
           <p className={`${hintLine} mt-2`} role="status">
             正在连接并拉取工具清单…
           </p>
         ) : null}
-        {testCount != null && row ? (
+        {testCount != null && row && !dirty ? (
           <div className="mt-2 flex flex-col gap-1.5" data-testid="mcp-form-test-result">
             <p className="m-0 text-[12px] leading-[1.45] text-muted" role="status">
               测试通过 · {testCount} 工具
