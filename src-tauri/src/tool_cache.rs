@@ -74,6 +74,7 @@ mod tests {
 
     fn out(summary: &str) -> ToolOutput {
         ToolOutput {
+            display: Vec::new(),
             summary: summary.into(),
             full: summary.into(),
             images: Vec::new(),

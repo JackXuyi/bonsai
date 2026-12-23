@@ -141,5 +141,6 @@ pub(crate) fn summary_turn(
         failure: None,
         cta: None,
         delivery: None,
+        blocks: None,
     })
 }

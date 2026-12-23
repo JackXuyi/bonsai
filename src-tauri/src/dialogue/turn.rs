@@ -222,6 +222,7 @@ pub(crate) fn chat_turn_inner(
             failure: None,
             cta: None,
             delivery: None,
+            blocks: None,
         });
     }
 
@@ -428,7 +429,7 @@ pub(crate) fn chat_turn_inner(
     if let Some(kit) = kit.take().filter(|k| k.has_capabilities()) {
         let mut reborrow = on_delta.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str));
         let reborrow = &mut reborrow;
-        let (raw, tool_label, task_card, streamed, loop_fail, delivery) =
+        let (raw, tool_label, task_card, streamed, loop_fail, delivery, blocks) =
             match backend.tool_client() {
             Some(client) => {
                 kit.trace("mode:cloud".into());
@@ -461,7 +462,7 @@ pub(crate) fn chat_turn_inner(
                     &mut rec,
                     reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                 )? {
-                    Some(triple) => (triple.0, triple.1, None, triple.2, None, None),
+                    Some(triple) => (triple.0, triple.1, None, triple.2, None, None, Vec::new()),
                     None => {
                         match local_perception_answer(
                             store,
@@ -473,7 +474,9 @@ pub(crate) fn chat_turn_inner(
                             &mut rec,
                             reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                         )? {
-                            Some(triple) => (triple.0, triple.1, None, triple.2, None, None),
+                            Some(triple) => {
+                                (triple.0, triple.1, None, triple.2, None, None, Vec::new())
+                            }
                             None => {
                                 // 直答：Failure 进 trace 并交回轮层（T2/T7）。
                                 let mut reborrow = on_delta.as_deref_mut();
@@ -486,7 +489,7 @@ pub(crate) fn chat_turn_inner(
                                     reborrow.as_mut().map(|f| &mut **f as &mut dyn FnMut(&str)),
                                     &mut rec,
                                 );
-                                (raw, None, None, true, f, None)
+                                (raw, None, None, true, f, None, Vec::new())
                             }
                         }
                     }
@@ -527,6 +530,7 @@ pub(crate) fn chat_turn_inner(
             failure,
             cta: None,
             delivery: delivery.filter(|d| !d.is_empty()),
+            blocks: (!blocks.is_empty()).then_some(blocks),
         });
     }
 
@@ -564,5 +568,6 @@ pub(crate) fn chat_turn_inner(
         failure,
         cta: None,
         delivery: None,
+        blocks: None,
     })
 }

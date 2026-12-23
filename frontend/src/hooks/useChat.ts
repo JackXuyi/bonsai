@@ -26,6 +26,7 @@ import { toast } from "@/lib/stores/uiStore";
 import type {
   DialogueFilter,
   DialogueOutcome,
+  DisplayBlock,
   FaceState,
   SessionStats,
   TurnFailure,
@@ -296,6 +297,7 @@ export function useChat() {
           faceState?: FaceState;
           cta?: string;
           delivery?: { tool: string; line: string }[];
+          blocks?: DisplayBlock[];
         } = {};
         if (outcome.turn_id) {
           patch.turnId = outcome.turn_id;
@@ -313,6 +315,9 @@ export function useChat() {
         }
         if (outcome.delivery?.length) {
           patch.delivery = outcome.delivery;
+        }
+        if (outcome.blocks?.length) {
+          patch.blocks = outcome.blocks;
         }
         // W2-T2：本轮表情结算（规则映射；同步顶栏/ChatPet）。
         const faceSettled = settleTurnFace({

@@ -66,6 +66,7 @@ pub fn run(workspace: &Path, args: &serde_json::Value) -> Result<ToolOutput, Rej
                     body = "命令完成，无输出".to_string();
                 }
                 return Ok(ToolOutput {
+                    display: Vec::new(),
                     summary: body.clone(),
                     full: body,
                     images: Vec::new(),

@@ -177,6 +177,9 @@ pub struct DialogueBubble {
     pub ts: String,
     pub role: String, // 'user' | 'assistant'
     pub content: String,
+    /// 助手气泡的结构化展示块（plan-chat-structured-display v2）；无卡片省略。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blocks: Option<Vec<crate::dialogue::display_blocks::DisplayBlock>>,
 }
 
 /// Last `limit` dialogue rows for a session, oldest first. Proactive
@@ -191,19 +194,30 @@ pub fn dialogue_bubbles(
     before_id: Option<i64>,
 ) -> rusqlite::Result<Vec<DialogueBubble>> {
     let mut stmt = conn.prepare(
-        "SELECT id, ts, role, content FROM events
-         WHERE session_id = ?1 AND kind = 'dialogue'
-           AND role IN ('user', 'assistant')
-           AND (?3 IS NULL OR id < ?3)
-         ORDER BY id DESC LIMIT ?2",
+        "SELECT e.id, e.ts, e.role, e.content,
+                (SELECT t.blocks_json FROM turn_trace t
+                  WHERE t.assistant_event_id = e.id AND t.blocks_json IS NOT NULL
+                  ORDER BY t.id DESC LIMIT 1)
+         FROM events e
+         WHERE e.session_id = ?1 AND e.kind = 'dialogue'
+           AND e.role IN ('user', 'assistant')
+           AND (?3 IS NULL OR e.id < ?3)
+         ORDER BY e.id DESC LIMIT ?2",
     )?;
     let mut rows: Vec<DialogueBubble> = stmt
         .query_map(params![session_id, limit as i64, before_id], |row| {
+            let blocks_json: Option<String> = row.get(4)?;
+            // 解析失败当作无卡片，不让整页历史失败。
+            let blocks = blocks_json
+                .as_deref()
+                .and_then(|s| serde_json::from_str::<Vec<crate::dialogue::display_blocks::DisplayBlock>>(s).ok())
+                .filter(|v| !v.is_empty());
             Ok(DialogueBubble {
                 id: row.get(0)?,
                 ts: row.get(1)?,
                 role: row.get(2)?,
                 content: row.get(3)?,
+                blocks,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -258,6 +272,8 @@ pub struct TraceTurnDraft {
     pub ttft_steps: Option<i64>,
     pub decode_ms: Option<i64>,
     pub decode_tokens: Option<i64>,
+    /// v30：气泡展示块 JSON（plan-chat-structured-display v2）；无卡片 None。
+    pub blocks_json: Option<String>,
     pub steps: Vec<TraceStepDraft>,
 }
 
@@ -340,9 +356,9 @@ pub fn trace_turn_persist(
             error_kind, attempts,
             prompt_tokens_est, prompt_tokens_actual, dropped_turns,
             completion_tokens, cache_read_tokens, cache_write_tokens,
-            ttft_ms, ttft_steps, decode_ms, decode_tokens, ts)
+            ttft_ms, ttft_steps, decode_ms, decode_tokens, blocks_json, ts)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
-                 ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
+                 ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
         params![
             turn.session_id,
             user_event_id,
@@ -366,6 +382,7 @@ pub fn trace_turn_persist(
             turn.ttft_steps,
             turn.decode_ms,
             turn.decode_tokens,
+            turn.blocks_json,
             clock::now_iso(),
         ],
     )?;

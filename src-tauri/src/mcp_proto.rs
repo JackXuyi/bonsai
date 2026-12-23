@@ -129,6 +129,7 @@ impl ResourceProvider {
         }
         if lines.is_empty() {
             return Ok(ToolOutput {
+                display: Vec::new(),
                 summary: "【untrusted：MCP 资源清单】\n没有可读资源".into(),
                 full: String::new(),
                 images: Vec::new(),
@@ -140,6 +141,7 @@ impl ResourceProvider {
             crate::context::CAP_TOOL_RESULT,
         );
         Ok(ToolOutput {
+            display: Vec::new(),
             summary,
             full: String::new(),
                     images: Vec::new(),
@@ -163,6 +165,7 @@ impl ResourceProvider {
         // 全文进 full；模型可见分页由 execute_audited / tool_paging 负责。
         let _ = local;
         Ok(ToolOutput {
+            display: Vec::new(),
             summary: format!("【untrusted：MCP 资源 {server}】\n{text}"),
             full: text,
                     images: Vec::new(),

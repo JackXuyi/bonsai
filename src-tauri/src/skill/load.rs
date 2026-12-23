@@ -103,6 +103,7 @@ pub fn execute(
         body.push_str(content);
     }
     Ok(ToolOutput {
+        display: Vec::new(),
         summary: body.clone(),
         full: body,
         images: Vec::new(),

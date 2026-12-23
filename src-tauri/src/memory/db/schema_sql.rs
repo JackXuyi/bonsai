@@ -369,6 +369,7 @@ CREATE TABLE IF NOT EXISTS turn_trace (
     duration_ms        INTEGER,
     user_text          TEXT,           -- 用户原文（摘要卡显示；proactive 为 NULL）
     reply_text         TEXT,           -- 过滤后的最终回复（摘要卡显示）
+    blocks_json        TEXT,           -- v30：气泡展示块 DTO（plan-chat-structured-display v2）
     prompt_tokens_est    INTEGER,      -- v15：本轮最后一次请求的估算输入 tokens
     prompt_tokens_actual INTEGER,      -- v15：provider usage.prompt_tokens（没有就 NULL）
     dropped_turns        INTEGER,      -- v15：L0 丢掉的历史轮数（0/未记为 NULL）

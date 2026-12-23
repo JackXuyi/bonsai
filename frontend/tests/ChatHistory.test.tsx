@@ -90,6 +90,25 @@ describe("ChatPane 启动回放", () => {
     expect(screen.getByTestId("chat-pet")).toBeTruthy();
   });
 
+  it("历史助手行的 blocks 进回放气泡；user 行不带", async () => {
+    const blocks = [
+      {
+        kind: "web_hits" as const,
+        query: "q",
+        hits: [{ title: "某站", url: "https://e.com", snippet: "摘要" }],
+      },
+    ];
+    historyMock.mockResolvedValue([
+      { id: 1, ts: ts(yesterday), role: "user", content: "搜一下" },
+      { id: 2, ts: ts(yesterday), role: "assistant", content: "搜到了。", blocks },
+    ]);
+    render(<ChatPane />);
+    await waitFor(() => expect(useChatStore.getState().messages).toHaveLength(2));
+    const msgs = useChatStore.getState().messages;
+    expect(msgs[0].blocks).toBeUndefined();
+    expect(msgs[1].blocks).toEqual(blocks);
+  });
+
   it("消息流已有内容（本次启动先聊过）时不覆盖，也不白跑一次 IPC", async () => {
     useChatStore.getState().add({ kind: "user", text: "刚发的" });
     historyMock.mockResolvedValue([

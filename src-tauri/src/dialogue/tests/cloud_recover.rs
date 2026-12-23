@@ -183,6 +183,7 @@ impl crate::agent_tools::ToolProvider for VerboseProvider {
         _call: &crate::agent_tools::ToolCall,
     ) -> Result<crate::agent_tools::ToolOutput, String> {
         Ok(crate::agent_tools::ToolOutput {
+            display: Vec::new(),
             summary: self.text.clone(),
             full: self.text.clone(),
             images: Vec::new(),

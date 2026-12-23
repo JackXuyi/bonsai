@@ -10,6 +10,7 @@ mod cloud_resume;
 mod cloud_router;
 mod cloud_util;
 mod delivery;
+pub mod display_blocks;
 mod skill_preload;
 /// Tauri commands live in a **public** submodule so `generate_handler!`
 /// can see the inventory macros (`__cmd__*`) next to the fn items.

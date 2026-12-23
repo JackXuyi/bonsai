@@ -387,6 +387,7 @@ fn content_blocks_to_output(
         }
     }
     Ok(ToolOutput {
+        display: Vec::new(),
         summary,
         full: masked,
         images,
@@ -505,6 +506,7 @@ impl ToolProvider for MockMcpProvider {
         }
         match self.replies.get(&call.name) {
             Some(text) => Ok(ToolOutput {
+                display: Vec::new(),
                 summary: clip_chars(text, SUMMARY_MAX),
                 full: text.clone(),
                 images: Vec::new(),

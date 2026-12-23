@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v2 |
 | 日期 | 2026-12-21 |
-| 状态 | **草案**（Q1–Q4 已裁决；待实施） |
+| 状态 | **已实施**（M1–M3 L2；真机验收待） |
 | 前序 | [`v1`](../v1/index.md)（调研底稿；待裁决项已闭合） |
 | 上游 | [`plan-md-rich-render/v2`](../../plan-md-rich-render/v2/index.md)；[`plan-chat-agent-inline/v1`](../../plan-chat-agent-inline/v1/index.md)；[`plan-tool-result-paging/v1`](../../plan-tool-result-paging/v1/index.md)；[`plan-structured-routing.md`](../../plan-structured-routing.md)；[`plan-personal-agent-s2/v1`](../../plan-personal-agent-s2/v1/index.md)；[`plan-task-delivery/v1`](../../plan-task-delivery/v1/index.md) |
 | 定位约束 | Chat-first；人格独立于模型；对话仍是流式散文；本地零 `tools[]`；能力一份权威（UI 只消费工具输出）；工具原文默认不进对话正文；不复活三级 JSON 管线；不把对话腿改成 `chat_structured` |
@@ -148,8 +148,8 @@ turn_done + 落库 blocks_json
 
 ```text
 MarkdownText(reply)          # 可含模型短复述的列表
-DisplayBlocks(blocks)        # 正文下方；无 blocks 则不占位
 StanceMark / note            # 维持现有相对位置：立场仍贴正文
+DisplayBlocks(blocks)        # 正文下方；无 blocks 则不占位
 failure / cta
 DeliveryReport
 ToolTurnDetails
@@ -239,7 +239,21 @@ src-tauri/src/dialogue/display_blocks.rs    # 投影 + 校验
 | 流式 `turn_done` | `dialogue/commands.rs`；`frontend/src/hooks/useChat.ts` |
 | 历史行 | `memory/db/chat.rs` `DialogueBubble` / `dialogue_bubbles` |
 | 回放 | `ChatPane.bubblesFromHistory` |
-| `turn_trace.assistant_event_id` | `schema_sql.rs`；`SCHEMA_VERSION = 29` |
+| `turn_trace.assistant_event_id` | `schema_sql.rs`；`SCHEMA_VERSION = 30`（已升版） |
 | 搜索 typed hit | `webtools/search_fetch.rs` `SearchHit` |
 | 日历 typed 事件 | `calendar/types.rs` `EventItem`；provider 现只把 `tools::answer` 句子交给模型 |
 | 气泡入口 | `MessageBubble.tsx` → `MarkdownText.tsx` |
+
+---
+
+## 10. 实施回填（2026-12-23）
+
+- M1：`dialogue/display_blocks.rs` 从 typed `SearchHit` / `EventItem` 投影；`ToolOutput.display`
+  由 `web_search` 与日历三只读工具填充，`cloud_tool_loop` 按调用序累计（≤4 块，工具名↔
+  kind 白名单）；`DialogueOutcome.blocks` 随 `turn_done` 回前端。
+- M3：`turn_trace.blocks_json`（`SCHEMA_VERSION` 30）；`dialogue_bubbles` 用
+  `turn_trace.assistant_event_id` 带回 blocks，坏 JSON 当无卡片、整页不失败。
+- M2：`DisplayBlocks` / `WebHitCard` / `AgendaCard` 挂正文下方（在立场标记之后、卡片之前，
+  见 §4 说明；原图次序与说明矛盾，按说明修正）；流式中不渲染；历史分页同一路径。
+- 验收：Rust 965 passed / 1 ignored；frontend 468 tests；tsc / lint 通过。
+  **L3 真机（真实搜索 / 日历授权、刷新与翻页）未验。**

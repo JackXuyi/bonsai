@@ -109,6 +109,9 @@ pub struct ToolOutput {
     pub full: String,
     /// MCP 图片附件（可空）；其它工具保持空 vec。
     pub images: Vec<ToolImageRef>,
+    /// 对话气泡的展示投影（plan-chat-structured-display v2）：只给前端卡片，
+    /// 不进模型上下文、不进审计 full。只有白名单工具会填。
+    pub display: Vec<crate::dialogue::display_blocks::DisplayBlock>,
 }
 
 impl ToolOutput {
@@ -117,6 +120,7 @@ impl ToolOutput {
             summary: summary.into(),
             full: full.into(),
             images: Vec::new(),
+            display: Vec::new(),
         }
     }
 }

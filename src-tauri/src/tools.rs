@@ -213,11 +213,7 @@ pub fn answer(intent: &ToolIntent, items: &[EventItem], now: DateTime<Local>) ->
         }
         ToolIntent::NextEvent => {
             let now_utc = now.with_timezone(&chrono::Utc);
-            let next = items.iter().find(|e| {
-                e.start_local()
-                    .map(|s| s.with_timezone(&chrono::Utc) >= now_utc)
-                    .unwrap_or(false)
-            });
+            let next = crate::calendar::next_event(items, now);
             match next {
                 None => "今天没有别的安排了。".into(),
                 Some(e) if e.all_day => format!("下一个是全天：{}。", e.title),

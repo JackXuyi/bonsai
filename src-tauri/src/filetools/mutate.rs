@@ -72,6 +72,7 @@ pub(crate) fn fs_write(
     }
     std::fs::rename(&temp, &resolved).map_err(FileError::io)?;
     Ok(ToolOutput {
+        display: Vec::new(),
         summary: format!("已新建 {}（{} 字节）", resolved.display(), content.len()),
         full: String::new(),
             images: Vec::new(),
@@ -167,6 +168,7 @@ pub(crate) fn fs_copy(
     let len = transfer_size_ok(&src)?;
     std::fs::copy(&src, &dst).map_err(FileError::io)?;
     Ok(ToolOutput {
+        display: Vec::new(),
         summary: format!(
             "已复制 {} → {}（{} 字节）",
             src.display(),
@@ -198,6 +200,7 @@ pub(crate) fn fs_move(
         Err(e) => return Err(FileError::io(e)),
     }
     Ok(ToolOutput {
+        display: Vec::new(),
         summary: format!(
             "已移动 {} → {}（{} 字节）",
             src.display(),
@@ -235,6 +238,7 @@ pub(crate) fn fs_delete(
     let len = std::fs::metadata(&resolved).map(|m| m.len()).unwrap_or(0);
     std::fs::remove_file(&resolved).map_err(FileError::io)?;
     Ok(ToolOutput {
+        display: Vec::new(),
         summary: format!("已删除 {}（{} 字节）", resolved.display(), len),
         full: String::new(),
             images: Vec::new(),

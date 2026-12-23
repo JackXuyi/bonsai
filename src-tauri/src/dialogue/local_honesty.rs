@@ -95,6 +95,7 @@ pub(crate) fn local_honesty_turn(
         failure: None,
         cta: Some(CTA_SWITCH_CLOUD_DO.to_string()),
         delivery: None,
+        blocks: None,
     })
 }
 

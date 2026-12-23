@@ -193,6 +193,7 @@ fn web_search_tool(
     let hits = search.search(query, count)?;
     if hits.is_empty() {
         return Ok(ToolOutput {
+            display: Vec::new(),
             summary: format!("「{query}」没有搜索到结果"),
             full: String::new(),
             images: Vec::new(),
@@ -207,6 +208,9 @@ fn web_search_tool(
         serde_json::to_string_pretty(&hits).unwrap_or_default()
     );
     Ok(ToolOutput {
+        display: crate::dialogue::display_blocks::project_web_hits(query, &hits)
+            .into_iter()
+            .collect(),
         summary: crate::agent_tools::clip_chars(&summary, SEARCH_SUMMARY_CHARS),
         full,
         images: Vec::new(),
@@ -224,6 +228,7 @@ fn web_fetch_tool(args: &serde_json::Value) -> Result<ToolOutput, WebError> {
     let page = fetch_page(url)?;
     let summary = build_fetch_summary(&page);
     Ok(ToolOutput {
+        display: Vec::new(),
         summary,
         full: page.text,
         images: Vec::new(),

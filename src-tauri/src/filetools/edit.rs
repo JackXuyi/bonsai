@@ -70,6 +70,7 @@ pub(crate) fn fs_edit(roots: &[PathBuf], args: &serde_json::Value) -> Result<Too
         return Err(FileError::io(e));
     }
     Ok(ToolOutput {
+        display: Vec::new(),
         summary: format!("已修改 {}（{} 字节）", resolved.display(), updated.len()),
         full: String::new(),
             images: Vec::new(),

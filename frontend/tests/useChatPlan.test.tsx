@@ -210,4 +210,33 @@ describe("useChat × 计划事件", () => {
     });
     await waitFor(() => expect(useChatStore.getState().chatting).toBe(false));
   });
+
+  it("turn_done.blocks 落到 bot 气泡（正文与卡片分字段）", async () => {
+    const blocks = [
+      {
+        kind: "calendar_agenda" as const,
+        day: "today" as const,
+        items: [
+          {
+            title: "产品评审",
+            start_at: "2026-12-01T10:00:00+08:00",
+            end_at: "2026-12-01T11:00:00+08:00",
+            all_day: false,
+            calendar_name: "工作日历",
+          },
+        ],
+      },
+    ];
+    chatMock.mockImplementation(async (_t: string, _s: string, ch: { onmessage: ((m: unknown) => void) | null }) => {
+      ch.onmessage?.({ delta: "今天有一场评审。" });
+      ch.onmessage?.({ turn_done: { reply: "今天有一场评审。", turn_id: 8, blocks } });
+    });
+    render(<Harness />);
+    fireEvent.click(screen.getByText("发"));
+    await waitFor(() => {
+      const bot = useChatStore.getState().messages.find((m) => m.kind === "bot");
+      expect(bot?.text).toBe("今天有一场评审。");
+      expect(bot?.blocks).toEqual(blocks);
+    });
+  });
 });

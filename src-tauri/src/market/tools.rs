@@ -123,6 +123,7 @@ impl MarketToolsProvider {
             lines.join("\n")
         };
         Ok(ToolOutput {
+            display: Vec::new(),
             summary: truncate(&body, 200),
             full: body,
             images: Vec::new(),
@@ -169,6 +170,7 @@ impl MarketToolsProvider {
             result.market_id, result.kind, result.local_id
         );
         Ok(ToolOutput {
+            display: Vec::new(),
             summary: truncate(&msg, 200),
             full: msg,
             images: Vec::new(),

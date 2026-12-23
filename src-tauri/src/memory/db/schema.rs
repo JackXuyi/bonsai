@@ -6,12 +6,14 @@ use rusqlite::{params, Connection};
 
 use crate::memory::clock;
 
+/// SCHEMA_VERSION = 30（2026-12-23）：`turn_trace.blocks_json` 气泡展示块
+/// （plan-chat-structured-display v2）。
 /// SCHEMA_VERSION = 29（2026-12-05）：`mcp_servers` OAuth 元数据 + env_file
 /// （plan-mcp-parity M4；token/secret 仍在 `$APPDATA/mcp_oauth/`，不进表）。
 /// SCHEMA_VERSION = 28（2026-12-03）：`sessions.run_mode`（ask|plan|do）。
 /// SCHEMA_VERSION = 27（2026-12-02）：`mcp_servers.market_id` / `market_version`。
 /// 更早版本说明见 git 历史；改 SCHEMA 必须 bump 本常量。
-pub(crate) const SCHEMA_VERSION: i64 = 29;
+pub(crate) const SCHEMA_VERSION: i64 = 30;
 
 /// 不进会话列表的保留 session id：主动搭话（bubble 照旧实时显示，但不占
 /// 用户能切换的对话窗口）。sessions 里**永不建行**（plan-context D6）。
@@ -239,6 +241,8 @@ pub(crate) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     add_column_if_missing(conn, "mcp_servers", "oauth_client_id", "TEXT")?;
     add_column_if_missing(conn, "mcp_servers", "oauth_scopes", "TEXT")?;
     add_column_if_missing(conn, "mcp_servers", "env_file", "TEXT")?;
+    // v30：气泡展示块（plan-chat-structured-display v2）。
+    add_column_if_missing(conn, "turn_trace", "blocks_json", "TEXT")?;
 
     set_user_version_if_behind(conn)?;
     Ok(())

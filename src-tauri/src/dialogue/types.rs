@@ -86,6 +86,10 @@ pub struct DialogueOutcome {
     /// Personal Agent S2：办完汇报清单；空则省略。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delivery: Option<Vec<DeliveryItem>>,
+    /// 结构化展示块（plan-chat-structured-display v2）：只从成功的只读工具
+    /// typed 结果投影；空则省略。模型正文仍是唯一的对话文案源。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blocks: Option<Vec<crate::dialogue::display_blocks::DisplayBlock>>,
 }
 
 /// Honest fallback when the model is unavailable **and** no classified

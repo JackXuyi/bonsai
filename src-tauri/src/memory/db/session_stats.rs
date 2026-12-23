@@ -252,6 +252,7 @@ mod tests {
             ttft_steps: None,
             decode_ms: None,
             decode_tokens: None,
+            blocks_json: None,
             steps,
         }
     }
