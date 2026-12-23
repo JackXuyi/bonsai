@@ -8,14 +8,12 @@ import {
   mcpRowStatusTone,
 } from "@/components/agent/mcpStatus";
 import { McpOAuthControls } from "@/components/agent/McpOAuthControls";
-import { McpResourceSubtable } from "@/components/agent/McpResourceSubtable";
-import { ToolAccessBadge } from "@/components/agent/ToolAccessBadge";
+import { McpToolCachePanel } from "@/components/agent/McpToolCachePanel";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import type { McpServerRow, ToolDescriptor } from "@/lib/types";
-import { hintLine } from "@/lib/uiText";
 
 export const MCP_CARD_GRID =
   "m-0 grid list-none grid-cols-1 items-start gap-3 p-0 min-[900px]:grid-cols-2 min-[1200px]:grid-cols-3";
@@ -31,7 +29,6 @@ export interface McpCardProps {
   tools?: ToolDescriptor[];
   toolsLoading: boolean;
   onToggleExpand: (id: string) => void;
-  onTest: (id: string) => void;
   onToggle: (id: string, enable: boolean) => void;
   onEdit: (id: string) => void;
   onRemove: (id: string) => void;
@@ -46,7 +43,6 @@ export function McpCard({
   tools,
   toolsLoading,
   onToggleExpand,
-  onTest,
   onToggle,
   onEdit,
   onRemove,
@@ -108,13 +104,6 @@ export function McpCard({
         <McpOAuthControls row={row} onChanged={onChanged} />
       ) : null}
       <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5">
-        <IconButton
-          label="测试"
-          icon="flask"
-          size="xs"
-          loading={busy}
-          onClick={() => onTest(row.id)}
-        />
         <Button
           variant={row.enabled ? "danger" : "secondary"}
           size="xs"
@@ -137,45 +126,13 @@ export function McpCard({
         />
       </div>
       {expanded && canExpand ? (
-        <div
-          className="min-w-0 overflow-hidden rounded-[8px] border border-solid border-line bg-bg px-2.5 py-2"
-          data-testid={`mcp-result-${row.id}`}
-        >
-          <p className="m-0 mb-1.5 text-[11px] font-medium leading-none text-muted">
-            工具{tools ? ` · ${tools.length}` : ""}
-          </p>
-          <div
-            className="flex max-h-[240px] min-w-0 flex-col gap-2 overflow-y-auto"
-            data-testid={`tools-of-${row.id}`}
-          >
-            {toolsLoading && !tools ? (
-              <p className={hintLine}>拉取工具清单…</p>
-            ) : null}
-            {tools?.map((t) => (
-              <div key={t.name} className="min-w-0">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <ToolAccessBadge access={t.access} compact />
-                  <span
-                    className="min-w-0 truncate font-mono text-[12px] leading-[1.35] text-ink"
-                    title={t.name}
-                  >
-                    {t.name}
-                  </span>
-                </div>
-                <p
-                  className="m-0 mt-0.5 line-clamp-2 break-words text-[11.5px] leading-[1.4] text-muted"
-                  title={t.summary || undefined}
-                >
-                  {t.summary || "—"}
-                </p>
-              </div>
-            ))}
-            {tools && tools.length === 0 ? (
-              <p className={hintLine}>工具缓存为空——点「测试」重新连接获取。</p>
-            ) : null}
-          </div>
-          <McpResourceSubtable serverId={row.id} />
-        </div>
+        <McpToolCachePanel
+          serverId={row.id}
+          tools={tools}
+          toolsLoading={toolsLoading}
+          resultTestId={`mcp-result-${row.id}`}
+          toolsTestId={`tools-of-${row.id}`}
+        />
       ) : null}
     </article>
   );
@@ -189,7 +146,6 @@ export interface McpCardGridProps {
   tools: Record<string, ToolDescriptor[]>;
   toolsLoading: boolean;
   onToggleExpand: (id: string) => void;
-  onTest: (id: string) => void;
   onToggle: (id: string, enable: boolean) => void;
   onEdit: (id: string) => void;
   onRemove: (id: string) => void;
@@ -204,7 +160,6 @@ export function McpCardGrid({
   tools,
   toolsLoading,
   onToggleExpand,
-  onTest,
   onToggle,
   onEdit,
   onRemove,
@@ -222,7 +177,6 @@ export function McpCardGrid({
             tools={tools[row.id]}
             toolsLoading={toolsLoading}
             onToggleExpand={onToggleExpand}
-            onTest={onTest}
             onToggle={onToggle}
             onEdit={onEdit}
             onRemove={onRemove}

@@ -146,7 +146,7 @@ describe("McpSection", () => {
     expect(screen.getByText(/3 工具/)).toBeTruthy();
     expect(screen.getByTestId("mcp-card")).toBeTruthy();
     expect(screen.getByText("启用")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "测试" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "测试" })).toBeNull();
     expect(screen.getByRole("button", { name: "编辑" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "删除" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "接入" })).toBeTruthy();
@@ -242,6 +242,7 @@ describe("McpSection", () => {
     // 点行头展开 → 懒拉工具清单并渲染（字母序）
     fireEvent.click(screen.getByText("文件检索"));
     await waitFor(() => expect(screen.getByTestId("tools-of-srv1")).toBeTruthy());
+    expect(screen.getByTestId("tools-of-srv1").className).toMatch(/overflow-y-auto/);
     expect(toolsMock).toHaveBeenCalledWith("srv1");
     expect(screen.getByText("read_file")).toBeTruthy();
     expect(screen.getByText("读文件")).toBeTruthy();
@@ -257,28 +258,30 @@ describe("McpSection", () => {
     expect(toolsMock).toHaveBeenCalledTimes(1);
   });
 
-  it("测试成功后展开结果，卡片仍留在原来的网格列", async () => {
+  it("编辑弹窗内测试连接，结果留在弹窗且卡片不展开", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索"));
-    fireEvent.click(screen.getByRole("button", { name: "测试" }));
-    await waitFor(() => expect(screen.getByTestId("tools-of-srv1")).toBeTruthy());
-    expect(screen.getByTestId("mcp-result-srv1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
+    expect(screen.getByRole("button", { name: "测试连接" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
+    await waitFor(() => expect(screen.getByTestId("mcp-form-test-result")).toBeTruthy());
+    expect(screen.getByText("测试通过 · 3 工具")).toBeTruthy();
+    expect(screen.getByTestId("mcp-form-tools")).toBeTruthy();
+    expect(screen.getByTestId("mcp-form-tools").className).not.toMatch(
+      /overflow-y-auto/,
+    );
     expect(screen.getByText("read_file")).toBeTruthy();
     expect(screen.getByText("读文件")).toBeTruthy();
+    expect(screen.queryByTestId("tools-of-srv1")).toBeNull();
     const slot = screen.getByTestId("mcp-card").closest("li");
     expect(slot?.className ?? "").not.toMatch(/col-span/);
   });
 
-  it("测试成功后重新拉取工具清单", async () => {
+  it("接入弹窗不提供测试连接", async () => {
     render(<McpSection />);
     await waitFor(() => screen.getByText("文件检索"));
-    fireEvent.click(screen.getByText("文件检索"));
-    await waitFor(() => expect(toolsMock).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByText("文件检索"));
-    await waitFor(() => expect(screen.queryByTestId("tools-of-srv1")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "测试" }));
-    await waitFor(() => expect(screen.getByTestId("tools-of-srv1")).toBeTruthy());
-    expect(toolsMock).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "接入" }));
+    expect(screen.queryByRole("button", { name: "测试连接" })).toBeNull();
   });
 });
 
