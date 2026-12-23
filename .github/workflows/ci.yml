@@ -35,6 +35,22 @@ jobs:
         with:
           workspaces: src-tauri -> target
 
+      # ubuntu-latest 不带 Tauri 的 GTK/WebKit 头；缺了 glib-2.0.pc 等
+      # `cargo check` 会在 glib-sys / gobject-sys 的 build script 直接失败。
+      - name: Install Linux system dependencies (Tauri)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
