@@ -7,6 +7,21 @@ use rusqlite::Connection;
 use crate::llm::{LlmUsage, DECODE_MIN_MS};
 use crate::memory::db;
 
+/// One `context_budget` observation (latest turn wins in SessionStats).
+pub(crate) struct ContextBudgetObservation {
+    pub est: i64,
+    pub usable: i64,
+    pub window: i64,
+    pub dropped: i64,
+    pub context_pct: Option<f64>,
+    /// system prompt 估算。
+    pub system: i64,
+    /// tools[] 定义估算（云端工具循环才非 0）。
+    pub tools: i64,
+    /// 历史轮 + 本轮用户消息估算。
+    pub messages: i64,
+}
+
 /// In-memory collector for one turn's trace steps (spec-s8 §3.1). Steps
 /// accumulate while the pipeline runs; the finished draft is persisted in
 /// the SAME lock scope that writes the dialogue events (one transaction).
@@ -39,6 +54,11 @@ pub(crate) struct TraceRecorder {
     llm_ms: i64,
     tool_ms: i64,
     context_pct: Option<f64>,
+    context_usable: Option<i64>,
+    context_window: Option<i64>,
+    context_system: Option<i64>,
+    context_tools: Option<i64>,
+    context_messages: Option<i64>,
 }
 
 impl TraceRecorder {
@@ -63,14 +83,24 @@ impl TraceRecorder {
             llm_ms: 0,
             tool_ms: 0,
             context_pct: None,
+            context_usable: None,
+            context_window: None,
+            context_system: None,
+            context_tools: None,
+            context_messages: None,
         }
     }
 
     /// Context budget observation (est / dropped / pct for stats_tick).
-    pub(crate) fn set_context_budget(&mut self, est: i64, dropped: i64, context_pct: Option<f64>) {
-        self.prompt_tokens_est = Some(est);
-        self.dropped_turns = Some(dropped);
-        self.context_pct = context_pct;
+    pub(crate) fn set_context_budget(&mut self, obs: ContextBudgetObservation) {
+        self.prompt_tokens_est = Some(obs.est);
+        self.dropped_turns = Some(obs.dropped);
+        self.context_pct = obs.context_pct;
+        self.context_usable = Some(obs.usable);
+        self.context_window = Some(obs.window);
+        self.context_system = Some(obs.system);
+        self.context_tools = Some(obs.tools);
+        self.context_messages = Some(obs.messages);
     }
 
     /// Merge provider usage (Σ across tool-loop HTTP requests).
@@ -134,6 +164,12 @@ impl TraceRecorder {
         let cache_write = sum_opt(baseline.cache_write, self.cache_write_tokens);
         let cache_hit_rate = cache_hit_rate(prompt, cache_read, cache_write);
         let context_pct = self.context_pct.or(baseline.context_pct);
+        let context_est = self.prompt_tokens_est.or(baseline.context_est);
+        let context_usable = self.context_usable.or(baseline.context_usable);
+        let context_window = self.context_window.or(baseline.context_window);
+        let context_system = self.context_system.or(baseline.context_system);
+        let context_tools = self.context_tools.or(baseline.context_tools);
+        let context_messages = self.context_messages.or(baseline.context_messages);
         serde_json::json!({
             "turns": turns,
             "steps": steps,
@@ -149,6 +185,12 @@ impl TraceRecorder {
             "cacheWrite": cache_write,
             "cacheHitRate": cache_hit_rate,
             "contextPct": context_pct,
+            "contextEst": context_est,
+            "contextUsable": context_usable,
+            "contextWindow": context_window,
+            "contextSystem": context_system,
+            "contextTools": context_tools,
+            "contextMessages": context_messages,
             "tps": tps,
         })
     }
@@ -416,4 +458,32 @@ fn cache_hit_rate(
         return None;
     }
     Some((read as f64) / (denom as f64))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stats_tick_carries_the_context_breakdown() {
+        let mut rec = TraceRecorder::with_user("hi");
+        rec.set_context_budget(ContextBudgetObservation {
+            est: 600,
+            usable: 1000,
+            window: 8192,
+            dropped: 0,
+            context_pct: Some(60.0),
+            system: 200,
+            tools: 100,
+            messages: 300,
+        });
+        let tick = rec.stats_tick_value(&db::SessionStats::empty());
+        assert_eq!(tick["contextPct"], 60.0);
+        assert_eq!(tick["contextEst"], 600);
+        assert_eq!(tick["contextUsable"], 1000);
+        assert_eq!(tick["contextWindow"], 8192);
+        assert_eq!(tick["contextSystem"], 200);
+        assert_eq!(tick["contextTools"], 100);
+        assert_eq!(tick["contextMessages"], 300);
+    }
 }

@@ -59,7 +59,7 @@
 | HTML 生成 / 预览 / 下载 | [`plan-html-preview/v2`](plan-html-preview/v2/index.md)（**已实施** M1–M3：产物栏 HTML 铺满）；[`v1`](plan-html-preview/v1/index.md)（生成 / 相对图 / 另存；M0 待 L3） |
 | 人格页 3D 形象 | [`plan-persona-3d/v3`](plan-persona-3d/v3/index.md)（**P0–P3 工程齐**；品牌 GLB 待入库）；契约 [`v2`](plan-persona-3d/v2/index.md)（L0–L7）；外发 brief [`brief-fatfish-3d/v1`](brief-fatfish-3d/v1/index.md)；spec：[`specs/persona-3d`](specs/persona-3d/README.md)。Live2D [`plan-persona-live2d/v2`](plan-persona-live2d/v2/index.md) 为历史裁决 |
 | 上下文预算 | [`plan-context/v1`](plan-context/v1/index.md)（**已落地** P0–P2：128k 软预算 / 目录分裁 / 资料注入） |
-| 会话观测 | [`plan-llm-call-trace/v1`](plan-llm-call-trace/v1/index.md)（P0+P1 已实施；P2 待）· [`plan-session-stats/v1`](plan-session-stats/v1/index.md)（P0+P1 已实施；P2 待） |
+| 会话观测 | [`plan-llm-call-trace/v1`](plan-llm-call-trace/v1/index.md)（P0+P1 已实施；P2 待）· [`plan-session-stats/v2`](plan-session-stats/v2/index.md)（**已实施**：底栏 Token 用量 / 上下文拆段弹层；[v1](plan-session-stats/v1/index.md) 历史） |
 | 屏幕 / PDF / 注入 / 能力线 | [`plan-screen-l2/v1`](plan-screen-l2/v1/index.md)（已实施；真机待勾）· [`plan-pdf-read/v1`](plan-pdf-read/v1/index.md)（M0–M1 已落地）· [`plan-external-content/v1`](plan-external-content/v1/index.md)（已实施）· [`plan-ability-line/v1`](plan-ability-line/v1/index.md)（已实施） |
 | 其它 | `plan-mcp-admin-split/v1` · `plan-app-workspace-memory/v1`（草案，已由 task-delivery 吸收）等 |
 

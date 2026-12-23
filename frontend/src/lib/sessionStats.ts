@@ -16,6 +16,12 @@ export const EMPTY_SESSION_STATS: SessionStats = {
   cacheWrite: null,
   cacheHitRate: null,
   contextPct: null,
+  contextEst: null,
+  contextUsable: null,
+  contextWindow: null,
+  contextSystem: null,
+  contextTools: null,
+  contextMessages: null,
   tps: null,
 };
 
@@ -54,7 +60,7 @@ export function formatTotalTokens(stats: SessionStats): string | null {
 export function formatTokenCount(n: number): string {
   if (n >= 1_000_000) {
     const m = n / 1_000_000;
-    return m >= 10 ? `${Math.round(m)}M` : `${m.toFixed(1).replace(/\.0$/, "")}M`;
+    return m >= 100 ? `${Math.round(m)}M` : `${m.toFixed(1).replace(/\.0$/, "")}M`;
   }
   if (n >= 10_000) return `${Math.round(n / 1000)}K`;
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
@@ -68,9 +74,86 @@ export function formatCacheHit(stats: SessionStats): string | null {
   return `缓存命中 ${pct}%`;
 }
 
-export function formatContextPct(stats: SessionStats): string | null {
+/** 0–100 的上下文占用（已夹紧）；无值返回 null。 */
+export function contextPctValue(stats: SessionStats): number | null {
   if (stats.contextPct == null || !Number.isFinite(stats.contextPct)) return null;
-  return `${Math.round(Math.max(0, Math.min(100, stats.contextPct)))}%`;
+  return Math.max(0, Math.min(100, stats.contextPct));
+}
+
+export function formatContextPct(stats: SessionStats): string | null {
+  const pct = contextPctValue(stats);
+  return pct == null ? null : `${Math.round(pct)}%`;
+}
+
+/** `19,949,577`：弹层里的精确 token 数（不带单位，单位由调用方加）。 */
+export function formatExactTokens(n: number): string {
+  return Math.round(n).toLocaleString("en-US");
+}
+
+export interface TokenUsageDetail {
+  total: number;
+  cacheHitPct: number | null;
+  uncachedInput: number | null;
+  cacheRead: number | null;
+  output: number | null;
+}
+
+/** Token 用量弹层四行；无 usage 返回 null（整块隐藏）。 */
+export function tokenUsageDetail(stats: SessionStats): TokenUsageDetail | null {
+  const prompt = stats.promptTokens ?? null;
+  const completion = stats.completionTokens ?? null;
+  const total = (prompt ?? 0) + (completion ?? 0);
+  if (total <= 0) return null;
+  const cacheRead = stats.cacheRead ?? null;
+  return {
+    total,
+    cacheHitPct:
+      stats.cacheHitRate != null && Number.isFinite(stats.cacheHitRate)
+        ? Math.round(Math.max(0, Math.min(1, stats.cacheHitRate)) * 100)
+        : null,
+    // prompt 含缓存读取（DeepSeek / OpenAI 语义）；没有缓存桶时整段输入都算未缓存。
+    uncachedInput: prompt == null ? null : Math.max(0, prompt - (cacheRead ?? 0)),
+    cacheRead,
+    output: completion,
+  };
+}
+
+export interface ContextBreakdown {
+  system: number;
+  tools: number;
+  messages: number;
+}
+
+/** 上下文拆段；老 trace 缺任一字段 → null（保留 % 但隐藏分段图例）。 */
+export function contextBreakdown(stats: SessionStats): ContextBreakdown | null {
+  const { contextSystem: system, contextTools: tools, contextMessages: messages } = stats;
+  if (system == null || tools == null || messages == null) return null;
+  if (![system, tools, messages].every((v) => Number.isFinite(v) && v >= 0)) return null;
+  if (system + tools + messages <= 0) return null;
+  return { system, tools, messages };
+}
+
+export type ContextSegmentKey = keyof ContextBreakdown;
+
+export interface ContextMeterSegment {
+  key: ContextSegmentKey;
+  tokens: number;
+  /** 占整条进度轨道的百分比（0–100）。 */
+  pct: number;
+}
+
+/** 进度条分段宽度：各段占已用预算的比例；无拆段时返回 []（回退单色填充）。 */
+export function contextMeterSegments(stats: SessionStats): ContextMeterSegment[] {
+  const breakdown = contextBreakdown(stats);
+  const pct = contextPctValue(stats);
+  if (!breakdown || pct == null) return [];
+  const total = breakdown.system + breakdown.tools + breakdown.messages;
+  if (total <= 0) return [];
+  return (["system", "tools", "messages"] as const).map((key) => ({
+    key,
+    tokens: breakdown[key],
+    pct: (breakdown[key] / total) * pct,
+  }));
 }
 
 /** 墙钟 ms → `20 分 8 秒` / `1.1 秒` / `—`。 */

@@ -216,7 +216,7 @@ export const sessionStatsRing =
   "session-stats-ring inline-flex flex-none opacity-[0.85]";
 
 export const sessionStatsPopover =
-  "session-stats-popover absolute bottom-[calc(100%+8px)] left-0 z-20 min-w-[220px] rounded-xl border border-solid border-line bg-card px-[14px] py-3 text-ink shadow-2";
+  "session-stats-popover absolute bottom-[calc(100%+8px)] left-0 z-20 w-[min(300px,100%)] rounded-xl border border-solid border-line bg-card px-[14px] py-3 text-ink shadow-2";
 
 export const sessionStatsPopoverHead =
   "session-stats-popover-head mb-2.5 flex items-baseline justify-between gap-3";
@@ -228,4 +228,35 @@ export const sessionStatsPopoverMeta =
   "session-stats-popover-meta text-[12px] text-muted";
 
 export const sessionStatsPopoverRows =
-  "session-stats-popover-rows m-0 grid gap-2 [&_div]:flex [&_div]:items-baseline [&_div]:justify-between [&_div]:gap-4 [&_div]:text-[12.5px] [&_dt]:m-0 [&_dt]:font-medium [&_dt]:text-muted [&_dd]:m-0 [&_dd]:tabular-nums";
+  "session-stats-popover-rows m-0 grid gap-2 [&_div]:flex [&_div]:items-baseline [&_div]:justify-between [&_div]:gap-4 [&_div]:text-[12.5px] [&_dt]:m-0 [&_dt]:font-medium [&_dt]:text-muted [&_dd]:m-0 [&_dd]:whitespace-nowrap [&_dd]:tabular-nums";
+
+export const sessionUsageHead =
+  "session-usage-head mb-2.5 flex items-baseline justify-between gap-3";
+
+export const sessionUsageTitle =
+  "session-usage-title inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink";
+
+export const sessionUsageMeta =
+  "session-usage-meta flex-none text-right text-[12px] tabular-nums text-muted";
+
+export const sessionUsageTotal =
+  "session-usage-total flex-none text-right text-[13px] font-semibold tabular-nums text-ink";
+
+export const sessionUsageRule = "session-usage-rule mb-2.5 h-px w-full bg-line-soft";
+
+export const sessionUsageMeter =
+  "session-usage-meter mb-2.5 flex h-[5px] w-full overflow-hidden rounded-pill bg-[color-mix(in_srgb,var(--ink)_8%,transparent)]";
+
+export function sessionStatsTone(key: "system" | "tools" | "messages"): string {
+  if (key === "system") return "bg-[color-mix(in_srgb,var(--muted)_55%,transparent)]";
+  if (key === "tools") return "bg-[color-mix(in_srgb,var(--accent)_50%,var(--muted))]";
+  return "bg-accent";
+}
+
+export function sessionStatsSegment(key: "system" | "tools" | "messages"): string {
+  return cn("session-usage-segment h-full flex-none", sessionStatsTone(key));
+}
+
+export function sessionStatsSwatch(key: "system" | "tools" | "messages"): string {
+  return cn("session-usage-swatch inline-block h-2 w-2 flex-none rounded-[2px]", sessionStatsTone(key));
+}

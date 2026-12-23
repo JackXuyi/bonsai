@@ -25,6 +25,14 @@ pub struct SessionStats {
     pub cache_hit_rate: Option<f64>,
     /// 0–100 from latest `context_budget` est/usable; None if absent.
     pub context_pct: Option<f64>,
+    /// Latest `context_budget` est (system + tools + messages); None if absent.
+    pub context_est: Option<i64>,
+    pub context_usable: Option<i64>,
+    pub context_window: Option<i64>,
+    /// 拆段估算（v2 新增字段；旧 trace 里没有 → None → UI 隐藏图例）。
+    pub context_system: Option<i64>,
+    pub context_tools: Option<i64>,
+    pub context_messages: Option<i64>,
     /// decode_tokens / decode_ms * 1000 when decode window is healthy.
     pub tps: Option<f64>,
 }
@@ -46,6 +54,12 @@ impl SessionStats {
             cache_write: None,
             cache_hit_rate: None,
             context_pct: None,
+            context_est: None,
+            context_usable: None,
+            context_window: None,
+            context_system: None,
+            context_tools: None,
+            context_messages: None,
             tps: None,
         }
     }
@@ -120,6 +134,12 @@ pub fn session_stats_get(conn: &Connection, session_id: &str) -> rusqlite::Resul
         .optional()?;
     if let Some(out) = budget_out.as_deref() {
         stats.context_pct = parse_context_pct(out);
+        stats.context_est = field_i64(out, "est");
+        stats.context_usable = field_i64(out, "usable");
+        stats.context_window = field_i64(out, "window");
+        stats.context_system = field_i64(out, "system");
+        stats.context_tools = field_i64(out, "tools");
+        stats.context_messages = field_i64(out, "messages");
     }
 
     // P1：回合级 usage / TTFT / decode 列（仅 Σ 已落库回合）。
@@ -314,6 +334,82 @@ mod tests {
         assert_eq!(s.context_pct, Some(25.0));
         assert!(s.tps.is_none());
         assert!(s.cache_hit_rate.is_none());
+    }
+
+    #[test]
+    fn folds_latest_context_breakdown() {
+        let conn = mem();
+        trace_turn_persist(
+            &conn,
+            &draft(
+                "s1",
+                vec![step(
+                    "context_budget",
+                    None,
+                    Some(
+                        "est=400 usable=1000 window=8192 dropped=0 digest=false \
+                         system=100 tools=50 messages=250",
+                    ),
+                )],
+            ),
+            None,
+            None,
+        )
+        .unwrap();
+        trace_turn_persist(
+            &conn,
+            &draft(
+                "s1",
+                vec![step(
+                    "context_budget",
+                    None,
+                    Some(
+                        "est=600 usable=1000 window=8192 dropped=0 digest=false \
+                         system=200 tools=100 messages=300",
+                    ),
+                )],
+            ),
+            None,
+            None,
+        )
+        .unwrap();
+
+        let s = session_stats_get(&conn, "s1").unwrap();
+        assert_eq!(s.context_pct, Some(60.0));
+        assert_eq!(s.context_est, Some(600));
+        assert_eq!(s.context_usable, Some(1000));
+        assert_eq!(s.context_window, Some(8192));
+        assert_eq!(s.context_system, Some(200));
+        assert_eq!(s.context_tools, Some(100));
+        assert_eq!(s.context_messages, Some(300));
+    }
+
+    #[test]
+    fn legacy_budget_output_has_breakdown_missing() {
+        let conn = mem();
+        trace_turn_persist(
+            &conn,
+            &draft(
+                "s1",
+                vec![step(
+                    "context_budget",
+                    None,
+                    Some("est=250 usable=1000 window=8192 dropped=0 digest=false"),
+                )],
+            ),
+            None,
+            None,
+        )
+        .unwrap();
+
+        let s = session_stats_get(&conn, "s1").unwrap();
+        assert_eq!(s.context_pct, Some(25.0));
+        assert_eq!(s.context_est, Some(250));
+        assert_eq!(s.context_usable, Some(1000));
+        assert_eq!(s.context_window, Some(8192));
+        assert_eq!(s.context_system, None);
+        assert_eq!(s.context_tools, None);
+        assert_eq!(s.context_messages, None);
     }
 
     #[test]

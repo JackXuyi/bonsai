@@ -132,6 +132,14 @@ export interface SessionStats {
   cacheHitRate?: number | null;
   /** 0–100；无 context_budget 则 null */
   contextPct?: number | null;
+  /** 最近一轮 context_budget：est = system + tools + messages（估算值） */
+  contextEst?: number | null;
+  contextUsable?: number | null;
+  contextWindow?: number | null;
+  /** 拆段估算；旧 trace 无此三字段 → null → UI 隐藏图例 */
+  contextSystem?: number | null;
+  contextTools?: number | null;
+  contextMessages?: number | null;
   /** decode 合格时有值 */
   tps?: number | null;
 }
@@ -176,4 +184,3 @@ export interface ConsolidateResult {
   deleted: number;
   consumed: number;
 }
-
