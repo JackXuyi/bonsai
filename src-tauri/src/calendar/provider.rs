@@ -5,7 +5,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use chrono::{DateTime, Duration as ChronoDuration, Local, NaiveDate, NaiveDateTime, Timelike, Utc};
+use chrono::{DateTime, Duration as ChronoDuration, Local, NaiveDate, NaiveDateTime, Utc};
+#[cfg(test)]
+use chrono::Timelike;
 use rusqlite::Connection;
 
 use crate::agent_tools::{

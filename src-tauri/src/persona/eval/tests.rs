@@ -209,9 +209,6 @@
                 calls: std::sync::atomic::AtomicUsize::new(0),
             }
         }
-        fn calls(&self) -> usize {
-            self.calls.load(std::sync::atomic::Ordering::SeqCst)
-        }
     }
 
     impl crate::llm::ChatClient for FlakyClient {

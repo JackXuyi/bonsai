@@ -173,7 +173,7 @@ fn install_mcp_blocks_bad_command() {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
     db::init_schema_for_test(&conn).unwrap();
     let skills = tmp_skills();
-    let mut cat = seed_catalog();
+    let cat = seed_catalog();
     let mut item = cat.items.iter().find(|i| i.id == "mcp.time").unwrap().clone();
     item.install.command = Some("/bin/evil".into());
     let err = install_item(&conn, &skills, &item, &HashMap::new()).unwrap_err();

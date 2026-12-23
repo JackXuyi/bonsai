@@ -20,6 +20,7 @@ pub(crate) const MAX_SEARCH_HITS: usize = 20;
 /// 授权目录上限（plan §7 开放问题 1：多了「最小授权」名存实亡）。
 pub(crate) const MAX_ROOTS: usize = 5;
 /// fs_read 单段默认长度（plan-tool-result-paging：对齐 CAP_TOOL_RESULT）。
+#[cfg(test)]
 pub(crate) const READ_SUMMARY_CHARS: usize = crate::tool_paging::PAGE_BODY_DEFAULT;
 /// fs_read 单段上限（历史名；分页硬顶见 tool_paging::PAGE_BODY_MAX）。
 #[allow(dead_code)]
@@ -110,4 +111,3 @@ pub(crate) fn save_roots(conn: &Connection, roots: &[PathBuf]) -> Result<(), Str
     )
     .map_err(|e| e.to_string())
 }
-

@@ -313,6 +313,7 @@ mod tests {
         assert_eq!(parse_anthropic_sse_line(line).unwrap(), None);
     }
 
+    #[test]
     fn message_stop_and_bookkeeping_are_silent() {
         assert_eq!(
             parse_anthropic_sse_line(r#"data: {"type":"message_stop"}"#).unwrap(),

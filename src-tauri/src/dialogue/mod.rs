@@ -37,19 +37,19 @@ pub use types::{
 };
 
 // ---- crate-visible re-exports so `tests` can `use super::*` ----
-pub(crate) use cloud_loop::cloud_tool_loop;
+#[cfg(test)]
 pub(crate) use cloud_plan::*;
-pub(crate) use cloud_router::{
-    mount_force_domains, RouteDomain, SETTING_CLOUD_MULTI_AGENT_ROUTER,
-};
+pub(crate) use cloud_router::SETTING_CLOUD_MULTI_AGENT_ROUTER;
+#[cfg(test)]
+pub(crate) use cloud_router::{mount_force_domains, RouteDomain};
 pub(crate) use cloud_util::*;
+#[cfg(test)]
 pub(crate) use local_honesty::*;
+#[cfg(test)]
 pub(crate) use local_legs::*;
-pub(crate) use persist::{clip, filter_json, persist_model_turn};
+#[cfg(test)]
 pub(crate) use prompt::{
-    env_prefix, is_weekend_today, mood_str, system_prompt, turn_budget, turns_to_history,
+    env_prefix, mood_str, system_prompt,
 };
-pub(crate) use summary_turn::*;
-pub(crate) use trace::TraceRecorder;
-pub(crate) use turn::{call_backend_with_trace, chat_turn_inner};
-pub(crate) use types::{resolve_model_reply, CHAT_TEMPERATURE, FALLBACK_REPLY, INTERRUPTED_TAIL};
+#[cfg(test)]
+pub(crate) use types::FALLBACK_REPLY;

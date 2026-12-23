@@ -344,7 +344,7 @@ mod tests {
             "windows" => "pc-windows-msvc.exe",
             "macos" => "apple-darwin",
             "linux" => "unknown-linux-gnu",
-            other => return, // 其它宿主平台不在这条断言范围内
+            _other => return, // 其它宿主平台不在这条断言范围内
         };
         assert!(name.starts_with("ollama-"));
         assert!(name.ends_with(suffix));

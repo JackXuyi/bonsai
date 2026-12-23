@@ -35,10 +35,10 @@ pub use approval::{ApprovalBroker, AskFirstGate};
 pub use runtime::{
     build_agent_kit, dialogue_cancel, execute_audited, register_cancel, unregister_cancel, AgentKit,
 };
-pub(crate) use servers::{insert_server, list_raw, row_signature, uuid_v4, RawRow};
+pub(crate) use servers::{insert_server, list_raw, row_signature, uuid_v4};
 pub use reconnect::reconnect_enabled_servers;
 pub use servers::{new_task_id, McpServerRow};
-pub use state::{AgentState, SessionToolAllow}; // RawRow: mcp_discover tests
+pub use state::{AgentState, SessionToolAllow};
 
 /// How long cached MCP tool lists are considered fresh (calendar_cache 惯例).
 pub const TOOL_CACHE_TTL_SECS: i64 = 300;

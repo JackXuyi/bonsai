@@ -327,10 +327,6 @@ pub(crate) fn tool_label(kit: &crate::mcp_admin::AgentKit, name: &str) -> Option
         .map(|d| format!("{}:{}", d.kind.as_str(), name))
 }
 
-/// 任务卡关联（v12）：kit.task_id 的只读快照，审计行落库用。
-pub(crate) fn kit_task_id(kit: &crate::mcp_admin::AgentKit) -> Option<String> {
-    kit.task_id.lock().ok().and_then(|g| g.clone())
-}
 pub(crate) fn task_goal(user_text: &str) -> String {
     user_text.chars().take(80).collect()
 }
