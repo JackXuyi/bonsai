@@ -56,14 +56,15 @@ beforeEach(() => {
 });
 
 describe("MailCard", () => {
-  it("默认关：实验标注与不发送说明可见", async () => {
+  it("默认关：实验标注与发送审批说明可见", async () => {
     render(<MailCard active />);
     await waitFor(() => expect(statusMock).toHaveBeenCalled());
     const card = screen.getByTestId("mail-card");
     await waitFor(() =>
       expect(card.textContent).toContain("邮件未开启（默认关闭）")
     );
-    expect(card.textContent).toContain("绝不会代你发送");
+    expect(card.textContent).toContain("发送需批准");
+    expect(card.textContent).toContain("草稿不发送；发送走独立开关");
     expect(card.textContent).toContain("Mail.app");
   });
 

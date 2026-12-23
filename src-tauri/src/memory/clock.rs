@@ -47,19 +47,20 @@ pub fn day_mmdd(ts: &str) -> String {
 }
 
 /// Pin the clock on the current thread (test only). Returns a guard that
-/// clears the pin on drop.
+/// restores the previous pin on drop — nested guards (a helper pins inside a
+/// pinned test) must not clear the outer override.
 #[cfg(test)]
 pub fn pinned(iso: &str) -> ClockGuard {
-    OVERRIDE.with(|cell| *cell.borrow_mut() = Some(iso.to_string()));
-    ClockGuard
+    let previous = OVERRIDE.with(|cell| cell.replace(Some(iso.to_string())));
+    ClockGuard(previous)
 }
 
 #[cfg(test)]
-pub struct ClockGuard;
+pub struct ClockGuard(Option<String>);
 
 #[cfg(test)]
 impl Drop for ClockGuard {
     fn drop(&mut self) {
-        OVERRIDE.with(|cell| *cell.borrow_mut() = None);
+        OVERRIDE.with(|cell| *cell.borrow_mut() = self.0.take());
     }
 }

@@ -29,6 +29,7 @@ fn sidecar_path() -> Option<std::path::PathBuf> {
     let triple = match std::env::consts::OS {
         "macos" => "apple-darwin",
         "windows" => "pc-windows-msvc",
+        "linux" => "unknown-linux-gnu",
         _ => return None,
     };
     let windows = triple == "pc-windows-msvc";
@@ -184,13 +185,18 @@ fn ensure_sidecar_placeholder() {
     let Some(path) = sidecar_path() else {
         return; // unsupported platform: leave validation to tauri-build
     };
-    if path.exists() {
-        return; // real sidecar (or a previous placeholder) is in place
-    }
     // Never invent a stub for release — require_real_sidecar_for_release
     // will panic with the install hint instead.
     if is_release_profile() {
         return;
+    }
+    // `bundle.resources` maps `binaries/ollama-runtime/`; tauri-build validates
+    // that the directory exists even in dev (`cargo check`). A fresh clone has
+    // no fetched runtime yet, so keep an empty placeholder dir until
+    // `pnpm llm:sidecar` stages the real one.
+    let _ = std::fs::create_dir_all(std::path::Path::new("binaries").join("ollama-runtime"));
+    if path.exists() {
+        return; // real sidecar (or a previous placeholder) is in place
     }
     if std::fs::create_dir_all("binaries").is_err() {
         return;

@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>bonsai 2026 重设计 · Liquid Glass 版（单文件可交互设计稿）</title>
+<style>
+/* ============================================================
+   0. TOKENS - 直接抄 phase1-visual-2026.md §3.9 权威变量块
+   ============================================================ */
+:root{
+  /* 结构 / 内容 / 分组 */
+  --bg:#F0EEE9; --bg-sunk:#E2DED4; --card:#FAF8F3; --stage:#E7E3DA;
+  --texture:rgba(60,50,30,.022);
+  /* Liquid Glass 功能层（唯一材质层） */
+  --glass-fill-regular:rgba(226,224,214,.72);
+  --glass-fill-clear:rgba(240,238,233,.42);   /* 本轮不启用 */
+  --glass-blur:blur(16px); --glass-saturate:saturate(180%);
+  --glass-hi:#FFFFFF; --glass-edge:#7C7768;
+  --glass-shadow:0 8px 24px rgba(43,42,34,.14),0 1px 2px rgba(43,42,34,.10);
+  --glass-alpha:.72; --glass-lens:1;
+  /* 文字 */
+  --ink:#2B2A22; --muted:#666252; --faint:#736D5D;
+  /* 品牌 / 强调（原值） */
+  --accent:#4C8C2B; --accent-ink:#3A6E21; --accent-wash:rgba(76,140,43,.10);
+  --accent-solid:#407A26; --on-accent:#FFFFFF;
+  --leaf:#4C8C2B; --leaf-dark:#3A6E21; --leaf-light:#6AA846;
+  --pot:#8B5A2B; --pot-rim:#A66F38; --trunk:#5C3A20;
+  /* 状态（原值） */
+  --ok:#4C8C2B; --warn:#9A6516; --warn-wash:rgba(154,101,22,.10);
+  --danger:#A33B2B; --danger-wash:rgba(163,59,43,.09);
+  --privacy-local:#4C8C2B; --privacy-cloud:#B0782A; --privacy-idle:#8E8871;
+  --silent:#8E8871;
+  /* 边 / 阴影 / 焦点 */
+  --line:#CFC9BB; --line-soft:rgba(43,42,34,.10);
+  --focus-ring:0 0 0 2px rgba(76,140,43,.42);
+  --shadow-1:0 1px 2px rgba(60,50,30,.12);
+  --shadow-2:0 2px 8px rgba(60,50,30,.10);
+  --shadow-3:0 20px 60px rgba(20,24,19,.34);
+  /* 间距 / 字号 / 几何 / 窗口 */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-sub:14px; --fs-lg:16px; --fs-xl:20px;
+  --r-control:6px; --r-card:18px; --r-glass:20px; --r-window:20px;
+  --win-w:520px; --win-h:560px; --pad-x:16px; --gap-grid:8px; --dock-h:44px;
+  /* Phase 3 补充：动效 token [P1§8.1] + [A7] 降级落点 */
+  --glass-clear-zone:calc(var(--dock-h) + var(--s3));
+  --glass-blur-n:16px; --glass-edge-a:.55;
+  --spring:cubic-bezier(.34,1.35,.44,1);
+  --spring-soft:cubic-bezier(.22,1,.36,1);
+  --dur-morph:520ms; --dur-materialize:480ms; --dur-page:600ms; --dur-press:120ms;
+}
+:root[data-size="compact"]{ --win-w:420px; --win-h:480px; --pad-x:12px; --dock-h:40px; }
+/* 深色 mood mode（不是反色）[P1§3.7]：玻璃专用 hi/edge、按钮维持深字 */
+:root[data-theme="moss-ink"]{
+  --bg:#1C211A; --bg-sunk:#141813; --card:#242B21; --stage:#12160F;
+  --glass-fill-regular:rgba(36,43,33,.78);
+  --glass-hi:#A9B79A; --glass-edge:#0E120C;
+  --ink:#EEF1E7; --muted:#A8B09D; --faint:#838C7A;
+  --accent:#8FBF6B; --accent-ink:#B6D99C; --accent-wash:rgba(143,191,107,.16);
+  --accent-solid:#8FBF6B; --on-accent:#16200F;
+  --leaf:#8FBF6B; --leaf-dark:#6E9E4C; --leaf-light:#B6D99C;
+  --pot:#A6703C; --pot-rim:#C28A50; --trunk:#C9D3B8;
+  --line:#3B4636; --line-soft:rgba(238,241,231,.08);
+  --ok:#8FBF6B; --warn:#E2B25C; --warn-wash:rgba(226,178,92,.12);
+  --danger:#E98A78; --danger-wash:rgba(233,138,120,.12);
+  --privacy-local:#8FBF6B; --privacy-cloud:#E2B25C; --privacy-idle:#838C7A;
+  --silent:#838C7A;
+  --focus-ring:0 0 0 2px rgba(143,191,107,.38);
+  --shadow-1:0 1px 2px rgba(0,0,0,.30); --shadow-2:0 2px 10px rgba(0,0,0,.32);
+}
+/* 增加对比度 [A7] */
+:root[data-contrast="on"]{
+  --line:#8F8877; --faint:var(--muted);
+  --focus-ring:0 0 0 2px rgba(76,140,43,.60);
+}
+:root[data-theme="moss-ink"][data-contrast="on"]{ --line:#69775E; --focus-ring:0 0 0 2px rgba(143,191,107,.60); }
+
+/* ============================================================
+   1. BASE / A11Y / 动效域
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font-family:-apple-system,"PingFang SC","Segoe UI","Helvetica Neue",sans-serif;font-size:var(--fs-md);line-height:1.55;color:var(--ink);background:var(--stage);min-height:100vh;padding:var(--s5) var(--s5) 64px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(var(--texture) .6px,transparent .6px);background-size:5px 5px;z-index:0}
+body>*{position:relative;z-index:1}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:where(button,input,textarea,summary,[tabindex],[role="switch"],[role="radio"],[role="slider"]):focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.tabnum{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 减少动效 / 系统 prefers-reduced-motion：不可协商 [A7][T8] */
+:root[data-reduce-motion="on"] *,:root[data-reduce-motion="on"] *::before,:root[data-reduce-motion="on"] *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important} }
+
+/* ============================================================
+   2. LIQUID GLASS - [A7] 公认 CSS 近似透镜（边缘光学近似，非真折射）
+   只挂在功能层容器上；内容层禁止引用 .lg [A2][D-1]
+   同屏 backdrop-filter 元素 <= 1：只有 [data-lens="1"] 才带 backdrop-filter
+   ============================================================ */
+@property --lens-strength{syntax:"<number>";inherits:false;initial-value:0}
+.lg{
+  --lens-strength:0;
+  position:relative;
+  background:rgba(226,224,214,calc(var(--glass-alpha) * var(--lens-strength) + .04));
+  color:var(--ink);
+  border-radius:var(--r-glass);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,calc(.92 * var(--lens-strength))),
+    inset 0 -1px 0 rgba(124,119,104,calc(var(--glass-edge-a) * var(--lens-strength))),
+    inset 0 0 0 1px rgba(124,119,104,calc(.18 * var(--lens-strength))),
+    var(--glass-shadow);
+  transform:scale(calc(.96 + .04 * var(--lens-strength)));
+  transform-origin:var(--origin-x,50%) var(--origin-y,100%);
+  transition:--lens-strength var(--dur-materialize) var(--spring),
+             transform var(--dur-materialize) var(--spring),
+             height var(--dur-morph) var(--spring-soft),
+             border-radius var(--dur-morph) var(--spring-soft);
+}
+/* materialize 调的是透镜强度（blur/saturate/染色/双 inset/微量 scale），不是 opacity [A1][A5] */
+.lg[data-open="true"]{ --lens-strength:var(--glass-lens,1); }
+.lg[data-lens="1"]{
+  backdrop-filter:blur(calc(var(--glass-blur-n) * var(--lens-strength))) saturate(calc(100% + 80% * var(--lens-strength))) brightness(1.04);
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur-n) * var(--lens-strength))) saturate(calc(100% + 80% * var(--lens-strength))) brightness(1.04);
+}
+/* 常驻玻璃降实体：浮层出现时 --lens -> 0，同屏 blur <= 1 [D-1][P1§4.4] */
+.lg[data-lens="0"]{background:var(--card);box-shadow:inset 0 0 0 1px var(--line),var(--shadow-2);transform:none}
+.lg::after{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:var(--glass-hi);opacity:calc(.55 + .45 * var(--lens-strength));pointer-events:none;border-radius:var(--r-glass)}
+.lg[data-lens="0"]::after{display:none}
+:root[data-theme="moss-ink"] .lg{background:rgba(36,43,33,calc(var(--glass-alpha) * var(--lens-strength) + .08))}
+:root[data-theme="moss-ink"] .lg[data-lens="1"]{
+  box-shadow:
+    inset 0 1px 0 rgba(169,183,154,calc(.55 * var(--lens-strength))),
+    inset 0 -1px 0 rgba(14,18,12,calc(.85 * var(--lens-strength))),
+    inset 0 0 0 1px rgba(169,183,154,calc(.14 * var(--lens-strength))),
+    var(--glass-shadow);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .lg[data-lens="1"]{background:var(--card)}
+}
+/* 吸顶玻璃功能条（②它 ③记忆 ④设置 ⑤链路）；绝不放进 .scroll [A7] */
+.glassbar{position:absolute;top:52px;left:var(--pad-x);right:var(--pad-x);height:40px;border-radius:var(--r-glass);display:flex;align-items:center;gap:var(--s2);padding:0 var(--s2);z-index:20;overflow:hidden}
+.window[data-morph="shrink"] .glassbar{height:32px;border-radius:16px;--glass-lens:.75}
+.with-bar .scroll{padding-top:56px}
+/* Composer 胶囊悬浮坞（①对话）h44/R22 capsule */
+.lg-dock{position:absolute;left:var(--pad-x);right:var(--pad-x);bottom:36px;height:var(--dock-h);border-radius:calc(var(--dock-h) / 2);display:flex;align-items:center;gap:var(--s2);padding:0 var(--s1);z-index:20}
+.window[data-morph="shrink"] .lg-dock{height:32px;border-radius:16px;--glass-lens:.75}
+.window[data-morph="shrink"] .dock-seg button span{display:none}
+.dock-input{flex:1;min-width:0;height:32px;border:1px solid var(--line-soft);border-radius:18px;background:var(--bg-sunk);padding:0 var(--s3);font-size:var(--fs-md)}
+.dock-input::placeholder{color:var(--muted)}
+.dock-peek{width:32px;height:32px;border:0;background:transparent;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--ink)}
+.dock-send{width:32px;height:32px;border:0;border-radius:16px;background:var(--accent-solid);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;flex:none;transition:transform var(--dur-press) var(--spring)}
+.dock-send:active{transform:scale(.9)}
+.dock-seg{flex:none;background:var(--bg-sunk)}
+.dock-seg button{min-width:38px;padding:4px 6px}
+
+/* ============================================================
+   3. WORKBENCH SHELL
+   ============================================================ */
+.wb-head{max-width:1500px;margin:0 auto var(--s4)}
+.wb-title h1{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em;color:var(--ink);text-align:left}
+.wb-title p{font-size:var(--fs-sm);color:var(--muted);margin-top:var(--s1);max-width:1100px;text-align:left}
+.impl-note{margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-1)}
+.impl-note>summary{font-size:var(--fs-sm);color:var(--accent-ink);padding:var(--s2) var(--s3);cursor:pointer;list-style:none}
+.impl-note>summary::-webkit-details-marker{display:none}
+.impl-note>summary::before{content:"+ ";font-weight:700}
+.impl-note[open]>summary::before{content:"- "}
+.impl-body{padding:0 var(--s3) var(--s3);border-top:1px solid var(--line-soft)}
+.impl-body h3{font-size:var(--fs-sub);font-weight:700;margin:var(--s3) 0 var(--s2);text-align:left;letter-spacing:0}
+.impl-body table{width:100%;border-collapse:collapse;font-size:var(--fs-xs);color:var(--muted)}
+.impl-body th,.impl-body td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+.impl-body th{color:var(--ink);font-weight:600;background:var(--bg-sunk)}
+.impl-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-xs);color:var(--accent-ink)}
+.impl-body .honest{color:var(--warn);font-size:var(--fs-xs);line-height:1.6;margin-top:var(--s2)}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;justify-content:space-between;margin-top:var(--s3)}
+.view-tabs{display:flex;flex-wrap:wrap;gap:var(--s1);background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s1);box-shadow:var(--shadow-1)}
+.view-tabs button{border:1px solid transparent;background:transparent;color:var(--muted);font-size:var(--fs-xs);padding:6px 10px;border-radius:14px;min-height:28px}
+.view-tabs button:hover{color:var(--ink);background:var(--bg-sunk)}
+.view-tabs button[aria-selected="true"]{background:var(--accent-wash);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.toggles{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.toggles button{border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:var(--fs-xs);padding:6px 10px;border-radius:14px;min-height:28px}
+.toggles button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.toggles button.on{background:var(--accent-wash);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+/* 工作台演示条：四项系统降级 [A7][Q-3] */
+.demo-bar{margin-top:var(--s2);display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);padding:var(--s2) var(--s3);box-shadow:var(--shadow-1)}
+.demo-bar .demo-title{font-size:var(--fs-xs);color:var(--accent-ink);font-weight:600;white-space:nowrap}
+.dg-item{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--fs-xs);color:var(--muted)}
+.dg-item .lbl{white-space:nowrap}
+.dg-item .val{color:var(--ink);font-weight:600;min-width:16px}
+.dg-item[aria-disabled="true"]{opacity:.55}
+.dg-conflict{font-size:var(--fs-xs);color:var(--warn);background:var(--warn-wash);border:1px solid rgba(154,101,22,.28);border-radius:12px;padding:2px 8px}
+.dg-status{font-size:var(--fs-xs);color:var(--muted);margin-left:auto;min-width:150px;text-align:right}
+.switch{width:36px;height:20px;border-radius:10px;border:1px solid var(--line);background:var(--bg-sunk);position:relative;flex:none;padding:0}
+.switch .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card);box-shadow:var(--shadow-1);transition:left var(--dur-morph) var(--spring)}
+.switch[aria-checked="true"]{background:var(--accent-solid);border-color:var(--accent-solid)}
+.switch[aria-checked="true"] .knob{left:18px;background:var(--on-accent)}
+.switch[aria-disabled="true"]{border-style:dashed;cursor:not-allowed}
+input[type="range"].dg-range{width:132px;height:20px;accent-color:var(--accent-solid);cursor:pointer}
+.range-ends{display:inline-flex;gap:var(--s2);font-size:var(--fs-xs);color:var(--faint)}
+.view-panel{display:none}
+.view-panel.active{display:block}
+.view-note{max-width:1500px;margin:0 auto var(--s2);font-size:var(--fs-xs);color:var(--muted);display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;line-height:1.5}
+.view-note b{color:var(--ink);font-weight:600}
+.pill-label{display:inline-block;border-radius:12px;padding:1px 7px;font-size:var(--fs-xs);border:1px solid var(--line)}
+.pill-label.now{color:var(--muted);background:var(--bg-sunk)}
+.pill-label.proposal{color:var(--accent-ink);background:var(--accent-wash);border-color:var(--accent)}
+.ref{color:var(--faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+.note-actions{display:inline-flex;gap:var(--s1);margin-left:auto}
+.note-actions button{border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:var(--fs-xs);border-radius:var(--r-control);padding:3px 8px}
+.note-actions button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.wb-window-note{max-width:var(--win-w);font-size:var(--fs-xs);color:var(--muted);margin-top:var(--s2);text-align:left}
+
+/* ============================================================
+   4. WINDOW + SHARED COMPONENTS（内容层一律实体）
+   ============================================================ */
+.window{position:relative;width:var(--win-w);height:var(--win-h);background:var(--bg);border-radius:var(--r-window);box-shadow:0 18px 50px rgba(40,34,18,.24),0 0 0 1px rgba(60,50,30,.14);display:flex;flex-direction:column;overflow:hidden;transition:width var(--dur-morph) var(--spring-soft),height var(--dur-morph) var(--spring-soft)}
+:root[data-theme="moss-ink"] .window{box-shadow:0 18px 50px rgba(0,0,0,.48),0 0 0 1px var(--line)}
+.cloud-line{position:absolute;top:0;left:0;right:0;height:2px;background:var(--privacy-cloud);opacity:0;z-index:40;pointer-events:none}
+body[data-privacy="cloud"] .cloud-line{opacity:1}
+.page-head{flex:none;min-height:44px;display:flex;align-items:center;gap:var(--s2);padding:0 var(--pad-x);border-bottom:1px solid var(--line-soft);background:var(--bg);z-index:10}
+.page-head .title{font-size:var(--fs-sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-head .spacer,.spacer{flex:1}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:var(--r-control);color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--bg-sunk);color:var(--ink)}
+.privacy-chip{display:inline-flex;align-items:center;gap:var(--s1);height:24px;padding:0 var(--s2);border:1px solid var(--privacy-local);border-radius:12px;background:var(--accent-wash);color:var(--accent-ink);font-size:var(--fs-xs);white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis;flex:none}
+body[data-privacy="cloud"] .privacy-chip{border-color:var(--privacy-cloud);color:var(--warn);background:var(--warn-wash);box-shadow:0 0 0 1px var(--privacy-cloud);border-width:2px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-control);font-size:var(--fs-sm);padding:5px 12px;min-height:32px;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary{background:var(--accent-solid);border-color:var(--accent-solid);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.danger-ghost{border-color:rgba(163,59,43,.35);color:var(--danger);background:transparent}
+.btn.danger-ghost:hover{background:var(--danger-wash)}
+.btn.cap{border-radius:16px;min-height:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s3);box-shadow:var(--shadow-2)}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);margin-bottom:var(--s2)}
+.card-title{font-size:var(--fs-sub);font-weight:600}
+.card-sub{font-size:var(--fs-xs);color:var(--muted)}
+.hint{font-size:var(--fs-xs);color:var(--muted);line-height:1.55}
+.faint{color:var(--faint)}
+.tag{display:inline-block;font-size:var(--fs-xs);border-radius:var(--r-control);padding:1px 5px;line-height:1.5}
+.tag.ok{background:var(--accent-wash);color:var(--accent-ink)}
+.tag.warn{background:var(--warn-wash);color:var(--warn)}
+.tag.neutral{background:var(--bg-sunk);color:var(--muted)}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.scroll::-webkit-scrollbar{width:4px;height:4px}
+.scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.seg{display:flex;gap:var(--s1);background:var(--bg-sunk);border-radius:16px;padding:3px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:0;background:transparent;color:var(--muted);font-size:var(--fs-xs);border-radius:13px;padding:4px 10px;white-space:nowrap;min-height:28px;transition:border-radius var(--dur-morph) var(--spring)}
+.seg button[aria-selected="true"],.seg button.on,.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow-1)}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s1) 0;font-size:var(--fs-sm);border-bottom:1px solid var(--line-soft)}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted);font-size:var(--fs-xs)}
+.warnbox{background:var(--warn-wash);border:1px solid rgba(154,101,22,.28);border-radius:var(--r-card);padding:var(--s2);font-size:var(--fs-xs);color:var(--warn);line-height:1.55}
+/* Toast（⑧ 唯一瞬时玻璃浮层）：materialize 而非 opacity fade [A1][A5][P1§7.8] */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) scale(calc(.96 + .04 * var(--lens-strength)));max-width:min(80vw,560px);min-height:28px;padding:6px 16px;border-radius:14px;font-size:var(--fs-xs);color:var(--ink);pointer-events:none;z-index:30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast[data-lens="1"]{--origin-y:100%}
+/* 遮罩：纯压暗，无 blur [D-1][A2][A7] */
+.overlay{position:absolute;inset:0;background:rgba(43,42,34,.42);display:flex;align-items:center;justify-content:center;z-index:25;padding:var(--s3)}
+.drawer-scrim{position:absolute;inset:0;background:rgba(43,42,34,.30);z-index:25}
+.dialog-scrim{position:fixed;inset:0;background:rgba(20,24,19,.82);z-index:30}
+/* 参数化盆栽 SVG（仅预览）*/
+.face-svg{width:150px;height:150px;transition:width var(--dur-morph) var(--spring),height var(--dur-morph) var(--spring),filter var(--dur-morph) var(--spring)}
+:root[data-size="compact"] .face-svg{width:120px;height:120px}
+#leafCrown,#faceBody{transition:transform var(--dur-morph) var(--spring)}
+.face-svg .pot{fill:var(--pot)} .face-svg .pot-rim{fill:var(--pot-rim)}
+.face-svg .trunk{stroke:var(--trunk);fill:none;stroke-width:5;stroke-linecap:round}
+.face-svg .leaf{fill:var(--leaf)} .face-svg .leaf-b{fill:var(--leaf-dark)} .face-svg .leaf-c{fill:var(--leaf-light)}
+.face-svg .flower{fill:#D98EA6} .face-svg .moss{fill:#7A9E56}
+.face-svg .eye{fill:var(--trunk)} .face-svg .mouth{stroke:var(--trunk);fill:none;stroke-width:2.4;stroke-linecap:round}
+/* Bento 栅格 [T3][P1§6.2] */
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);grid-auto-rows:88px}
+:root[data-size="compact"] .bento{grid-auto-rows:72px}
+.b2{grid-column:span 2}.b3{grid-column:span 3}.b4{grid-column:span 4}.r2{grid-row:span 2}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s3);box-shadow:var(--shadow-2);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.bcard.clickable{cursor:pointer}
+.bcard.clickable:hover{border-color:var(--accent)}
+.bcard h4{font-size:var(--fs-xs);color:var(--muted);font-weight:600;margin-bottom:var(--s1)}
+.bcard .big{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.bcard .sub{font-size:var(--fs-xs);color:var(--muted);line-height:1.5}
+/* diff-first 瞬时实体内容卡 [T6][Q-2] */
+.diff-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s3);box-shadow:var(--shadow-2);margin-top:var(--s2)}
+.diff-card .dh{font-size:var(--fs-sub);font-weight:600;margin-bottom:var(--s2)}
+.diff-row{display:flex;gap:var(--s2);align-items:center;font-size:var(--fs-sm);padding:var(--s1) 0;border-bottom:1px solid var(--line-soft)}
+.diff-row .old{color:var(--muted);text-decoration:line-through}
+.diff-row .arrow{color:var(--accent-ink)}
+.diff-row .new{color:var(--ink);font-weight:600}
+
+/* ============================================================
+   5. VIEW 1 - 对话（唯一常驻玻璃 = Composer 胶囊悬浮坞）
+   ============================================================ */
+.chat-scroll{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3) var(--pad-x)}
+.chat-scroll{padding-bottom:calc(var(--dock-h) + 80px)}
+.msg{max-width:84%;padding:9px 12px;font-size:var(--fs-md);line-height:1.55;border-radius:var(--r-card)}
+.msg.user{align-self:flex-end;background:var(--accent-solid);color:var(--on-accent);border-bottom-right-radius:var(--r-control)}
+.msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:var(--r-control)}
+.msg-meta{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s1);font-size:var(--fs-xs);color:var(--faint)}
+.meta-link{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;padding:0;color:var(--faint);font-size:var(--fs-xs)}
+.meta-link:hover{color:var(--accent-ink)}
+.recheck{border:1px solid var(--accent);background:var(--accent-wash);color:var(--accent-ink);border-radius:12px;font-size:var(--fs-xs);padding:2px 8px}
+.lowconf{border-bottom:1px solid var(--accent-ink)}
+.tool-card{max-width:92%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:var(--r-card);padding:var(--s2) var(--s3);box-shadow:var(--shadow-1)}
+.tool-card.remote{border-left-color:var(--privacy-cloud)}
+.tool-card .tc-head{display:flex;align-items:center;gap:var(--s2);font-size:var(--fs-sm);font-weight:600}
+.tool-card .tc-detail{font-size:var(--fs-xs);color:var(--muted);margin-top:var(--s1);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-height:96px;overflow:auto}
+.typing{display:inline-flex;gap:4px;align-items:center;height:12px}
+.typing i{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.chat-empty{margin:auto;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2);padding:var(--s4)}
+.chat-empty h2{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em}
+.chat-empty p{font-size:var(--fs-sm);color:var(--muted)}
+.open-pills{display:flex;flex-wrap:wrap;gap:var(--s1);justify-content:flex-start;margin-top:var(--s2)}
+.open-pills button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:5px 10px;font-size:var(--fs-xs);color:var(--muted)}
+.open-pills button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.msg-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);align-self:stretch;max-width:100%}
+.msg-grid .bcard{grid-auto-rows:auto;padding:var(--s2)}
+.status-bar{flex:none;height:28px;display:flex;align-items:center;gap:var(--s2);padding:0 var(--pad-x);background:var(--bg-sunk);border-top:1px solid var(--line-soft);font-size:var(--fs-xs);color:var(--muted);z-index:10}
+.status-bar button{border:0;background:transparent;padding:0;color:var(--muted);font-size:var(--fs-xs)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--privacy-local);flex:none}
+body[data-privacy="cloud"] .status-dot{background:var(--privacy-cloud)}
+.approval{border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-2);padding:var(--s2) var(--s3);position:absolute;left:var(--pad-x);right:var(--pad-x);bottom:calc(var(--dock-h) + 44px);z-index:20}
+.approval-head{display:flex;align-items:center;gap:var(--s1);font-size:var(--fs-sub);font-weight:600}
+.remote-dot{width:7px;height:7px;border-radius:50%;background:var(--privacy-cloud);flex:none}
+.approval-head .count{margin-left:auto;font-size:var(--fs-xs);color:var(--faint);font-weight:400}
+.approval-sub{font-size:var(--fs-xs);color:var(--warn);margin-top:2px}
+.approval-actions{display:flex;gap:var(--s1);margin-top:var(--s2);flex-wrap:wrap}
+.approval-expired{font-size:var(--fs-xs);color:var(--faint);display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:var(--s2)}
+/* 从触发点弹出的玻璃气泡 [A5] */
+.privacy-panel{position:absolute;top:38px;left:var(--pad-x);width:min(300px,calc(100% - 2 * var(--pad-x)));border-radius:var(--r-glass);padding:var(--s3);z-index:30}
+.privacy-panel h3{font-size:var(--fs-sub);font-weight:600;margin-bottom:var(--s2)}
+.privacy-panel ul{list-style:none;font-size:var(--fs-xs);color:var(--muted);display:grid;gap:var(--s1);margin:var(--s2) 0}
+.privacy-panel .endpoint{font-size:var(--fs-xs);color:var(--muted);word-break:break-all}
+.privacy-panel .pp-actions{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:min(320px,78vw);background:var(--card);border-right:1px solid var(--line);z-index:26;box-shadow:var(--shadow-3);display:flex;flex-direction:column}
+:root[data-size="compact"] .drawer{width:min(280px,86vw)}
+.drawer .dh{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--s3);border-bottom:1px solid var(--line-soft);font-size:var(--fs-sub);font-weight:600}
+.drawer .dl{flex:1;overflow:auto;padding:var(--s2)}
+.drawer .dl button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:var(--r-control);padding:var(--s2);font-size:var(--fs-sm);color:var(--muted)}
+.drawer .dl button:hover,.drawer .dl button.current{background:var(--accent-wash);color:var(--accent-ink)}
+.drawer .dl button[aria-disabled="true"]{opacity:.45}
+
+/* ============================================================
+   6. VIEW 2 - 它（唯一常驻玻璃 = 页头吸顶条）
+   ============================================================ */
+.face-body{padding:var(--s3) var(--pad-x) var(--s5)}
+.face-body .bento{margin-bottom:var(--s3)}
+.stage-card{align-items:center;justify-content:center;text-align:center;padding:var(--s2)}
+.stage-card .sub{margin-top:var(--s1)}
+.mood-point{width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 2px var(--card);display:inline-block}
+.window[data-mode="companion"] .face-svg{width:48px;height:48px}
+.window[data-mode="companion"] .polarity-card,.window[data-mode="companion"] .growth-card,.window[data-mode="companion"] .persona-card{max-height:0;padding-top:0;padding-bottom:0;border-color:transparent;overflow:hidden;transition:max-height var(--dur-morph) var(--spring-soft),padding var(--dur-morph) var(--spring-soft)}
+.polarity-card,.growth-card,.persona-card{max-height:340px;transition:max-height var(--dur-morph) var(--spring-soft),padding var(--dur-morph) var(--spring-soft);overflow:hidden}
+.polarity-row{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:var(--s1);margin-bottom:var(--s1)}
+.polarity-row .axis{font-size:var(--fs-xs);color:var(--muted)}
+.track{display:flex;gap:var(--s1);background:var(--bg-sunk);border-radius:16px;padding:3px}
+.track button{flex:1;border:1px solid transparent;background:transparent;color:var(--muted);font-size:var(--fs-xs);border-radius:13px;padding:3px 0;min-height:24px}
+.track button[aria-checked="true"]{background:var(--card);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.intensity-row{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1)}
+.intensity-row .track{flex:1}
+.timeline-h{display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;padding:var(--s1) 0}
+.timeline-h::-webkit-scrollbar{display:none}
+.stage-node{display:flex;align-items:center;gap:var(--s1);flex:none}
+.stage-node .line{width:22px;height:1px;background:var(--line)}
+.stage-node button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;padding:0;color:var(--faint);font-size:var(--fs-xs)}
+.stage-node .dot{width:10px;height:10px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.stage-node button.done .dot{border-color:var(--accent);background:var(--accent-wash)}
+.stage-node button.current .dot{border:2px solid var(--accent);background:var(--accent)}
+.stage-node button.current{color:var(--accent-ink);font-weight:600}
+.stage-node .big{font-size:var(--fs-lg);font-weight:700;color:var(--ink)}
+.transient{position:absolute;left:50%;top:150px;transform:translateX(-50%);font-size:var(--fs-xs);color:var(--accent-ink);background:var(--accent-wash);border:1px solid var(--accent);border-radius:12px;padding:2px 10px;z-index:20}
+
+/* ============================================================
+   7. VIEW 3 - 记忆（唯一常驻玻璃 = 吸顶工具条）
+   ============================================================ */
+.mem-bar .mem-search{flex:1;min-width:0;height:28px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 var(--s2);font-size:var(--fs-xs);color:var(--ink)}
+.mem-bar .mem-search::placeholder{color:var(--muted)}
+.mem-bar .badges{display:flex;gap:var(--s1);flex:none}
+.badge{border:1px solid var(--line);background:var(--bg-sunk);color:var(--muted);font-size:var(--fs-xs);border-radius:12px;padding:2px 8px;height:24px;white-space:nowrap}
+.badge b{color:var(--ink);font-weight:600}
+.badge.on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink)}
+:root[data-size="compact"] .mem-bar{overflow-x:auto}
+:root[data-size="compact"] .mem-bar .mem-search{min-width:120px}
+.window[data-morph="shrink"] .mem-bar .badge:not(.badge-all){display:none}
+.badge-all{display:none}
+.window[data-morph="shrink"] .mem-bar .badge-all{display:inline-flex}
+.mem-cards{padding:0 var(--pad-x) var(--s3)}
+.mem-group h4{font-size:var(--fs-xs);color:var(--muted);font-weight:600;margin:var(--s2) 0 var(--s1)}
+.mem-card{display:flex;align-items:flex-start;gap:var(--s2);border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);padding:var(--s2);margin-bottom:var(--s1);box-shadow:var(--shadow-1)}
+.mem-card:hover{border-color:var(--accent)}
+.mem-card .kind{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-xs);color:var(--faint);flex:none;min-width:86px}
+.mem-card.derived .kind,.mem-card.derived .txt{font-style:italic;color:var(--faint)}
+.mem-card .txt{flex:1;font-size:var(--fs-sm)}
+.mem-card .txt small{display:block;color:var(--faint);font-size:var(--fs-xs)}
+.mem-card .src{width:24px;height:24px;border:0;background:transparent;color:var(--muted);flex:none}
+.mem-card .src:hover{color:var(--accent-ink)}
+.mem-actions{flex:none;display:flex;gap:var(--s2);align-items:center;padding:var(--s2) var(--pad-x);border-top:1px solid var(--line-soft);background:var(--bg);z-index:10}
+
+/* ============================================================
+   8. VIEW 4 - 设置（唯一常驻玻璃 = 分区 chips 坞）
+   ============================================================ */
+.chips{display:flex;gap:var(--s1);overflow-x:auto;scrollbar-width:none;align-items:center;height:100%}
+.chips::-webkit-scrollbar{display:none}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:var(--fs-xs);border-radius:12px;padding:3px 9px;white-space:nowrap;min-height:24px;flex:none}
+.chips button[aria-current="page"]{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink);font-weight:600}
+.chips .divider{width:1px;background:var(--line);flex:none;margin:0 var(--s1);height:16px}
+.window[data-morph="shrink"] .chips button:not([aria-current="page"]){display:none}
+.sec-head{padding:var(--s3) var(--pad-x) var(--s2)}
+.sec-head .kicker{font-size:var(--fs-xs);color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.sec-head h2{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.01em;margin-top:2px;text-align:left}
+.sec-head p{font-size:var(--fs-xs);color:var(--muted)}
+.sec-body{padding:0 var(--pad-x) var(--s4)}
+.sec-body .card{margin-bottom:var(--s3)}
+.ptabs{margin-bottom:var(--s3)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.mcard{position:relative;border:1px solid var(--line);border-radius:var(--r-control);background:var(--card);padding:var(--s2);text-align:left;width:100%}
+.mcard:hover{border-color:var(--accent)}
+.mcard.on{border-color:var(--accent);background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent)}
+.mcard .name{font-size:var(--fs-sm);font-weight:600}
+.mcard .meta{font-size:var(--fs-xs);color:var(--muted);margin-top:2px}
+.radio-card{display:flex;gap:var(--s2);align-items:flex-start;border:1px solid var(--line);border-radius:var(--r-control);background:var(--card);padding:var(--s2);margin-bottom:var(--s1);text-align:left;width:100%}
+.radio-card:hover{border-color:var(--accent)}
+.radio-card.on{border-color:var(--accent);background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent)}
+.radio-card .r{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none;margin-top:3px}
+.radio-card.on .r{border:4px solid var(--accent-solid);background:var(--card)}
+.radio-card b{font-size:var(--fs-sm);font-weight:600;display:block}
+.radio-card span{font-size:var(--fs-xs);color:var(--muted)}
+.dep{border:1px dashed var(--line);border-radius:var(--r-control);padding:var(--s2);opacity:.55}
+.dep[aria-disabled="true"]{pointer-events:none}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.dg-group{display:grid;gap:var(--s2)}
+.dg-group .dg-item{justify-content:space-between}
+.dg-group input[type="range"].dg-range{width:100%}
+
+/* ============================================================
+   9. VIEW 5 - 生成链路（唯一常驻玻璃 = 二级顶栏）
+   ============================================================ */
+.trace-sub{font-size:var(--fs-xs);color:var(--muted);font-weight:400}
+.trace-count{border:1px solid var(--line);border-radius:12px;padding:1px 7px;font-size:var(--fs-xs);color:var(--muted)}
+.summary{padding:var(--s2) var(--pad-x);border-bottom:1px solid var(--line-soft);background:var(--card);flex:none}
+.summary .badges-row{display:flex;gap:var(--s1);flex-wrap:wrap;margin-bottom:var(--s2)}
+.summary .io{font-size:var(--fs-sm);display:flex;gap:var(--s2)}
+.summary .io span:first-child{color:var(--muted);font-size:var(--fs-xs);flex:none;width:28px}
+.timeline{position:relative;padding:var(--s3) var(--pad-x) var(--s5) var(--s4)}
+.timeline::before{content:"";position:absolute;left:26px;top:var(--s3);bottom:var(--s5);width:1px;background:var(--line)}
+.tnode{position:relative;margin-bottom:var(--s2);margin-left:26px}
+.tnode-dot{position:absolute;left:-30px;top:12px;width:10px;height:10px;border-radius:50%;border:2px solid var(--faint);background:var(--card);z-index:1}
+.tnode[data-state="llm"] .tnode-dot,.tnode[data-state="tool"] .tnode-dot{border-color:var(--accent);background:var(--accent-wash)}
+.tnode[data-state="ok"] .tnode-dot{border-color:var(--ok);background:var(--accent-wash)}
+.tnode[data-state="warn"] .tnode-dot{border-color:var(--warn);background:var(--warn-wash)}
+.tnode[data-state="plan"] .tnode-dot{border-color:var(--ink);background:var(--bg-sunk)}
+.tnode-btn{width:100%;display:flex;align-items:center;gap:var(--s2);text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r-card);padding:var(--s2);font-size:var(--fs-sm)}
+.tnode-btn:hover{border-color:var(--accent)}
+.tnode-btn .caret{margin-left:auto;color:var(--faint);font-size:var(--fs-xs)}
+.tnode-btn .st{font-size:var(--fs-xs);color:var(--muted);display:block}
+/* 详情：520ms 几何展开 + 静态 mask-image scroll edge 柔化（非 blur 非玻璃）[D-4 精神] */
+.tnode-detail{max-height:0;overflow:hidden;border-radius:0 0 var(--r-control) var(--r-control);background:var(--bg-sunk);font-size:var(--fs-xs);color:var(--muted);white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;transition:max-height var(--dur-morph) var(--spring-soft)}
+.tnode[data-open="true"] .tnode-detail{max-height:120px;overflow:auto;padding:var(--s2);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)}
+.trace-empty{margin:auto;text-align:left;color:var(--muted);font-size:var(--fs-sm);display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start;padding:var(--s5)}
+
+/* ============================================================
+   10. VIEW 6 - Onboarding（零玻璃；实体几何展开，非玻璃 materialize [Q-1]）
+   ============================================================ */
+.ob-screen{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:stretch;padding:var(--s5) var(--pad-x) var(--s4);overflow:auto}
+.ob-screen::before{content:"";position:absolute;top:-120px;left:0;right:0;height:280px;background:radial-gradient(ellipse at 50% 50%,var(--accent-wash),transparent 70%);pointer-events:none}
+.ob-head{position:relative;text-align:left;margin-bottom:var(--s4)}
+.ob-head h2{font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em;text-align:left}
+.ob-head p{font-size:var(--fs-xs);color:var(--muted)}
+.ob-progress{font-size:var(--fs-xs);color:var(--faint);margin-top:var(--s1);border:1px solid var(--line);border-radius:12px;padding:2px 8px;display:inline-block}
+.ob-card{position:relative;width:100%;max-width:420px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-2);padding:var(--s4);clip-path:circle(0% at var(--origin-x,50%) var(--origin-y,0%));transform:scale(.98);transition:clip-path var(--dur-morph) var(--spring),transform var(--dur-morph) var(--spring)}
+.ob-card.geo-open{clip-path:circle(150% at var(--origin-x,50%) var(--origin-y,0%));transform:scale(1)}
+.ob-card h3{font-size:var(--fs-lg);font-weight:700;text-align:left;letter-spacing:-.01em;margin-bottom:var(--s2)}
+.ob-card p{font-size:var(--fs-md);line-height:1.7;margin-bottom:var(--s3)}
+.ob-pills{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s3)}
+.ob-pills button{flex:1;min-width:120px;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);font-size:var(--fs-sm)}
+.ob-pills button:hover,.ob-pills button.on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink)}
+.ob-alert{background:var(--accent-wash);border:1px solid var(--accent);border-radius:var(--r-card);padding:var(--s3);margin-bottom:var(--s3)}
+.ob-alert p{font-size:var(--fs-sm);margin-bottom:var(--s2)}
+.ob-alert .hotline{font-size:var(--fs-sm);color:var(--accent-ink);font-weight:600}
+.ob-field{margin-bottom:var(--s3)}
+.ob-field label{display:block;font-size:var(--fs-xs);color:var(--muted);margin-bottom:var(--s1)}
+.ob-field textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--r-control);background:var(--card);padding:var(--s2);font-size:var(--fs-sm);line-height:1.6}
+.ob-field textarea:focus{border-color:var(--accent);outline:none}
+.ob-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.ob-actions .primary{min-height:44px;flex:1;border-radius:22px}
+.ob-skip{border:0;background:transparent;color:var(--muted);font-size:var(--fs-xs);text-decoration:underline;padding:var(--s2)}
+.ob-done{font-size:var(--fs-sm);color:var(--muted);text-align:left}
+.ob-done strong{color:var(--ink);font-size:var(--fs-md)}
+.ob-after{margin:auto;text-align:left;color:var(--muted);font-size:var(--fs-sm);display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start;padding:var(--s4)}
+
+/* ============================================================
+   11. VIEW 7 - 云端授权（唯一瞬时玻璃层；遮罩无 blur）
+   ============================================================ */
+.modal{width:min(360px,88vw);max-height:calc(100% - 16px);overflow:auto;border-radius:var(--r-glass);padding:var(--s4);z-index:30}
+.modal-head{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s3)}
+.modal-head svg{width:22px;height:22px;stroke:var(--privacy-cloud);fill:none;stroke-width:1.8}
+.modal-head h3{font-size:var(--fs-sub);font-weight:600;text-align:left}
+.promises{list-style:none;display:grid;gap:var(--s1);font-size:var(--fs-sm);margin-bottom:var(--s3)}
+.promises li{display:flex;gap:var(--s2);align-items:flex-start;line-height:1.5}
+.promises .yes{color:var(--ok);flex:none}
+.promises .no{color:var(--warn);flex:none}
+.levels{display:grid;gap:var(--s1);margin-bottom:var(--s2)}
+.level{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line);border-radius:var(--r-control);padding:var(--s2);text-align:left;background:var(--card);font-size:var(--fs-sm)}
+.level.on{border-color:var(--privacy-cloud);background:var(--warn-wash)}
+.level .r{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none}
+.level.on .r{border:4px solid var(--privacy-cloud);background:var(--card)}
+.level small{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.risk{background:var(--warn-wash);border:1px solid rgba(154,101,22,.30);border-radius:var(--r-control);padding:var(--s2);font-size:var(--fs-xs);color:var(--warn);margin-bottom:var(--s2)}
+.risk .risk-actions{display:flex;gap:var(--s2);margin-top:var(--s2)}
+.modal-actions{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.modal-actions .btn{flex:1}
+.back-local{margin-top:var(--s2);width:100%;border:0;background:transparent;color:var(--danger);font-size:var(--fs-xs);text-decoration:underline}
+
+/* ============================================================
+   12. VIEW 8 - 全局状态（Toast 唯一瞬时玻璃浮层）
+   ============================================================ */
+.global-body{padding:var(--s3) var(--pad-x)}
+.agent-states{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.agent-states button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:3px 9px;font-size:var(--fs-xs);color:var(--muted)}
+.agent-states button.on{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink);font-weight:600}
+.agent-states button.sleep{border-style:dashed}
+.demo-row{display:flex;gap:var(--s1);flex-wrap:wrap}
+.global-body .approval{position:static;margin:var(--s2) 0}
+dialog.mcp{width:min(460px,92vw);max-height:80%;border:1px solid var(--line);border-radius:var(--r-window);background:var(--card);color:var(--ink);box-shadow:var(--shadow-3);padding:0}
+dialog.mcp::backdrop{background:rgba(43,42,34,.42)} /* 无 blur [D-1] */
+.mcp-head{display:flex;align-items:center;justify-content:space-between;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line-soft);font-size:var(--fs-sub);font-weight:600}
+.mcp-body{padding:var(--s3);font-size:var(--fs-sm);max-height:240px;overflow:auto}
+.mcp-foot{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s2) var(--s3);border-top:1px solid var(--line-soft)}
+
+/* ============================================================
+   13. VIEW 9 - 2026 趋势对照（零玻璃；Bento 证据卡 + 编号列）
+   ============================================================ */
+.evidence-head{padding:var(--s3) var(--pad-x) var(--s2)}
+.evidence-head h2{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.01em;text-align:left}
+.evidence-head p{font-size:var(--fs-xs);color:var(--muted)}
+.ev-scroll{padding:0 var(--pad-x) var(--s4)}
+.ev-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s3);box-shadow:var(--shadow-2);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.ev-card .ev-id{font-size:var(--fs-xs);color:var(--accent-ink);font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}
+.ev-card h3{font-size:var(--fs-sub);font-weight:600;margin:var(--s1) 0 var(--s2);text-align:left}
+.ev-card .ev-lines{font-size:var(--fs-xs);color:var(--muted);line-height:1.55;display:grid;gap:var(--s1)}
+.ev-card .ev-lines b{color:var(--ink);font-weight:600}
+.ev-detail{max-height:0;overflow:hidden;transition:max-height var(--dur-materialize) var(--spring-soft);font-size:var(--fs-xs);color:var(--muted);line-height:1.6}
+.ev-card[data-open="true"] .ev-detail{max-height:160px;overflow:auto}
+.ev-card[data-open="true"]{border-color:var(--accent)}
+.ev-expand{border:0;background:transparent;color:var(--accent-ink);font-size:var(--fs-xs);padding:0;text-align:left;margin-top:auto}
+.ref-chips{display:flex;flex-wrap:wrap;gap:var(--s1);padding:0 var(--pad-x) var(--s3)}
+.ref-chip{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:2px 8px;font-size:var(--fs-xs);color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+.ref-chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-wash);color:var(--accent-ink);font-weight:600}
+.conclusion{border-left:3px solid var(--accent)!important}
+.gallery{max-width:1500px;margin:var(--s4) auto 0}
+.gallery h3{font-size:var(--fs-sub);font-weight:700;text-align:left;margin-bottom:var(--s2)}
+.gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+@media (max-width:1000px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shot{border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);padding:var(--s2);box-shadow:var(--shadow-1)}
+.shot img{width:100%;height:140px;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-control);background:var(--bg-sunk);cursor:zoom-in;display:block}
+.shot .cap{font-size:var(--fs-xs);color:var(--muted);margin-top:var(--s2);word-break:break-all}
+.lightbox{position:fixed;inset:0;z-index:30;background:rgba(20,24,19,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s3);padding:var(--s5)}
+.lightbox img{max-width:88vw;max-height:76vh;object-fit:contain;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card)}
+.lightbox p{color:var(--ink);font-size:var(--fs-sm);text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.lightbox button{background:var(--card);border:1px solid var(--line);border-radius:var(--r-control);padding:var(--s2) var(--s3);font-size:var(--fs-sm);color:var(--ink)}
+</style>
+</head>
+<body data-privacy="local">
+
+<!-- ============================================================
+     A. 外层评审工作台
+     ============================================================ -->
+<header class="wb-head">
+  <div class="wb-title">
+    <h1>bonsai 2026 重设计 · Liquid Glass 版</h1>
+    <p>结论先行：玻璃只属于功能层，内容层永远实体。每屏唯一常驻玻璃按 [D-1] 逐页指定；Cloud Dancer 近白结构底 + bone 实体内容面 + 染色玻璃 + 同心/胶囊几何 + Bento 概览栅格 + 400–700ms 弹簧动效。</p>
+  </div>
+
+  <details class="impl-note">
+    <summary title="展开实现说明" aria-label="展开实现说明：P0 改动、四张 Apple 2026 截图、现状对比提案总表">实现说明（P0 改动 · 4 张 Apple 2026 截图 · 现状 vs 提案总表 · 诚实标注）</summary>
+    <div class="impl-body">
+      <h3>本稿体现的 P0 改动（[P1§9] 视觉 P0 / [P2§7] 交互 P0）</h3>
+      <table>
+        <tr><th>项</th><th>P0 改动</th><th>依据</th></tr>
+        <tr><td>Token</td><td><code>:root</code> 直接抄 [P1§3.9]：<code>#F0EEE9</code> / <code>#FAF8F3</code> / <code>rgba(226,224,214,.72)</code> / <code>#7C7768</code> / R18·R6·capsule / 6 级字号 11·12·13·14·16·20 / <code>--glass-alpha</code> / <code>--glass-lens</code></td><td>[T2][C1][A1][A7][P1§9]</td></tr>
+        <tr><td>玻璃分层</td><td>每屏 1 个常驻玻璃（对话=Composer 胶囊悬浮坞；②⑤=吸顶玻璃功能条；③④=吸顶工具条/chips 坞；⑦=玻璃模态；⑧=Toast 胶囊；⑥⑨=零玻璃）；同屏 <code>backdrop-filter</code> ≤1；遮罩 / <code>::backdrop</code> / <code>.scroll</code> 内无 blur</td><td>[A2][A7][D-1][P2§7]</td></tr>
+        <tr><td>可访问性</td><td>玻璃净空带；玻璃层内文字下限 <code>--muted</code>（4.80:1）；双 inset 阴影；四项降级 + <code>prefers-reduced-motion</code> 可演示；状态三通道（颜色+形状+文字）</td><td>[A6][A7][C1][T8]</td></tr>
+        <tr><td>几何/排印</td><td>半径收敛同心公式集合 {6,10,12,13,14,16,18,20,22} 或 capsule；20px 标题 700 左对齐负字距；禁 Thin/Light/合成粗体</td><td>[A3][A4][D-2]</td></tr>
+        <tr><td>动效</td><td><code>@property --lens-strength</code> 驱动 materialize（非 opacity fade）；400–700ms 弹簧；<code>activeMoment</code> 单一动效时刻仲裁（挂起/合并/排队/丢弃）；阅读中文字静止</td><td>[A1][A5][T4][P2§3]</td></tr>
+        <tr><td>九个视图</td><td>发送→静态三点→回复、滚动 morph、审批 4 档、PrivacyChip 气泡、diff-first、极性脸形变、搜索筛选、两段确认、Onboarding 3 步、L0/L1/L2 跨页陶土态、Bento 证据卡与 lightbox</td><td>[P2§7][T6][T3][D-3]</td></tr>
+      </table>
+      <h3>4 张 Apple 2026 截图来源（相对路径 <code>../docs/zh/design-optimization/v3-2026-redesign/assets/</code>）</h3>
+      <table>
+        <tr><th>文件</th><th>对应趋势证据</th><th>本稿用途</th></tr>
+        <tr><td><code>apple-liquid-glass-control-center.png</code></td><td>[T1][A1][A2] Lensing / 功能层</td><td>⑨ 证据卡「玻璃分层」与 CSS 近似透镜对照</td></tr>
+        <tr><td><code>apple-liquid-glass-tinted-toggle.png</code></td><td>[A6][A7] iOS 26 Clear / Tinted</td><td>工作台演示条与设置·外观/系统的滑杆依据</td></tr>
+        <tr><td><code>macos-tahoe-glass-chrome.png</code></td><td>[A2] macOS Tahoe 透明菜单栏 / Dock</td><td>吸顶玻璃功能条与滚动 morph 依据</td></tr>
+        <tr><td><code>apple-liquid-glass-dark.jpg</code></td><td>[T5][P1§3.7] 深色 mood mode</td><td>深色玻璃专用 hi/edge token 对照</td></tr>
+      </table>
+      <h3>现状 vs 提案 总表</h3>
+      <table>
+        <tr><th>维度</th><th>v2 现状（design-optimized.html）</th><th>2026 提案（本稿）</th></tr>
+        <tr><td>材质</td><td>静态毛玻璃 <code>blur(12px) saturate(1.1)</code>，只在偶发浮层</td><td>染色 regular <code>blur(16px) saturate(180%)</code> + 亮上缘 <code>#FFFFFF</code> + 暗下缘 <code>#7C7768</code>，常驻功能条</td></tr>
+        <tr><td>底色</td><td>暖米纸 <code>#F5F2E9</code> + 近纯白 <code>#FFFCF8</code></td><td>Cloud Dancer <code>#F0EEE9</code> + bone <code>#FAF8F3</code>，靠 1px 线分层 [C1]</td></tr>
+        <tr><td>几何</td><td>6/7/9/10/12/14/15/16/999px 散写</td><td>内 = 外 − inset；R18 卡 / R6 控件 / capsule</td></tr>
+        <tr><td>排版</td><td>最高 600；20px 正字距 <code>+.02em</code>；居中大标题</td><td>20px/700 左对齐 <code>-.02em</code>（中文 0）</td></tr>
+        <tr><td>信息架构</td><td>等高卡片流</td><td>Bento 概览栅格（②④⑧⑨），列表/时间线不套 Bento</td></tr>
+        <tr><td>动效</td><td><code>display:none</code> 硬切 + Toast <code>opacity</code> 淡入 + <code>.18s ease</code></td><td>单一 materialize 动效时刻 + 520ms 弹簧</td></tr>
+        <tr><td>可访问性</td><td>仅 <code>prefers-reduced-motion</code></td><td>四项降级 + 连续透明度滑杆 + 冲突规则 + 三通道状态</td></tr>
+        <tr><td>AI 反馈</td><td>整理记忆静默覆盖，只 toast</td><td>diff-first 瞬时实体差异卡 + 撤销 + 手动逃生口</td></tr>
+      </table>
+      <p class="honest">诚实标注 [D-4][A7]：透镜为 CSS 边缘光学近似（<code>blur(16px) saturate(180%)</code> + 双 inset 阴影 + 1px 亮上缘 <code>#FFFFFF</code> + 暗下缘 <code>#7C7768</code>），<b>非真折射</b>；本轮不上 SVG filter / WebGL。零玻璃页的实体卡是「从触发点展开形状与边缘的 480–520ms 几何近似」，无 blur、无 opacity 淡入，非玻璃 materialize [Q-1]。方案 / 设计稿阶段未跑 <code>pnpm check</code> / <code>tsc</code> / <code>lint</code>，未修改任何 <code>frontend/</code> 生产代码与既有两份 HTML 设计稿。</p>
+    </div>
+  </details>
+
+  <div class="toolbar">
+    <div class="view-tabs" id="viewTabs" role="tablist" aria-label="九个设计视图">
+      <button type="button" role="tab" id="tab-chat" aria-selected="true" aria-controls="view-chat" data-action="view" data-view="chat" title="切换到对话页" aria-label="切换到对话页">对话</button>
+      <button type="button" role="tab" id="tab-face" aria-selected="false" aria-controls="view-face" data-action="view" data-view="face" title="切换到它页" aria-label="切换到它页">它</button>
+      <button type="button" role="tab" id="tab-memory" aria-selected="false" aria-controls="view-memory" data-action="view" data-view="memory" title="切换到记忆页" aria-label="切换到记忆页">记忆</button>
+      <button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="view-settings" data-action="view" data-view="settings" title="切换到设置页" aria-label="切换到设置页">设置</button>
+      <button type="button" role="tab" id="tab-trace" aria-selected="false" aria-controls="view-trace" data-action="view" data-view="trace" title="切换到生成链路页" aria-label="切换到生成链路页">生成链路</button>
+      <button type="button" role="tab" id="tab-onboarding" aria-selected="false" aria-controls="view-onboarding" data-action="view" data-view="onboarding" title="切换到 Onboarding" aria-label="切换到 Onboarding">Onboarding</button>
+      <button type="button" role="tab" id="tab-cloud" aria-selected="false" aria-controls="view-cloud" data-action="view" data-view="cloud" title="切换到云端授权浮层" aria-label="切换到云端授权浮层">云端授权</button>
+      <button type="button" role="tab" id="tab-global" aria-selected="false" aria-controls="view-global" data-action="view" data-view="global" title="切换到全局状态" aria-label="切换到全局状态">全局状态</button>
+      <button type="button" role="tab" id="tab-trend" aria-selected="false" aria-controls="view-trend" data-action="view" data-view="trend" title="切换到 2026 趋势对照" aria-label="切换到 2026 趋势对照">2026 趋势对照</button>
+    </div>
+    <div class="toggles" role="group" aria-label="窗口尺寸、主题与演示控制">
+      <button type="button" class="on" data-action="size" data-size="base" title="窗口切到 520×560" aria-label="窗口切到 520×560">520×560</button>
+      <button type="button" data-action="size" data-size="compact" title="窗口切到 420×480" aria-label="窗口切到 420×480">420×480</button>
+      <button type="button" data-action="theme" title="切换深色 mood mode（moss-ink）" aria-label="切换深色 mood mode">深色 mood mode</button>
+      <button type="button" data-action="replay-ob" title="从第一步重播 Onboarding" aria-label="从第一步重播 Onboarding">重播 Onboarding</button>
+    </div>
+  </div>
+
+  <!-- 工作台演示条：四项系统降级 [A7][Q-3]，与设置·外观/系统共享同一状态 -->
+  <div class="demo-bar" role="group" aria-label="工作台演示条：四项系统降级">
+    <span class="demo-title">工作台演示条 · 四项系统降级 [A7]</span>
+    <div class="dg-item" data-dg-wrap="rt"><span class="lbl">减少透明度</span><button type="button" class="switch" role="switch" aria-checked="false" data-degrade="rt" title="减少透明度：玻璃变实体染色面" aria-label="减少透明度"><span class="knob"></span></button><span class="val" data-dg-val="rt">关</span></div>
+    <div class="dg-item" data-dg-wrap="hc"><span class="lbl">增加对比度</span><button type="button" class="switch" role="switch" aria-checked="false" data-degrade="hc" title="增加对比度：控件描边化" aria-label="增加对比度"><span class="knob"></span></button><span class="val" data-dg-val="hc">关</span></div>
+    <div class="dg-item"><span class="lbl">Clear ↔ Tinted</span><input type="range" class="dg-range" role="slider" min="0.42" max="1" step="0.01" value="0.72" data-degrade="alpha" aria-valuemin="0.42" aria-valuemax="1" aria-valuenow="0.72" aria-valuetext="玻璃透明度 72%" title="Clear 到 Tinted 连续透明度滑杆" aria-label="Clear 到 Tinted 连续透明度滑杆" /><span class="range-ends"><span>超清晰</span><span>完全着色</span></span></div>
+    <div class="dg-item" data-dg-wrap="rm"><span class="lbl">减少动效</span><button type="button" class="switch" role="switch" aria-checked="false" data-degrade="rm" title="减少动效：取消位移与缩放" aria-label="减少动效"><span class="knob"></span></button><span class="val" data-dg-val="rm">关</span></div>
+    <span class="dg-conflict" id="dgConflict" hidden>着色已经把这两项包进去了</span>
+    <span class="dg-status" id="dgStatus">玻璃透明度 72% · Clear 默认</span>
+  </div>
+</header>
+
+<main>
+
+<!-- ==================== 1. 对话页 ==================== -->
+<section class="view-panel active" id="view-chat" role="tabpanel" aria-labelledby="tab-chat">
+  <p class="view-note"><span class="pill-label now">现状</span> 实色 Composer + 偶发毛玻璃浮层 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>唯一常驻玻璃 Composer 胶囊坞 + 净空带 + 单一动效时刻</b> <span class="ref">[T1][A2][A5][A7][C1][T6] · [D-1]</span><span class="note-actions"><button type="button" data-action="chat-empty" title="切换空态或消息态" aria-label="切换空态或消息态">演示空态</button><button type="button" data-action="chat-diff" title="演示 diff-first 前后差异" aria-label="演示 diff-first 前后差异">演示差异卡</button></span></p>
+  <div class="window" id="chatWindow" aria-label="对话页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head">
+      <button type="button" class="icon-btn" data-action="drawer-open" title="打开会话抽屉" aria-label="打开会话抽屉"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <span class="title">今天 · 评审会那点事</span><span class="spacer"></span>
+      <button type="button" class="privacy-chip" id="privacyChip" data-action="privacy-panel" aria-expanded="false" title="查看隐私状态与一键回本地" aria-label="查看隐私状态与一键回本地"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg><span id="chipText">本地 · qwen3.5:2b</span></button>
+      <button type="button" class="icon-btn" data-action="go-model" title="打开设置 · 模型" aria-label="打开设置 · 模型"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button type="button" class="icon-btn" data-action="artifacts" title="查看产物列表" aria-label="查看产物列表"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/></svg></button>
+    </div>
+
+    <!-- 从触发点弹出的玻璃气泡（瞬时玻璃浮层，出现时 dock 降实体） -->
+    <div class="lg lg-float privacy-panel" id="privacyPanel" data-lens="0" data-open="false" hidden role="group" aria-label="隐私状态面板">
+      <h3 id="ppState">本地 · 数据不出本机</h3>
+      <ul><li id="pp1">绿勾 人格卡与记忆库不出机器</li><li id="pp2">绿勾 危机拦截 / 年龄门禁照常</li><li id="pp3">绿勾 这一轮文本只在本机推理</li></ul>
+      <div class="endpoint">模型 <span id="ppModel">qwen3.5:2b</span> · endpoint 127.0.0.1:11435</div>
+      <div class="pp-actions"><button type="button" class="btn" data-action="close-privacy" title="收起面板" aria-label="收起隐私面板">收起</button><button type="button" class="btn danger-ghost" data-action="back-local" title="撤回授权并回到本地模型" aria-label="撤回授权并回到本地模型">一键回本地</button></div>
+    </div>
+
+    <div class="scroll chat-scroll" id="chatScroll">
+      <div class="chat-empty" id="chatEmpty" hidden>
+        <svg class="face-svg" viewBox="0 0 200 200" aria-hidden="true"><path class="pot" d="M70 150 h60 l-8 34 h-44 z"/><rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/><path class="trunk" d="M96 142 C 96 120 94 108 90 96"/><circle class="leaf" cx="100" cy="66" r="34"/><circle class="leaf-b" cx="66" cy="76" r="20"/><circle class="leaf-c" cx="134" cy="76" r="20"/><ellipse class="eye" cx="84" cy="62" rx="6" ry="8"/><ellipse class="eye" cx="116" cy="62" rx="6" ry="8"/><path class="mouth" d="M92 82 Q 100 88 108 82"/></svg>
+        <h2>还没聊过呢。</h2><p>想从哪件小事说起？</p>
+        <div class="open-pills"><button type="button" data-action="open-pill" data-text="今天开了个会" title="填入开场白：今天开了个会" aria-label="填入开场白：今天开了个会">今天开了个会</button><button type="button" data-action="open-pill" data-text="帮我记一下" title="填入开场白：帮我记一下" aria-label="填入开场白：帮我记一下">帮我记一下</button><button type="button" data-action="open-pill" data-text="随便聊聊" title="填入开场白：随便聊聊" aria-label="填入开场白：随便聊聊">随便聊聊</button></div>
+      </div>
+      <div id="chatMessages" style="display:flex;flex-direction:column;gap:var(--s3)">
+        <div class="msg user">帮我看看今天有什么会</div>
+        <div class="msg bot">下午 3 点有个评审会，还有 20 分钟。我提前查过日历了。<div class="msg-meta"><button type="button" class="meta-link" data-action="go-trace" title="查看这条回复的生成链路" aria-label="查看这条回复的生成链路"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>事件 #128 · 0.9s</button><span>叶动 · 平静(微)</span></div></div>
+        <div class="msg-grid"><div class="bcard"><h4>来源</h4><div class="sub">事件 128 · 事实 34 · 本地日历</div></div><div class="bcard"><h4>情绪 / 置信</h4><div class="sub">平静(微) · <span class="lowconf">这段我是猜的</span></div><button type="button" class="recheck" data-action="go-trace" title="再核对一下：查看生成链路" aria-label="再核对一下：查看生成链路" style="margin-top:var(--s1)">再核对一下</button></div></div>
+        <div class="tool-card" id="chatToolCard"><div class="tc-head"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--ok)"><path d="M20 6L9 17l-5-5"/></svg>工具调用 · calendar.query</div><div class="tc-detail" id="chatToolDetail" hidden>{"range":"today","source":"本地日历","result":3,"ms":180}</div><button type="button" class="meta-link" data-action="toggle-tool" aria-expanded="false" title="展开工具调用参数与结果" aria-label="展开工具调用参数与结果">▸ 展开详情</button></div>
+        <div class="msg user">我最近是不是老在忙这个项目？</div>
+        <div class="msg bot">按我的记录，这周有 4 天都提到「评审」。要看整体节奏的话，日报里有。<div class="msg-meta"><button type="button" class="meta-link" data-action="go-trace" title="查看生成链路" aria-label="查看生成链路"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>事件 128 · 事实 34</button></div></div>
+        <div class="diff-card" id="chatDiff" hidden><div class="dh">整理后给你看差异，不静默覆盖 [T6]</div><div class="diff-row"><span class="old">整理前：7 条散记录</span><span class="arrow">→</span><span class="new">整理后：5 条（合并 1 · 抽取 3）</span></div><div class="hint" style="margin-top:var(--s2)">内容层实体卡，不新增玻璃、不改 Bento 组合 [Q-2]。</div><button type="button" class="btn" data-action="chat-diff-undo" title="不用，保持原样" aria-label="不用，保持原样" style="margin-top:var(--s2)">不用，保持原样</button></div>
+      </div>
+    </div>
+
+    <!-- 审批条（实体）；出现时 dock --lens→0 降实体，同屏 blur ≤1 -->
+    <div class="approval" id="chatApproval" hidden role="group" aria-label="工具调用授权">
+      <div class="approval-head"><span class="remote-dot" aria-hidden="true"></span><span>允许调用工具「天气查询」？</span><span class="count tabnum" id="chatCount">60s</span></div>
+      <div class="approval-sub">远程服务，参数会出设备 · 来源：web.search</div>
+      <div class="approval-actions"><button type="button" class="btn primary" data-action="approve-once" data-scope="chat" title="只允许这一次" aria-label="只允许这一次">允许本次</button><button type="button" class="btn" data-action="approve-session" data-scope="chat" title="本次会话内不再询问" aria-label="本次会话内不再询问">本会话允许</button><button type="button" class="btn ghost" data-action="approve-deny" data-scope="chat" title="拒绝本次工具调用（Esc 同效）" aria-label="拒绝本次工具调用">拒绝</button></div>
+      <div class="approval-expired" id="chatExpired" hidden>这次请求已经过期了。一分钟没回应，当你拒绝了。<button type="button" class="btn" data-action="approve-ack" data-scope="chat" title="确认已知晓过期" aria-label="确认已知晓过期">知道了</button></div>
+    </div>
+
+    <!-- 唯一常驻玻璃：Composer 胶囊悬浮坞 h44/R22 -->
+    <div class="lg lg-resident lg-dock" id="chatDock" data-lens="1" data-open="true" role="group" aria-label="Composer 玻璃胶囊坞">
+      <button type="button" class="dock-peek" data-action="go-face" title="偷看脸：打开它页表演态预览" aria-label="偷看脸：打开它页表演态预览"><svg class="face-svg" viewBox="0 0 200 200" aria-hidden="true" style="width:24px;height:24px;transition:none"><path class="pot" d="M70 150 h60 l-8 34 h-44 z"/><rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/><circle class="leaf" cx="100" cy="66" r="34"/><ellipse class="eye" cx="84" cy="62" rx="6" ry="8"/><ellipse class="eye" cx="116" cy="62" rx="6" ry="8"/><path class="mouth" d="M92 82 Q 100 88 108 82"/></svg></button>
+      <input class="dock-input" id="chatInput" type="text" title="输入消息，按发送或 Ctrl+Enter" aria-label="输入消息" placeholder="说点什么…" />
+      <div class="seg dock-seg" role="group" aria-label="运行模式"><button type="button" class="on" data-action="mode" aria-pressed="true" title="Ask：只回答，不动手" aria-label="Ask：只回答，不动手"><span>Ask</span></button><button type="button" data-action="mode" aria-pressed="false" title="Plan：先给计划" aria-label="Plan：先给计划"><span>Plan</span></button><button type="button" data-action="mode" aria-pressed="false" title="Do：直接执行" aria-label="Do：直接执行"><span>Do</span></button></div>
+      <button type="button" class="icon-btn" data-action="tool" title="触发工具调用审批" aria-label="触发工具调用审批"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l5 5-5 5M5 7l5 5-5 5"/></svg></button>
+      <button type="button" class="dock-send" data-action="send" title="发送消息" aria-label="发送消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <div class="status-bar"><span class="status-dot" aria-hidden="true"></span><button type="button" data-action="go-model" title="打开设置 · 模型" aria-label="查看模型设置">qwen3.5:2b</button><span class="spacer"></span><span class="mono" id="modelRate">41 tok/s · ctx 8192</span></div>
+
+    <div class="drawer-scrim" id="chatScrim" hidden data-action="drawer-close" title="关闭会话抽屉" aria-label="关闭会话抽屉"></div>
+    <aside class="drawer" id="chatDrawer" hidden aria-label="会话抽屉"><div class="dh">会话<button type="button" class="icon-btn" data-action="drawer-close" title="关闭会话抽屉" aria-label="关闭会话抽屉"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="dl"><button type="button" class="current" data-action="session" title="当前会话" aria-label="当前会话">今天 · 评审会那点事</button><button type="button" data-action="session" title="切换到会话：周末读书笔记" aria-label="切换到会话：周末读书笔记">周末读书笔记</button><button type="button" data-action="session" title="切换到会话：项目复盘" aria-label="切换到会话：项目复盘">项目复盘</button><button type="button" data-action="new-session" title="新建会话" aria-label="新建会话">＋ 新建会话</button></div><div class="hint" style="padding:var(--s3)">忙碌时会话项会灰禁，点按提示「忙完再说」。抽屉 scrim 纯压暗，无 blur。</div></aside>
+  </div>
+</section>
+
+<!-- ==================== 2. 它页 ==================== -->
+<section class="view-panel" id="view-face" role="tabpanel" aria-labelledby="tab-face">
+  <p class="view-note"><span class="pill-label now">现状</span> 单列舞台 + 固定圆角 + <code>.18s</code> 形变 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>吸顶玻璃功能条 + Bento 主舞台 + 520ms 弹簧脸形变</b> <span class="ref">[T3][T7][T8][A2][A3][A5] · [D-1]</span></p>
+  <div class="window with-bar" id="faceWindow" data-mode="perform" aria-label="它页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head"><button type="button" class="icon-btn" data-action="go-chat" title="返回对话页" aria-label="返回对话页"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="title">它 · 阿盆</span><span class="spacer"></span><button type="button" class="privacy-chip" data-action="privacy-panel" title="查看隐私状态" aria-label="查看隐私状态"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg><span class="chip-echo">本地</span></button></div>
+    <!-- 唯一常驻玻璃：页头吸顶功能条 -->
+    <div class="lg lg-resident glassbar" data-lens="0" data-open="true" role="group" aria-label="它页玻璃功能条">
+      <span class="card-sub" style="white-space:nowrap;color:var(--muted)">形态</span>
+      <div class="seg" role="tablist" aria-label="表演态或陪伴态"><button type="button" role="tab" aria-selected="true" data-action="face-mode" data-mode="perform" title="表演态：大脸与极性网格" aria-label="表演态：大脸与极性网格">表演态</button><button type="button" role="tab" aria-selected="false" data-action="face-mode" data-mode="companion" title="陪伴态：小脸与心情点" aria-label="陪伴态：小脸与心情点">陪伴态</button></div>
+      <span class="spacer"></span><button type="button" class="btn cap" data-action="transient" title="演示瞬态事件：叶动" aria-label="演示瞬态事件：叶动" style="min-height:24px;padding:2px 8px;font-size:var(--fs-xs)">叶动</button>
+    </div>
+    <div class="scroll face-body">
+      <div class="bento">
+        <div class="bcard b2 r2 stage-card">
+          <svg class="face-svg" id="stageFace" viewBox="0 0 200 200" aria-hidden="true"><g id="faceBody"><path class="pot" d="M70 150 h60 l-8 34 h-44 z"/><rect class="pot-rim" x="64" y="142" width="72" height="12" rx="4"/><path class="trunk" d="M96 142 C 96 120 94 108 90 96 M90 104 C 78 100 72 94 68 86"/><g id="leafCrown"><circle class="leaf" cx="100" cy="66" r="34"/><circle class="leaf-b" cx="66" cy="76" r="20"/><circle class="leaf-c" cx="134" cy="76" r="20"/><circle class="leaf" cx="100" cy="94" r="22"/><g id="flowerGroup"><circle class="flower" cx="82" cy="52" r="4.5"/><circle class="flower" cx="118" cy="58" r="4"/></g></g><g id="sproutGroup" style="display:none"><ellipse class="leaf" cx="92" cy="98" rx="13" ry="6" transform="rotate(-32 92 98)"/><ellipse class="leaf-c" cx="108" cy="98" rx="13" ry="6" transform="rotate(32 108 98)"/></g><g id="mossGroup"><ellipse class="moss" cx="80" cy="152" rx="9" ry="3"/><ellipse class="moss" cx="106" cy="156" rx="7" ry="2.5"/></g><ellipse class="eye" id="eyeL" cx="84" cy="62" rx="6" ry="8"/><ellipse class="eye" id="eyeR" cx="116" cy="62" rx="6" ry="8"/><path class="mouth" id="faceMouth" d="M92 82 Q 100 88 108 82"/></g></svg>
+          <div class="sub" id="faceCaption" aria-live="polite">情绪：平静(强) · S2 成形 · 演示，不改真实状态</div>
+          <div class="sub" id="companionNote" hidden>陪伴态 · <span class="mood-point" aria-hidden="true"></span> 心情点平静 · 忙碌静音</div>
+        </div>
+        <div class="bcard r2" style="align-items:center;justify-content:center;text-align:center"><h4>成长阶段</h4><div class="big" id="stageBig">2</div><div class="sub">S2 成形 · 提案：5 形态，生产 4 阶</div></div>
+        <div class="bcard b2 polarity-card"><h4>极性 · 愉悦 / 警觉</h4><div class="polarity-row"><span class="axis">愉悦</span><div class="track" role="radiogroup" aria-label="愉悦极性"><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="joy" data-val="-1" title="不快" aria-label="愉悦：不快">不快</button><button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="joy" data-val="0" title="平静" aria-label="愉悦：平静">平静</button><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="joy" data-val="1" title="愉快" aria-label="愉悦：愉快">愉快</button></div></div><div class="polarity-row"><span class="axis">警觉</span><div class="track" role="radiogroup" aria-label="警觉极性"><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="alert" data-val="-1" title="困倦" aria-label="警觉：困倦">困倦</button><button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="alert" data-val="0" title="平静" aria-label="警觉：平静">平静</button><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="alert" data-val="1" title="警觉" aria-label="警觉：警觉">警觉</button></div></div></div>
+        <div class="bcard b2 polarity-card"><h4>极性 · 亲疏 / 好奇</h4><div class="polarity-row"><span class="axis">亲疏</span><div class="track" role="radiogroup" aria-label="亲疏极性"><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="close" data-val="-1" title="退避" aria-label="亲疏：退避">退避</button><button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="close" data-val="0" title="平静" aria-label="亲疏：平静">平静</button><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="close" data-val="1" title="亲近" aria-label="亲疏：亲近">亲近</button></div></div><div class="polarity-row"><span class="axis">好奇</span><div class="track" role="radiogroup" aria-label="好奇极性"><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="curious" data-val="-1" title="倦怠" aria-label="好奇：倦怠">倦怠</button><button type="button" role="radio" aria-checked="true" data-action="polarity" data-axis="curious" data-val="0" title="平静" aria-label="好奇：平静">平静</button><button type="button" role="radio" aria-checked="false" data-action="polarity" data-axis="curious" data-val="1" title="好奇" aria-label="好奇：好奇">好奇</button></div></div></div>
+        <div class="bcard b3 persona-card clickable" data-action="persona-detail" role="button" tabindex="0" title="下钻人格卡（生产口径：详情在设置·人格）" aria-label="下钻人格卡"><h4>人格卡 · 宪法</h4><div class="sub">先干活 · 不谄媚 · 底线硬 · 熟络 R3</div><div class="sub" style="margin-top:auto;color:var(--accent-ink)">去设置·人格看全部 →</div></div>
+        <div class="bcard"><h4>强度</h4><div class="track" role="radiogroup" aria-label="形变强度"><button type="button" role="radio" aria-checked="false" data-action="intensity" data-val="0" title="微：形变幅度 0.4" aria-label="强度：微">微</button><button type="button" role="radio" aria-checked="false" data-action="intensity" data-val="1" title="显：形变幅度 0.75" aria-label="强度：显">显</button><button type="button" role="radio" aria-checked="true" data-action="intensity" data-val="2" title="强：形变幅度 1.0" aria-label="强度：强">强</button></div><div class="sub">只影响预览脸</div></div>
+      </div>
+      <div class="card growth-card" style="margin-top:var(--s3)"><div class="card-head"><span class="card-title">成长时间线 · 提案：5 形态（生产 4 阶）</span><span class="card-sub">←/→ 切极性档，点节点切形态</span></div><div class="timeline-h" role="group" aria-label="成长形态 S0 到 S4"><div class="stage-node"><button type="button" class="done" data-action="stage" data-stage="0" title="切到 S0 破土" aria-label="切到 S0 破土"><span class="dot"></span><span class="big">0</span><span>破土</span></button><span class="line"></span></div><div class="stage-node"><button type="button" class="done" data-action="stage" data-stage="1" title="切到 S1 抽枝" aria-label="切到 S1 抽枝"><span class="dot"></span><span class="big">1</span><span>抽枝</span></button><span class="line"></span></div><div class="stage-node"><button type="button" class="current done" data-action="stage" data-stage="2" title="切到 S2 成形" aria-label="切到 S2 成形"><span class="dot"></span><span class="big">2</span><span>成形</span></button><span class="line"></span></div><div class="stage-node"><button type="button" data-action="stage" data-stage="3" title="切到 S3 成景" aria-label="切到 S3 成景"><span class="dot"></span><span class="big">3</span><span>成景</span></button><span class="line"></span></div><div class="stage-node"><button type="button" data-action="stage" data-stage="4" title="切到 S4 休眠" aria-label="切到 S4 休眠"><span class="dot"></span><span class="big">4</span><span>休眠</span></button></div></div></div>
+      <p class="hint" style="margin-top:var(--s2)">参数化盆栽 SVG 仅设计稿预览，生产头像 fatfish 位图不动；演示，不改真实状态 [简报:§8.1]。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. 记忆页 ==================== -->
+<section class="view-panel" id="view-memory" role="tabpanel" aria-labelledby="tab-memory">
+  <p class="view-note"><span class="pill-label now">现状</span> 实色搜索 + 换行徽章 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>吸顶玻璃工具条（搜索 + 4 徽章）+ diff-first 差异卡</b> <span class="ref">[A2][A7][T6][C1][D-1][Q-2]</span></p>
+  <div class="window with-bar" id="memWindow" aria-label="记忆页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head"><span class="title">记忆</span><span class="spacer"></span><button type="button" class="privacy-chip" data-action="privacy-panel" title="查看隐私状态" aria-label="查看隐私状态"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg><span class="chip-echo">本地</span></button></div>
+    <!-- 唯一常驻玻璃：搜索 + 4 徽章吸顶工具条 -->
+    <div class="lg lg-resident glassbar mem-bar" data-lens="0" data-open="true" role="group" aria-label="记忆页玻璃工具条">
+      <input type="search" class="mem-search" id="memSearch" placeholder="问过去：搜一件小事…" title="按关键词过滤记忆卡片" aria-label="按关键词过滤记忆卡片" />
+      <div class="badges" role="group" aria-label="按类型筛选"><button type="button" class="badge" data-action="badge" data-kind="event" title="筛选事件" aria-pressed="false" aria-label="筛选事件，共 128 条">事件 <b>128</b></button><button type="button" class="badge" data-action="badge" data-kind="fact" title="筛选事实" aria-pressed="false" aria-label="筛选事实，共 34 条">事实 <b>34</b></button><button type="button" class="badge" data-action="badge" data-kind="preference" title="筛选偏好" aria-pressed="false" aria-label="筛选偏好，共 12 条">偏好 <b>12</b></button><button type="button" class="badge" data-action="badge" data-kind="boundary" title="筛选边界" aria-pressed="false" aria-label="筛选边界，共 5 条">边界 <b>5</b></button><button type="button" class="badge badge-all" data-action="badge-all" title="展开筛选徽章" aria-label="展开筛选徽章" aria-pressed="false">筛选 · 4 类</button></div>
+      <button type="button" class="icon-btn" data-action="mem-search-clear" title="清空搜索" aria-label="清空搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="scroll mem-cards" id="memCards">
+      <div class="mem-group" data-group="event"><h4>最近事件</h4>
+        <div class="mem-card" data-kind="event" data-search="dialogue 今天 帮我看看今天的会"><span class="kind">dialogue</span><span class="txt">今天 14:02 ·「帮我看看今天的会」<small>来源：对话 #128</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+        <div class="mem-card derived" data-kind="event" data-search="face_state 派生事件 专注 今天 猜的"><span class="kind">face_state</span><span class="txt">今天 15:49 · focused（派生事件）<small>由表情状态抽取，斜体 +「猜的」胶囊；48h 内还能改</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+        <div class="mem-card" data-kind="event" data-search="disagreement 昨天 顶嘴 没顺着你"><span class="kind">disagreement</span><span class="txt">昨天 19:40 · 没顺着你说（顶嘴）<small>来源：对话 #121</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      </div>
+      <div class="mem-group" data-group="fact"><h4>事实 / 偏好 · 夜间整理抽取</h4>
+        <div class="mem-card" data-kind="fact" data-search="fact 周末 10 点后开工 置信"><span class="kind">fact</span><span class="txt">周末通常 10 点后开始干活（0.8）<small>抽取自 6 次对话</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+        <div class="mem-card" data-kind="preference" data-search="preference 不喜欢 会前被打断"><span class="kind">preference</span><span class="txt">habit · 不喜欢会前被打断<small>来源：对话 #117</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+        <div class="mem-card" data-kind="boundary" data-search="boundary 不准记录 工资具体数额"><span class="kind">boundary</span><span class="txt">不准记录：工资具体数额<small>来源：Onboarding 底线</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      </div>
+      <div class="mem-group" data-group="prediction"><h4>预测卡 · 48h 反馈窗</h4>
+        <div class="mem-card derived" data-kind="prediction" data-search="prediction 周四 下午 评审会 待反馈 猜的"><span class="kind">prediction</span><span class="txt">「周四下午你一般会去开评审会」<small>待反馈 · 0.6 · 这条是我猜的</small></span><button type="button" class="src" data-action="source" title="反查来源消息" aria-label="反查来源消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      </div>
+      <p class="hint" id="memNoResult" hidden style="text-align:center;padding:var(--s5)">没找到那段事。换个词，或点徽章取消筛选。</p>
+      <!-- diff-first 瞬时实体内容卡 [Q-2] -->
+      <div class="diff-card" id="memDiff" hidden><div class="dh">整理完了：原来 7 条 → 现在 5 条</div><div class="diff-row"><span class="old">散记录 7 条</span><span class="arrow">→</span><span class="new">合并 1 · 抽取 3 · 没删东西</span></div><div class="hint" style="margin:var(--s2) 0">实体内容卡（--card R18 + 1px --line），不新增常驻玻璃 [Q-2]。</div><div class="demo-row"><button type="button" class="btn" data-action="diff-more" title="看看改了什么" aria-label="看看改了什么">看看改了什么</button><button type="button" class="btn ghost" data-action="diff-keep" title="不用，保持原样" aria-label="不用，保持原样">不用，保持原样</button></div><div class="hint" id="diffDetail" hidden style="margin-top:var(--s2)">逐条比对：#121 与 #128 合并为「评审节奏」；新增 3 条 fact，均标来源对话号。</div></div>
+    </div>
+    <div class="mem-actions"><button type="button" class="btn" id="consolidateBtn" data-action="consolidate" title="手动跑一次记忆整理" aria-label="手动跑一次记忆整理">整理记忆</button><button type="button" class="btn danger-ghost" id="forgetBtn" data-action="forget" title="清空全部记忆与人格成长，需两段确认" aria-label="清空全部记忆与人格成长，需两段确认" aria-describedby="forgetDesc">忘记全部…</button><span class="hint" id="forgetDesc">会清掉 128 条事件、34 条事实和人格成长 · 4s 回弹</span></div>
+  </div>
+  <p class="wb-window-note">操作坞为实体条：按 [D-1] 同屏只允许一条玻璃（吸顶工具条），不新增玻璃层。</p>
+</section>
+
+<!-- ==================== 4. 设置页 ==================== -->
+<section class="view-panel" id="view-settings" role="tabpanel" aria-labelledby="tab-settings">
+  <p class="view-note"><span class="pill-label now">现状</span> 实色 chips + 16/600 标题 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>吸顶玻璃分区坞 + 16/700 左对齐负字距 + 外观·系统四项降级</b> <span class="ref">[A3][A4][A7][D-2][Q-3]</span></p>
+  <div class="window with-bar" id="settingsWindow" aria-label="设置页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head"><button type="button" class="icon-btn" data-action="go-chat" title="返回对话页" aria-label="返回对话页"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="title">设置</span><span class="spacer"></span><button type="button" class="privacy-chip" data-action="privacy-panel" title="查看隐私状态" aria-label="查看隐私状态"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/></svg><span class="chip-echo">本地</span></button></div>
+    <!-- 唯一常驻玻璃：分区 chips 吸顶坞（15 分区 4 组 IA 不动） -->
+    <div class="lg lg-resident glassbar" data-lens="0" data-open="true" role="tablist" aria-label="设置分区导航">
+      <div class="chips" id="secChips">
+        <button type="button" role="tab" data-action="section" data-section="appearance" title="形象分区" aria-label="形象分区" aria-current="false">形象</button><button type="button" role="tab" data-action="section" data-section="persona" title="人格分区" aria-label="人格分区" aria-current="page">人格</button><button type="button" role="tab" data-action="section" data-section="memory" title="记忆分区" aria-label="记忆分区" aria-current="false">记忆</button><span class="divider" aria-hidden="true"></span><button type="button" role="tab" data-action="section" data-section="model" title="模型分区" aria-label="模型分区" aria-current="false">模型</button><button type="button" role="tab" data-action="section" data-section="skill" title="Skill 分区" aria-label="Skill 分区" aria-current="false">Skill</button><button type="button" role="tab" data-action="section" data-section="mcp" title="MCP 分区" aria-label="MCP 分区" aria-current="false">MCP</button><span class="divider" aria-hidden="true"></span><button type="button" role="tab" data-action="section" data-section="policy" title="工具策略分区" aria-label="工具策略分区" aria-current="false">工具策略</button><button type="button" role="tab" data-action="section" data-section="connector" title="连接器分区" aria-label="连接器分区" aria-current="false">连接器</button><button type="button" role="tab" data-action="section" data-section="sense" title="感知与边界分区" aria-label="感知与边界分区" aria-current="false">感知与边界</button><button type="button" role="tab" data-action="section" data-section="audit" title="工具审计分区" aria-label="工具审计分区" aria-current="false">工具审计</button><span class="divider" aria-hidden="true"></span><button type="button" role="tab" data-action="section" data-section="system" title="外观与系统分区" aria-label="外观与系统分区" aria-current="false">外观·系统</button><button type="button" role="tab" data-action="section" data-section="data" title="数据分区" aria-label="数据分区" aria-current="false">数据</button><button type="button" role="tab" data-action="section" data-section="runtime" title="运行分区" aria-label="运行分区" aria-current="false">运行</button><button type="button" role="tab" data-action="section" data-section="diagnostics" title="诊断分区" aria-label="诊断分区" aria-current="false">诊断</button><button type="button" role="tab" data-action="section" data-section="about" title="关于分区" aria-label="关于分区" aria-current="false">关于</button>
+      </div>
+    </div>
+    <div class="sec-head"><div class="kicker" id="secKicker">我与它</div><h2 id="secTitle">人格</h2><p id="secBlurb">人格是宪法，不随模型更换；关系用进度点阵，不用恋爱化星级。</p></div>
+    <div class="scroll sec-body" id="secBody">
+      <div class="bento" style="margin-bottom:var(--s3)"><div class="bcard b2"><h4>分区概览</h4><div class="sub" id="ov1">宪法要点：先干活 · 不谄媚 · 底线硬</div></div><div class="bcard b2"><h4>本分区状态</h4><div class="sub" id="ov2">语气：直说 · 关系 R3</div></div></div>
+
+      <div id="sec-persona" class="sec-pane">
+        <div class="card"><div class="card-head"><span class="card-title">人格卡</span><span class="card-sub">只读 · 换模型不换本体</span></div><div class="kv"><span class="k">宪法要点</span><span>先干活 · 不谄媚 · 底线硬</span></div><div class="kv"><span class="k">当前语气档</span><span><b>直说</b>（R3）</span></div><div class="kv"><span class="k">表达规范</span><span>简短 · 不用 emoji · 会顶嘴</span></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">语气</span><span class="card-sub">三档 · 改动走 diff-first</span></div><div class="seg" role="group" aria-label="语气档"><button type="button" class="on" data-action="tone" aria-pressed="true" title="直说" aria-label="语气：直说">直说</button><button type="button" data-action="tone" aria-pressed="false" title="委婉" aria-label="语气：委婉">委婉</button><button type="button" data-action="tone" aria-pressed="false" title="别猜" aria-label="语气：别猜">别猜</button></div><button type="button" class="btn" data-action="set-diff" title="演示 diff-first 差异卡" aria-label="演示 diff-first 差异卡" style="margin-top:var(--s2)">演示差异卡</button><div class="diff-card" id="setDiff" hidden><div class="dh">刚改了这些 [T6]</div><div class="diff-row"><span class="old">语气 委婉</span><span class="arrow">→</span><span class="new">语气 直说</span></div><div class="diff-row"><span class="old">底线 2 条</span><span class="arrow">→</span><span class="new">底线 +1：不主动提工资</span></div><button type="button" class="btn cap" data-action="set-diff-undo" title="撤销" aria-label="撤销" style="margin-top:var(--s2)">撤销</button></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">底线</span><span class="tag warn">硬约束</span></div><div class="kv"><span class="k">不主动提的话题</span><span>工资具体数额</span></div><div class="kv"><span class="k">不准说的话</span><span>「你终于来了」式惩罚</span></div></div>
+      </div>
+
+      <div id="sec-model" class="sec-pane" hidden>
+        <div class="seg ptabs" role="group" aria-label="本地或云端模型" id="providerTabs"><button type="button" class="on" data-action="provider" data-provider="local" title="本地模型" aria-label="本地模型" aria-pressed="true">本地</button><button type="button" data-action="provider" data-provider="cloud" title="云端模型" aria-label="云端模型" aria-pressed="false">云端</button></div>
+        <div id="pane-local"><div class="card"><div class="card-head"><span class="card-title">已装模型</span><span class="card-sub">点卡片即选中</span></div><div class="mgrid"><button type="button" class="mcard on" data-action="pick-model" title="选中 qwen3.5:2b" aria-label="选中 qwen3.5:2b"><div class="name">qwen3.5:2b</div><div class="meta">0.8GB · <span class="tag ok">默认</span></div></button><button type="button" class="mcard" data-action="pick-model" title="选中 qwen3:4b" aria-label="选中 qwen3:4b"><div class="name">qwen3:4b</div><div class="meta">2.4GB · <span class="tag neutral">16GB+</span></div></button></div><div class="hint" style="margin-top:var(--s2)"><span class="status-dot" style="display:inline-block"></span> sidecar 就绪 · <span class="mono">127.0.0.1:11435</span></div></div></div>
+        <div id="pane-cloud" hidden><div class="warnbox" style="margin-bottom:var(--s3)">云端 opt-in：本轮文本会发到服务商；人格卡与记忆库不出机器；可随时一键回本地。</div><div class="card"><div class="card-head"><span class="card-title">已配置</span><span class="card-sub">点卡片触发授权浮层（常驻玻璃降实体）</span></div><button type="button" class="mcard" style="margin-bottom:var(--s2)" data-action="open-cloud" title="选择 DeepSeek 并打开云端授权浮层" aria-label="选择 DeepSeek 并打开云端授权浮层"><div class="name">DeepSeek <span class="tag warn">需授权</span></div><div class="meta mono">deepseek-chat · api.deepseek.com/v1</div></button><button type="button" class="mcard" data-action="open-cloud" title="选择 OpenAI 并打开云端授权浮层" aria-label="选择 OpenAI 并打开云端授权浮层"><div class="name">OpenAI <span class="tag warn">需授权</span></div><div class="meta mono">gpt-4o-mini · api.openai.com/v1</div></button></div></div>
+      </div>
+
+      <div id="sec-policy" class="sec-pane" hidden>
+        <div class="card"><div class="card-head"><span class="card-title">动手前询问</span><span class="card-sub">三档授权 radio 胶囊</span></div><button type="button" class="radio-card" data-action="policy" data-level="always" title="授权策略：始终允许" aria-label="授权策略：始终允许"><span class="r"></span><span><b>始终允许</b><span>已授权的工具直接执行 · 绿</span></span></button><button type="button" class="radio-card on" data-action="policy" data-level="once" title="授权策略：仅本次" aria-label="授权策略：仅本次"><span class="r"></span><span><b>仅本次询问</b><span>每次都问，60s 不回应视为拒绝 · 陶土</span></span></button><button type="button" class="radio-card" data-action="policy" data-level="deny" title="授权策略：拒绝" aria-label="授权策略：拒绝"><span class="r"></span><span><b>全部拒绝</b><span>不调用任何工具 · 灰</span></span></button></div>
+        <div class="card"><div class="card-head"><span class="card-title">Ask / 预算</span><span class="card-sub">低打扰</span></div><div class="kv"><span class="k">主动搭话</span><button type="button" class="switch" role="switch" aria-checked="false" data-action="switch" title="主动搭话默认关" aria-label="主动搭话开关"><span class="knob"></span></button></div><div class="kv"><span class="k">每轮工具预算</span><span class="mono">3 次</span></div><div class="dep" aria-disabled="true" style="margin-top:var(--s2)">依赖禁用项：先打开「主动搭话」才能改主动时段（虚线 + aria-disabled，键盘不可误触）。</div></div>
+      </div>
+
+      <div id="sec-system" class="sec-pane" hidden>
+        <div class="card"><div class="card-head"><span class="card-title">外观 · 系统 · 四项降级</span><span class="card-sub">与工作台演示条共享同一状态 [Q-3]</span></div>
+          <div class="dg-group">
+            <div class="dg-item" data-dg-wrap="rt"><span class="lbl">减少透明度</span><button type="button" class="switch" role="switch" aria-checked="false" data-degrade="rt" title="减少透明度：玻璃变实体染色面" aria-label="减少透明度"><span class="knob"></span></button><span class="val" data-dg-val="rt">关</span></div>
+            <div class="dg-item" data-dg-wrap="hc"><span class="lbl">增加对比度</span><button type="button" class="switch" role="switch" aria-checked="false" data-degrade="hc" title="增加对比度：控件描边化" aria-label="增加对比度"><span class="knob"></span></button><span class="val" data-dg-val="hc">关</span></div>
+            <div class="dg-item"><span class="lbl">Clear ↔ Tinted 滑杆</span><input type="range" class="dg-range" role="slider" min="0.42" max="1" step="0.01" value="0.72" data-degrade="alpha" aria-valuemin="0.42" aria-valuemax="1" aria-valuenow="0.72" aria-valuetext="玻璃透明度 72%" title="Clear 到 Tinted 连续透明度滑杆" aria-label="Clear 到 Tinted 连续透明度滑杆" /></div>
+            <div class="dg-item" data-dg-wrap="rm"><span class="lbl">减少动效</span><button type="button" class="switch" role="switch" aria-checked="false" data-degrade="rm" title="减少动效：取消位移与缩放" aria-label="减少动效"><span class="knob"></span></button><span class="val" data-dg-val="rm">关</span></div>
+          </div>
+          <span class="dg-conflict" id="setConflict" hidden>着色已经把这两项包进去了</span>
+          <p class="hint" style="margin-top:var(--s2)">滑杆 ≥0.90 进入 Tinted：前两项自动收起并 aria-disabled，播报原因；反向操作同样播报 [A7][P2§4.2]。</p>
+          <button type="button" class="btn" data-action="theme" title="切换深色 mood mode" aria-label="切换深色 mood mode" style="margin-top:var(--s2)">切换深色 mood mode</button>
+        </div>
+        <div class="card"><div class="card-head"><span class="card-title">diff-first</span><span class="card-sub">绝不静默覆盖</span></div><button type="button" class="btn" data-action="set-diff" title="演示 diff-first 差异卡" aria-label="演示 diff-first 差异卡">演示差异卡</button></div>
+      </div>
+
+      <div id="sec-placeholder" class="sec-pane" hidden><div class="card" style="text-align:left"><h3 class="card-title" id="phTitle">这里还没东西。</h3><p class="hint" style="margin:var(--s2) 0 var(--s3)">四高频分区之外给占位；15 分区 4 组 IA 不动，chips 代 rail，不新增侧栏。</p><button type="button" class="btn primary" data-action="go-model" title="去看看模型分区" aria-label="去看看模型分区">去看看模型</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 5. 生成链路 ==================== -->
+<section class="view-panel" id="view-trace" role="tabpanel" aria-labelledby="tab-trace">
+  <p class="view-note"><span class="pill-label now">现状</span> 硬编码蓝/紫/红节点色 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>二级顶栏玻璃化 + 计划节点墨色去紫 + 几何展开详情</b> <span class="ref">[A2][A3][A5][D-4][简报:§8.1 裁决3]</span><span class="note-actions"><button type="button" data-action="trace-empty" title="切换链路空态" aria-label="切换链路空态">演示空态</button></span></p>
+  <div class="window with-bar" id="traceWindow" aria-label="生成链路页 520×560 窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head" style="visibility:hidden;position:absolute;top:0;left:0;right:0" aria-hidden="true"><span class="title">占位</span></div>
+    <!-- 唯一常驻玻璃：二级顶栏（←返回 + 标题 + mono 计数胶囊） -->
+    <div class="lg lg-resident glassbar" data-lens="0" data-open="true" style="top:8px" role="group" aria-label="生成链路玻璃顶栏">
+      <button type="button" class="icon-btn" data-action="go-chat" title="返回对话并定位原消息" aria-label="返回对话并定位原消息"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="card-sub" style="color:var(--ink);font-weight:600;white-space:nowrap">生成链路</span><span class="trace-sub trace-count mono" id="traceCount">#128 · 0.9s</span><span class="spacer"></span><span class="card-sub" style="color:var(--muted)">5 节点</span>
+    </div>
+    <div class="summary"><div class="badges-row"><span class="tag neutral">dialogue</span><span class="tag ok">OK</span><span class="tag ok">LLM 2 轮</span><span class="tag neutral">工具 1</span><span class="tag neutral">0.9s</span></div><div class="io"><span>输入</span><span>我最近是不是老在忙这个项目？</span></div><div class="io"><span>输出</span><span>这周有 4 天提到「评审」，要看节奏可以看日报。</span></div></div>
+    <div class="scroll" id="traceScroll"><div class="timeline" id="traceTimeline">
+      <div class="tnode" data-state="neutral" data-open="false"><span class="tnode-dot" aria-hidden="true"></span><button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开用户输入详情" aria-label="展开用户输入详情"><span><b>用户输入</b><span class="st">neutral · 0.0s</span></span><span class="caret">▸</span></button><div class="tnode-detail">{"event":128,"role":"user","chars":17,"ts":"14:02:31"}</div></div>
+      <div class="tnode" data-state="plan" data-open="false"><span class="tnode-dot" aria-hidden="true"></span><button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开计划步骤（墨色节点）" aria-label="展开计划步骤（墨色节点）"><span><b>计划步骤（墨色 · 去紫）</b><span class="st">plan · 0.1s</span></span><span class="caret">▸</span></button><div class="tnode-detail">1. 检索本周事件\n2. 统计「评审」出现频次\n3. 生成一句话结论（不调用远端）</div></div>
+      <div class="tnode" data-state="llm" data-open="false"><span class="tnode-dot" aria-hidden="true"></span><button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开 LLM 推理详情" aria-label="展开 LLM 推理详情"><span><b>LLM 轮 · qwen3.5:2b</b><span class="st">llm · 0.6s · 218 tok</span></span><span class="caret">▸</span></button><div class="tnode-detail">prompt: 依据记忆事件回答「最近是不是老在忙」\nfilter: pass · 41 tok output · 本机推理</div></div>
+      <div class="tnode" data-state="tool" data-open="false"><span class="tnode-dot" aria-hidden="true"></span><button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开工具调用结果" aria-label="展开工具调用结果"><span><b>工具调用 · memory.query</b><span class="st">tool · 0.2s · 本地</span></span><span class="caret">▸</span></button><div class="tnode-detail">{"kind":"event","window":"7d","hits":128,"matched":4,"remote":false}</div></div>
+      <div class="tnode" data-state="ok" data-open="false"><span class="tnode-dot" aria-hidden="true"></span><button type="button" class="tnode-btn" data-action="tnode" aria-expanded="false" title="展开结果详情" aria-label="展开结果详情"><span><b>输出完成</b><span class="st">ok · 0.9s</span></span><span class="caret">▸</span></button><div class="tnode-detail">filter: pass · 情绪 = 平静(微) · 来源标签 = 事件 128 / 事实 34 · 48h 反馈窗</div></div>
+    </div><div class="trace-empty" id="traceEmpty" hidden>还没有可追溯的链路。<span class="hint">这句话是怎么来的，之后能在这看。</span><button type="button" class="btn" data-action="go-chat" title="返回对话页" aria-label="返回对话页">返回对话</button></div></div>
+  </div>
+</section>
+
+<!-- ==================== 6. Onboarding（零玻璃） ==================== -->
+<section class="view-panel" id="view-onboarding" role="tabpanel" aria-labelledby="tab-onboarding">
+  <p class="view-note"><span class="pill-label now">现状</span> age + crisis + 5 问 + done <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>3 步零玻璃 + 实体几何展开（非玻璃 materialize）</b> <span class="ref">[A4][A5][T8][D-2][Q-1][简报:§8.1 裁决4]</span><span class="note-actions"><button type="button" data-action="replay-ob" title="从第一步重播" aria-label="从第一步重播 Onboarding">重播 3 步</button></span></p>
+  <div class="window" aria-label="Onboarding 3 步浮层窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="ob-screen" id="obScreen" role="dialog" aria-modal="true" aria-label="Onboarding 三步引导">
+      <div class="ob-head"><h2>bonsai</h2><p>先说清楚几件事，我们再开始</p><div class="ob-progress tabnum" aria-live="polite">进度 <span id="obProgress">1/3</span></div></div>
+      <div class="ob-card geo-open" id="obCard">
+        <div id="obStep1"><h3>开始之前，确认一件事</h3><p>这一步是合规硬门槛，没有绕过开关。</p><div class="ob-pills"><button type="button" data-action="ob-adult" title="我已成年，继续" aria-label="我已成年，继续">我成年了</button><button type="button" data-action="ob-minor" title="我未成年，进入终态页" aria-label="我未成年，进入终态页">我未成年</button></div><button type="button" class="ob-skip" data-action="ob-skip" title="跳过问答，友好放行" aria-label="跳过问答，友好放行">先跳过，以后再说</button></div>
+        <div id="obStep2a" hidden><h3>有件事得先讲明白</h3><div class="ob-alert" role="alert"><p>我不是心理医生，也接不住所有的话。如果现在很难受，找这些地方说说话：</p><p class="hotline">全国 24h 心理援助热线 12356</p><p class="hotline">北京心理危机研究与干预中心 010-82951332</p></div><p class="hint">这一步必读，没有「跳过」按钮，Esc 无效。</p><div class="ob-actions"><button type="button" class="btn primary" data-action="ob-crisis-ok" title="我记住了，继续" aria-label="我记住了，继续">我记住了</button></div></div>
+        <div id="obStep2b" hidden><h3>说两句底线，和喜欢的语气</h3><p class="hint" style="margin-bottom:var(--s3)">提案：5 问合并为双输入（底线 = 不主动提的话题 + 不准说的话 + 不准记；偏好 = 半夜打扰 + 语气）。生产前须与 Rust 下发题数对齐。</p><div class="ob-field"><label for="obBoundary">底线 · 用顿号分开</label><textarea id="obBoundary" placeholder="例：不主动提工资、别说「你终于来了」、不准记具体住址" title="填写底线" aria-label="填写底线"></textarea></div><div class="ob-field"><label for="obPreference">偏好 · 时段和语气</label><textarea id="obPreference" placeholder="例：半夜别打扰、语气直说别猜" title="填写偏好" aria-label="填写偏好"></textarea></div><div class="ob-actions"><button type="button" class="btn primary" data-action="ob-next" title="就这些，进入完成步" aria-label="就这些，进入完成步">就这些 / 下一步</button></div><button type="button" class="ob-skip" data-action="ob-skip" title="跳过填写，友好放行" aria-label="跳过填写，友好放行">先跳过，以后再说</button></div>
+        <div id="obStep3" hidden><h3>好了，说完了</h3><div class="ob-done" id="obSummary">记住 <strong>2</strong> 条底线、<strong>2</strong> 条偏好。</div><p class="hint" id="obGentle" style="margin-top:var(--s3)">都存本机，不联网。随时能改。</p><div class="ob-actions"><button type="button" class="btn primary" data-action="ob-finish" title="开始使用 bonsai" aria-label="开始使用 bonsai">开始吧</button></div></div>
+        <div id="obMinor" hidden><h3>未成年人暂不可用</h3><p>这一步没有开关，盆栽不会怪你。</p><div class="ob-actions"><button type="button" class="btn primary" data-action="ob-minor-ok" title="知道了" aria-label="知道了">知道了</button></div></div>
+      </div>
+    </div>
+    <div class="ob-after" id="obAfter" hidden>引导已完成。点上方「重播 Onboarding」可再看一遍。</div>
+  </div>
+  <p class="wb-window-note">零玻璃页：中央卡为从触发点展开形状与边缘的 520ms 几何近似，无 blur、无 opacity 淡入 [Q-1][D-4]。</p>
+</section>
+
+<!-- ==================== 7. 云端授权（唯一瞬时玻璃层） ==================== -->
+<section class="view-panel" id="view-cloud" role="tabpanel" aria-labelledby="tab-cloud">
+  <p class="view-note"><span class="pill-label now">现状</span> 遮罩 blur(2px) + 模态 blur(12px) 玻璃套玻璃 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>唯一玻璃模态 + 遮罩无 blur + 默认 L1 + 跨 9 视图陶土态</b> <span class="ref">[A1][A2][A5][A7][D-1][简报:§8.1 裁决5]</span><span class="note-actions"><button type="button" data-action="open-cloud" title="重播授权浮层" aria-label="重播授权浮层">重播授权浮层</button></span></p>
+  <div class="window" id="cloudWindow" aria-label="云端授权浮层窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div style="height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:var(--s5)"><div class="hint" style="text-align:left;line-height:1.7">浮层打开时：Esc / 点遮罩 = 保持 L0；确认后 9 个视图的 PrivacyChip 变陶土双线 + 顶部 2px 陶土线（跨视图状态保持）。<br>模态从触发点 materialize 480ms，遮罩纯压暗无 blur，常驻玻璃同时降实体 [D-1]。</div></div>
+    <div class="overlay" id="cloudOverlay" data-action="cloud-scrim" hidden role="dialog" aria-modal="true" aria-labelledby="cloudTitle" title="点遮罩保持 L0 本地" aria-label="点遮罩保持 L0 本地">
+      <div class="lg lg-float modal" id="cloudModal" data-lens="0" data-open="false">
+        <div class="modal-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10.5a3.8 3.8 0 0 1 .2 7.5z"/></svg><h3 id="cloudTitle">切换到云端模型？</h3></div>
+        <ul class="promises">
+          <li><svg class="ico yes" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>人格卡与记忆库不出机器</span></li>
+          <li><svg class="ico yes" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>危机拦截 / 年龄门禁照常</span></li>
+          <li><svg class="ico no" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17h.01"/></svg><span>本轮文本会发到该服务商</span></li>
+        </ul>
+        <div class="hint" style="margin-bottom:var(--s1)">授权档位（默认仅这一轮）</div>
+        <div class="levels" role="radiogroup" aria-label="云端授权档位">
+          <button type="button" class="level" role="radio" aria-checked="false" data-action="level" data-level="L0" title="L0 只在本机" aria-label="L0 只在本机"><span class="r"></span><span><b>L0 本地</b><small>只在本机，不发任何请求</small></span></button>
+          <button type="button" class="level on" role="radio" aria-checked="true" data-action="level" data-level="L1" title="L1 仅这一轮" aria-label="L1 仅这一轮"><span class="r"></span><span><b>L1 仅这一轮</b><small>本轮文本离机，之后回到本地</small></span></button>
+          <button type="button" class="level" role="radio" aria-checked="false" data-action="level" data-level="L2" title="L2 始终允许该服务" aria-label="L2 始终允许该服务"><span class="r"></span><span><b>L2 始终允许</b><small>以后都不问，随时能撤</small></span></button>
+        </div>
+        <div class="risk" id="l2Risk" role="alert" hidden><b>始终允许，要再确认一次。</b><br>这样以后都不问了，随时能撤。风险：每一轮文本都会发到服务商；API Key 存本机数据库；本地引擎失效不偷走云端。<div class="risk-actions"><button type="button" class="btn" data-action="l2-confirm" title="确认始终允许" aria-label="确认始终允许">确认始终允许</button><button type="button" class="btn ghost" data-action="l2-downgrade" title="改为仅本次" aria-label="改为仅本次">改为仅本次</button></div></div>
+        <div class="modal-actions"><button type="button" class="btn" data-action="cloud-cancel" title="保持本地，关闭浮层" aria-label="保持本地，关闭浮层">还是本地</button><button type="button" class="btn primary" id="cloudConfirm" data-action="cloud-confirm" title="确认并切换" aria-label="确认并切换">我知道了，切</button></div>
+        <button type="button" class="back-local" data-action="back-local" title="一键回到本地并撤回授权" aria-label="一键回到本地并撤回授权">一键回本地 / 撤回授权</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 8. 全局状态 ==================== -->
+<section class="view-panel" id="view-global" role="tabpanel" aria-labelledby="tab-global">
+  <p class="view-note"><span class="pill-label now">现状</span> Toast 硬编码底 + opacity 淡入 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>Toast materialize + 审批坞 4 档 + MCP 无 blur + Agent 六态</b> <span class="ref">[A1][A5][T8][D-1][P2§3]</span></p>
+  <div class="window" aria-label="全局状态窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head"><span class="title">全局状态演示</span><span class="spacer"></span><span class="card-sub">低打扰 · 不抢焦点</span></div>
+    <div class="scroll global-body">
+      <div class="bento">
+        <div class="bcard b2 r2"><h4>Toast 演示（唯一瞬时玻璃）</h4><div class="demo-row"><button type="button" class="btn" data-action="toast-demo" data-msg="整理完了：抽取 3 · 合并 1" title="触发成功 Toast" aria-label="触发成功 Toast">成功</button><button type="button" class="btn" data-action="toast-demo" data-msg="刚才那步没成功。再试一次就好" title="触发失败 Toast" aria-label="触发失败 Toast">失败</button><button type="button" class="btn" data-action="toast-demo" data-msg="掉线了，先本地陪你" title="触发离线 Toast" aria-label="触发离线 Toast">离线</button></div><div class="sub" style="margin-top:auto">regular 玻璃 · polite · 2.2s 自消 · materialize 非 fade</div></div>
+        <div class="bcard r2"><h4>Agent 六态</h4><div class="agent-states" role="group" aria-label="Agent 状态"><button type="button" class="on" data-action="agent" data-state="idle" title="空闲" aria-label="空闲" aria-pressed="true">idle</button><button type="button" data-action="agent" data-state="thinking" title="思考中" aria-label="思考中" aria-pressed="false">思考</button><button type="button" data-action="agent" data-state="tool" title="调用工具中" aria-label="调用工具中" aria-pressed="false">调用工具</button><button type="button" data-action="agent" data-state="approval" title="等待审批" aria-label="等待审批" aria-pressed="false">等待审批</button><button type="button" data-action="agent" data-state="output" title="输出中" aria-label="输出中" aria-pressed="false">输出中</button><button type="button" class="sleep" data-action="agent" data-state="sleep" title="休眠（灰虚线）" aria-label="休眠" aria-pressed="false">休眠</button></div><div class="sub" id="agentHint" aria-live="polite" style="margin-top:var(--s2)">空闲：小脸呼吸，心情点更新，不弹气泡。</div></div>
+        <div class="bcard b2"><h4>审批坞 · 远程调用</h4><div class="demo-row"><button type="button" class="btn" data-action="approval-start" data-scope="global" title="触发审批条演示" aria-label="触发审批条演示">触发审批条</button><button type="button" class="btn" data-action="approval-expire" data-scope="global" title="模拟 60s 超时" aria-label="模拟审批条超时">模拟超时</button></div><div class="sub" style="margin-top:var(--s2)">远程陶土点 + 参数会出设备 · Esc = 拒绝</div></div>
+        <div class="bcard b2"><h4>MCP 弹窗壳 / 单一动效时刻</h4><div class="demo-row"><button type="button" class="btn" id="mcpTrigger" data-action="mcp-open" title="打开 MCP 确认弹窗" aria-label="打开 MCP 确认弹窗">打开弹窗</button><button type="button" class="btn" data-action="moment-demo" title="演示动效仲裁：合并 / 排队" aria-label="演示动效仲裁">演示仲裁</button></div><div class="sub" style="margin-top:var(--s2)"><code>::backdrop</code> 无 blur · 焦点入模态并归还 · activeMoment 锁</div></div>
+      </div>
+      <div class="approval" id="globalApproval" hidden role="group" aria-label="工具调用授权演示"><div class="approval-head"><span class="remote-dot" aria-hidden="true"></span><span>允许调用工具「web.search」？</span><span class="count tabnum" id="globalCount">60s</span></div><div class="approval-sub"><span class="remote-dot" style="display:inline-block"></span> 远程服务，参数会出设备</div><div class="approval-actions"><button type="button" class="btn primary" data-action="approve-once" data-scope="global" title="只允许这一次" aria-label="只允许这一次">允许本次</button><button type="button" class="btn" data-action="approve-session" data-scope="global" title="本会话允许" aria-label="本会话允许">本会话允许</button><button type="button" class="btn ghost" data-action="approve-deny" data-scope="global" title="拒绝" aria-label="拒绝">拒绝</button></div><div class="approval-expired" id="globalExpired" hidden>这次请求已经过期了。一分钟没回应，当你拒绝了。<button type="button" class="btn" data-action="approve-ack" data-scope="global" title="知道了" aria-label="知道了">知道了</button></div></div>
+      <dialog class="mcp" id="mcpDialog" aria-labelledby="mcpTitle"><div class="mcp-head"><span id="mcpTitle">MCP 工具确认</span><button type="button" class="icon-btn" data-action="mcp-close" title="关闭（等同拒绝）" aria-label="关闭（等同拒绝）"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="mcp-body">工具 <b>filesystem.write</b> 请求访问 <span class="mono">~/notes</span>。危险授权项标陶土色，内容独立滚动，Esc 关闭等同拒绝；弹窗壳与 <code>::backdrop</code> 均为实体、无 blur。</div><div class="mcp-foot"><button type="button" class="btn" data-action="mcp-close" title="拒绝" aria-label="拒绝">拒绝</button><button type="button" class="btn primary" data-action="mcp-allow" title="允许" aria-label="允许">允许</button></div></dialog>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 9. 2026 趋势对照（零玻璃） ==================== -->
+<section class="view-panel" id="view-trend" role="tabpanel" aria-labelledby="tab-trend">
+  <p class="view-note"><span class="pill-label now">现状</span> 9 条同构长列表 <span aria-hidden="true">→</span> <span class="pill-label proposal">提案</span><b>Bento 证据卡 + [T#]/[A#] 编号列 + 三行「现状 / 提案 / 依据」</b> <span class="ref">[T3][T8][D-3][P1§7.9]</span></p>
+  <div class="window" aria-label="2026 趋势对照窗口">
+    <div class="cloud-line" aria-hidden="true"></div>
+    <div class="page-head"><span class="title">2026 趋势对照</span><span class="spacer"></span><span class="card-sub">零玻璃 · 文档型阅读区</span></div>
+    <div class="evidence-head"><h2>证据面板</h2><p>点卡片展开三行；点编号 chip 只显示相关卡；点缩略图放大。编号列 = 趋势简报 [T#]/[A#]/[C#]。</p></div>
+    <div class="ref-chips" role="group" aria-label="按依据编号筛选证据卡">
+      <button type="button" class="ref-chip" data-action="ev-chip" data-ref="T1" aria-pressed="false" title="筛选 [T1] 相关卡" aria-label="筛选 T1 相关卡">[T1]</button>
+      <button type="button" class="ref-chip" data-action="ev-chip" data-ref="T2" aria-pressed="false" title="筛选 [T2] 相关卡" aria-label="筛选 T2 相关卡">[T2]</button>
+      <button type="button" class="ref-chip" data-action="ev-chip" data-ref="A2" aria-pressed="false" title="筛选 [A2] 相关卡" aria-label="筛选 A2 相关卡">[A2]</button>
+      <button type="button" class="ref-chip" data-action="ev-chip" data-ref="A3" aria-pressed="false" title="筛选 [A3] 相关卡" aria-label="筛选 A3 相关卡">[A3]</button>
+      <button type="button" class="ref-chip" data-action="ev-chip" data-ref="A7" aria-pressed="false" title="筛选 [A7] 相关卡" aria-label="筛选 A7 相关卡">[A7]</button>
+      <button type="button" class="ref-chip" data-action="ev-chip" data-ref="T7" aria-pressed="false" title="筛选 [T7] 相关卡" aria-label="筛选 T7 相关卡">[T7]</button>
+      <button type="button" class="ref-chip" data-action="ev-chip-reset" title="重置筛选" aria-label="重置筛选">重置</button>
+    </div>
+    <div class="scroll ev-scroll">
+      <div class="bento" id="evGrid">
+        <div class="bcard b2 r2 ev-card" data-refs="T1 A1 A2 A7 C1" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[T1][A2]</div><h3>玻璃分层：功能层唯一常驻</h3><div class="ev-lines"><div><b>现状</b> · 毛玻璃只在偶发浮层，常驻功能条实色 [V2:L200,L116]</div><div><b>提案</b> · 每屏 1 个常驻玻璃功能条，内容从其下透出</div><div><b>依据</b> · [A2] 分层铁律 / [D-1] 裁决 / [A7] 同屏 blur ≤1</div></div><div class="ev-detail">展开细节：对话页 = Composer 胶囊坞；②③④⑤ = 吸顶玻璃功能条；⑦ = 玻璃模态；⑧ = Toast；⑥⑨ 零玻璃。浮层出现时常驻层 --lens→0 降实体。透镜为 CSS 边缘光学近似，非真折射。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开三行 ▸</button></div>
+        <div class="bcard r2 ev-card" data-refs="T2 C1 A6" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[T2][C1]</div><h3>Cloud Dancer</h3><div class="ev-lines"><div><b>现状</b> · 暖米纸 #F5F2E9 + 近纯白玻璃 [V2:L12]</div><div><b>提案</b> · #F0EEE9 底 + #FAF8F3 bone + 染色玻璃</div><div><b>依据</b> · [C1] 近白压纯白对比崩塌 / [A7] 净空带</div></div><div class="ev-detail">解法：画布偏暖灰白、玻璃带染色 tint；靠 1px 亮上缘与暗下缘分层；玻璃层内文字只用 --ink / --muted。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开三行 ▸</button></div>
+        <div class="bcard ev-card" data-refs="A3" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[A3]</div><h3>同心几何</h3><div class="ev-lines"><div><b>现状</b> · 9 种散写半径</div><div><b>提案</b> · 内 = 外 − inset</div><div><b>依据</b> · [A3] 胶囊天然同心</div></div><div class="ev-detail">允许集合 {6,10,12,13,14,16,18,20,22}；R18 卡 → R6 控件（inset 12）。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开 ▸</button></div>
+        <div class="bcard b2 ev-card" data-refs="A3 A4 T1" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[A3][A4]</div><h3>同心几何 / 加粗左对齐</h3><div class="ev-lines"><div><b>现状</b> · 最高 600、20px 正字距、居中大标题 [V2:L75]</div><div><b>提案</b> · 20px/700 左对齐负字距；中文 0</div><div><b>依据</b> · [A4] 禁细字重 / [D-2] 真实 700</div></div><div class="ev-detail">6 级字号 11/12/13/14/16/20 不变，只改字重与对齐。不照搬 macOS 13pt，追求同层级角色等价。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开三行 ▸</button></div>
+        <div class="bcard b2 ev-card" data-refs="A7 T4 T8" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[A7][T4]</div><h3>四项降级 / 动效即沟通</h3><div class="ev-lines"><div><b>现状</b> · 仅 prefers-reduced-motion；Toast opacity 淡入</div><div><b>提案</b> · 3 开关 + 连续滑杆；materialize 非 fade</div><div><b>依据</b> · [A6] 对比度批评 / [A7] 26.2 官方澄清</div></div><div class="ev-detail">Tinted ≥0.90 时与减少透明度 + 增加对比度互斥，自动收起并 aria-disabled + 播报原因；减少动效与其余三项正交。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开三行 ▸</button></div>
+        <div class="bcard b2 ev-card" data-refs="T3 T6" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[T3][T6]</div><h3>Bento / AI 原生</h3><div class="ev-lines"><div><b>现状</b> · 等高卡片流；整理记忆静默覆盖</div><div><b>提案</b> · 概览页 Bento；diff-first 实体差异卡</div><div><b>依据</b> · [T3] / [T6] / [Q-2]</div></div><div class="ev-detail">列表/时间线不套 Bento；差异卡是按下按钮后瞬时出现的实体内容卡，不新增玻璃、不改 IA。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开三行 ▸</button></div>
+        <div class="bcard b4 ev-card conclusion" data-refs="T7 A7 T8" data-open="false" style="grid-auto-rows:auto;padding:var(--s3)"><div class="ev-id">[T7][A7] 关键结论</div><h3>Apple 2026 设计大奖赢在可访问性优先的采用，不是炫技</h3><div class="ev-lines"><div><b>现状</b> · 上线即被批对比度不达标 [A6]</div><div><b>提案</b> · 四项降级 + 三通道状态 + 一层玻璃的克制采用</div><div><b>依据</b> · [A7] 小窗一层玻璃 / [T7] 不靠透明度也能有表现力 / [T8]</div></div><div class="ev-detail">Material 3 Expressive 作为非 Apple 路径的动效参数来源：弹簧物理 + 字体/几何同样能出 2026 感，玻璃只是手段。</div><button type="button" class="ev-expand" data-action="ev-expand" aria-expanded="false" title="展开三行证据" aria-label="展开三行证据">展开三行 ▸</button></div>
+      </div>
+    </div>
+  </div>
+  <p class="wb-window-note">零玻璃页：证据卡为 480ms 实体几何展开（高度/边缘），无 blur、无 opacity 淡入 [Q-1]。</p>
+
+  <div class="gallery"><h3>4 张 Apple 2026 真实截图（点击放大 · Esc 关闭）</h3>
+    <div class="gallery-grid">
+      <div class="shot"><img tabindex="0" role="button" src="../docs/zh/design-optimization/v3-2026-redesign/assets/apple-liquid-glass-control-center.png" alt="Apple 控制中心 Liquid Glass Lensing 截图" title="点击放大：Apple 控制中心 Lensing" aria-label="点击放大 Apple 控制中心 Lensing" data-action="lightbox" data-caption="apple-liquid-glass-control-center.png · [T1][A1] Lensing / 功能层" /><div class="cap">apple-liquid-glass-control-center.png · [T1][A1]</div></div>
+      <div class="shot"><img tabindex="0" role="button" src="../docs/zh/design-optimization/v3-2026-redesign/assets/apple-liquid-glass-tinted-toggle.png" alt="iOS 26 Clear 与 Tinted 对比截图" title="点击放大：iOS 26 Clear/Tinted 对比" aria-label="点击放大 iOS 26 Clear Tinted 对比" data-action="lightbox" data-caption="apple-liquid-glass-tinted-toggle.png · [A6][A7] Clear / Tinted" /><div class="cap">apple-liquid-glass-tinted-toggle.png · [A7]</div></div>
+      <div class="shot"><img tabindex="0" role="button" src="../docs/zh/design-optimization/v3-2026-redesign/assets/macos-tahoe-glass-chrome.png" alt="macOS Tahoe 透明菜单栏与 Dock 截图" title="点击放大：macOS Tahoe 透明菜单栏与 Dock" aria-label="点击放大 macOS Tahoe 透明菜单栏与 Dock" data-action="lightbox" data-caption="macos-tahoe-glass-chrome.png · [A2] 透明菜单栏 / Dock / 滚动 morph" /><div class="cap">macos-tahoe-glass-chrome.png · [A2]</div></div>
+      <div class="shot"><img tabindex="0" role="button" src="../docs/zh/design-optimization/v3-2026-redesign/assets/apple-liquid-glass-dark.jpg" alt="深色 Liquid Glass 控件截图" title="点击放大：深色玻璃控件" aria-label="点击放大深色玻璃控件" data-action="lightbox" data-caption="apple-liquid-glass-dark.jpg · [T5] 深色 mood mode 玻璃专用 hi/edge" /><div class="cap">apple-liquid-glass-dark.jpg · [T5]</div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- 全局 Toast（瞬时玻璃浮层，materialize 非 fade） -->
+<div class="lg lg-float toast" id="globalToast" data-lens="0" data-open="false" hidden role="status" aria-live="polite" aria-atomic="true"></div>
+<!-- 降级 / 动效仲裁播报区（不抢焦点） -->
+<div class="sr" id="a11yLive" role="status" aria-live="polite" aria-atomic="true"></div>
+<!-- Lightbox（实体；零玻璃页） -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="截图放大查看" hidden>
+  <img id="lightboxImg" src="" alt="放大的 Apple 2026 截图" />
+  <p id="lightboxCaption"></p>
+  <button type="button" id="lightboxClose" data-action="lightbox-close" title="关闭放大查看（Esc）" aria-label="关闭放大查看">关闭（Esc）</button>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s,r){ return (r||document).querySelector(s); };
+  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+  var root = document.documentElement;
+
+  /* ---- global state ---- */
+  var currentView='chat', privacyMode='local', cloudLevel='L1', l2Confirmed=false;
+  var glassAlpha=.72, reduceTransparency=false, increaseContrast=false, reduceMotion=false;
+  var activeMoment={id:'',until:0,priority:4}, queue=[];
+  var activeModal=null, lastFocus=null, busy=false, toastTimer=null;
+  var approvalTimers={}, lastAnnounce=0, lastSliderAnnounce=0;
+  var faceState={joy:0,alert:0,close:0,curious:0,intensity:2,stage:2,mode:'perform'};
+  var sectionMeta={
+    persona:['我与它','人格','人格是宪法，不随模型更换；关系用进度点阵，不用恋爱化星级。','宪法要点：先干活 · 不谄媚 · 底线硬','语气：直说 · 关系 R3'],
+    model:['智能','模型','本地优先；云端需 opt-in，可随时回本地。','本地 qwen3.5:2b · sidecar 就绪','云端需授权，默认 L1'],
+    policy:['权限与安全','工具策略','动手前询问三档；默认最保守。','当前：仅本次询问 · 60s 超时','工具预算 3 次 · 主动搭话默认关'],
+    system:['系统','外观 · 系统','四项降级在此有语义落点，与工作台演示条共享同一状态 [Q-3]。','moss 默认 / moss-ink 深色 mood','玻璃透明度与动效受系统设置约束'],
+    appearance:['我与它','形象','生产头像保持 fatfish 位图，参数化脸仅它页预览。'],
+    memory:['我与它','记忆','记忆组件复用；本设计稿另有 /memory 真实页提案。'],
+    skill:['智能','Skill','技能入口为按需能力卡片，不占常驻空间。'],
+    mcp:['智能','MCP','MCP 工具确认走 dialog，Esc 关闭等同拒绝。'],
+    connector:['权限与安全','连接器','连接器授权继承工具策略三档。'],
+    sense:['权限与安全','感知与边界','感知范围显式可控；关闭后子项虚线禁用。'],
+    audit:['权限与安全','工具审计','审计只读，记录调用来源与耗时。'],
+    data:['系统','数据','导出 / 删除都在本机，云端不清缓存。'],
+    runtime:['系统','运行','sidecar 状态与模型加载。'],
+    diagnostics:['系统','诊断','日志尾部 200 行，页面可见时轮询。'],
+    about:['系统','关于','bonsai · 本地优先的桌面伙伴。']
+  };
+
+  /* ---- a11y announce / toast ---- */
+  function announce(msg){
+    var now=Date.now();
+    if(now-lastAnnounce<90) return;
+    lastAnnounce=now;
+    $('#a11yLive').textContent=msg;
+    var st=$('#dgStatus');
+    if(st && (msg.indexOf('透明度')>=0 || msg.indexOf('着色')>=0 || msg.indexOf('实体面')>=0 || msg.indexOf('描边')>=0 || msg.indexOf('动画')>=0)) st.textContent=msg;
+  }
+  function reduced(){ return reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function toast(msg){
+    var t=$('#globalToast');
+    t.textContent=msg;
+    if(t.hidden || t.dataset.open!=='true') setFloat(t,true,50,100);
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ setFloat(t,false); },2200);
+  }
+
+  /* ---- single animation moment arbitration [P2§3.4] ---- */
+  function moment(id,priority,dur,fn){
+    var now=performance.now();
+    if(now<activeMoment.until){
+      /* 高优先级（浮层/切页）抢占锁，保证同屏 blur <= 1 与浮层必定出现 [P2§3.4] */
+      if(priority<activeMoment.priority||priority===1){
+        activeMoment={id:id,until:now+(reduced()?0:dur),priority:priority};
+        fn(); setTimeout(drainQueue,(reduced()?0:dur)+20); return true;
+      }
+      if(id===activeMoment.id){ fn(); announce('动效仲裁：合并到最后一次'); return true; }
+      if(priority===3 && activeMoment.priority<=2){ return false; }       /* 挂起/丢弃滚动 morph */
+      queue.push({id:id,priority:priority,dur:dur,fn:fn});
+      announce('动效仲裁：排队到上一个动效结束'); return false;
+    }
+    activeMoment={id:id,until:now+(reduced()?0:dur),priority:priority};
+    fn();
+    setTimeout(drainQueue,(reduced()?0:dur)+20);
+    return true;
+  }
+  function drainQueue(){
+    if(!queue.length) return;
+    queue.sort(function(a,b){return a.priority-b.priority;});
+    var q=queue.shift();
+    moment(q.id,q.priority,q.dur,q.fn);
+  }
+
+  /* ---- glass layer arbitration [D-1] ---- */
+  function anyApprovalOpen(){
+    return ['chat','global'].some(function(s){ var b=$('#'+s+'Approval'); return b && !b.hidden; });
+  }
+  function anyFloatOpen(){
+    /* 只要浮层带 backdrop-filter 就算「开着」，开合过渡期间同样压住常驻玻璃 [D-1] */
+    return $$('.lg-float').some(function(f){ return !f.hidden && f.dataset.lens==='1'; }) || anyApprovalOpen();
+  }
+  function syncLens(){
+    var floats=anyFloatOpen(), panel=$('#view-'+currentView);
+    $$('.lg-resident').forEach(function(g){
+      var inView=panel && panel.contains(g);
+      g.dataset.lens=(!floats && inView)?'1':'0';
+    });
+  }
+  function originFrom(el,host){
+    if(!el||!host) return [50,100];
+    var a=el.getBoundingClientRect(), b=host.getBoundingClientRect();
+    return [Math.round(((a.left+a.width/2)-b.left)/b.width*100),Math.round(((a.top+a.height/2)-b.top)/b.height*100)];
+  }
+  function setFloat(el,open,ox,oy){
+    if(!el) return;
+    if(open){
+      clearTimeout(el._closeT);
+      /* 至多 1 个瞬时玻璃浮层：新浮层出现时先收起别的浮层 [D-1][P2§3.4] */
+      $$('.lg-float').forEach(function(f){ if(f!==el&&!f.hidden&&f.dataset.lens==='1') setFloat(f,false); });
+      if(ox!=null) el.style.setProperty('--origin-x',ox+'%');
+      if(oy!=null) el.style.setProperty('--origin-y',oy+'%');
+      el.hidden=false;
+      el.dataset.lens='1';
+      syncLens();
+      var start=function(){ el.dataset.open='true'; syncLens(); };
+      if(reduced()){ start(); el.style.setProperty('--lens-strength','1'); }
+      else{
+        setTimeout(start,20);                            /* 不用 rAF：无头/后台也必达 */
+        clearTimeout(el._matT);                          /* 帧被节流时兜底到最终透镜强度 */
+        el._matT=setTimeout(function(){ el.style.setProperty('--lens-strength','1'); },520);
+      }
+    }else{
+      clearTimeout(el._matT);
+      el.style.removeProperty('--lens-strength');
+      el.dataset.open='false';
+      el.dataset.lens='0';   /* 立即摘掉 backdrop-filter，同屏 blur <= 1 [D-1] */
+      clearTimeout(el._closeT);
+      el._closeT=setTimeout(function(){ el.hidden=true; syncLens(); },reduced()?0:480);
+    }
+  }
+  function focusables(r){
+    return $$('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])',r)
+      .filter(function(el){ return el.getClientRects().length>0; });
+  }
+  function trap(e){
+    if(!activeModal||e.key!=='Tab') return;
+    var f=focusables(activeModal);
+    if(!f.length) return;
+    var first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
+
+  /* ---- view switching: 600ms 单一动效时刻（内容即时替换） ---- */
+  function showView(v){
+    if(!$('#view-'+v)) return;
+    if(anyFloatOpen()&&v!==currentView) $$('.lg-float').forEach(function(f){ if(!f.hidden) setFloat(f,false); });
+    currentView=v;
+    $$('.view-panel').forEach(function(p){ p.classList.toggle('active',p.id==='view-'+v); });
+    $$('#viewTabs button').forEach(function(b){ b.setAttribute('aria-selected',b.dataset.view===v?'true':'false'); });
+    moment('view',1,600,function(){});   /* 内容即时替换，动效锁只记一次主角 */
+    syncLens();                          /* 玻璃仲裁不受动效锁约束 [D-1] */
+    if(v==='cloud') openCloud();
+    else closeCloud(true);
+    if(v!=='onboarding'&&activeModal===$('#obScreen')) activeModal=null;
+    window.scrollTo({top:0,behavior:'auto'});
+  }
+
+  /* ---- privacy ---- */
+  function syncPrivacy(){
+    document.body.dataset.privacy=privacyMode;
+    var cloud=privacyMode==='cloud';
+    $('#chipText').textContent=cloud?'云端 · DeepSeek · 数据离机':'本地 · qwen3.5:2b';
+    $$('.chip-echo').forEach(function(el){ el.textContent=cloud?'云端离机':'本地'; });
+    $('#modelRate').textContent=cloud?'DeepSeek · 云端 · 数据离机':'41 tok/s · ctx 8192';
+    $('#ppState').textContent=cloud?'云端 · 当前数据离机':'本地 · 数据不出本机';
+    $('#pp3').textContent=cloud?'陶土警示 本轮文本会发到服务商':'绿勾 这一轮文本只在本机推理';
+    $('#ppModel').textContent=cloud?'DeepSeek / deepseek-chat':'qwen3.5:2b';
+  }
+  function setPrivacy(mode,msg){
+    privacyMode=mode;
+    cloudLevel=mode==='cloud'?'L1':'L0';
+    l2Confirmed=false;
+    syncPrivacy();
+    if(msg) toast(msg);
+  }
+  function openPrivacyPanel(btn){
+    var p=$('#privacyPanel');
+    var view=$('#view-'+currentView), host=view?view.querySelector('.window'):null;
+    if(!host) host=$('#chatWindow');
+    if(p.parentNode!==host) host.appendChild(p);   /* 气泡跟随当前视图，保持「从触发点弹出」 */
+    p.hidden=false;
+    var o=originFrom(btn,p);
+    p.hidden=true;
+    $$('.privacy-chip').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
+    btn.setAttribute('aria-expanded','true');
+    lastFocus=btn;
+    moment('float',1,480,function(){ setFloat(p,true,o[0],o[1]); });
+    activeModal=p;
+    var f=focusables(p); if(f.length) f[0].focus();
+    syncPrivacy();
+    announce('隐私状态面板已展开');
+  }
+  function closePrivacyPanel(){
+    var p=$('#privacyPanel');
+    if(p.hidden) return;
+    setFloat(p,false);
+    $$('.privacy-chip').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
+    if(activeModal===p) activeModal=null;
+    if(lastFocus&&lastFocus.focus) lastFocus.focus();
+  }
+
+  /* ---- chat ---- */
+  function sendMessage(){
+    var input=$('#chatInput'), text=(input.value||'').trim();
+    if(!text){ toast('先写点什么再发吧'); input.focus(); return; }
+    if(!$('#chatEmpty').hidden){ $('#chatEmpty').hidden=true; $('#chatMessages').hidden=false; }
+    var wrap=$('#chatMessages');
+    var u=document.createElement('div'); u.className='msg user'; u.textContent=text; wrap.appendChild(u);
+    input.value=''; busy=true;
+    var typing=document.createElement('div'); typing.className='msg bot';
+    typing.innerHTML='<span class="typing" aria-label="正在思考"><i></i><i></i><i></i></span>';
+    wrap.appendChild(typing);
+    var scroll=$('#chatScroll'); scroll.scrollTop=scroll.scrollHeight;
+    moment('send',2,480,function(){ /* 单一动效时刻：dock 高光脉冲由 --glass-lens 承担，气泡文字静止 */ });
+    setTimeout(function(){
+      typing.innerHTML='我记下了。按我的记录，这件事值得先看一眼整体节奏。'+
+        '<div class="msg-meta"><span>流式 · qwen3.5:2b · 0.9s</span><span>叶动 · 平静(微)</span></div>';
+      busy=false; scroll.scrollTop=scroll.scrollHeight;
+    },900);
+  }
+
+  /* ---- approval ---- */
+  function startApproval(scope){
+    var box=$('#'+scope+'Approval'); if(!box) return;
+    box.hidden=false; $('#'+scope+'Expired').hidden=true;
+    $$('.approval-actions button',box).forEach(function(b){ b.hidden=false; });
+    var count=$('#'+scope+'Count'); count.textContent='60s';
+    clearInterval(approvalTimers[scope]);
+    var left=60;
+    approvalTimers[scope]=setInterval(function(){
+      left-=1; count.textContent=Math.max(0,left)+'s';
+      if(left<=0) expireApproval(scope);
+    },1000);
+    var primary=$('[data-action="approve-once"]',box); if(primary) primary.focus();
+    if(scope==='chat'){ $('#chatDock').dataset.lens='0'; }
+    syncLens();
+    announce('审批坞出现，工具调用授权');
+  }
+  function stopApproval(scope,msg){
+    clearInterval(approvalTimers[scope]); delete approvalTimers[scope];
+    var box=$('#'+scope+'Approval'); if(box) box.hidden=true;
+    syncLens();
+    if(msg) toast(msg);
+  }
+  function expireApproval(scope){
+    clearInterval(approvalTimers[scope]); delete approvalTimers[scope];
+    var box=$('#'+scope+'Approval'); if(!box||box.hidden) return;
+    $$('.approval-actions button',box).forEach(function(b){ b.hidden=true; });
+    $('#'+scope+'Expired').hidden=false;
+    $('#'+scope+'Count').textContent='已过期';
+    toast('这次请求已经过期了，当你拒绝了');
+  }
+
+  /* ---- face (参数化 SVG 仅预览，520ms 弹簧形变) ---- */
+  function renderFace(){
+    var amp=[0.4,0.75,1.0][faceState.intensity];
+    var eyeScaleY=1+faceState.alert*0.25*amp-Math.abs(faceState.joy)*0.18*amp;
+    if(faceState.stage===4) eyeScaleY=0.12;
+    var mouthY=88+faceState.joy*5*amp-faceState.alert*1.5*amp;
+    var half=8+faceState.alert*2*amp;
+    $('#faceMouth').setAttribute('d','M'+(100-half)+' 82 Q 100 '+mouthY.toFixed(1)+' '+(100+half)+' 82');
+    var tilt=(faceState.curious*6+faceState.close*-4)*amp;
+    var scale=faceState.stage===0?0.4:faceState.stage===1?0.72:1;
+    var crown=$('#leafCrown');
+    crown.setAttribute('transform','translate(100 96) rotate('+tilt.toFixed(1)+') scale('+scale+') translate(-100 -96)');
+    crown.style.filter='hue-rotate('+(faceState.joy*8*amp).toFixed(1)+'deg)';
+    $('#faceBody').setAttribute('transform','translate(0 '+(-faceState.alert*2*amp).toFixed(1)+')');
+    var ry=Math.max(0.8,8*eyeScaleY).toFixed(1);
+    $('#eyeL').setAttribute('ry',ry); $('#eyeR').setAttribute('ry',ry);
+    $('#sproutGroup').style.display=faceState.stage===0?'':'none';
+    crown.style.display=faceState.stage===0?'none':'';
+    $('#flowerGroup').style.display=faceState.stage>=3?'':'none';
+    $('#mossGroup').style.display=faceState.stage>=3?'':'none';
+    var show=faceState.stage>0;
+    $('#eyeL').style.display=show?'':'none'; $('#eyeR').style.display=show?'':'none'; $('#faceMouth').style.display=show?'':'none';
+    $('#stageFace').style.filter=faceState.stage===4?'saturate(.65)':'';
+    var names=['破土','抽枝','成形','成景','休眠'], ints=['微','显','强'];
+    var axis={joy:['不快','平静','愉快'],alert:['困倦','平静','警觉'],close:['退避','平静','亲近'],curious:['倦怠','平静','好奇']};
+    var dom='joy',best=0;
+    Object.keys(axis).forEach(function(k){ if(Math.abs(faceState[k])>Math.abs(best)){best=faceState[k];dom=k;} });
+    var emo=faceState[dom]===0?'平静':axis[dom][faceState[dom]+1];
+    $('#faceCaption').textContent='情绪：'+emo+'('+ints[faceState.intensity]+') · S'+faceState.stage+' '+names[faceState.stage]+' · 演示，不改真实状态';
+    $('#stageBig').textContent=String(faceState.stage);
+  }
+  function setPolarity(btn){
+    var axis=btn.dataset.axis,val=parseInt(btn.dataset.val,10);
+    faceState[axis]=val;
+    $$('[data-axis="'+axis+'"]').forEach(function(b){ b.setAttribute('aria-checked',b===btn?'true':'false'); });
+    renderFace();                         /* 参数形变属内容更新，不受动效锁约束 */
+    moment('face',2,520,function(){});
+  }
+  function setStage(n){
+    faceState.stage=n;
+    $$('[data-action="stage"]').forEach(function(b){
+      var i=parseInt(b.dataset.stage,10);
+      b.classList.toggle('current',i===n); b.classList.toggle('done',i<=n);
+    });
+    renderFace(); moment('face',2,520,function(){});
+  }
+  function setFaceMode(mode){
+    faceState.mode=mode;
+    $('#faceWindow').dataset.mode=mode;
+    $$('[data-action="face-mode"]').forEach(function(b){ b.setAttribute('aria-selected',b.dataset.mode===mode?'true':'false'); });
+    $('#companionNote').hidden=mode!=='companion';
+    $$('.polarity-card .track button,.intensity-row .track button').forEach(function(b){
+      b.setAttribute('aria-disabled',mode==='companion'?'true':'false');
+      b.disabled=mode==='companion';
+    });
+    renderFace(); moment('face',2,520,function(){});
+    toast(mode==='perform'?'表演态：演示脸，不改真实状态':'陪伴态：小脸 + 心情点，忙碌静音');
+  }
+  function flashTransient(){
+    var el=document.createElement('div');
+    el.className='transient'; el.textContent='叶动 · 好奇(微)';
+    $('#faceWindow').appendChild(el);
+    setTimeout(function(){ el.remove(); },1800);
+  }
+
+  /* ---- memory ---- */
+  function filterMemory(){
+    var q=($('#memSearch').value||'').trim().toLowerCase(), on=$('.badge.on[data-kind]'), active=on?on.dataset.kind:null, visible=0;
+    $$('.mem-card').forEach(function(c){
+      var okText=!q||(c.dataset.search||'').toLowerCase().indexOf(q)>=0||c.textContent.toLowerCase().indexOf(q)>=0;
+      var okKind=!active||c.dataset.kind===active;
+      c.hidden=!(okText&&okKind); if(!c.hidden) visible++;
+    });
+    $$('.mem-group').forEach(function(g){ g.hidden=!$$('.mem-card',g).some(function(c){return !c.hidden;}); });
+    $('#memNoResult').hidden=visible>0;
+  }
+  function consolidate(){
+    var b=$('#consolidateBtn');
+    if(b.disabled) return;
+    b.disabled=true; b.textContent='整理中…';
+    setTimeout(function(){
+      b.disabled=false; b.textContent='整理记忆';
+      $('#memDiff').hidden=false;
+      toast('整理完了：原来 7 条 → 现在 5 条，给你看差异');
+    },700);
+  }
+  function forgetArm(){
+    var b=$('#forgetBtn');
+    if(b.dataset.armed){
+      delete b.dataset.armed; b.textContent='忘记全部…';
+      toast('已忘记一切（设计稿示意 · 库已清空）'); return;
+    }
+    b.dataset.armed='1'; b.textContent='确认忘掉一切？';
+    toast('再点一次确认 · 会清掉 128 条事件、34 条事实和人格成长 · 4s 回弹');
+    setTimeout(function(){ if(b.dataset.armed){ delete b.dataset.armed; b.textContent='忘记全部…'; } },4000);
+  }
+
+  /* ---- settings ---- */
+  function selectSection(key){
+    var m=sectionMeta[key]; if(!m) return;
+    $('#secKicker').textContent=m[0]; $('#secTitle').textContent=m[1]; $('#secBlurb').textContent=m[2];
+    $('#ov1').textContent=m[3]||m[2]; $('#ov2').textContent=m[4]||'本分区状态：只读概览';
+    $$('[data-action="section"]').forEach(function(b){ b.setAttribute('aria-current',b.dataset.section===key?'page':'false'); });
+    $$('.sec-pane').forEach(function(p){ p.hidden=true; });
+    var real=$('#sec-'+key);
+    if(real) real.hidden=false;
+    else { $('#phTitle').textContent=m[1]+' · 这里还没东西。'; $('#sec-placeholder').hidden=false; }
+    $('#secBody').scrollTop=0;
+    moment('section',2,520,function(){});
+    announce('设置分区：'+m[1]);
+  }
+
+  /* ---- onboarding (零玻璃，实体几何展开) ---- */
+  function setObStep(step,trigger){
+    ['Step1','Step2a','Step2b','Step3','Minor'].forEach(function(s){ $('#ob'+s).hidden=true; });
+    var el=$('#ob'+step); if(el) el.hidden=false;
+    $('#obProgress').textContent=step==='Step3'?'3/3':(step==='Step1'||step==='Minor'?'1/3':'2/3');
+    $('#obScreen').hidden=false; $('#obAfter').hidden=true;
+    activeModal=$('#obScreen');
+    var card=$('#obCard'), host=$('#view-onboarding .window');
+    var o=originFrom(trigger||el,host);
+    card.style.setProperty('--origin-x',o[0]+'%'); card.style.setProperty('--origin-y',o[1]+'%');
+    card.classList.remove('geo-open'); void card.offsetWidth;
+    moment('ob',2,520,function(){});
+    setTimeout(function(){ card.classList.add('geo-open'); },20); /* 实体几何展开必达 [Q-1] */
+    var f=focusables($('#obScreen'));
+    if(f.length) f[0].focus();
+    announce('引导进度 '+$('#obProgress').textContent);
+  }
+  function countLines(v){ return v.split(/[\n\u3001;；]+/).map(function(x){return x.trim();}).filter(function(x){return x;}).length; }
+  function finishOb(){
+    var n=countLines($('#obBoundary').value),m=countLines($('#obPreference').value);
+    $('#obSummary').innerHTML='记住 <strong>'+n+'</strong> 条底线、<strong>'+m+'</strong> 条偏好。';
+    $('#obGentle').textContent=(n===0&&m===0)?'什么都没写也没关系——想说的时候，随时告诉我。':'都存本机，不联网。随时能改。';
+    setObStep('Step3');
+  }
+  function closeOb(){
+    $('#obScreen').hidden=true; $('#obAfter').hidden=false;
+    activeModal=null;
+    toast('准备好了，随时可以聊');
+  }
+
+  /* ---- cloud modal（唯一瞬时玻璃层；遮罩无 blur） ---- */
+  function openCloud(trigger){
+    var ov=$('#cloudOverlay'),m=$('#cloudModal');
+    if(!ov.hidden&&m.dataset.open==='true') return;
+    ov.hidden=false;
+    resetCloudModal();
+    lastFocus=document.activeElement;
+    var o=originFrom(trigger||$('#privacyChip'),m);
+    moment('float',1,480,function(){ setFloat(m,true,o[0],o[1]); });
+    activeModal=m;
+    var f=focusables(m); if(f.length) f[0].focus();
+    announce('云端授权浮层已打开，默认 L1 仅这一轮');
+  }
+  function closeCloud(silent){
+    var ov=$('#cloudOverlay'),m=$('#cloudModal');
+    if(ov.hidden) return;
+    setFloat(m,false);
+    clearTimeout(ov._t);
+    ov._t=setTimeout(function(){ ov.hidden=true; },reduced()?0:480);
+    if(activeModal===m) activeModal=null;
+    if(!silent){ cloudLevel='L0'; l2Confirmed=false; toast('保持 L0 本地，没有写入任何授权'); }
+    if(lastFocus&&lastFocus.focus){ try{ lastFocus.focus(); }catch(err){} }
+  }
+  function setLevel(level){
+    cloudLevel=level; l2Confirmed=false;
+    $$('.level').forEach(function(b){
+      var on=b.dataset.level===level;
+      b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false');
+    });
+    var risk=$('#l2Risk');
+    if(level==='L2'){
+      risk.hidden=false; risk.style.overflow='hidden'; risk.style.maxHeight='0px';
+      risk.style.transition='max-height var(--dur-materialize) var(--spring-soft)';
+      moment('l2',2,480,function(){});
+      setTimeout(function(){ risk.style.maxHeight='180px'; },20);
+      toast('始终允许需要再确认一次');
+    }else{ risk.hidden=true; risk.style.maxHeight='0px'; }
+    $('#cloudConfirm').disabled=level==='L2';
+    announce('授权档位 '+level+(level==='L1'?'（默认仅这一轮）':''));
+  }
+  function resetCloudModal(){
+    setLevel('L1'); $('#cloudConfirm').disabled=false;
+  }
+
+  /* ---- trace / lightbox ---- */
+  function toggleTraceEmpty(){
+    var e=$('#traceEmpty'); e.hidden=!e.hidden; $('#traceTimeline').hidden=!e.hidden;
+    toast(e.hidden?'已回到链路时间线':'空态：还没有可追溯的链路');
+  }
+  function openLightbox(img,caption){
+    $('#lightboxImg').src=img.src;
+    $('#lightboxImg').alt=img.alt||'放大的 Apple 2026 截图';
+    $('#lightboxCaption').textContent=caption||img.dataset.caption||img.src.split('/').pop();
+    $('#lightbox').hidden=false;
+    activeModal=$('#lightbox'); lastFocus=img;
+    moment('lightbox',1,480,function(){});
+    $('#lightboxClose').focus();
+    announce('截图已放大，按 Esc 关闭');
+  }
+  function closeLightbox(){
+    $('#lightbox').hidden=true; activeModal=null;
+    if(lastFocus&&lastFocus.focus) lastFocus.focus();
+  }
+
+  /* ---- 四项系统降级（工作台演示条 + 设置·外观/系统 共享同一状态 [Q-3]） ---- */
+  function pct(){ return Math.round(glassAlpha*100); }
+  function syncDegradeUI(){
+    var tinted=glassAlpha>=.90;
+    $$('[data-degrade]').forEach(function(el){
+      var k=el.dataset.degrade;
+      if(k==='alpha'){
+        el.value=String(glassAlpha);
+        el.setAttribute('aria-valuenow',glassAlpha.toFixed(2));
+        el.setAttribute('aria-valuetext','玻璃透明度 '+pct()+'%');
+      }else{
+        var on=k==='rt'?reduceTransparency:k==='hc'?increaseContrast:reduceMotion;
+        el.setAttribute('aria-checked',on?'true':'false');
+        el.setAttribute('aria-disabled',(tinted&&(k==='rt'||k==='hc'))?'true':'false');
+      }
+    });
+    $$('[data-dg-val]').forEach(function(el){
+      var k=el.dataset.dgVal;
+      el.textContent=(k==='rt'?reduceTransparency:k==='hc'?increaseContrast:reduceMotion)?'开':'关';
+    });
+    $$('[data-dg-wrap]').forEach(function(el){
+      var k=el.dataset.dgWrap;
+      if(k==='rt'||k==='hc') el.setAttribute('aria-disabled',tinted?'true':'false');
+    });
+    $$('#dgConflict,#setConflict').forEach(function(el){ el.hidden=!tinted; });
+    $('#dgStatus').textContent='玻璃透明度 '+pct()+'% · '+(tinted?'Tinted 着色':'Clear'+(glassAlpha>.72?' → Tinted':' 默认'))+' · 动效'+(reduceMotion?'关':'开');
+  }
+  function applyDegrade(){
+    var a=glassAlpha;
+    if(reduceTransparency) a=Math.max(a,.96);
+    root.style.setProperty('--glass-alpha',a.toFixed(2));
+    root.style.setProperty('--glass-blur-n',reduceTransparency?'6px':'16px');
+    root.style.setProperty('--glass-edge-a',increaseContrast?'.85':'.55');
+    root.dataset.contrast=increaseContrast?'on':'off';
+    root.dataset.reduceMotion=reduceMotion?'on':'off';
+    syncDegradeUI();
+  }
+  function enforceConflict(reason){
+    var tinted=glassAlpha>=.90;
+    if(tinted&&(reduceTransparency||increaseContrast)){
+      reduceTransparency=false; increaseContrast=false;
+      if(reason) announce('着色模式下这两项不叠加，已替你收起');
+    }else if(tinted&&reason){
+      announce('已进到着色模式，减少透明度和增加对比度先收起来了');
+    }
+    applyDegrade();
+  }
+  function setDegrade(key){
+    if((key==='rt'||key==='hc')&&glassAlpha>=.90){
+      announce('着色模式下这两项不叠加；滑杆低于 0.90 才能拨'); return;
+    }
+    if(key==='rt'){
+      reduceTransparency=!reduceTransparency;
+      announce(reduceTransparency?'已调成实体面，玻璃不再透，字更稳了':'已恢复默认染色玻璃');
+    }else if(key==='hc'){
+      increaseContrast=!increaseContrast;
+      announce(increaseContrast?'已加深描边，字和按钮更清楚了':'已恢复默认描边');
+    }else if(key==='rm'){
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ reduceMotion=true; announce('系统已要求减少动效'); }
+      else { reduceMotion=!reduceMotion; announce(reduceMotion?'动画关了，状态照常显示':'动画已恢复，弹簧动效照常'); }
+    }
+    applyDegrade();
+  }
+  function setAlpha(v,final){
+    var prev=glassAlpha;
+    glassAlpha=Math.min(1,Math.max(.42,parseFloat(v)||.72));
+    enforceConflict(prev<.90&&glassAlpha>=.90);
+    if(final) announce('玻璃透明度 '+pct()+'%');
+    else if(Date.now()-lastSliderAnnounce>200){ lastSliderAnnounce=Date.now(); announce('玻璃透明度 '+pct()+'%'); }
+  }
+
+  /* ---- delegated click ---- */
+  document.addEventListener('click',function(e){
+    var dg=e.target.closest('[data-degrade]');
+    if(dg&&dg.tagName==='BUTTON'){ setDegrade(dg.dataset.degrade); return; }
+    var el=e.target.closest('[data-action]');
+    if(!el) return;
+    var a=el.dataset.action;
+    switch(a){
+      case 'view': showView(el.dataset.view); break;
+      case 'size':
+        root.dataset.size=el.dataset.size;
+        $$('[data-action="size"]').forEach(function(b){ b.classList.toggle('on',b===el); });
+        toast('窗口切换为 '+(el.dataset.size==='compact'?'420×480':'520×560')); break;
+      case 'theme': {
+        var on=root.dataset.theme==='moss-ink';
+        root.dataset.theme=on?'moss':'moss-ink';
+        $$('.toggles [data-action="theme"]').forEach(function(b){ b.classList.toggle('on',!on); });
+        toast(on?'已回到 Cloud Dancer 浅色底':'已切换深色 mood mode（玻璃专用 hi/edge，按钮深字）'); break;
+      }
+      case 'replay-ob': showView('onboarding'); setObStep('Step1',el); break;
+      /* 四项降级：两处同步 */
+      case 'degrade': setDegrade(el.dataset.key); break;
+      /* 对话 */
+      case 'privacy-panel':
+        if(!$('#privacyPanel').hidden) closePrivacyPanel(); else openPrivacyPanel(el);
+        break;
+      case 'close-privacy': closePrivacyPanel(); break;
+      case 'back-local':
+        closePrivacyPanel(); closeCloud(true);
+        setPrivacy('local','已经回到本地。云端缓存留着，随时能清。'); break;
+      case 'drawer-open': $('#chatDrawer').hidden=false; $('#chatScrim').hidden=false; toast('会话抽屉已打开（scrim 无 blur）'); break;
+      case 'drawer-close': $('#chatDrawer').hidden=true; $('#chatScrim').hidden=true; break;
+      case 'session':
+        if(busy){ toast('忙完再说'); return; }
+        $('#chatDrawer').hidden=true; $('#chatScrim').hidden=true;
+        toast('已切到「'+el.textContent.trim()+'」（设计稿示意）'); break;
+      case 'new-session':
+        if(busy){ toast('忙完再说'); return; }
+        $('#chatDrawer').hidden=true; $('#chatScrim').hidden=true;
+        $('#chatMessages').innerHTML=''; $('#chatEmpty').hidden=false; $('#chatMessages').hidden=true;
+        toast('新会话已建好，先说点什么吧'); break;
+      case 'send': sendMessage(); break;
+      case 'open-pill': $('#chatInput').value=el.dataset.text; $('#chatInput').focus(); toast('已填入开场白'); break;
+      case 'mode':
+        $$('[data-action="mode"]').forEach(function(b){ b.classList.toggle('on',b===el); b.setAttribute('aria-pressed',b===el?'true':'false'); });
+        toast('运行模式：'+el.textContent.trim()); break;
+      case 'tool': startApproval('chat'); toast('工具需要授权，请在上方审批坞选择'); break;
+      case 'approve-once': stopApproval(el.dataset.scope,'已允许本次（设计稿示意）'); break;
+      case 'approve-session': stopApproval(el.dataset.scope,'本会话允许，后续不再问'); break;
+      case 'approve-deny': stopApproval(el.dataset.scope,'已拒绝；Esc 也是拒绝'); break;
+      case 'approve-ack': stopApproval(el.dataset.scope,''); break;
+      case 'approval-start': startApproval(el.dataset.scope); toast('审批坞出现，焦点在「允许本次」'); break;
+      case 'approval-expire': expireApproval(el.dataset.scope); break;
+      case 'toggle-tool': {
+        var d=$('#chatToolDetail'),open=d.hidden;
+        d.hidden=!open; el.setAttribute('aria-expanded',open?'true':'false');
+        el.textContent=open?'▾ 收起详情':'▸ 展开详情'; break;
+      }
+      case 'go-trace': showView('trace'); toast('已定位到事件 #128 的生成链路'); break;
+      case 'go-chat': showView('chat'); toast('已回到对话页并定位原消息'); break;
+      case 'go-face': showView('face'); toast('表演态预览：演示，不改真实状态'); break;
+      case 'go-model': showView('settings'); selectSection('model'); toast('已带你到设置 · 模型'); break;
+      case 'artifacts': toast('产物抽屉：本稿仅示意，按需展开不占常驻'); break;
+      case 'chat-empty': {
+        var empty=$('#chatEmpty'); empty.hidden=!empty.hidden; $('#chatMessages').hidden=!empty.hidden;
+        el.textContent=empty.hidden?'演示空态':'返回消息态';
+        toast(empty.hidden?'回到消息流':'空态：3 条开场 pill 可填入 Composer'); break;
+      }
+      case 'chat-diff': $('#chatDiff').hidden=false; toast('diff-first：整理后展示前后差异，不静默覆盖'); break;
+      case 'chat-diff-undo': $('#chatDiff').hidden=true; toast('不用，保持原样'); break;
+      /* 它页 */
+      case 'face-mode': setFaceMode(el.dataset.mode); break;
+      case 'polarity': setPolarity(el); break;
+      case 'intensity':
+        faceState.intensity=parseInt(el.dataset.val,10);
+        $$('[data-action="intensity"]').forEach(function(b){ b.setAttribute('aria-checked',b===el?'true':'false'); });
+        renderFace(); moment('face',2,520,function(){}); toast('强度只影响这张预览脸'); break;
+      case 'stage': setStage(parseInt(el.dataset.stage,10)); toast('形态切到 S'+el.dataset.stage+'（提案：5 形态，生产 4 阶）'); break;
+      case 'transient': flashTransient(); break;
+      case 'persona-detail': showView('settings'); selectSection('persona'); toast('生产口径：人格详情在设置 · 人格'); break;
+      /* 记忆 */
+      case 'mem-search-clear': $('#memSearch').value=''; filterMemory(); $('#memSearch').focus(); toast('已清空搜索'); break;
+      case 'badge': {
+        var was=el.classList.contains('on');
+        $$('.badge[data-kind]').forEach(function(b){ b.classList.remove('on'); b.setAttribute('aria-pressed','false'); });
+        if(!was){ el.classList.add('on'); el.setAttribute('aria-pressed','true'); }
+        filterMemory(); toast(was?'已取消筛选':'按「'+el.textContent.trim()+'」筛选'); break;
+      }
+      case 'badge-all': $('#memWindow').dataset.morph=''; toast('筛选徽章已展开'); break;
+      case 'source': showView('chat'); toast('已定位来源消息；原记录已不在时只看这条'); break;
+      case 'consolidate': consolidate(); break;
+      case 'forget': forgetArm(); break;
+      case 'diff-more': $('#diffDetail').hidden=!$('#diffDetail').hidden; announce('逐条比对已展开'); break;
+      case 'diff-keep': $('#memDiff').hidden=true; toast('不用，保持原样，没有写入'); break;
+      /* 设置 */
+      case 'section': selectSection(el.dataset.section); break;
+      case 'provider':
+        $$('[data-action="provider"]').forEach(function(b){ b.classList.toggle('on',b===el); b.setAttribute('aria-pressed',b===el?'true':'false'); });
+        $('#pane-local').hidden=el.dataset.provider!=='local'; $('#pane-cloud').hidden=el.dataset.provider!=='cloud';
+        toast('模型来源：'+el.textContent.trim()); break;
+      case 'pick-model':
+        $$('.mcard[data-action="pick-model"]').forEach(function(b){ b.classList.remove('on'); });
+        el.classList.add('on'); toast('已切换到 '+$('.name',el).textContent.trim()); break;
+      case 'open-cloud': showView('cloud'); resetCloudModal(); toast('首次云端选择需 opt-in；默认 L1'); break;
+      case 'policy': $$('.radio-card').forEach(function(b){ b.classList.toggle('on',b===el); }); toast('授权策略：'+$('b',el).textContent); break;
+      case 'tone':
+        $$('[data-action="tone"]').forEach(function(b){ b.classList.toggle('on',b===el); b.setAttribute('aria-pressed',b===el?'true':'false'); });
+        toast('语气档：'+el.textContent.trim()); break;
+      case 'switch':
+        el.setAttribute('aria-checked',el.getAttribute('aria-checked')==='true'?'false':'true');
+        toast('设置已更新（设计稿示意）'); break;
+      case 'set-diff': $('#setDiff').hidden=false; toast('diff-first：刚改了这些，可撤销'); break;
+      case 'set-diff-undo': $('#setDiff').hidden=true; toast('撤销后回到旧值，不再追问'); break;
+      /* 链路 */
+      case 'tnode': {
+        var node=el.parentNode, open=node.dataset.open==='true';
+        node.dataset.open=open?'false':'true';
+        el.setAttribute('aria-expanded',open?'false':'true');
+        $('.caret',el).textContent=open?'▸':'▾';
+        moment('tnode',2,520,function(){}); break;
+      }
+      case 'trace-empty': toggleTraceEmpty(); break;
+      /* Onboarding */
+      case 'ob-adult': setObStep('Step2a',el); break;
+      case 'ob-minor': setObStep('Minor',el); break;
+      case 'ob-minor-ok': closeOb(); toast('未成年人暂不可用，这一步没有开关'); break;
+      case 'ob-crisis-ok': setObStep('Step2b',el); break;
+      case 'ob-next': finishOb(); break;
+      case 'ob-skip': $('#obBoundary').value=''; $('#obPreference').value=''; finishOb(); break;
+      case 'ob-finish': closeOb(); showView('chat'); break;
+      /* 云端授权 */
+      case 'level': setLevel(el.dataset.level); break;
+      case 'l2-confirm':
+        l2Confirmed=true; $('#cloudConfirm').disabled=false;
+        $('#l2Risk').style.borderColor='var(--warn)'; toast('已确认始终允许，可随时撤'); break;
+      case 'l2-downgrade': setLevel('L1'); toast('已改为仅本次（L1）'); break;
+      case 'cloud-cancel': closeCloud(false); break;
+      case 'cloud-scrim':
+        if(e.target.closest('#cloudModal')) break;
+        closeCloud(false); break;
+      case 'cloud-confirm':
+        if(cloudLevel==='L2'&&!l2Confirmed){ toast('请先二次确认始终允许'); return; }
+        closeCloud(true);
+        setPrivacy('cloud','已切到云端 · DeepSeek（'+cloudLevel+'）；人格和记忆仍在本机');
+        showView('chat'); break;
+      /* 全局状态 */
+      case 'toast-demo': toast(el.dataset.msg); break;
+      case 'moment-demo':
+        moment('demo',2,520,function(){ toast('动效仲裁：主角 1 已占位'); });
+        moment('demo',2,520,function(){ toast('动效仲裁：同主角合并到最后一次'); });
+        break;
+      case 'mcp-open':
+        lastFocus=el;
+        var dlg=$('#mcpDialog');
+        if(typeof dlg.showModal==='function') dlg.showModal(); else dlg.setAttribute('open','');
+        activeModal=dlg;
+        var mf=focusables(dlg); if(mf.length) mf[0].focus();
+        break;
+      case 'mcp-close':
+        if($('#mcpDialog').close) $('#mcpDialog').close(); else $('#mcpDialog').removeAttribute('open');
+        activeModal=null; if(lastFocus) lastFocus.focus();
+        toast('已拒绝 / 关闭 MCP 请求，焦点已归还'); break;
+      case 'mcp-allow':
+        if($('#mcpDialog').close) $('#mcpDialog').close(); else $('#mcpDialog').removeAttribute('open');
+        activeModal=null; if(lastFocus) lastFocus.focus();
+        toast('已允许本次 MCP 请求'); break;
+      case 'agent': {
+        $$('[data-action="agent"]').forEach(function(b){ b.classList.toggle('on',b===el); b.setAttribute('aria-pressed',b===el?'true':'false'); });
+        var hints={idle:'空闲：小脸呼吸，心情点更新，不弹气泡。',thinking:'正在想…忙碌态主动搭话延后为未读计数。',tool:'调用工具中：抽屉灰禁，偷看脸隐藏。',approval:'等待审批：Esc 等同拒绝，60s 超时。',output:'输出中：不打断，结束择机合并一条。',sleep:'休眠：灰虚线，回来仍友好，无惩罚文案。'};
+        $('#agentHint').textContent=hints[el.dataset.state]; announce('Agent 状态：'+el.textContent.trim()); break;
+      }
+      /* 趋势对照 */
+      case 'ev-expand': {
+        var card=el.closest('.ev-card'), eo=card.dataset.open==='true';
+        card.dataset.open=eo?'false':'true';
+        el.setAttribute('aria-expanded',eo?'false':'true');
+        el.textContent=eo?'展开三行 ▸':'收起三行 ▾';
+        moment('ev',2,480,function(){}); break;
+      }
+      case 'ev-chip': {
+        var ref=el.dataset.ref, on=el.getAttribute('aria-pressed')==='true';
+        $$('.ref-chip[data-ref]').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+        if(on){ $$('.ev-card').forEach(function(c){ c.hidden=false; }); toast('已取消按依据编号筛选'); break; }
+        el.setAttribute('aria-pressed','true');
+        var n=0;
+        $$('.ev-card').forEach(function(c){
+          var hit=(c.dataset.refs||'').split(' ').indexOf(ref)>=0;
+          c.hidden=!hit; if(hit) n++;
+        });
+        if(n) announce('只显示这条依据相关的 '+n+' 张卡');
+        else toast('这条依据暂时没有对应卡');
+        break;
+      }
+      case 'ev-chip-reset':
+        $$('.ref-chip[data-ref]').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+        $$('.ev-card').forEach(function(c){ c.hidden=false; }); toast('已重置证据卡筛选'); break;
+      case 'lightbox': openLightbox(el,el.dataset.caption); break;
+      case 'lightbox-close': closeLightbox(); break;
+    }
+  });
+
+  /* ---- input / change：滑杆实时改 --glass-alpha、搜索实时过滤 ---- */
+  document.addEventListener('input',function(e){
+    var t=e.target;
+    if(t.id==='memSearch'){ filterMemory(); return; }
+    if(t.matches&&t.matches('[data-degrade="alpha"]')) setAlpha(t.value,false);
+  });
+  document.addEventListener('change',function(e){
+    if(e.target.matches&&e.target.matches('[data-degrade="alpha"]')) setAlpha(e.target.value,true);
+  });
+
+  /* ---- 滚动 morph：下滑 >64px 收缩 / 上滚回弹，滞回 64/32px，浮层期间挂起 ---- */
+  document.addEventListener('scroll',function(e){
+    var el=e.target;
+    if(!el.classList||!el.classList.contains('scroll')) return;
+    var win=el.closest('.window'); if(!win) return;
+    var top=el.scrollTop;
+    if(anyFloatOpen()) return;
+    if(top>64&&win.dataset.morph!=='shrink') moment('morph',3,520,function(){ win.dataset.morph='shrink'; });
+    else if(top<32&&win.dataset.morph==='shrink') moment('morph',3,520,function(){ win.dataset.morph=''; });
+  },true);
+
+  /* ---- keyboard ---- */
+  document.addEventListener('keydown',function(e){
+    trap(e);
+    var pol=e.target.closest&&e.target.closest('[data-action="polarity"]');
+    if(pol&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&faceState.mode!=='companion'){
+      e.preventDefault();
+      var items=$$('button',pol.parentNode), i=items.indexOf(pol);
+      i=(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length;
+      items[i].click(); items[i].focus(); return;
+    }
+    if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.id==='chatInput'){ e.preventDefault(); sendMessage(); return; }
+    if(e.key==='Escape'){
+      if(!$('#lightbox').hidden){ closeLightbox(); return; }
+      var dlg=$('#mcpDialog');
+      if(dlg&&dlg.open){ dlg.close(); activeModal=null; if(lastFocus) lastFocus.focus(); toast('Esc 关闭 MCP 弹窗，等同拒绝'); return; }
+      if(currentView==='cloud'&&!$('#cloudOverlay').hidden){ closeCloud(false); return; }
+      if(currentView==='onboarding'&&!$('#obScreen').hidden){ toast('这一步必读，不能 Esc 跳过'); return; }
+      if(!$('#privacyPanel').hidden){ closePrivacyPanel(); return; }
+      var acted=false;
+      ['chat','global'].forEach(function(s){
+        var b=$('#'+s+'Approval');
+        if(b&&!b.hidden&&$('#'+s+'Expired').hidden){ stopApproval(s,'Esc = 拒绝'); acted=true; }
+      });
+      if(acted) return;
+      if(!$('#chatDrawer').hidden){ $('#chatDrawer').hidden=true; $('#chatScrim').hidden=true; return; }
+    }
+  });
+
+  /* ---- init ---- */
+  applyDegrade();
+  syncPrivacy();
+  renderFace();
+  selectSection('persona');
+  syncLens();
+  console.log('bonsai design-2026.html ready: 9 views, CSS approximate lens (not real refraction), no external dependencies');
+})();
+</script>
+</body>
+</html>

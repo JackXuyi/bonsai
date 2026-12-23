@@ -21,7 +21,6 @@ import {
   mcpDiscoverScan,
   mcpServerList,
   mcpServerRemove,
-  mcpServerTest,
   mcpServerToggle,
   mcpServerTools,
 } from "@/lib/commands";
@@ -130,26 +129,6 @@ export function McpSection({
       await mcpServerToggle(id, enable);
       setError(null);
       await refresh();
-    } catch (e) {
-      setError(humanizeAgentError(e));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function test(id: string) {
-    setBusyId(id);
-    try {
-      await mcpServerTest(id);
-      setError(null);
-      setTools((prev) => {
-        if (!(id in prev)) return prev;
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-      await refresh();
-      setExpanded(id);
     } catch (e) {
       setError(humanizeAgentError(e));
     } finally {
@@ -318,7 +297,6 @@ export function McpSection({
             onToggleExpand={(id) =>
               setExpanded((cur) => (cur === id ? null : id))
             }
-            onTest={(id) => void test(id)}
             onToggle={(id, enable) => void toggle(id, enable)}
             onEdit={setForm}
             onRemove={setConfirmId}
@@ -338,6 +316,15 @@ export function McpSection({
           onClose={() => setForm(null)}
           onSaved={async () => {
             setForm(null);
+            await refresh();
+          }}
+          onTested={async (id) => {
+            setTools((prev) => {
+              if (!(id in prev)) return prev;
+              const next = { ...prev };
+              delete next[id];
+              return next;
+            });
             await refresh();
           }}
         />

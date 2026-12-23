@@ -8,7 +8,11 @@
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("test-{}-{n}.sqlite3", std::process::id()));
         let _ = std::fs::remove_file(&path);
-        db::open(&path).unwrap()
+        let conn = db::open(&path).unwrap();
+        // 调度测试只验规则/时间窗；LM 默认开，会打到本机实际模型（结果随
+        // 本地是否在跑而变），这里显式关掉保证确定性。
+        db::set_setting(&conn, SETTING_PREDICT_LM, "0").unwrap();
+        conn
     }
 
     fn habit(conn: &Connection, content: &str, conf: f64) -> i64 {

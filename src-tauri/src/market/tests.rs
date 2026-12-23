@@ -32,9 +32,55 @@ fn seed_parses_and_has_mcp_and_skill() {
     let time = cat.items.iter().find(|i| i.id == "mcp.time").unwrap();
     assert_eq!(time.install.command.as_deref(), Some("uvx"));
     assert_eq!(time.install.args, vec!["mcp-server-time".to_string()]);
+    let wechat_local = cat.items.iter().find(|i| i.id == "mcp.wechat-local").unwrap();
+    assert!(wechat_local
+        .install
+        .args
+        .iter()
+        .any(|a| a.ends_with("@31480650abe06bc03022a81569627405495f159c")));
+    let wechat_agent = cat
+        .items
+        .iter()
+        .find(|i| i.id == "mcp.wechat-local-agent")
+        .unwrap();
+    assert!(wechat_agent
+        .install
+        .args
+        .iter()
+        .any(|a| a.ends_with("@b7c1de20462e87a80e6c45b86eb17c7d1230d500")));
     assert!(!cat.items.iter().any(|i| i.id == "mcp.cursor-local"));
     assert!(cat.items.iter().any(|i| i.id == "skill.frontend-design"));
     assert!(cat.items.iter().any(|i| i.id == "skill.canvas-design"));
+}
+
+#[test]
+fn install_wechat_local_uvx_disabled() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    db::init_schema_for_test(&conn).unwrap();
+    let skills = tmp_skills();
+    let cat = seed_catalog();
+    let item = cat
+        .items
+        .iter()
+        .find(|i| i.id == "mcp.wechat-local")
+        .unwrap();
+    assert_eq!(item.install.command.as_deref(), Some("uvx"));
+    let r = install_item(&conn, &skills, item, &HashMap::new()).unwrap();
+    assert!(!r.enabled);
+    assert_eq!(r.market_id, "mcp.wechat-local");
+    let (cmd, args_json): (String, String) = conn
+        .query_row(
+            "SELECT command, args_json FROM mcp_servers WHERE id=?1",
+            [&r.local_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(cmd, "uvx");
+    assert!(args_json.contains("wechat-local-mcp"));
+    assert!(args_json.contains("cocohahaha/wechat-local-mcp"));
+    assert!(args_json.contains(
+        "wechat-local-mcp.git@31480650abe06bc03022a81569627405495f159c"
+    ));
 }
 
 #[test]
